@@ -1,11 +1,11 @@
 import { createStarterPlan, type EvacuationPlanScene } from '@ssm-usor/evacuation-plan';
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { EvacuationPlanResponsePlan, SaveEvacuationPlanRequest } from '@/api/generated/api';
 import { formatRoDate, romanianTodayIso } from '@/lib/dates';
-import { installFetchMock, mockApi } from '@/test/api';
+import { installFetchMock, mockApi, requestsTo } from '@/test/api';
 import { authFixture, makeSession } from '@/test/auth-fixture';
 import { mountApp } from '@/test/mount';
 import { clientId, clientRecord, workplaceId, workplaceListItem } from '@/test/records';
@@ -241,16 +241,103 @@ describe('evacuation plan directory', () => {
       expect(screen.getByTestId('plans-total').textContent).toContain('1 plan · 1 client')
     );
   });
-  it('fetches a fresh drawing before editing a cached thumbnail', async () => {
+  it('defers thumbnail scene fetches until visible, renders PosterPreviewSvg, and caches revisits', async () => {
+    const observers: Array<{
+      node: Element;
+      report: IntersectionObserverCallback;
+      disconnect: ReturnType<typeof vi.fn>;
+    }> = [];
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        disconnect = vi.fn();
+        constructor(private report: IntersectionObserverCallback) {}
+        observe(node: Element) {
+          observers.push({ node, report: this.report, disconnect: this.disconnect });
+        }
+        unobserve() {}
+      }
+    );
+    try {
+      const other = {
+        ...plan,
+        id: crypto.randomUUID(),
+        levelTitle: 'Etaj 1',
+        paperFormat: 'A4' as const,
+      };
+      const user = userEvent.setup();
+      setup([plan, other]);
+      const table = within(await screen.findByRole('table'));
+      const thumbs = table.getAllByTestId('plan-thumbnail');
+      expect(thumbs).toHaveLength(2);
+      expect(requestsTo(`/evacuation-plans/${plan.id}`, 'GET')).toHaveLength(0);
+      expect(requestsTo(`/evacuation-plans/${other.id}`, 'GET')).toHaveLength(0);
+
+      const first = observers[0]!;
+      act(() => {
+        first.report(
+          [{ isIntersecting: true, target: first.node } as IntersectionObserverEntry],
+          {} as IntersectionObserver
+        );
+      });
+
+      await waitFor(() =>
+        expect(requestsTo(`/evacuation-plans/${plan.id}`, 'GET')).toHaveLength(1)
+      );
+      await waitFor(() =>
+        expect(
+          thumbs[0]!.querySelector('svg[aria-label^="Previzualizare plan de evacuare"]')
+        ).not.toBeNull()
+      );
+      expect(
+        thumbs[1]!.querySelector('svg[aria-label^="Previzualizare plan de evacuare"]')
+      ).toBeNull();
+      expect(first.disconnect).toHaveBeenCalled();
+      expect(requestsTo(`/evacuation-plans/${other.id}`, 'GET')).toHaveLength(0);
+
+      await user.click(table.getAllByRole('link', { name: 'Editează' })[0]!);
+      await screen.findByTestId('evacuation-topbar');
+      expect(requestsTo(`/evacuation-plans/${plan.id}`, 'GET')).toHaveLength(2);
+
+      await user.click(screen.getByTestId('page-back'));
+      const refreshedTable = within(await screen.findByRole('table'));
+      const revisitedThumbs = refreshedTable.getAllByTestId('plan-thumbnail');
+      const revisitedFirst = observers.find((entry) => entry.node === revisitedThumbs[0])!;
+      act(() => {
+        revisitedFirst.report(
+          [{ isIntersecting: true, target: revisitedFirst.node } as IntersectionObserverEntry],
+          {} as IntersectionObserver
+        );
+      });
+
+      await waitFor(() =>
+        expect(
+          revisitedThumbs[0]!.querySelector('svg[aria-label^="Previzualizare plan de evacuare"]')
+        ).not.toBeNull()
+      );
+      expect(requestsTo(`/evacuation-plans/${plan.id}`, 'GET')).toHaveLength(2);
+      expect(requestsTo(`/evacuation-plans/${other.id}`, 'GET')).toHaveLength(0);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('fetches a fresh drawing before editing a cached plan', async () => {
     const user = userEvent.setup();
     const items = [plan];
     setup(items);
     const table = within(await screen.findByRole('table'));
-    await waitFor(() => expect(document.querySelector('tbody svg[viewBox] text')).toBeTruthy());
+    await user.click(table.getByRole('link', { name: 'Editează' }));
+    await screen.findByTestId('evacuation-topbar');
+    expect((screen.getByLabelText('Nivel / încăpere') as HTMLInputElement).value).toBe('PARTER');
+
     const changed = createStarterPlan('birou_parter');
     changed.meta.levelTitle = 'Etaj 4';
     items[0] = { ...plan, scene: JSON.stringify(changed), version: 2 };
-    await user.click(table.getByRole('link', { name: 'Editează' }));
+
+    await user.click(screen.getByTestId('page-back'));
+    const refreshedTable = within(await screen.findByRole('table'));
+    await user.click(refreshedTable.getByRole('link', { name: 'Editează' }));
     await screen.findByTestId('evacuation-topbar');
     expect((screen.getByLabelText('Nivel / încăpere') as HTMLInputElement).value).toBe('Etaj 4');
   });

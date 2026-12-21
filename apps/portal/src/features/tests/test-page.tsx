@@ -11,7 +11,7 @@ import {
 import { useQueryClient } from '@tanstack/react-query';
 import { Link, Navigate } from '@tanstack/react-router';
 import { ChevronLeft } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import {
   getGetPortalTestsQueryKey,
@@ -27,14 +27,14 @@ import { invalidateSigningQueries } from '@/features/signing/signing-items';
 import { testTitleMessage } from '@/lib/labels';
 import { useApiRequest } from '@/lib/request';
 
-import { type Attempt, resumeIndexOf } from './attempt';
+import { type Attempt, attemptSaveControllerFor, resumeIndexOf } from './attempt';
 import { StudyCard } from './study-card';
 import { TestResult } from './test-result';
 import { TestSitting } from './test-sitting';
 
 type Screen =
   | { kind: 'card' }
-  | { kind: 'sitting'; attempt: Attempt; index: number }
+  | { kind: 'sitting'; attempt: Attempt; index: number; initialError: unknown | null }
   | { kind: 'result'; outcome: TestAttemptOutcome };
 
 function testOf(domain: string, test: string) {
@@ -81,7 +81,16 @@ function KnowledgeTestFlow({
   const [screen, setScreen] = useState<Screen>({ kind: 'card' });
   const [starting, setStarting] = useState(false);
   const [startFailure, setStartFailure] = useState<string | null>(null);
+  const saveController = attemptSaveControllerFor(`${participantId}:${domain}:${knowledgeTest}`);
+  const mountedRef = useRef(true);
   const title = i18n._(testTitleMessage(domain, knowledgeTest));
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const invalidateTests = () =>
     void queryClient.invalidateQueries({ queryKey: getGetPortalTestsQueryKey(participantId) });
@@ -91,15 +100,25 @@ function KnowledgeTestFlow({
     setStarting(true);
     setStartFailure(null);
     try {
+      await saveController.waitForIdle();
+      if (!mountedRef.current) return;
       const { attempt } = await startPortalTestAttempt(
         participantId,
         domain,
         knowledgeTest,
         apiRequest
       );
-      setScreen({ kind: 'sitting', attempt, index: resumeIndexOf(attempt) });
+      if (!mountedRef.current) return;
+      const abandonedError = saveController.consumeAbandonedError(attempt.id);
+      setScreen({
+        kind: 'sitting',
+        attempt,
+        index: abandonedError?.questionIndex ?? resumeIndexOf(attempt),
+        initialError: abandonedError?.cause ?? null,
+      });
       invalidateTests();
     } catch (cause) {
+      if (!mountedRef.current) return;
       const notAwaiting = apiErrorReason(cause) === testErrorReasons.notAwaiting;
       setStartFailure(
         i18n._(
@@ -110,14 +129,14 @@ function KnowledgeTestFlow({
       );
       if (notAwaiting) invalidateTests();
     } finally {
-      setStarting(false);
+      if (mountedRef.current) setStarting(false);
     }
   }
 
   function finished(outcome: TestAttemptOutcome) {
-    setScreen({ kind: 'result', outcome });
     invalidateTests();
     if (outcome.passed) void invalidateSigningQueries(queryClient);
+    if (mountedRef.current) setScreen({ kind: 'result', outcome });
   }
 
   if (screen.kind === 'sitting') {
@@ -128,6 +147,9 @@ function KnowledgeTestFlow({
         title={title}
         attempt={screen.attempt}
         initialIndex={screen.index}
+        initialError={screen.initialError}
+        saveController={saveController}
+        onAbandonedSettle={() => invalidateTests()}
         onLeave={() => {
           setScreen({ kind: 'card' });
           invalidateTests();

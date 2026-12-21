@@ -90,6 +90,7 @@ interface CanvasProps {
     updater: (draft: EvacuationPlanScene) => void,
     recordHistory?: PlanHistoryMode
   ) => void;
+  onDragStateChange?: (dragging: boolean) => void;
   onOpenContextMenu: (clientX: number, clientY: number) => void;
   onToast: (message: string) => void;
 }
@@ -281,6 +282,7 @@ export function Canvas({
   onSelectTool,
   onPushHistory,
   onUpdatePlan,
+  onDragStateChange,
   onOpenContextMenu,
   onToast,
 }: CanvasProps) {
@@ -311,7 +313,27 @@ export function Canvas({
   const [spaceHeld, setSpaceHeld] = useState(false);
   const spaceHeldRef = useRef(false);
   const [shiftHeld, setShiftHeld] = useState(false);
-  const [isDragging, setIsDragging] = useState(false);
+  const [isDragging, setIsDraggingState] = useState(false);
+  const isDraggingRef = useRef(false);
+  const onDragStateChangeRef = useRef(onDragStateChange);
+  useEffect(() => {
+    onDragStateChangeRef.current = onDragStateChange;
+  }, [onDragStateChange]);
+  const setIsDragging = useCallback((next: boolean) => {
+    if (isDraggingRef.current === next) return;
+    isDraggingRef.current = next;
+    setIsDraggingState(next);
+    onDragStateChangeRef.current?.(next);
+  }, []);
+  useEffect(() => {
+    return () => {
+      if (dragRef.current || isDraggingRef.current) {
+        dragRef.current = null;
+        isDraggingRef.current = false;
+        onDragStateChangeRef.current?.(false);
+      }
+    };
+  }, []);
   const [isRotating, setIsRotating] = useState(false);
   const [polygonRotateDeg, setPolygonRotateDeg] = useState<number | null>(null);
   const [isPanning, setIsPanning] = useState(false);
@@ -2160,6 +2182,7 @@ export function Canvas({
             onPointerMove={handlePointerMove}
             onPointerUp={endInteraction}
             onPointerCancel={endInteraction}
+            onLostPointerCapture={endInteraction}
             onPointerLeave={() => {
               if (!activeRouteDrag && !activeWallDrag) setHoverPoint(null);
             }}

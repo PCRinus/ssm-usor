@@ -4,6 +4,7 @@ import { Button } from '@ssm-usor/ui/components/button';
 import { cn } from '@ssm-usor/ui/lib/utils';
 import { Link, Navigate } from '@tanstack/react-router';
 import { ChevronLeft, CircleCheck, PenLine } from 'lucide-react';
+import { useState } from 'react';
 
 import {
   type PortalSigningAgreementsResponse,
@@ -67,6 +68,7 @@ export function ClientSignaturesPage() {
 function Agreements({ participation }: { participation: Participation }) {
   const { t } = useLingui();
   const apiRequest = useApiRequest();
+  const [signedOpen, setSignedOpen] = useState(false);
   const agreements = useListPortalSigningAgreements(participation.participantId, {
     request: apiRequest,
   });
@@ -117,7 +119,10 @@ function Agreements({ participation }: { participation: Participation }) {
             </>
           )}
           {signed.length > 0 && (
-            <details className="group">
+            <details
+              className="group"
+              onToggle={(event) => setSignedOpen(event.currentTarget.open)}
+            >
               <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium">
                 {t({
                   message: plural(signed.length, {
@@ -127,11 +132,17 @@ function Agreements({ participation }: { participation: Participation }) {
                   }),
                 })}
               </summary>
-              <ul className={cn(cardClass, 'mt-2 divide-y overflow-hidden')}>
-                {signed.map((item) => (
-                  <AgreementRow key={item.employee.id} item={item} participation={participation} />
-                ))}
-              </ul>
+              {signedOpen && (
+                <ul className={cn(cardClass, 'mt-2 divide-y overflow-hidden')}>
+                  {signed.map((item) => (
+                    <AgreementRow
+                      key={item.employee.id}
+                      item={item}
+                      participation={participation}
+                    />
+                  ))}
+                </ul>
+              )}
             </details>
           )}
         </>
@@ -171,6 +182,7 @@ function AgreementRow({
           participation={participation}
           employeeId={item.employee.id}
           signedAt={item.awaitingEmployer ? employeeSignedAt : agreement.employerSignedAt}
+          lazy
         />
         {item.awaitingEmployer && (
           <Button asChild className="h-10 px-4">

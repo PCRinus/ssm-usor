@@ -43,6 +43,7 @@ import { Canvas } from './Canvas';
 import { Inspector } from './Inspector';
 import { Palette } from './Palette';
 import { PrintPreview } from './PrintPreview';
+import { produceScene } from './produce-scene';
 import { listAllSelectableItems, translateElementsFromBaseline } from './selection';
 import { ShortcutsDialog } from './ShortcutsDialog';
 import { StartPlanDialog } from './StartPlanDialog';
@@ -159,14 +160,39 @@ export function EvacuationPlanEditor({
   const [mobileSheet, setMobileSheet] = useState<'palette' | 'inspector' | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [isExporting, setIsExporting] = useState(false);
+  const [dragPlan, setDragPlan] = useState<EvacuationPlanScene | null>(null);
+  const dragPlanRef = useRef<EvacuationPlanScene | null>(null);
+  const dragBaseValueRef = useRef<EvacuationPlanScene | null>(null);
+  const isDraggingRef = useRef(false);
+  const dragAbortedRef = useRef(false);
+  const mountedRef = useRef(true);
+  const [isCanvasDragging, setIsCanvasDragging] = useState(false);
+  const activePlan = dragPlan ?? value;
 
   const isMac = detectIsMac();
   const isTouchDevice = useIsTouchDevice();
   const shortcuts = formatShortcutTokens(isMac);
 
   const valueRef = useRef(value);
+  const onChangeRef = useRef(onChange);
+  useEffect(() => {
+    onChangeRef.current = onChange;
+  }, [onChange]);
+
+  const currentPlan = useCallback(() => dragPlanRef.current ?? valueRef.current, []);
+
   useEffect(() => {
     valueRef.current = value;
+    if (dragBaseValueRef.current !== null && value !== dragBaseValueRef.current) {
+      // Independent external controlled value arrived mid-drag; cancel stale drag so release cannot clobber it.
+      dragPlanRef.current = null;
+      dragBaseValueRef.current = null;
+      if (isDraggingRef.current) {
+        dragAbortedRef.current = true;
+      }
+      setDragPlan(null);
+      setIsCanvasDragging(false);
+    }
   }, [value]);
 
   const traceRef = useRef(trace);
@@ -189,20 +215,48 @@ export function EvacuationPlanEditor({
     textBurstRef.current.key = null;
   }, []);
 
+  const commitDrag = useCallback((abortActivePointer: boolean) => {
+    if (abortActivePointer && isDraggingRef.current) {
+      dragAbortedRef.current = true;
+    } else if (!abortActivePointer) {
+      isDraggingRef.current = false;
+      dragAbortedRef.current = false;
+    }
+    const baseMatches =
+      dragBaseValueRef.current === null || valueRef.current === dragBaseValueRef.current;
+    const committed = dragPlanRef.current;
+    dragPlanRef.current = null;
+    dragBaseValueRef.current = null;
+    if (mountedRef.current) {
+      setDragPlan(null);
+      setIsCanvasDragging(false);
+    }
+    if (committed && baseMatches) {
+      valueRef.current = committed;
+      onChangeRef.current(committed);
+    }
+  }, []);
+
   useEffect(() => {
+    mountedRef.current = true;
     const burst = textBurstRef.current;
+    const onPageHide = () => commitDrag(false);
+    window.addEventListener('pagehide', onPageHide);
     return () => {
+      window.removeEventListener('pagehide', onPageHide);
+      mountedRef.current = false;
       if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
       if (burst.timer) clearTimeout(burst.timer);
+      commitDrag(false);
     };
-  }, []);
+  }, [commitDrag]);
 
   const captureSnapshot = useCallback(
     (): HistorySnapshot => ({
-      plan: cloneEvacuationPlan(valueRef.current),
+      plan: cloneEvacuationPlan(currentPlan()),
       trace: { ...traceRef.current },
     }),
-    []
+    [currentPlan]
   );
 
   const pushHistory = useCallback(() => {
@@ -216,8 +270,53 @@ export function EvacuationPlanEditor({
     setHistoryState(nextHistory);
   }, [captureSnapshot, resetTextBurst]);
 
+  const handleCanvasPushHistory = useCallback(() => {
+    if (dragAbortedRef.current) return;
+    pushHistory();
+  }, [pushHistory]);
+
+  const handleDragStateChange = useCallback(
+    (dragging: boolean) => {
+      if (dragging) {
+        isDraggingRef.current = true;
+        dragAbortedRef.current = false;
+        dragBaseValueRef.current = valueRef.current;
+        if (mountedRef.current) setIsCanvasDragging(true);
+        return;
+      }
+      commitDrag(false);
+    },
+    [commitDrag]
+  );
+
+  const handleViewChange = useCallback(
+    (nextView: EditorView) => {
+      if (nextView === view) return;
+      commitDrag(true);
+      setView(nextView);
+    },
+    [commitDrag, view]
+  );
+
   const updatePlan = useCallback(
     (updater: (draft: EvacuationPlanScene) => void, recordHistory: PlanHistoryMode = false) => {
+      if (isDraggingRef.current && recordHistory === false) {
+        if (dragAbortedRef.current) return;
+        if (dragBaseValueRef.current !== null && valueRef.current !== dragBaseValueRef.current) {
+          dragPlanRef.current = null;
+          dragBaseValueRef.current = null;
+          dragAbortedRef.current = true;
+          setDragPlan(null);
+          setIsCanvasDragging(false);
+          return;
+        }
+        const base = currentPlan();
+        const next = produceScene(base, updater);
+        if (next === base) return;
+        dragPlanRef.current = next;
+        setDragPlan(next);
+        return;
+      }
       if (recordHistory === true) {
         pushHistory();
       } else if (typeof recordHistory === 'string') {
@@ -244,15 +343,23 @@ export function EvacuationPlanEditor({
           textBurstRef.current.timer = null;
         }, TEXT_HISTORY_BURST_MS);
       }
-      const next = cloneEvacuationPlan(valueRef.current);
-      updater(next);
+      const base = currentPlan();
+      const next = produceScene(base, updater);
+      dragPlanRef.current = null;
+      dragBaseValueRef.current = null;
+      if (isDraggingRef.current) {
+        dragAbortedRef.current = true;
+        setIsCanvasDragging(false);
+      }
+      setDragPlan(null);
       valueRef.current = next;
       onChange(next);
     },
-    [captureSnapshot, onChange, pushHistory]
+    [captureSnapshot, currentPlan, onChange, pushHistory]
   );
 
   const undo = useCallback(() => {
+    commitDrag(true);
     resetTextBurst();
     const current = historyRef.current;
     if (current.past.length === 0) return;
@@ -270,9 +377,10 @@ export function EvacuationPlanEditor({
     onChange(previous.plan);
     setActivePinId(previous.plan.postingPoints[0]?.id ?? null);
     setSelectedItems([]);
-  }, [captureSnapshot, onChange, resetTextBurst]);
+  }, [captureSnapshot, commitDrag, onChange, resetTextBurst]);
 
   const redo = useCallback(() => {
+    commitDrag(true);
     resetTextBurst();
     const current = historyRef.current;
     if (current.future.length === 0) return;
@@ -290,7 +398,7 @@ export function EvacuationPlanEditor({
     onChange(next.plan);
     setActivePinId(next.plan.postingPoints[0]?.id ?? null);
     setSelectedItems([]);
-  }, [captureSnapshot, onChange, resetTextBurst]);
+  }, [captureSnapshot, commitDrag, onChange, resetTextBurst]);
 
   const applyStarterPlan = useCallback(
     (
@@ -301,6 +409,13 @@ export function EvacuationPlanEditor({
       if (recordUndo) {
         pushHistory();
       }
+      dragPlanRef.current = null;
+      dragBaseValueRef.current = null;
+      if (isDraggingRef.current) {
+        dragAbortedRef.current = true;
+      }
+      setDragPlan(null);
+      setIsCanvasDragging(false);
       const starter = createStarterPlan(templateId);
       const nextTrace: TraceUnderlayState = traceResult
         ? {
@@ -390,7 +505,7 @@ export function EvacuationPlanEditor({
       let lastPinId: string | null = null;
 
       updatePlan((draft) => {
-        const tempPlan = cloneEvacuationPlan(draft);
+        const tempPlan = cloneEvacuationPlan(currentPlan());
         const clonedRefs: SelectionRef[] = [];
 
         for (const entry of entries) {
@@ -453,7 +568,7 @@ export function EvacuationPlanEditor({
       if (lastPinId) setActivePinId(lastPinId);
       showToast(toastMsg);
     },
-    [showToast, updatePlan]
+    [currentPlan, showToast, updatePlan]
   );
 
   const deleteSelected = useCallback(() => {
@@ -487,9 +602,10 @@ export function EvacuationPlanEditor({
 
   const copySelected = useCallback(() => {
     if (selectedItems.length === 0) return;
+    const plan = currentPlan();
     const entries: ClipboardEntry[] = [];
     for (const sel of selectedItems) {
-      const obj = getSelectedObject(valueRef.current, sel);
+      const obj = getSelectedObject(plan, sel);
       if (obj) entries.push({ type: sel.type, data: structuredClone(obj) });
     }
     if (entries.length === 0) return;
@@ -499,7 +615,7 @@ export function EvacuationPlanEditor({
         ? `Copiat (${shortcuts.paste} pentru lipire)`
         : `${entries.length} elemente copiate (${shortcuts.paste} pentru lipire)`
     );
-  }, [getSelectedObject, selectedItems, shortcuts.paste, showToast]);
+  }, [currentPlan, getSelectedObject, selectedItems, shortcuts.paste, showToast]);
 
   const pasteClipboard = useCallback(() => {
     if (!clipboard || clipboard.items.length === 0) return;
@@ -514,9 +630,10 @@ export function EvacuationPlanEditor({
 
   const duplicateSelected = useCallback(() => {
     if (selectedItems.length === 0) return;
+    const plan = currentPlan();
     const entries: ClipboardEntry[] = [];
     for (const sel of selectedItems) {
-      const obj = getSelectedObject(valueRef.current, sel);
+      const obj = getSelectedObject(plan, sel);
       if (obj) entries.push({ type: sel.type, data: obj });
     }
     if (entries.length === 0) return;
@@ -525,7 +642,7 @@ export function EvacuationPlanEditor({
       CANVAS_GRID,
       entries.length === 1 ? 'Element duplicat' : `${entries.length} elemente duplicate`
     );
-  }, [getSelectedObject, insertClonedObjects, selectedItems]);
+  }, [currentPlan, getSelectedObject, insertClonedObjects, selectedItems]);
 
   const rotateSelected = useCallback(
     (stepDeg: number = 90) => {
@@ -548,7 +665,7 @@ export function EvacuationPlanEditor({
           room.rotation = next === 0 ? undefined : next;
         }, true);
       } else if (selected.type === 'pillar') {
-        const currentPillar = valueRef.current.pillars.find((p) => p.id === selected.id);
+        const currentPillar = currentPlan().pillars.find((p) => p.id === selected.id);
         if (!currentPillar || currentPillar.shape === 'round') return;
         updatePlan((draft) => {
           const pillar = draft.pillars.find((p) => p.id === selected.id);
@@ -593,23 +710,25 @@ export function EvacuationPlanEditor({
         }, true);
       }
     },
-    [selected, updatePlan]
+    [currentPlan, selected, updatePlan]
   );
 
   const nudgeSelected = useCallback(
     (dx: number, dy: number) => {
       if (selectedItems.length === 0) return;
       const items = selectedItems;
-      const baseline = cloneEvacuationPlan(valueRef.current);
+      const baseline = cloneEvacuationPlan(currentPlan());
       updatePlan((draft) => {
         translateElementsFromBaseline(draft, baseline, items, dx, dy);
       }, true);
     },
-    [selectedItems, updatePlan]
+    [currentPlan, selectedItems, updatePlan]
   );
 
   const effectivePinId =
-    value.postingPoints.find((p) => p.id === activePinId)?.id ?? value.postingPoints[0]?.id ?? null;
+    activePlan.postingPoints.find((p) => p.id === activePinId)?.id ??
+    activePlan.postingPoints[0]?.id ??
+    null;
 
   const exportOptions = useMemo(
     () =>
@@ -623,9 +742,9 @@ export function EvacuationPlanEditor({
     if (isExporting) return;
     setIsExporting(true);
     try {
-      const currentPlan = valueRef.current;
-      const pdfBytes = await exportEvacuationPlanPdf(currentPlan, exportOptions);
-      const filename = buildPdfFilename(currentPlan);
+      const plan = currentPlan();
+      const pdfBytes = await exportEvacuationPlanPdf(plan, exportOptions);
+      const filename = buildPdfFilename(plan);
       if (onExportPdf) {
         onExportPdf(pdfBytes, filename);
       } else {
@@ -647,7 +766,7 @@ export function EvacuationPlanEditor({
     } finally {
       setIsExporting(false);
     }
-  }, [exportOptions, isExporting, onExportPdf, showToast]);
+  }, [currentPlan, exportOptions, isExporting, onExportPdf, showToast]);
 
   useEffect(() => {
     const onPointerDown = (e: globalThis.PointerEvent) => {
@@ -680,7 +799,7 @@ export function EvacuationPlanEditor({
       }
       if (mod && key === 'a' && view === 'edit') {
         e.preventDefault();
-        const all = listAllSelectableItems(valueRef.current);
+        const all = listAllSelectableItems(currentPlan());
         setTool({ kind: 'select' });
         setSelectedItems(all);
         if (all.length > 0) {
@@ -758,6 +877,7 @@ export function EvacuationPlanEditor({
   }, [
     clipboard,
     copySelected,
+    currentPlan,
     deleteSelected,
     duplicateSelected,
     hasSelection,
@@ -777,7 +897,7 @@ export function EvacuationPlanEditor({
   const canRotateSelected =
     selected?.type === 'room' ||
     (selected?.type === 'pillar' &&
-      value.pillars.find((p) => p.id === selected.id)?.shape !== 'round') ||
+      activePlan.pillars.find((p) => p.id === selected.id)?.shape !== 'round') ||
     selected?.type === 'opening' ||
     selected?.type === 'wall' ||
     selected?.type === 'pin' ||
@@ -812,7 +932,7 @@ export function EvacuationPlanEditor({
             type="button"
             role="tab"
             aria-selected={view === 'edit'}
-            onClick={() => setView('edit')}
+            onClick={() => handleViewChange('edit')}
             className={cn(
               'rounded-md px-2.5 py-1 text-xs font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-3',
               view === 'edit'
@@ -827,7 +947,7 @@ export function EvacuationPlanEditor({
             type="button"
             role="tab"
             aria-selected={view === 'preview'}
-            onClick={() => setView('preview')}
+            onClick={() => handleViewChange('preview')}
             className={cn(
               'rounded-md px-2.5 py-1 text-xs font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-3',
               view === 'preview'
@@ -990,7 +1110,7 @@ export function EvacuationPlanEditor({
 
         {view === 'edit' ? (
           <Canvas
-            plan={value}
+            plan={activePlan}
             tool={tool}
             selectedItems={selectedItems}
             placeAngle={placeAngle}
@@ -1000,14 +1120,15 @@ export function EvacuationPlanEditor({
             onSelectItems={setSelectedItems}
             onFocusPin={setActivePinId}
             onSelectTool={setTool}
-            onPushHistory={pushHistory}
+            onPushHistory={handleCanvasPushHistory}
             onUpdatePlan={updatePlan}
+            onDragStateChange={handleDragStateChange}
             onOpenContextMenu={(x, y) => setCtxMenu({ x, y })}
             onToast={showToast}
           />
         ) : (
           <PrintPreview
-            plan={value}
+            plan={activePlan}
             activePinId={effectivePinId}
             onSelectPin={setActivePinId}
             onChangeLayout={(layout) =>
@@ -1037,12 +1158,13 @@ export function EvacuationPlanEditor({
 
         <Inspector
           exportOptions={exportOptions}
-          plan={value}
+          plan={activePlan}
           view={view}
           selectedItems={selectedItems}
           activePinId={effectivePinId}
           inventory={inventory}
           collapsed={inspectorCollapsed}
+          deferPrintChecks={isCanvasDragging}
           onToggleCollapse={() => setInspectorCollapsed((c) => !c)}
           onDeselect={() => setSelectedItems([])}
           onSelect={selectSingle}
@@ -1144,12 +1266,13 @@ export function EvacuationPlanEditor({
           <div className="min-h-0 flex-1 overflow-y-auto">
             <Inspector
               exportOptions={exportOptions}
-              plan={value}
+              plan={activePlan}
               view={view}
               selectedItems={selectedItems}
               activePinId={effectivePinId}
               inventory={inventory}
               inSheet
+              deferPrintChecks={isCanvasDragging}
               onDeselect={() => setSelectedItems([])}
               onSelect={selectSingle}
               onFocusPin={setActivePinId}

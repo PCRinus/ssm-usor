@@ -123,11 +123,36 @@ function planFilters(items: Summary[]) {
   };
 }
 
+const THUMBNAIL_STALE_TIME_MS = 5 * 60 * 1000;
+
 function Thumbnail({ plan }: { plan: Summary }) {
-  const { key, request } = useApi();
+  const { key, request, ready } = useApi();
+  const [node, setNode] = useState<HTMLElement | null>(null);
+  const [visible, setVisible] = useState(() => typeof IntersectionObserver === 'undefined');
+
+  useEffect(() => {
+    if (visible || !node || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setVisible(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '200px' }
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [node, visible]);
+
   const drawing = useGetEvacuationPlan(plan.id, {
     request,
-    query: { queryKey: key(getGetEvacuationPlanQueryKey(plan.id)), staleTime: 0, retry: false },
+    query: {
+      queryKey: key(getGetEvacuationPlanQueryKey(plan.id)),
+      enabled: ready && visible,
+      staleTime: THUMBNAIL_STALE_TIME_MS,
+      retry: false,
+    },
   });
   const page = useMemo(() => {
     if (!drawing.data) return;
@@ -135,7 +160,12 @@ function Thumbnail({ plan }: { plan: Summary }) {
     if (parsed.ok) return buildPosterPages(parsed.data, { maxPostingPoints: 1 })[0];
   }, [drawing.data]);
   return (
-    <span aria-hidden="true" className="grid h-10 w-14 shrink-0 place-items-center sm:h-14 sm:w-20">
+    <span
+      ref={setNode}
+      aria-hidden="true"
+      data-testid="plan-thumbnail"
+      className="grid h-10 w-14 shrink-0 place-items-center sm:h-14 sm:w-20"
+    >
       {page ? (
         <PosterPreviewSvg page={page} className="size-full" />
       ) : (

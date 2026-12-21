@@ -44,9 +44,15 @@ function getUTurnLandingHeight(h: number): number {
   return clamp(innerH * 0.28, 22, 46);
 }
 
+const polygonLabelPointCache = new WeakMap<readonly EvacuationPoint[], EvacuationPoint>();
+
 export function getRoomLabelAnchor(room: EvacuationRoom): EvacuationPoint {
   if (isPolygonRoom(room) && room.points) {
-    return findPolygonLabelPoint(room.points);
+    const cached = polygonLabelPointCache.get(room.points);
+    if (cached) return cached;
+    const computed = findPolygonLabelPoint(room.points);
+    polygonLabelPointCache.set(room.points, computed);
+    return computed;
   }
   const isUTurnStairs =
     (room.kind === 'stairs' || room.kind === 'exterior_stairs') &&

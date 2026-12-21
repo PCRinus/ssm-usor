@@ -169,15 +169,64 @@ function readingKey(page: SheetPage) {
 
 type PageOwners = { changes: Pick<Changes, 'pages'> };
 
-export function pagesOf(context: PageOwners & Pick<ReviewContext, 'proposal'>, personId: string) {
-  return context.proposal.pages
-    .filter((page) => ownerOf(context, page) === personId)
-    .map((page, index) => ({ page, index, place: readingPlace(page), key: readingKey(page) }))
-    .sort(
+type PageIndex = {
+  pages: Map<string, SheetPage[]>;
+  pageIds: Map<string, ReadonlySet<string>>;
+};
+
+const emptyPages: SheetPage[] = [];
+const emptyPageIds: ReadonlySet<string> = new Set();
+
+const pagesByProposal = new WeakMap<Proposal['pages'], WeakMap<Changes['pages'], PageIndex>>();
+
+function pageIndexOf(context: PageOwners & Pick<ReviewContext, 'proposal'>): PageIndex {
+  let byChanges = pagesByProposal.get(context.proposal.pages);
+  if (!byChanges) {
+    byChanges = new WeakMap();
+    pagesByProposal.set(context.proposal.pages, byChanges);
+  }
+  const known = byChanges.get(context.changes.pages);
+  if (known) return known;
+
+  const grouped = new Map<
+    string,
+    { page: SheetPage; index: number; place: number; key: string }[]
+  >();
+  for (let index = 0; index < context.proposal.pages.length; index += 1) {
+    const page = context.proposal.pages[index]!;
+    const owner = ownerOf(context, page);
+    if (owner === null) continue;
+    let bucket = grouped.get(owner);
+    if (!bucket) {
+      bucket = [];
+      grouped.set(owner, bucket);
+    }
+    bucket.push({ page, index, place: readingPlace(page), key: readingKey(page) });
+  }
+
+  const pages = new Map<string, SheetPage[]>();
+  const pageIds = new Map<string, ReadonlySet<string>>();
+  for (const [owner, bucket] of grouped) {
+    bucket.sort(
       (a, b) =>
         a.place - b.place || (a.key === b.key ? 0 : a.key < b.key ? -1 : 1) || a.index - b.index
-    )
-    .map(({ page }) => page);
+    );
+    const ordered = bucket.map(({ page }) => page);
+    pages.set(owner, ordered);
+    pageIds.set(owner, new Set(ordered.map((page) => page.id)));
+  }
+
+  const index: PageIndex = { pages, pageIds };
+  byChanges.set(context.changes.pages, index);
+  return index;
+}
+
+export function pagesOf(context: PageOwners & Pick<ReviewContext, 'proposal'>, personId: string) {
+  return pageIndexOf(context).pages.get(personId) ?? emptyPages;
+}
+
+function pageIdsOf(context: PageOwners & Pick<ReviewContext, 'proposal'>, personId: string) {
+  return pageIndexOf(context).pageIds.get(personId) ?? emptyPageIds;
 }
 
 export function ownerOf(context: PageOwners, page: SheetPage) {
@@ -213,7 +262,7 @@ export function resolveField(
   };
   // A declined match leaves the person new: the employee's values are no one's to keep.
   const app = context.changes.people[person.id]?.existing === false ? undefined : field.app;
-  const pages = new Set(pagesOf(context, person.id).map((page) => page.id));
+  const pages = pageIdsOf(context, person.id);
   const resolved = resolveEmployeeImportField(
     name,
     { options: field.options, app },
@@ -574,7 +623,7 @@ function sheetValues(
   const field = person.fields[name] as { options: { value: FieldValue; pageIds: string[] }[] };
   const chosen = change?.option === undefined ? undefined : field.options[change.option];
   if (chosen) return [chosen.value];
-  const pages = new Set(pagesOf(context, person.id).map((page) => page.id));
+  const pages = pageIdsOf(context, person.id);
   return field.options
     .filter((option) => option.pageIds.some((id) => pages.has(id)))
     .map((option) => option.value);

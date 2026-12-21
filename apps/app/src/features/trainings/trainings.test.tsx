@@ -643,6 +643,109 @@ describe("an employee's training tabs", () => {
     });
     expect(requests('POST', `${trainingsPath}/proposal`)).toHaveLength(0);
   });
+
+  it('defers per-row signature queries until a row actions menu or details panel is opened', async () => {
+    const secondAppRecord = {
+      ...periodicRecord,
+      id: '5a6b7c8d-9e0f-4a1b-8c2d-3e4f5a6b7c8d',
+      training: training({
+        id: '6b7c8d9e-0f1a-4b2c-9d3e-4f5a6b7c8d9e',
+        heldOn: '2026-08-01',
+      }),
+    };
+    mockApi({
+      [`GET ${employeePath}/training-records`]: () =>
+        Response.json({ items: [periodicRecord, secondAppRecord] }),
+    });
+    mountApp(authFixture(makeSession()).client, `${employeePage}/instruire/ssm`);
+    const user = userEvent.setup();
+    const items = await screen.findAllByTestId('training-record-item');
+    expect(items).toHaveLength(2);
+    expect(
+      requests('GET', `/clients/${clientId}/training-records/${periodicRecord.id}/signatures`)
+    ).toHaveLength(0);
+    expect(
+      requests('GET', `/clients/${clientId}/training-records/${secondAppRecord.id}/signatures`)
+    ).toHaveLength(0);
+
+    await user.click(within(items[0]!).getByTestId('training-record-row-menu'));
+    await waitFor(() =>
+      expect(
+        requests('GET', `/clients/${clientId}/training-records/${periodicRecord.id}/signatures`)
+      ).toHaveLength(1)
+    );
+    expect(
+      requests('GET', `/clients/${clientId}/training-records/${secondAppRecord.id}/signatures`)
+    ).toHaveLength(0);
+  });
+
+  it('holds edit and delete disabled while signatures load and locks them when a delayed signed response arrives', async () => {
+    let resolveSignatures!: (response: Response) => void;
+    mockApi({
+      [`GET ${employeePath}/training-records`]: () =>
+        Response.json({
+          items: [{ ...periodicRecord, signed: false, hasSignatures: false, printed: false }],
+        }),
+      [`GET /clients/${clientId}/training-records/${periodicRecord.id}/signatures`]: () =>
+        new Promise<Response>((resolve) => {
+          resolveSignatures = resolve;
+        }),
+    });
+    mountApp(authFixture(makeSession()).client, `${employeePage}/instruire/ssm`);
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByTestId('training-record-row-menu'));
+    expect(await screen.findByTestId('training-record-checking')).toBeTruthy();
+    expect(screen.getByTestId('training-record-edit').getAttribute('aria-disabled')).toBe('true');
+    expect(screen.getByTestId('training-record-delete').getAttribute('aria-disabled')).toBe('true');
+
+    resolveSignatures(
+      Response.json({
+        hasSignatures: true,
+        slots: [
+          {
+            role: 'trainee',
+            state: 'signed',
+            signerName: 'Popescu Ion',
+            signedAt: '2026-09-12T10:00:00Z',
+          },
+        ],
+      })
+    );
+
+    expect(await screen.findByTestId('training-record-lock')).toBeTruthy();
+    expect(screen.queryByTestId('training-record-checking')).toBeNull();
+    expect(screen.getByTestId('training-record-edit').getAttribute('aria-disabled')).toBe('true');
+    expect(screen.getByTestId('training-record-delete').getAttribute('aria-disabled')).toBe('true');
+  });
+
+  it('keeps edit and delete disabled with a retry action when signature lookup fails', async () => {
+    let shouldFail = true;
+    mockApi({
+      [`GET ${employeePath}/training-records`]: () =>
+        Response.json({
+          items: [{ ...periodicRecord, signed: false, hasSignatures: false, printed: false }],
+        }),
+      [`GET /clients/${clientId}/training-records/${periodicRecord.id}/signatures`]: () => {
+        if (shouldFail) return Response.json({ error: 'unavailable' }, { status: 503 });
+        return Response.json({ hasSignatures: false, slots: [] });
+      },
+    });
+    mountApp(authFixture(makeSession()).client, `${employeePage}/instruire/ssm`);
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByTestId('training-record-row-menu'));
+    expect(await screen.findByTestId('training-record-check-error')).toBeTruthy();
+    expect(screen.getByTestId('training-record-edit').getAttribute('aria-disabled')).toBe('true');
+    expect(screen.getByTestId('training-record-delete').getAttribute('aria-disabled')).toBe('true');
+
+    shouldFail = false;
+    await user.click(screen.getByTestId('training-record-check-retry'));
+    await waitFor(() =>
+      expect(screen.getByTestId('training-record-edit').getAttribute('aria-disabled')).toBeNull()
+    );
+    expect(screen.getByTestId('training-record-delete').getAttribute('aria-disabled')).toBeNull();
+  });
   it('says in words what a paper sheet does not write, and saves the training so', async () => {
     const asWritten = training({
       source: 'paper',
