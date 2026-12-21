@@ -11818,7 +11818,7 @@ export type Database = {
         Args: { p_client_id: string; p_organization_id: string };
         Returns: {
           bucket: string;
-          path: string;
+          paths: string[];
         }[];
       };
       dismiss_risk_sheet_suggestion: {

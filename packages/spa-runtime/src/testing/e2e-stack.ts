@@ -91,14 +91,8 @@ export async function removeTestOrganization(admin: StackClient, organizationId:
       p_client_id: clientId,
     });
     refused(`deleting client ${clientId}`, deleted);
-    const objects = deleted.data as { bucket: string; path: string }[];
-    for (const bucket of new Set(objects.map((object) => object.bucket))) {
-      const paths = objects.filter((object) => object.bucket === bucket);
-      await removeFiles(
-        admin,
-        bucket,
-        paths.map((object) => object.path)
-      );
+    for (const { bucket, paths } of deleted.data as { bucket: string; paths: string[] }[]) {
+      await removeFiles(admin, bucket, paths);
     }
   }
   await removeRows(admin, 'regeneration_jobs', organizationId);

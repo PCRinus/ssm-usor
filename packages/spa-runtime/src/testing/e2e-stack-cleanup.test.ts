@@ -38,8 +38,8 @@ function fakeStack(
     from: query,
     rpc: (name: string, args: { p_client_id: string }) =>
       settle(`rpc ${name} ${args.p_client_id}`, [
-        { bucket: 'documents', path: `o1/${args.p_client_id}/a.docx` },
-        { bucket: 'client-files', path: `o1/${args.p_client_id}/b.pdf` },
+        { bucket: 'documents', paths: [`o1/${args.p_client_id}/a.docx`] },
+        { bucket: 'client-files', paths: [`o1/${args.p_client_id}/b.pdf`] },
       ]),
     storage: {
       from: (bucket: string) => ({

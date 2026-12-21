@@ -996,12 +996,19 @@ describe('DELETE /clients/{clientId}', () => {
   const archived = { id: clientRow.id, archived_at: '2026-09-21T08:00:00+00:00' };
   const production = { ...env, ENVIRONMENT: 'production' };
   const objects = [
-    { bucket: 'documents', path: `${membership.organization_id}/${clientRow.id}/d/1.docx` },
-    { bucket: 'documents', path: `signed-sheets/${clientRow.id}/e/ssm-1/v1-a.pdf` },
-    { bucket: 'client-files', path: `${membership.organization_id}/${clientRow.id}/f.pdf` },
+    {
+      bucket: 'documents',
+      paths: [
+        `${membership.organization_id}/${clientRow.id}/d/1.docx`,
+        `signed-sheets/${clientRow.id}/e/ssm-1/v1-a.pdf`,
+      ],
+    },
+    { bucket: 'client-files', paths: [`${membership.organization_id}/${clientRow.id}/f.pdf`] },
     {
       bucket: 'work-accident-statements',
-      path: `${membership.organization_id}/${clientRow.id}/work-accidents/a/statements/s/signed.pdf`,
+      paths: [
+        `${membership.organization_id}/${clientRow.id}/work-accidents/a/statements/s/signed.pdf`,
+      ],
     },
   ];
   const remove = (bindings = env, token?: string) =>
@@ -1027,9 +1034,9 @@ describe('DELETE /clients/{clientId}', () => {
       (body as { prefixes: string[] }).prefixes,
     ]);
     expect(removed).toEqual([
-      ['/storage/v1/object/documents', [objects[0]!.path, objects[1]!.path]],
-      ['/storage/v1/object/client-files', [objects[2]!.path]],
-      ['/storage/v1/object/work-accident-statements', [objects[3]!.path]],
+      ['/storage/v1/object/documents', objects[0]!.paths],
+      ['/storage/v1/object/client-files', objects[1]!.paths],
+      ['/storage/v1/object/work-accident-statements', objects[2]!.paths],
     ]);
   });
 
