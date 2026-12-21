@@ -64,12 +64,22 @@ function forwardToApi(request: Request, url: URL, env: AdminWorkerEnv) {
   return env.API.fetch(new Request(new Request(target, request), { headers, redirect: 'manual' }));
 }
 
-function withSecurityHeaders(response: Response) {
-  const secured = new Response(response.body, response);
+const fingerprintedAsset = /^\/assets\/.+-[A-Za-z0-9_-]{8,}\.[a-z0-9]+$/i;
+
+function isImmutableAsset(pathname: string, response: Response) {
+  if (!fingerprintedAsset.test(pathname)) return false;
+  if (response.status !== 200 && response.status !== 304) return false;
+  return !(response.headers.get('content-type') ?? '').toLowerCase().includes('text/html');
+}
+
+function withSecurityHeaders(response: Response, cacheControl?: string) {
+  const body = response.status === 204 || response.status === 304 ? null : response.body;
+  const secured = new Response(body, response);
   secured.headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
   secured.headers.set('X-Frame-Options', 'DENY');
   secured.headers.set('Referrer-Policy', 'no-referrer');
   secured.headers.set('X-Content-Type-Options', 'nosniff');
+  if (cacheControl) secured.headers.set('Cache-Control', cacheControl);
   return secured;
 }
 
@@ -83,6 +93,11 @@ export default {
     const response = isApi
       ? await forwardToApi(request, url, env)
       : await env.ASSETS.fetch(request);
-    return withSecurityHeaders(response);
+    const cacheControl = isApi
+      ? undefined
+      : isImmutableAsset(url.pathname, response)
+        ? 'private, max-age=31536000, immutable'
+        : 'private, no-cache';
+    return withSecurityHeaders(response, cacheControl);
   },
 } satisfies ExportedHandler<AdminWorkerEnv>;

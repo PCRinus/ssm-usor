@@ -225,7 +225,9 @@ describe('the analytics questions on the way into the portal', () => {
     await readAgain(queryClient);
 
     await person.click(screen.getByTestId('language-en'));
-    expect(screen.getByTestId('language-en').getAttribute('aria-pressed')).toBe('true');
+    await waitFor(() =>
+      expect(screen.getByTestId('language-en').getAttribute('aria-pressed')).toBe('true')
+    );
     expect(queryClient.getQueryState(getGetPortalMeQueryKey())?.status).toBe('error');
   });
 

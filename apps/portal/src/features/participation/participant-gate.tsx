@@ -1,5 +1,8 @@
 import { Trans, useLingui } from '@lingui/react/macro';
-import { type AnalyticsPurpose, currentAnalyticsNoticeVersion } from '@ssm-usor/contracts';
+import {
+  type AnalyticsPurpose,
+  currentAnalyticsNoticeVersion,
+} from '@ssm-usor/contracts/analytics-notice';
 import { unansweredPurposes } from '@ssm-usor/observability';
 import { Button } from '@ssm-usor/ui/components/button';
 import { Outlet } from '@tanstack/react-router';

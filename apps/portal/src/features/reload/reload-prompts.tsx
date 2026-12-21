@@ -2,6 +2,8 @@ import { watchDeployedVersion } from '@ssm-usor/spa-runtime/version-watch';
 import { Toaster } from '@ssm-usor/ui/components/sonner';
 import { useEffect } from 'react';
 
+import { isCatalogPreloadError } from '@/app/i18n';
+
 import { showNewVersionToast } from './new-version-toast';
 import { ReloadDialog } from './reload-dialog';
 import { openOutdatedDialog } from './reload-store';
@@ -22,6 +24,7 @@ export function ReloadPrompts({ running = runningCommit }: { running?: string })
 
   useEffect(() => {
     const onPreloadError = (event: Event) => {
+      if (isCatalogPreloadError(event)) return;
       event.preventDefault();
       openOutdatedDialog('code_file');
     };

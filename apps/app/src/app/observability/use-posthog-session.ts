@@ -1,4 +1,4 @@
-import { currentAnalyticsNoticeVersion } from '@ssm-usor/contracts';
+import { currentAnalyticsNoticeVersion } from '@ssm-usor/contracts/analytics-notice';
 import { allowedCapture, captureChoicesRead } from '@ssm-usor/observability';
 import { useLocation } from '@tanstack/react-router';
 import { useEffect } from 'react';

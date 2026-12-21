@@ -1,4 +1,4 @@
-import { pageBounds, pageCount } from '@ssm-usor/contracts';
+import { pageBounds, pageCount } from '@ssm-usor/contracts/list-paging';
 import { Button } from '@ssm-usor/ui/components/button';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 

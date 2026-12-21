@@ -66,8 +66,8 @@ function mountReader(remainingReads = 5, onLimitReached = vi.fn()) {
 }
 
 describe(StatementIdPhoto, () => {
-  beforeEach(() => {
-    activateLocale('ro');
+  beforeEach(async () => {
+    await activateLocale('ro');
     read.mockReset();
   });
 
@@ -236,8 +236,8 @@ describe(StatementIdPhoto, () => {
     expect(onRead).not.toHaveBeenCalled();
   });
 
-  it('uses the English labels and remaining-attempt copy in the English portal', () => {
-    activateLocale('en');
+  it('uses the English labels and remaining-attempt copy in the English portal', async () => {
+    await activateLocale('en');
     render(
       <I18nProvider i18n={i18n}>
         <StatementIdPhoto

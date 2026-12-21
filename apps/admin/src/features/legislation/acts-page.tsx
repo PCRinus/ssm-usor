@@ -1,4 +1,5 @@
-import { type AdminLegalAct, adminLegislationErrorReasons } from '@ssm-usor/contracts';
+import type { AdminLegalAct } from '@ssm-usor/contracts/admin-legislation';
+import { adminLegislationErrorReasons } from '@ssm-usor/contracts/admin-legislation-constants';
 import { Badge } from '@ssm-usor/ui/components/badge';
 import { Button } from '@ssm-usor/ui/components/button';
 import {

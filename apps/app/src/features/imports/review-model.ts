@@ -43,7 +43,10 @@ import {
 import type { ImportDetail, ImportInference } from '@/api/generated/api';
 import { allocationLabels } from '@/features/protective-equipment/equipment-schema';
 
+import { type SectionId, sectionIds, sectionLabels } from './review-sections';
 import type { LabelledSource, SectionStatus, Source } from './review-types';
+
+export { type SectionId, sectionIds, sectionLabels };
 
 export type Proposal = NonNullable<ImportDetail['proposal']>;
 export type Option = {
@@ -58,28 +61,6 @@ export type ProposedField = { options: Option[] };
 export type Changes = ImportChanges;
 export type FieldChange = Changes['fields'][string];
 export type ItemChange = Changes['items'][string];
-
-export const sectionIds = [
-  'identity',
-  'workplaces',
-  'job-positions',
-  'responsible',
-  'training',
-  'fire-safety',
-  'equipment',
-] as const;
-
-export type SectionId = (typeof sectionIds)[number];
-
-export const sectionLabels: Record<SectionId, string> = {
-  identity: 'Identitatea clientului',
-  workplaces: 'Puncte de lucru',
-  'job-positions': 'Posturi de lucru',
-  responsible: 'Responsabili',
-  training: 'Instruire',
-  'fire-safety': 'Apărarea împotriva incendiilor',
-  equipment: 'Echipament de protecție',
-};
 
 export type ItemList =
   | 'workplaces'

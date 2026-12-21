@@ -3,7 +3,7 @@ import {
   type AnalyticsPurpose,
   analyticsPurposes,
   currentAnalyticsNoticeVersion,
-} from '@ssm-usor/contracts';
+} from '@ssm-usor/contracts/analytics-notice';
 import { type CaptureChoices, choiceAllows } from '@ssm-usor/observability';
 import { Button } from '@ssm-usor/ui/components/button';
 import { Notice } from '@ssm-usor/ui/components/notice';

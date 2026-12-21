@@ -17,6 +17,7 @@ afterEach(() => activateLocale(sourceLocale));
 // jsdom reports en-US; the portal's tests read the Romanian a Romanian browser gets.
 beforeEach(() => {
   vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['ro-RO', 'ro']);
+  return activateLocale(sourceLocale);
 });
 
 afterEach(() => vi.restoreAllMocks());

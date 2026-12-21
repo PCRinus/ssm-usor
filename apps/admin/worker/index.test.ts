@@ -77,6 +77,68 @@ describe('the Access check', () => {
     expect(assets.fetch).toHaveBeenCalledTimes(1);
     expect(response.headers.get('X-Robots-Tag')).toContain('noindex');
     expect(response.headers.get('X-Frame-Options')).toBe('DENY');
+    expect(response.headers.get('Cache-Control')).toBe('private, no-cache');
+  });
+
+  it('caches hashed assets privately and immutably while keeping unhashed files, HTML and version.json revalidated', async () => {
+    const token = await accessToken();
+    assets.fetch.mockResolvedValueOnce(
+      new Response('console.log(1);', {
+        status: 200,
+        headers: { 'content-type': 'application/javascript; charset=utf-8' },
+      })
+    );
+    const assetResponse = await call(
+      request('/assets/index-C9QgyZ1q.js', { 'Cf-Access-Jwt-Assertion': token })
+    );
+    expect(assetResponse.headers.get('Cache-Control')).toBe('private, max-age=31536000, immutable');
+
+    assets.fetch.mockResolvedValueOnce(
+      new Response(null, { status: 304, headers: { etag: '"v1"' } })
+    );
+    const revalidatedResponse = await call(
+      request('/assets/index-C9QgyZ1q.js', {
+        'Cf-Access-Jwt-Assertion': token,
+        'If-None-Match': '"v1"',
+      })
+    );
+    expect(revalidatedResponse.status).toBe(304);
+    expect(revalidatedResponse.headers.get('Cache-Control')).toBe(
+      'private, max-age=31536000, immutable'
+    );
+
+    assets.fetch.mockResolvedValueOnce(
+      new Response('{"ok":true}', {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      })
+    );
+    const unhashedResponse = await call(
+      request('/assets/config.json', { 'Cf-Access-Jwt-Assertion': token })
+    );
+    expect(unhashedResponse.headers.get('Cache-Control')).toBe('private, no-cache');
+
+    assets.fetch.mockResolvedValueOnce(
+      new Response('<!doctype html>', {
+        status: 200,
+        headers: { 'content-type': 'text/html; charset=utf-8' },
+      })
+    );
+    const fallbackResponse = await call(
+      request('/assets/missing-C9QgyZ1q.js', { 'Cf-Access-Jwt-Assertion': token })
+    );
+    expect(fallbackResponse.headers.get('Cache-Control')).toBe('private, no-cache');
+
+    assets.fetch.mockResolvedValueOnce(
+      new Response('{"commit":"abc"}', {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      })
+    );
+    const versionResponse = await call(
+      request('/version.json', { 'Cf-Access-Jwt-Assertion': token })
+    );
+    expect(versionResponse.headers.get('Cache-Control')).toBe('private, no-cache');
   });
 
   it.each([

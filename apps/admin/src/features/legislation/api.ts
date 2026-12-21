@@ -1,12 +1,14 @@
+import type {
+  AdminLegalAct,
+  AdminLegalActList,
+  AdminLegalChangeDetail,
+  AdminLegalChangeList,
+  AdminLegalCheckRunList,
+} from '@ssm-usor/contracts/admin-legislation';
 import {
-  type AdminLegalAct,
-  type AdminLegalActList,
-  type AdminLegalChangeDetail,
-  type AdminLegalChangeList,
   adminLegalChangeOutcomeFilters,
   adminLegalChangeStatusFilters,
-  type AdminLegalCheckRunList,
-} from '@ssm-usor/contracts';
+} from '@ssm-usor/contracts/admin-legislation-constants';
 import type { QueryClient } from '@tanstack/react-query';
 
 import { apiFetch, type ApiRequestOptions } from '@/api/http';

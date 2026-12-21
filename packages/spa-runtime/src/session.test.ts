@@ -313,14 +313,20 @@ describe('Supabase helpers', () => {
     ['a blank key', { url, publishableKey: '  ' }],
     ['a secret key', { url, publishableKey: 'sb_secret_x' }],
     ['an address it cannot parse', { url: 'not a url', publishableKey: 'sb_publishable_x' }],
+    [
+      'a non-http address',
+      { url: 'ftp://project.supabase.example', publishableKey: 'sb_publishable_x' },
+    ],
   ])('makes no client with %s', (_, config) => {
     expect(createSupabaseClient(config)).toBeNull();
   });
 
-  it('makes a client from a publishable key', () => {
-    expect(
-      createSupabaseClient({ url: ` ${url} `, publishableKey: ' sb_publishable_x ' })
-    ).not.toBeNull();
+  it('makes an auth client with the matching storage key from a publishable key', () => {
+    const client = createSupabaseClient({ url: ` ${url} `, publishableKey: ' sb_publishable_x ' });
+    expect(client).not.toBeNull();
+    expect((client?.auth as unknown as { storageKey?: string })?.storageKey).toBe(
+      'sb-project-auth-token'
+    );
   });
 
   it('tells a request that got no answer from a refusal', () => {

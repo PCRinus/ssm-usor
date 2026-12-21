@@ -28,8 +28,8 @@ export function PortalHeader({
           <img
             src="/brand/logo.png"
             alt=""
-            width={2172}
-            height={724}
+            width={480}
+            height={160}
             className="h-9 w-auto sm:h-10"
           />
         </Link>

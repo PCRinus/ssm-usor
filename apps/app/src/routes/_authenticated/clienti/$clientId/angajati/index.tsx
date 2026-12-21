@@ -1,4 +1,4 @@
-import { employeeSortKeys } from '@ssm-usor/contracts';
+import { employeeSortKeys } from '@ssm-usor/contracts/employee-constants';
 import { createFileRoute } from '@tanstack/react-router';
 import { z } from 'zod';
 

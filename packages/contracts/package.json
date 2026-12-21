@@ -3,42 +3,15 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "sideEffects": false,
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
-    "./fiam-codes": {
-      "types": "./dist/fiam-codes.d.ts",
-      "import": "./dist/fiam-codes.js"
-    },
-    "./work-accident-fiam": {
-      "types": "./dist/work-accident-fiam.d.ts",
-      "import": "./dist/work-accident-fiam.js"
-    },
-    "./mail": {
-      "types": "./dist/mail.d.ts",
-      "import": "./dist/mail.js"
-    },
-    "./sms": {
-      "types": "./dist/sms.d.ts",
-      "import": "./dist/sms.js"
-    },
-    "./romanian": {
-      "types": "./dist/romanian.d.ts",
-      "import": "./dist/romanian.js"
-    },
-    "./risk-levels": {
-      "types": "./dist/risk-levels.d.ts",
-      "import": "./dist/risk-levels.js"
-    },
-    "./free-tool-feedback": {
-      "types": "./dist/free-tool-feedback.d.ts",
-      "import": "./dist/free-tool-feedback.js"
-    },
-    "./plan-copy": {
-      "types": "./dist/plan-copy.d.ts",
-      "import": "./dist/plan-copy.js"
+    "./*": {
+      "types": "./dist/*.d.ts",
+      "import": "./dist/*.js"
     }
   },
   "scripts": {

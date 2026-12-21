@@ -1,4 +1,4 @@
-import { type AuthChangeEvent, createClient, type Session } from '@supabase/supabase-js';
+import { type AuthChangeEvent, AuthClient, type Session } from '@supabase/auth-js';
 import type { QueryClient } from '@tanstack/react-query';
 
 export type AuthError = { message: string; code?: string; status?: number; name?: string };
@@ -20,10 +20,14 @@ export function createSupabaseClient({
   url,
   publishableKey,
   flowType,
+  persistSession = true,
+  autoRefreshToken = true,
 }: {
   url: string | undefined;
   publishableKey: string | undefined;
   flowType?: 'pkce';
+  persistSession?: boolean;
+  autoRefreshToken?: boolean;
 }) {
   const address = url?.trim();
   const key = publishableKey?.trim();
@@ -31,14 +35,22 @@ export function createSupabaseClient({
   // These applications use publishable keys; server secret keys never belong in Vite env.
   if (!key.startsWith('sb_publishable_')) return null;
   try {
-    return createClient(address, key, {
-      auth: {
-        persistSession: true,
-        autoRefreshToken: true,
-        detectSessionInUrl: false,
-        ...(flowType && { flowType }),
+    const baseUrl = new URL(address.endsWith('/') ? address : `${address}/`);
+    if (baseUrl.protocol !== 'http:' && baseUrl.protocol !== 'https:') return null;
+    const auth = new AuthClient({
+      url: new URL('auth/v1', baseUrl).href,
+      headers: {
+        Authorization: `Bearer ${key}`,
+        apikey: key,
       },
+      // Matches @supabase/supabase-js default storage key so existing browser sessions persist.
+      storageKey: `sb-${baseUrl.hostname.split('.')[0]}-auth-token`,
+      persistSession,
+      autoRefreshToken,
+      detectSessionInUrl: false,
+      ...(flowType && { flowType }),
     });
+    return { auth };
   } catch {
     return null;
   }

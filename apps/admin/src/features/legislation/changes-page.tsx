@@ -1,9 +1,9 @@
-import {
-  type AdminLegalChangeListItem,
-  adminLegalChangeOutcomeFilters,
-  type LegalChangeOutcome,
-  type LegalChangeResolution,
-} from '@ssm-usor/contracts';
+import type { AdminLegalChangeListItem } from '@ssm-usor/contracts/admin-legislation';
+import { adminLegalChangeOutcomeFilters } from '@ssm-usor/contracts/admin-legislation-constants';
+import type {
+  LegalChangeOutcome,
+  LegalChangeResolution,
+} from '@ssm-usor/contracts/legislation-constants';
 import { Badge } from '@ssm-usor/ui/components/badge';
 import { Label } from '@ssm-usor/ui/components/label';
 import { NativeSelect, NativeSelectOption } from '@ssm-usor/ui/components/native-select';

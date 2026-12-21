@@ -8,9 +8,8 @@ import { Radar, Ruler } from 'lucide-react';
 
 import type { ListFilterFacet, ListFilterValues } from '@/components/list-filters/types';
 
+import { radarDistanceOptions } from './radar-distance';
 import { radarKindLabels } from './radar-signal';
-
-export const radarDistanceOptions = ['10', '20', '30', '50', '75', '100'] as const;
 
 export const radarFilterKeys = ['kinds', 'km'] as const;
 

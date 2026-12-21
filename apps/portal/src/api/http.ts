@@ -3,7 +3,7 @@ import {
   createApiHttp,
   type ErrorType as ApiErrorType,
 } from '@ssm-usor/api-http';
-import { clientContract } from '@ssm-usor/contracts';
+import { clientContract } from '@ssm-usor/contracts/client-contract';
 
 import { captureEvent } from '@/app/observability/posthog';
 import { openOutdatedDialog } from '@/features/reload/reload-store';

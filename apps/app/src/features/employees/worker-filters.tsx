@@ -1,17 +1,19 @@
 import {
   dutiesAcknowledgementFilters,
-  type EmployeeAttentionFilter,
-  employeeAttentionFilters,
   type EmployeeTrainingStateFilter,
   employeeTrainingStateFilters,
-  maxPageSize,
-  noWorkplace,
   type TestStateFilter,
   testStateFilters,
   testStateLabels,
   type TrainingDomain,
   trainingDomains,
 } from '@ssm-usor/contracts';
+import {
+  type EmployeeAttentionFilter,
+  employeeAttentionFilters,
+  noWorkplace,
+} from '@ssm-usor/contracts/employee-constants';
+import { maxPageSize } from '@ssm-usor/contracts/list-paging';
 import { useQuery } from '@tanstack/react-query';
 import {
   Briefcase,

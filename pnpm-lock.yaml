@@ -1146,6 +1146,9 @@ importers:
       '@ssm-usor/ui':
         specifier: workspace:*
         version: link:../ui
+      '@supabase/auth-js':
+        specifier: ^2.118.0
+        version: 2.118.0
     devDependencies:
       '@supabase/supabase-js':
         specifier: ^2.118.0

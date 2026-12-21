@@ -1,4 +1,4 @@
-import { formatEmployeeName } from '@ssm-usor/contracts';
+import { formatEmployeeName } from '@ssm-usor/contracts/employee-constants';
 import { createFileRoute, notFound } from '@tanstack/react-router';
 import { z } from 'zod';
 

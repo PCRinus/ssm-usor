@@ -1,12 +1,11 @@
 import { createSupabaseClient } from '@ssm-usor/spa-runtime/session';
-import { createClient } from '@supabase/supabase-js';
 
-const url = import.meta.env.VITE_SUPABASE_URL?.trim();
-const publishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim();
+export const supabaseUrl = import.meta.env.VITE_SUPABASE_URL?.trim();
+export const supabasePublishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim();
 
 export const supabase = createSupabaseClient({
-  url,
-  publishableKey,
+  url: supabaseUrl,
+  publishableKey: supabasePublishableKey,
   flowType: 'pkce',
 });
 
@@ -17,12 +16,15 @@ export async function verifyCurrentPassword(credentials: {
   password: string;
   options: { captchaToken?: string };
 }) {
-  if (!url || !publishableKey) {
+  const ephemeral = createSupabaseClient({
+    url: supabaseUrl,
+    publishableKey: supabasePublishableKey,
+    persistSession: false,
+    autoRefreshToken: false,
+  });
+  if (!ephemeral) {
     return { userId: null, error: { message: 'Authentication is not configured.' } };
   }
-  const ephemeral = createClient(url, publishableKey, {
-    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
-  });
   const { data, error } = await ephemeral.auth.signInWithPassword(credentials);
   if (!error) await ephemeral.auth.signOut({ scope: 'local' }).catch(() => undefined);
   return { userId: data.user?.id ?? null, error };

@@ -164,13 +164,15 @@ string missing from the compiled catalog would show its id.
 The locale is chosen in this order (`src/features/language/locale.ts`):
 
 1. Signed in, the language saved on the chosen participation (`client_participants.language`,
-   `language` in `/portal/me`), applied by `ParticipantGate` before the first paint.
+   `language` in `/portal/me`), applied by `ParticipantGate` (synchronously before paint once the
+   catalog is loaded, or as soon as the English catalog finishes loading).
 2. Otherwise the choice remembered on the device, in `localStorage` under
    `ssm-usor.portal.language`.
 3. Otherwise the browser: Romanian when any of `navigator.languages` starts with `ro`, English
    otherwise.
 
-`activateLocale` sets the catalog, `<html lang>` and the tab title, without a reload. The switch
+`activateLocale` loads the English catalog on demand (Romanian is bundled statically) and sets the
+catalog, `<html lang>` and the tab title, without a reload. The switch
 (`src/features/language/language-switch.tsx`, "RO | EN") sits in the header beside the account
 menu from 640 px, as a row of _Contul meu_ for the phone, and under the card of every page in the
 public frame (sign-in, the client picker, the privacy notice), above the version line. Where a
@@ -257,7 +259,8 @@ app's two prompts, worded for a participant (`src/features/reload`, on the app's
   and after a reload too (the closed build is kept in `localStorage`, as the app does). The
   toaster sits above the phone's bottom bar (`--portal-toast-bottom` in `src/styles.css`).
 - **A dialog** when the API answers `426 client_outdated` (`onClientOutdated` in
-  `src/api/http.ts`) or a route's code file fails to load (`vite:preloadError`). It cannot be
+  `src/api/http.ts`), a route's code file fails to load (`vite:preloadError`), or the lazy English
+  language catalog fails to load. It cannot be
   closed, never reloads by itself, and on a phone sits at the bottom like a sheet. Its line of
   reassurance follows the page, which sets it with `useReloadContext`: during a test, the
   answers before the current question are saved (each is saved on **Continuă**), or, when the

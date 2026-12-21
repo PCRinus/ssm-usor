@@ -1,6 +1,7 @@
 import { useLayoutEffect } from 'react';
 
-import { activateLocale, i18n, isLocale, type Locale } from '@/app/i18n';
+import { activateLocale, getRequestedLocale, isLocale, type Locale } from '@/app/i18n';
+import { openOutdatedDialog } from '@/features/reload/reload-store';
 
 const storageKey = 'ssm-usor.portal.language';
 
@@ -32,14 +33,20 @@ export function rememberDeviceLocale(locale: Locale) {
 
 export const deviceLocale = () => readDeviceLocale() ?? browserLocale();
 
-// A layout effect, so a participation's language replaces the device's before the first paint.
+export function switchLocale(locale: Locale) {
+  void activateLocale(locale).catch(() => {
+    openOutdatedDialog('code_file');
+  });
+}
+
+// A layout effect, so an already-loaded catalog replaces the device's language before paint.
 export function useActiveLocale(locale: Locale) {
   useLayoutEffect(() => {
-    if (i18n.locale !== locale) activateLocale(locale);
+    if (getRequestedLocale() !== locale) switchLocale(locale);
   }, [locale]);
 }
 
 export function chooseDeviceLocale(locale: Locale) {
   rememberDeviceLocale(locale);
-  activateLocale(locale);
+  switchLocale(locale);
 }

@@ -1,0 +1,1 @@
+export const radarDistanceOptions = ['10', '20', '30', '50', '75', '100'] as const;

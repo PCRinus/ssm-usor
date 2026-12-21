@@ -1,15 +1,34 @@
 import { z } from 'zod';
 
 import { documentSetSchema } from './documents';
+import {
+  type LegalActDomain,
+  legalActDomains,
+  type LegalActStatus,
+  legalActStatuses,
+  legalAmendmentOperations,
+  type LegalChangeOutcome,
+  legalChangeOutcomes,
+  type LegalChangeResolution,
+  legalChangeResolutions,
+} from './legislation-constants';
 import { maxPageSize, pageSchema } from './list';
+
+export {
+  type LegalActDomain,
+  legalActDomains,
+  type LegalActStatus,
+  legalActStatuses,
+  legalAmendmentOperations,
+  type LegalChangeOutcome,
+  legalChangeOutcomes,
+  type LegalChangeResolution,
+  legalChangeResolutions,
+};
 
 // The same for every organization, and read only: a scheduled job writes them (ADR 017).
 
-export const legalActStatuses = ['in_force', 'repealed'] as const;
-
 export const legalActStatusSchema = z.enum(legalActStatuses);
-
-export type LegalActStatus = z.infer<typeof legalActStatusSchema>;
 
 export const legalActSchema = z.object({
   id: z.string(),
@@ -27,23 +46,11 @@ export const legalActSchema = z.object({
 
 export type LegalAct = z.infer<typeof legalActSchema>;
 
-export const legalChangeResolutions = ['open', 'no_impact', 'template_version'] as const;
-
 export const legalChangeResolutionSchema = z.enum(legalChangeResolutions);
-
-export type LegalChangeResolution = z.infer<typeof legalChangeResolutionSchema>;
-
-export const legalChangeOutcomes = ['no_impact', 'quote_differs', 'needs_review'] as const;
 
 export const legalChangeOutcomeSchema = z.enum(legalChangeOutcomes);
 
-export type LegalChangeOutcome = z.infer<typeof legalChangeOutcomeSchema>;
-
-export const legalActDomains = ['ssm', 'su'] as const;
-
 export const legalActDomainSchema = z.enum(legalActDomains);
-
-export type LegalActDomain = z.infer<typeof legalActDomainSchema>;
 
 export const watchedLegalActSchema = legalActSchema.extend({
   // The act's official title without its kind, number and date, "privind apărarea împotriva
@@ -73,14 +80,6 @@ export const legalAmendingActSchema = z.object({
 });
 
 export type LegalAmendingAct = z.infer<typeof legalAmendingActSchema>;
-
-export const legalAmendmentOperations = [
-  'modified',
-  'supplemented',
-  'inserted',
-  'repealed',
-  'other',
-] as const;
 
 export const legalAmendedUnitSchema = z.object({
   // "Art. 36 alin. (2)"; "^" marks a superscript, "Art. 109^2".

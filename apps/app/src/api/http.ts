@@ -3,7 +3,8 @@ import {
   createApiHttp,
   type ErrorType as ApiErrorType,
 } from '@ssm-usor/api-http';
-import { actingAsHeader, clientContract } from '@ssm-usor/contracts';
+import { actingAsHeader } from '@ssm-usor/contracts/admin-impersonation-constants';
+import { clientContract } from '@ssm-usor/contracts/client-contract';
 import { toast } from '@ssm-usor/ui/lib/toast';
 
 import { captureEvent } from '@/app/observability/posthog';

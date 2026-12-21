@@ -1,8 +1,8 @@
+import type { AdminMemberListItem } from '@ssm-usor/contracts/admin-impersonation';
 import {
-  type AdminMemberListItem,
   adminResetMfaErrorReasons,
   maxImpersonationReasonLength,
-} from '@ssm-usor/contracts';
+} from '@ssm-usor/contracts/admin-impersonation-constants';
 import { Button } from '@ssm-usor/ui/components/button';
 import {
   Dialog,

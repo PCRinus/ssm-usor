@@ -15,6 +15,50 @@ const posthogProjectId = process.env.POSTHOG_PROJECT_ID;
 export default defineConfig({
   build: {
     sourcemap: posthogApiKey && posthogProjectId ? 'hidden' : false,
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            {
+              name: 'vendor-react',
+              tags: ['$initial'],
+              test: /[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/,
+              priority: 30,
+            },
+            {
+              name: 'vendor-tanstack',
+              tags: ['$initial'],
+              test: /[\\/]node_modules[\\/]@tanstack[\\/]/,
+              priority: 25,
+            },
+            {
+              name: 'vendor-auth',
+              tags: ['$initial'],
+              test: /[\\/]node_modules[\\/]@supabase[\\/]/,
+              priority: 20,
+            },
+            {
+              name: 'vendor-zod',
+              tags: ['$initial'],
+              test: /[\\/]node_modules[\\/]zod[\\/]/,
+              priority: 15,
+            },
+            {
+              name: 'vendor',
+              tags: ['$initial'],
+              test: /[\\/]node_modules[\\/]/,
+              priority: 10,
+            },
+            {
+              name: 'app-routes',
+              tags: ['$initial'],
+              test: /[\\/](?:src[\\/](?:routes|features|components|api|lib)|packages)[\\/]/,
+              priority: 5,
+            },
+          ],
+        },
+      },
+    },
   },
   define: {
     'import.meta.env.VITE_COMMIT_SHA': JSON.stringify(commit),

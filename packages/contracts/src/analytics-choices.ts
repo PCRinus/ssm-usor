@@ -1,12 +1,14 @@
 import { z } from 'zod';
 
-// Raised only when what is collected expands, which takes a fresh grant: one given under an
-// earlier notice no longer counts, while a refusal stays (ADR 056).
-export const currentAnalyticsNoticeVersion = '2026-12-21';
+import {
+  type AnalyticsPurpose,
+  analyticsPurposes,
+  currentAnalyticsNoticeVersion,
+} from './analytics-notice';
 
-export const analyticsPurposes = ['analytics', 'replay'] as const;
+export { type AnalyticsPurpose, analyticsPurposes, currentAnalyticsNoticeVersion };
+
 export const analyticsPurposeSchema = z.enum(analyticsPurposes);
-export type AnalyticsPurpose = z.infer<typeof analyticsPurposeSchema>;
 
 export const analyticsChoiceSchema = z.object({
   granted: z.boolean(),

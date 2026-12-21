@@ -1,5 +1,8 @@
 import { Trans, useLingui } from '@lingui/react/macro';
-import { type AnalyticsPurpose, currentAnalyticsNoticeVersion } from '@ssm-usor/contracts';
+import {
+  type AnalyticsPurpose,
+  currentAnalyticsNoticeVersion,
+} from '@ssm-usor/contracts/analytics-notice';
 import { useAnalyticsAnswers } from '@ssm-usor/spa-runtime/analytics-answers';
 import { Button } from '@ssm-usor/ui/components/button';
 import { ConsentQuestion } from '@ssm-usor/ui/components/consent-question';
