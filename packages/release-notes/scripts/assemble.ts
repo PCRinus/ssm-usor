@@ -29,24 +29,18 @@ const draft = await draftUpdate(
   { pullRequests, contributions: collected.contributions },
   { gateway }
 );
-if (draft.kind === 'fallback' && gateway !== undefined && pullRequests.length > 0) {
-  warn(`No model draft, the update keeps the first item as its headline: ${draft.reason}.`);
+if (draft.kind === 'fallback' && pullRequests.length > 0) {
+  warn(`No model draft, using the original pull request items: ${draft.reason}.`);
 }
 const result = assembleRelease(pullRequests, collected, trailer, draft);
 writeFileSync(out, `${result.body}\n`);
 console.log(result.summary);
 
 function readGateway(): Gateway | undefined {
-  const url = process.env.AI_GATEWAY_URL;
-  const token = process.env.AI_GATEWAY_TOKEN;
-  const anthropicApiKey = process.env.ANTHROPIC_API_KEY?.trim() || undefined;
-  if (url && token) return { url, token, ...(anthropicApiKey ? { anthropicApiKey } : {}) };
-  if (url || token) {
-    warn(
-      'AI_GATEWAY_URL and AI_GATEWAY_TOKEN must both be set for the model draft; neither is used.'
-    );
-  }
-  return undefined;
+  const url = process.env.AI_GATEWAY_URL?.trim();
+  const token = process.env.AI_GATEWAY_TOKEN?.trim();
+  const anthropicApiKey = process.env.ANTHROPIC_API_KEY?.trim();
+  return url && token && anthropicApiKey ? { url, token, anthropicApiKey } : undefined;
 }
 
 function readPullRequests(path: string): PullRequest[] {

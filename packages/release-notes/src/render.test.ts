@@ -146,6 +146,18 @@ describe('assembleReleaseBody', () => {
     expect(headlineOf([testsBlock], null)).toBe('Teste compuse din banca de întrebări');
   });
 
+  it.each([
+    ['ă'.repeat(160), 'ă'.repeat(160)],
+    ['a'.repeat(159) + ' și altele', 'a'.repeat(159) + '…'],
+    ['ă'.repeat(161), 'Remedieri'],
+  ])('keeps a valid headline and the full fix for %s', (fix, headline) => {
+    const blocks = [{ ...emptyBlock, fixes: [fix] }];
+    expect(parseReleaseBody(assembleReleaseBody({ blocks }))).toMatchObject({
+      kind: 'update',
+      update: { headline, fixes: [fix] },
+    });
+  });
+
   it('leaves the lead out when it is absent or blank', () => {
     const body = assembleReleaseBody({ headline: 'Titlu', lead: ' ', blocks: [testsBlock] });
     expect(body.startsWith('# Titlu\n\n## Ce e nou\n')).toBe(true);

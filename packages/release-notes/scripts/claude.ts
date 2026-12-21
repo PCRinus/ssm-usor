@@ -4,15 +4,15 @@ import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 import { type DraftCall, draftModel, draftSchema, type Gateway } from './draft.js';
 
 export function claudeCall(gateway: Gateway, fetcher: typeof fetch = fetch): DraftCall {
-  const apiKey = gateway.anthropicApiKey?.trim();
+  const apiKey = gateway.anthropicApiKey.trim();
   const client = new Anthropic({
     baseURL: `${gateway.url.replace(/\/+$/, '')}/anthropic`,
-    apiKey: apiKey || 'unified-billing',
+    apiKey,
     defaultHeaders: {
       'cf-aig-authorization': `Bearer ${gateway.token}`,
-      ...(apiKey ? { 'x-api-key': apiKey } : {}),
+      'x-api-key': apiKey,
     },
-    fetch: apiKey ? withoutBearerAuth(fetcher) : withoutProviderKey(fetcher),
+    fetch: withoutBearerAuth(fetcher),
     timeout: 120_000,
   });
   return async ({ system, user }) => {
@@ -40,17 +40,6 @@ export function claudeCall(gateway: Gateway, fetcher: typeof fetch = fetch): Dra
 function withoutBearerAuth(inner: typeof fetch): typeof fetch {
   return (input, init) => {
     const headers = new Headers(init?.headers);
-    headers.delete('authorization');
-    return inner(input, { ...init, headers });
-  };
-}
-
-// AI Gateway forwards any provider credential it finds on the request and only then falls back
-// to Unified Billing, so the SDK's placeholder key must not reach it.
-export function withoutProviderKey(inner: typeof fetch): typeof fetch {
-  return (input, init) => {
-    const headers = new Headers(init?.headers);
-    headers.delete('x-api-key');
     headers.delete('authorization');
     return inner(input, { ...init, headers });
   };

@@ -108,18 +108,19 @@ annotated one.
 
 ## AI Gateway for the update draft
 
-**Deploy production** drafts each release's update with Claude Haiku 5.5 through
-[Cloudflare AI Gateway](https://developers.cloudflare.com/ai-gateway/), paid from the account's
-prepaid AI Gateway credits (Unified Billing), so no Anthropic account or key exists anywhere
-([ADR 026](architecture/adr-026-updates-and-release-review.md)). Without the settings below the
-release still goes out, with the first item as its headline. To set it up once:
+**Deploy production** drafts the member update with Claude Sonnet 5.5 at high effort through
+[Cloudflare AI Gateway](https://developers.cloudflare.com/ai-gateway/). The Anthropic Messages
+request carries the repository's `ANTHROPIC_API_KEY` as `x-api-key`, so
+[Anthropic bills the request](https://developers.cloudflare.com/ai-gateway/features/unified-billing/#credential-precedence).
+If any credential is missing or the draft fails validation, the reviewer gets the original
+items with a headline derived from the first one ([ADR 026](architecture/adr-026-updates-and-release-review.md)).
 
 1. In the Cloudflare dashboard, open **AI → AI Gateway** and select **Create Gateway**. Name it
    `ssm-usor`, keep **Authenticated Gateway** on and log collection on; caching and rate limiting
    stay off. The gateway can also be created with the API, with a token holding
    **AI Gateway → Edit**.
-2. On the same page, under **Credits Available**, select **Manage** and top up. One release costs
-   well under a cent; a small balance with auto top-up off lasts years.
+2. Set the GitHub repository secret `ANTHROPIC_API_KEY` to a key from the Anthropic workspace
+   whose API credits should pay for drafting.
 3. In **My Profile → API Tokens**, create a custom token named `ssm-usor-release-notes` with the
    single permission **Account → AI Gateway → Run** for this account. Any token with that
    permission can call every gateway in the account, so it gets nothing else and is kept apart
@@ -151,10 +152,10 @@ the reason `import_unavailable`, and everything else works. Once, by hand:
    over the repository's.
 3. On the gateway's **Settings**, keep log collection on and set log retention to 30 days, as
    ADR 030 promises in the data processing agreement.
-4. OpenAI and Gemini are paid from the same credits (Unified Billing): no OpenAI or Google
-   account or key is needed. A client costs about $0.13, and locating a sheet page about $0.0015;
-   watch the gateway's analytics, filtered by the request metadata `organizationId`, for the cost
-   per organization.
+4. OpenAI and Gemini use Cloudflare Unified Billing. Top up under **Credits Available → Manage**
+   in AI Gateway. A client costs about $0.13, and locating a sheet page about $0.0015. Watch
+   the gateway's analytics, filtered by the request metadata `organizationId`, for the cost per
+   organization.
 5. Run **Deploy production** or merge to `main`, which uploads both to the API Worker.
 
 The API's import also needs the extractor in `apps/pdf` (the `EXTRACTOR` binding), which the PDF

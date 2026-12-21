@@ -8,7 +8,7 @@ import { clean, foldKey, type SectionKey } from '../src/dialect.js';
 import { parseReleaseBody, renderUpdate, type Update, type UpdateFeature } from '../src/index.js';
 import type { Contribution, PullRequest } from './release.js';
 
-export const draftModel = 'claude-haiku-5-5';
+export const draftModel = 'claude-sonnet-5-5';
 
 export const limits = {
   headline: 80,
@@ -65,7 +65,7 @@ export interface DraftSource {
 export interface Gateway {
   url: string;
   token: string;
-  anthropicApiKey?: string;
+  anthropicApiKey: string;
 }
 
 export interface DraftOptions {
@@ -78,8 +78,8 @@ export async function draftUpdate(
   options: DraftOptions
 ): Promise<DraftOutcome> {
   if (source.pullRequests.length === 0) return fallback('nothing was merged');
-  if (options.gateway === undefined)
-    return fallback('AI_GATEWAY_URL and AI_GATEWAY_TOKEN are not set');
+  if (!options.gateway?.anthropicApiKey.trim())
+    return fallback('drafting requires AI_GATEWAY_URL, AI_GATEWAY_TOKEN and ANTHROPIC_API_KEY');
 
   let answer: unknown;
   try {
@@ -282,6 +282,9 @@ export const systemPrompt = readFileSync(promptPath, 'utf8')
   .replace(/^# .*\n(?:.*\n)*?(?=## Who reads it)/, '')
   .replaceAll('{{headline_limit}}', String(limits.headline))
   .replaceAll('{{lead_limit}}', String(limits.lead))
+  .replaceAll('{{title_limit}}', String(limits.title))
+  .replaceAll('{{text_limit}}', String(limits.text))
+  .replaceAll('{{line_limit}}', String(limits.line))
   .trim();
 
 export function draftPrompt({ pullRequests, contributions }: DraftSource): DraftPrompt {

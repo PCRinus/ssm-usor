@@ -36,7 +36,11 @@ A release pull request was rejected: a bot keeping `releases/next.md` open on `m
 
 ### The headline and the lead are drafted by a model, with a plain fallback
 
-The lines come from the pull requests, but a release needs one headline and one lead that no pull request wrote, and five pull requests about one feature may leave five lines where one was meant. In **Choose the release**, Claude (Haiku 5.5 at high effort, reached through Cloudflare AI Gateway and paid from the account's AI Gateway credits, chosen on 2026-10-24 for the best score per cost among the small models; one constant to change) receives the collected blocks and the titles and bodies of the merged pull requests and returns the headline, the lead, the items merged where they overlap, and a line for any pull request that looks user-facing yet carries no block, each such line suffixed "(propus)" so that the reviewer sees it was not written by a person. The model never invents an item that no pull request supports, and the reviewer edits or deletes what it wrote like any other line. Without the gateway settings, or when the call fails, the fallback is deterministic: the headline is the first new feature's title, or the first improvement when there is none, and the lead is empty. The model is not on the path that publishes: the gate is.
+Pull requests supply the items. The release needs one headline, one lead and a way to combine overlapping items. In **Choose the release**, Claude Sonnet 5.5 receives the collected blocks and the titles and bodies of the merged pull requests. The job calls Anthropic Messages at high effort through Cloudflare AI Gateway with the repository's Anthropic key. The prompt takes its character limits from the validator.
+
+The model drafts the headline and lead, combines overlapping items and may propose lines for user-facing pull requests without a block. Each proposal ends with "(propus)" for the reviewer to check or delete. Every original item must be accounted for exactly once in its own section.
+
+Missing credentials, a failed call or a rejected answer all leave the reviewer with the original items and no lead. The first feature title, improvement or fix supplies the headline, in that order. If a bullet exceeds 160 characters, the headline uses its first sentence if it fits, otherwise it ends at a word boundary with an ellipsis. If even the first word is too long, the section name serves as the headline. Publication still requires approval.
 
 ### The release body is the source, a `releases` table is the copy the app reads
 

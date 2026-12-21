@@ -266,18 +266,25 @@ describe('validateDraft', () => {
   });
 });
 
-const gateway = { url: 'https://gateway.example/v1/account/ssm-usor', token: 'test-token' };
+const gateway = {
+  url: 'https://gateway.example/v1/account/ssm-usor',
+  token: 'test-token',
+  anthropicApiKey: 'test-key',
+};
 
 describe('draftUpdate', () => {
-  it('falls back without a key and never calls the model', async () => {
-    const call = vi.fn();
+  it.each([undefined, { ...gateway, anthropicApiKey: ' ' }])(
+    'skips the model without gateway or Anthropic credentials',
+    async (credentials) => {
+      const call = vi.fn();
 
-    await expect(draftUpdate(source, { gateway: undefined, call })).resolves.toEqual({
-      kind: 'fallback',
-      reason: 'AI_GATEWAY_URL and AI_GATEWAY_TOKEN are not set',
-    });
-    expect(call).not.toHaveBeenCalled();
-  });
+      await expect(draftUpdate(source, { gateway: credentials, call })).resolves.toEqual({
+        kind: 'fallback',
+        reason: 'drafting requires AI_GATEWAY_URL, AI_GATEWAY_TOKEN and ANTHROPIC_API_KEY',
+      });
+      expect(call).not.toHaveBeenCalled();
+    }
+  );
 
   it('sends the pull requests and the numbered items, and returns the accepted draft', async () => {
     const call = vi.fn().mockResolvedValue(goodDraft());
@@ -308,6 +315,40 @@ describe('draftUpdate', () => {
 });
 
 describe('assembleRelease with a draft', () => {
+  it('keeps both original bullets when a 302-character merge is rejected', async () => {
+    const first = 'Alegi ce date trimiți.';
+    const long = (first + ' ').padEnd(302, 'ă');
+    const requests = [
+      pullRequest(1, 'Consent', ['## Actualizări', '## Îmbunătățiri', '- ' + long]),
+      employeeFilter,
+    ];
+    const collected = collectBlocks(requests);
+    if (collected.kind !== 'collected') throw new Error(collected.kind);
+    const draft = await draftUpdate(
+      { pullRequests: requests, contributions: collected.contributions },
+      {
+        gateway,
+        call: async () => ({
+          ...goodDraft(),
+          features: [],
+          fixes: [],
+          proposed: [],
+          improvements: [{ sources: ['I1', 'I2'], text: long }],
+        }),
+      }
+    );
+    expect(draft).toEqual({
+      kind: 'fallback',
+      reason:
+        'the draft was rejected: a merged line under improvements is 302 characters, over 300',
+    });
+    const { body } = assembleRelease(requests, collected, '', draft);
+    expect(parseReleaseBody(body)).toMatchObject({
+      kind: 'update',
+      update: { headline: first, improvements: [long, 'Lista de angajați are un filtru „La zi”.'] },
+    });
+  });
+
   it('writes the drafted update and lists the proposed lines in the summary', async () => {
     const collected = collectBlocks(pullRequests);
     if (collected.kind !== 'collected') throw new Error(collected.kind);
@@ -334,6 +375,9 @@ describe('systemPrompt', () => {
     expect(systemPrompt.startsWith('## Who reads it')).toBe(true);
     expect(systemPrompt).toContain(`at most ${limits.headline} characters`);
     expect(systemPrompt).toContain(`at most ${limits.lead} characters`);
+    expect(systemPrompt).toContain(`titles in at most ${limits.title} characters`);
+    expect(systemPrompt).toContain(`paragraphs in at most ${limits.text} characters`);
+    expect(systemPrompt).toContain(`at most ${limits.line} characters`);
     expect(systemPrompt).not.toContain('{{');
     expect(systemPrompt).toContain('## Contract');
   });

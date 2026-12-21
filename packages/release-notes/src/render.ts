@@ -1,4 +1,5 @@
 import { clean, emptySections, hasItems, iconLabel, sectionTitles, whereLabel } from './dialect.js';
+import { updateLimits } from './limits.js';
 import type { Update, UpdateFeature, UpdateSections } from './types.js';
 
 export interface ReleaseBodyInput {
@@ -62,5 +63,15 @@ function mergeSections(blocks: UpdateSections[]): UpdateSections {
 }
 
 function fallbackHeadline(sections: UpdateSections): string {
-  return clean(sections.features[0]?.title ?? sections.improvements[0] ?? sections.fixes[0] ?? '');
+  const first = clean(
+    sections.features[0]?.title ?? sections.improvements[0] ?? sections.fixes[0] ?? ''
+  );
+  const limit = updateLimits.headline;
+  if (first.length <= limit) return first;
+
+  const sentence = first.match(/^.*?[.!?](?= )/u)?.[0];
+  if (sentence && sentence.length <= limit) return sentence;
+  const end = first.lastIndexOf(' ', limit - 1);
+  if (end > 0) return first.slice(0, end) + '…';
+  return sections.improvements.length ? sectionTitles.improvements : sectionTitles.fixes;
 }
