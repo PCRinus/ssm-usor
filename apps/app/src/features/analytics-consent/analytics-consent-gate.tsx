@@ -1,9 +1,5 @@
-import {
-  type AnalyticsPurpose,
-  analyticsPurposes,
-  currentAnalyticsNoticeVersion,
-} from '@ssm-usor/contracts';
-import { choiceAnswer } from '@ssm-usor/observability';
+import { type AnalyticsPurpose, currentAnalyticsNoticeVersion } from '@ssm-usor/contracts';
+import { unansweredPurposes } from '@ssm-usor/observability';
 import { lazy, type ReactNode, Suspense, useState } from 'react';
 
 import type { useMe } from '@/features/account/use-me';
@@ -24,18 +20,12 @@ export function AnalyticsConsentGate({
 }) {
   // Undefined until the account is read, empty once the person is in.
   const [asked, setAsked] = useState<AnalyticsPurpose[]>();
-  const choices = me.data?.analyticsChoices;
+  const choices = me.data?.analyticsChoices ?? null;
   // The choices are the account's own, so an admin acting as a member would answer for themselves.
   const acting = Boolean(me.data?.impersonation);
 
   if (!asked && (me.data || me.isError)) {
-    setAsked(
-      choices && !acting
-        ? analyticsPurposes.filter(
-            (purpose) => choiceAnswer(choices, purpose, currentAnalyticsNoticeVersion) === undefined
-          )
-        : []
-    );
+    setAsked(acting ? [] : unansweredPurposes(choices, currentAnalyticsNoticeVersion));
   }
 
   if (asked?.length && !acting) {

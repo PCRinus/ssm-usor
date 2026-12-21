@@ -8,6 +8,7 @@ import {
   createProvider,
   inviteAdministratorByEmail,
   lastSignInCode,
+  refuseAnalytics,
 } from './support';
 
 test.afterAll(cleanUp);
@@ -54,6 +55,7 @@ test('an invited client administrator signs in and finds the employees, their re
   );
   await expect(notice.getByRole('checkbox')).toHaveCount(0);
   await page.getByTestId('privacy-notice-accept').click();
+  await refuseAnalytics(page);
 
   const home = page.getByTestId('portal-home');
   await expect(home.getByRole('heading', { level: 1 })).toHaveText('Brutăria Veche E2E S.R.L.');

@@ -5,7 +5,7 @@ import {
   type CaptureChoices,
   captureChoicesRead,
   choiceAllows,
-  choiceAnswer,
+  unansweredPurposes,
 } from './capture';
 
 const currentNoticeVersion = '2026-12-17';
@@ -72,19 +72,22 @@ describe('a choice made under another notice', () => {
   });
 });
 
-describe('what the person answered', () => {
-  const answered = (choice: CaptureChoices['analytics']) =>
-    choiceAnswer({ analytics: choice, replay: null }, 'analytics', currentNoticeVersion);
+describe('what the person still has to answer', () => {
+  const unanswered = (analytics: CaptureChoices['analytics']) =>
+    unansweredPurposes({ analytics, replay: refused }, currentNoticeVersion);
 
-  it('is missing until they answer, and again once they agreed to an earlier notice only', () => {
-    expect(answered(null)).toBeUndefined();
-    expect(answered({ granted: true, noticeVersion: '2026-10-01' })).toBeUndefined();
+  it('is what they never answered, or allowed under an earlier notice only', () => {
+    expect(unanswered(null)).toEqual(['analytics']);
+    expect(unanswered({ granted: true, noticeVersion: '2026-10-01' })).toEqual(['analytics']);
   });
 
-  it('is a grant under this notice, or a refusal under any', () => {
-    expect(answered(granted)).toBe(true);
-    expect(answered(refused)).toBe(false);
-    expect(answered({ granted: false, noticeVersion: '2026-10-01' })).toBe(false);
+  it('is nothing after a grant under this notice, or a refusal under any', () => {
+    expect(unanswered(granted)).toEqual([]);
+    expect(unanswered({ granted: false, noticeVersion: '2026-10-01' })).toEqual([]);
+  });
+
+  it('is nothing when the choices could not be read', () => {
+    expect(unansweredPurposes(null, currentNoticeVersion)).toEqual([]);
   });
 });
 

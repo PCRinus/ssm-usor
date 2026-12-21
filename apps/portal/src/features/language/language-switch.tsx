@@ -12,7 +12,7 @@ import { activateLocale, type Locale } from '@/app/i18n';
 import type { Participation } from '@/features/participation/participation-context';
 import { useApiRequest } from '@/lib/request';
 
-import { chooseDeviceLocale, rememberDeviceLocale } from './locale';
+import { chooseDeviceLocale, deviceLocale, rememberDeviceLocale } from './locale';
 
 // Each language is named in itself, so a reader finds theirs whichever one is showing.
 const options: { locale: Locale; short: string; name: string }[] = [
@@ -76,7 +76,11 @@ export function ParticipantLanguageSwitch({
 
   function choose(language: Locale) {
     const key = getGetPortalMeQueryKey();
-    const show = (shown: PortalMeResponseParticipationsItem['language']) =>
+    const show = (shown: PortalMeResponseParticipationsItem['language']) => {
+      activateLocale(shown ?? deviceLocale());
+      // A write marks a failed read as successful, and capture would restart on choices that may
+      // have been withdrawn since.
+      if (queryClient.getQueryState(key)?.status === 'error') return;
       queryClient.setQueryData<PortalMeResponse>(
         key,
         (me) =>
@@ -89,9 +93,9 @@ export function ParticipantLanguageSwitch({
             ),
           }
       );
+    };
     rememberDeviceLocale(language);
     show(language);
-    activateLocale(language);
     save.mutate(
       { participantId: participation.participantId, data: { language } },
       { onError: () => show(participation.language) }

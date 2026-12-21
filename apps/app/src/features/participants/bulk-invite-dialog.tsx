@@ -423,7 +423,7 @@ function BulkInviteForm({
 const portalSteps = [
   {
     title: 'Cum le folosim datele',
-    text: 'O informare la prima intrare, despre evidența instruirilor. Apasă «Am înțeles».',
+    text: 'O informare la prima intrare, despre evidența instruirilor. Apasă «Am înțeles», apoi alege dacă ne lasă să vedem cum folosește portalul.',
   },
   {
     title: 'Actul adițional privind semnarea electronică',

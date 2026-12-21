@@ -19,6 +19,7 @@ import {
   useSetPortalAnalyticsChoice,
 } from '@/api/generated/api';
 import { cardClass } from '@/components/page';
+import { useAuth } from '@/features/auth/auth-context';
 import { privacyPolicyUrl } from '@/features/participation/privacy-notice';
 import { useApiRequest } from '@/lib/request';
 
@@ -100,6 +101,8 @@ function PurposeChoice({
   const { t } = useLingui();
   const request = useApiRequest();
   const queryClient = useQueryClient();
+  const { auth, session } = useAuth();
+  const accountId = session?.user.id;
   const id = useId();
   const save = useSetPortalAnalyticsChoice({
     request,
@@ -108,6 +111,8 @@ function PurposeChoice({
       scope: { id: 'analytics-choices' },
       // A read started before the save would land after it and bring a withdrawn grant back.
       onSuccess: async (analyticsChoices) => {
+        // The cache holds the account signed in now, which may no longer be the one that answered.
+        if (auth.getSnapshot().session?.user.id !== accountId) return;
         const queryKey = getGetPortalMeQueryKey();
         await queryClient.cancelQueries({ queryKey });
         queryClient.setQueryData<PortalMeResponse>(

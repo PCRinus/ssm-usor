@@ -124,12 +124,35 @@ describe('the analytics questions on the way in', () => {
     fails = false;
     await user.click(screen.getByRole('button', { name: 'Încearcă din nou' }));
     await shell();
-    expect(saved.map(({ purpose }) => purpose)).toEqual([
-      'analytics',
-      'replay',
-      'analytics',
-      'replay',
-    ]);
+    expect(saved.map(({ purpose }) => purpose)).toEqual(['analytics', 'replay', 'replay']);
+  });
+
+  it('are not sent again when the other reply shows them stored', async () => {
+    const { saved, user } = mount({}, (purpose, store) => {
+      if (purpose !== 'analytics') return undefined;
+      store();
+      return failed();
+    });
+    await user.click(await screen.findByTestId('analytics-consent-analytics-yes'));
+    await user.click(radio('analytics-consent-replay-yes'));
+    await user.click(await enter());
+    await screen.findByTestId('analytics-consent-error');
+    await user.click(screen.getByRole('button', { name: 'Încearcă din nou' }));
+    await shell();
+    expect(saved.map(({ purpose }) => purpose)).toEqual(['analytics', 'replay']);
+  });
+
+  it('are sent though another tab has answered since they were asked', async () => {
+    const { runtime, saved, user, withdraw } = mount();
+    await enter();
+    withdraw('analytics');
+    withdraw('replay');
+    await act(() => runtime.queryClient.refetchQueries({ queryKey: meQueryKey('user-one') }));
+    await user.click(radio('analytics-consent-analytics-yes'));
+    await user.click(radio('analytics-consent-replay-no'));
+    await user.click(await enter());
+    await shell();
+    expect(saved.map(({ purpose }) => purpose)).toEqual(['analytics', 'replay']);
   });
 
   it('cannot be changed once sent, as one may be stored although its reply is lost', async () => {
@@ -175,8 +198,8 @@ describe('the analytics questions on the way in', () => {
     });
   });
 
-  it('let the person in offline', async () => {
-    const { user } = mount({}, () => {
+  it('let the person in offline, with nothing saved', async () => {
+    const { runtime, saved, user } = mount({}, () => {
       throw new TypeError('Failed to fetch');
     });
     const button = await enter();
@@ -188,6 +211,10 @@ describe('the analytics questions on the way in', () => {
     await screen.findByTestId('analytics-consent-error');
     await user.click(await enter());
     await shell();
+    expect(saved).toHaveLength(2);
+    expect(
+      runtime.queryClient.getQueryData<MeResponse>(meQueryKey('user-one'))?.analyticsChoices
+    ).toEqual(unanswered);
   });
 
   it('let the person in when the session cannot be read in time', async () => {
@@ -220,20 +247,6 @@ describe('the analytics questions on the way in', () => {
     );
     expect(screen.getByTestId<HTMLInputElement>('client-legal-name').value).toBe('Alfa');
     expect(screen.queryByTestId('analytics-consent')).toBeNull();
-  });
-
-  it('enter without saving after a failure', async () => {
-    const { runtime, saved, user } = mount({}, failed);
-    await user.click(await screen.findByTestId('analytics-consent-analytics-yes'));
-    await user.click(radio('analytics-consent-replay-yes'));
-    await user.click(await enter());
-    await screen.findByTestId('analytics-consent-error');
-    await user.click(await enter());
-    await shell();
-    expect(saved).toHaveLength(2);
-    expect(
-      runtime.queryClient.getQueryData<MeResponse>(meQueryKey('user-one'))?.analyticsChoices
-    ).toEqual(unanswered);
   });
 
   it('are not asked of an admin acting as a member', async () => {

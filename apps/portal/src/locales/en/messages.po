@@ -392,6 +392,7 @@ msgid "Am trimis un cod prin SMS la <0>{hint}</0>."
 msgstr "We sent a code by text message to <0>{hint}</0>."
 
 #: src/features/account/analytics-choices-section.tsx
+#: src/features/analytics-consent/analytics-consent-page.tsx
 msgid "Analiza utilizării"
 msgstr "Usage analytics"
 
@@ -405,8 +406,8 @@ msgid "Angajator"
 msgstr "Employer"
 
 #: src/features/participation/privacy-notice.tsx
-msgid "Angajatorul este obligat să țină aceste evidențe de Legea nr. 319/2006 a securității și sănătății în muncă, de HG nr. 1425/2006 și de OMAI nr. 712/2005. Datele sunt prelucrate pentru aceste obligații legale, nu pe baza unui acord pe care să ți-l cerem, iar portalul doar ți le arată. Dacă ceva nu este corect, spune-i specialistului {organizationName}."
-msgstr "The employer must keep these records under Legea nr. 319/2006 (Law 319/2006 on occupational safety and health), HG nr. 1425/2006 (the Government Decision implementing it) and OMAI nr. 712/2005 (the Order of the Minister of Administration and Interior on fire safety training). The data is processed to meet these legal obligations, not on the basis of a consent we would ask you for, and the portal only shows it to you. If something is not right, tell the {organizationName} specialist."
+msgid "Angajatorul este obligat să țină aceste evidențe de Legea nr. 319/2006 a securității și sănătății în muncă, de HG nr. 1425/2006 și de OMAI nr. 712/2005. Datele sunt prelucrate pentru aceste obligații legale, nu pe baza unui acord pe care să ți-l cerem, iar portalul doar ți le arată. Dacă ceva nu este corect, spune-i specialistului {organizationName}, care face corectura."
+msgstr "The employer must keep these records under Legea nr. 319/2006 (Law 319/2006 on occupational safety and health), HG nr. 1425/2006 (the Government Decision implementing it) and OMAI nr. 712/2005 (the Order of the Minister of Administration and Interior on fire safety training). The data is processed to meet these legal obligations, not on the basis of a consent we would ask you for, and the portal only shows it to you. If something is not right, tell the {organizationName} specialist, who will correct it."
 
 #: src/features/work-accidents/statement-form.tsx
 msgid "Angajatorul nu are aceste date. Completează-le; rămân doar pe declarație."
@@ -543,6 +544,10 @@ msgstr "What needs correcting"
 #: src/features/tests/study-card.tsx
 msgid "Ce trebuie să știi"
 msgstr "What you need to know"
+
+#: src/features/analytics-consent/analytics-consent-page.tsx
+msgid "Ce vedem este legat de contul tău și nu ajunge la angajator sau la prestatorul SSM. Te poți răzgândi oricând în Contul meu."
+msgstr "What we see is linked to your account and does not reach your employer or the SSM provider. You can change your mind at any time in My account."
 
 #: src/features/signing/signing-code-step.tsx
 msgid "Cere un cod nou"
@@ -1232,6 +1237,7 @@ msgstr "Upload a PDF"
 #: src/app/App.tsx
 #: src/components/page.tsx
 #: src/features/account/analytics-choices-section.tsx
+#: src/features/analytics-consent/analytics-consent-page.tsx
 #: src/features/participation/participant-gate.tsx
 #: src/features/signing/signatures-panel.tsx
 #: src/features/signing/signing-page.tsx
@@ -1247,6 +1253,7 @@ msgid "Închide"
 msgstr "Close"
 
 #: src/features/account/analytics-choices-section.tsx
+#: src/features/analytics-consent/analytics-consent-page.tsx
 msgid "Înregistrarea sesiunilor"
 msgstr "Session recordings"
 
@@ -1312,6 +1319,10 @@ msgstr "Training"
 msgid "Instruirile tale"
 msgstr "Your training sessions"
 
+#: src/features/analytics-consent/analytics-consent-page.tsx
+msgid "Instruirile, testele și semnarea merg la fel, orice răspunzi."
+msgstr "Trainings, tests and signing work the same, whatever you answer."
+
 #: src/features/signing/signing-messages.ts
 msgid "instruit"
 msgstr "trainee"
@@ -1323,6 +1334,11 @@ msgstr "Sign in"
 #: src/features/auth/sign-in-page.tsx
 msgid "Intră în portal"
 msgstr "Sign in to the portal"
+
+#: src/features/analytics-consent/analytics-consent-page.tsx
+msgctxt "after the analytics questions"
+msgid "Intră în portal"
+msgstr "Enter the portal"
 
 #: src/features/tests/test-result.tsx
 msgid "Întrebarea {number}"
@@ -1463,6 +1479,10 @@ msgstr "Changes to occupational safety and health rules or to the company's own 
 msgid "Modificarea tehnologiilor existente sau a procedurilor de lucru"
 msgstr "Changes to existing technologies or work procedures"
 
+#: src/features/analytics-consent/analytics-consent-page.tsx
+msgid "Ne ajuți să îmbunătățim portalul?"
+msgstr "Will you help us improve the portal?"
+
 #: src/features/tests/test-sheet-line.tsx
 msgid "necerută"
 msgstr "not requested"
@@ -1583,6 +1603,10 @@ msgstr "Your choice could not be saved. Check your internet connection and try a
 msgid "Nu am putut salva răspunsul. Verifică conexiunea la internet și încearcă din nou."
 msgstr "We could not save the answer. Check your internet connection and try again."
 
+#: src/features/analytics-consent/analytics-consent-page.tsx
+msgid "Nu am putut salva răspunsurile. Verifică conexiunea la internet și încearcă din nou."
+msgstr "We could not save your answers. Check your internet connection and try again."
+
 #: src/features/work-accidents/statement-form.tsx
 msgid "Nu am putut salva. Încercăm din nou la următoarea modificare."
 msgstr "We could not save. We will try again at your next change."
@@ -1646,6 +1670,10 @@ msgstr "It no longer waits for your signature: it was signed, cancelled or chang
 #: src/features/signing/signing-messages.ts
 msgid "Nu mai poți semna pentru această firmă. Spune-i specialistului."
 msgstr "You can no longer sign for this company. Tell the specialist."
+
+#: src/features/analytics-consent/analytics-consent-page.tsx
+msgid "Nu permit"
+msgstr "Do not allow"
 
 #: src/features/reload/reload-dialog.tsx
 msgid "Nu s-a semnat încă nimic. După reîncărcare poți semna."
@@ -1727,6 +1755,10 @@ msgstr "Serious and imminent danger"
 msgid "Permis de ședere"
 msgstr "Residence permit"
 
+#: src/features/analytics-consent/analytics-consent-page.tsx
+msgid "Permit"
+msgstr "Allow"
+
 #: src/features/responsible-persons/responsible-persons-section.tsx
 msgid "Persoane responsabile"
 msgstr "Responsible persons"
@@ -1736,6 +1768,7 @@ msgid "Poate a fost scos din evidența companiei."
 msgstr "They may have been removed from the company's records."
 
 #: src/app/portal-footer.tsx
+#: src/features/analytics-consent/analytics-consent-page.tsx
 msgid "Politica de confidențialitate"
 msgstr "Privacy policy"
 
@@ -1771,6 +1804,10 @@ msgstr "One or more answers may be correct."
 #: src/features/signing/signing-page.tsx
 msgid "Poți cere altul în {secondsLeft} s."
 msgstr "You can ask for another in {secondsLeft} s."
+
+#: src/features/analytics-consent/analytics-consent-page.tsx
+msgid "Poți intra și acum. Te întrebăm din nou data viitoare."
+msgstr "You can still go in now. We will ask again next time."
 
 #: src/features/signing/signing-page.tsx
 msgid "Poți semna instruirile și fără actul adițional, dar specialistul le va vedea cu mențiunea „act adițional nesemnat” până îl semnezi."
@@ -1835,6 +1872,18 @@ msgstr "workplace"
 #: src/features/account/analytics-choices-section.tsx
 msgid "Putem revedea ce s-a întâmplat pe ecranul tău, ca să aflăm unde se blochează oamenii. Numele, datele personale și ce scrii sunt ascunse."
 msgstr "We can play back what happened on your screen, to find where people get stuck. Names, personal data and what you type are hidden."
+
+#: src/features/analytics-consent/analytics-consent-page.tsx
+msgid "Putem revedea ce s-a întâmplat pe ecranul tău, ca să aflăm unde te-ai blocat. Numele, datele personale și ce scrii sunt ascunse."
+msgstr "We can watch again what happened on your screen, to find out where you got stuck. Names, personal data and what you type are hidden."
+
+#: src/features/analytics-consent/analytics-consent-page.tsx
+msgid "Răspunde la ambele întrebări ca să continui."
+msgstr "Answer both questions to continue."
+
+#: src/features/analytics-consent/analytics-consent-page.tsx
+msgid "Răspunde la întrebare ca să continui."
+msgstr "Answer the question to continue."
 
 #: src/features/reload/reload-dialog.tsx
 msgid "Răspunsul la întrebarea 1 este salvat. După reîncărcare vei bifa din nou răspunsul la întrebarea {current}."
@@ -2004,6 +2053,7 @@ msgstr "Preparing the document…"
 msgid "Se pregătește fișa…"
 msgstr "Preparing the sheet…"
 
+#: src/features/analytics-consent/analytics-consent-page.tsx
 #: src/features/participation/privacy-notice.tsx
 #: src/features/work-accidents/statement-form.tsx
 msgid "Se salvează…"
@@ -2375,6 +2425,10 @@ msgstr "Next annual test: {nextAnnual}"
 #: src/features/account/analytics-choices-section.tsx
 msgid "Vedem ce pagini deschizi, ce butoane apeși și ce erori tehnice apar, ca să știm ce avem de îmbunătățit."
 msgstr "We see which pages you open, which buttons you press and which technical errors occur, so we know what to improve."
+
+#: src/features/analytics-consent/analytics-consent-page.tsx
+msgid "Vedem ce pagini deschizi, ce butoane apeși și ce erori tehnice apar."
+msgstr "We see which pages you open, which buttons you press and which technical errors appear."
 
 #: src/features/participation/participant-gate.tsx
 msgid "Verifică conexiunea la internet și încearcă din nou."

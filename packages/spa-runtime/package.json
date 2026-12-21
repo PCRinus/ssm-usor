@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./analytics-answers": "./src/analytics-answers.ts",
     "./session": "./src/session.ts",
     "./auth-context": "./src/auth-context.ts",
     "./captcha": "./src/captcha.ts",
