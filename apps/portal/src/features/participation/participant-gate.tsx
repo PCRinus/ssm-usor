@@ -22,6 +22,7 @@ export function ParticipantGate({ userId }: { userId: string }) {
   const me = useGetPortalMe({ request: apiRequest });
   const [chosenId, setChosenId] = useState(() => readChosenParticipant(userId));
   const [asked, setAsked] = useState<AnalyticsPurpose[]>();
+  const [refused, setRefused] = useState(false);
   const participations = me.data?.participations ?? [];
   const participation =
     participations.length === 1
@@ -34,6 +35,11 @@ export function ParticipantGate({ userId }: { userId: string }) {
     setAsked(unansweredPurposes(me.data.analyticsChoices, currentAnalyticsNoticeVersion));
   }
 
+  // Only a read that succeeds takes a refusal back: another failure after it proves nothing.
+  const refusedNow =
+    me.isError && (refused || (me.error instanceof ApiHttpError && me.error.status === 403));
+  if (refusedNow !== refused) setRefused(refusedNow);
+
   if (me.isPending) {
     return (
       <main data-testid="portal-loading" className="grid min-h-svh place-items-center">
@@ -43,11 +49,10 @@ export function ParticipantGate({ userId }: { userId: string }) {
       </main>
     );
   }
-  const refused = me.error instanceof ApiHttpError && me.error.status === 403;
   // A later read that fails takes nothing away from someone who is already in, a test or the
   // analytics answers they are sending included. Capture stops until a read succeeds.
-  if (refused || !me.data) {
-    return refused ? (
+  if (refusedNow || !me.data) {
+    return refusedNow ? (
       <PublicFrame
         testId="portal-no-access"
         title={t`Contul acesta nu are acces la portal`}

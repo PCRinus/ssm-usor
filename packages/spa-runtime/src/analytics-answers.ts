@@ -38,29 +38,33 @@ export function useAnalyticsAnswers<Purpose extends string, Saved extends Choice
       const late = new Promise<never>((_, reject) =>
         signal.addEventListener('abort', () => reject(signal.reason))
       );
+      let answered = false;
       const results = await Promise.allSettled(
-        given.map(async ([purpose, granted]) => ({
-          purpose,
-          choices: await Promise.race([save(purpose, granted, signal), late]),
-        }))
+        given.map(async ([purpose, granted]) => {
+          const choices = await Promise.race([save(purpose, granted, signal), late]);
+          // Only a sign-out or an account switch takes the screen away while it saves, and the
+          // account read in the cache is then someone else's.
+          if (!mounted.current) return;
+          // Written as it arrives: held back for the other reply, it could undo a withdrawal read
+          // meanwhile. The first replaces the cache, which may hold a grant withdrawn since. The
+          // second may predate the first request's save, so it is believed about its own purpose.
+          const first = !answered;
+          answered = true;
+          // A read started before the save would land after it and bring the unanswered choices back.
+          await queryClient.cancelQueries({ queryKey });
+          queryClient.setQueryData<{ analyticsChoices: Saved | null }>(
+            queryKey,
+            (me) =>
+              me && {
+                ...me,
+                analyticsChoices:
+                  first || !me.analyticsChoices
+                    ? choices
+                    : { ...me.analyticsChoices, [purpose]: choices[purpose] },
+              }
+          );
+        })
       );
-      const answered = results.flatMap((result) =>
-        result.status === 'fulfilled' ? [result.value] : []
-      );
-      // Only a sign-out or an account switch takes the screen away while it saves, and the account
-      // read in the cache is then someone else's.
-      if (answered[0] && mounted.current) {
-        // The replies, not the cache, which may hold a grant withdrawn since. Either reply may
-        // predate the other request's save, so each is believed about its own purpose.
-        const analyticsChoices = { ...answered[0].choices };
-        for (const { purpose, choices } of answered) analyticsChoices[purpose] = choices[purpose];
-        // A read started before the save would land after it and bring the unanswered choices back.
-        await queryClient.cancelQueries({ queryKey });
-        queryClient.setQueryData<{ analyticsChoices: Saved | null }>(
-          queryKey,
-          (me) => me && { ...me, analyticsChoices }
-        );
-      }
       const failure = results.find((result) => result.status === 'rejected');
       if (failure) throw failure.reason;
     },

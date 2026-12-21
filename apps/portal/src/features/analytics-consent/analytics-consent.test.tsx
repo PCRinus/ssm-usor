@@ -31,7 +31,7 @@ const answer = (granted: boolean, noticeVersion = currentAnalyticsNoticeVersion)
 const unanswered: Choices = { analytics: null, replay: null };
 
 let me: PortalMeResponse;
-let readFails: boolean;
+let readFails: number | false;
 
 const account = (
   analyticsChoices: PortalMeResponse['analyticsChoices'],
@@ -57,7 +57,7 @@ beforeEach(async () => {
     'fetch',
     vi.fn(async () =>
       readFails
-        ? Response.json({ error: 'internal', message: 'No.' }, { status: 500 })
+        ? Response.json({ error: 'internal', message: 'No.' }, { status: readFails })
         : Response.json(me)
     )
   );
@@ -154,7 +154,7 @@ describe('the analytics questions on the way into the portal', () => {
     await person.click(await enter());
     await screen.findByTestId('analytics-consent-error');
 
-    readFails = true;
+    readFails = 500;
     await act(() => queryClient.refetchQueries({ queryKey: getGetPortalMeQueryKey() }));
     readFails = false;
     await act(() => queryClient.refetchQueries({ queryKey: getGetPortalMeQueryKey() }));
@@ -191,5 +191,63 @@ describe('the analytics questions on the way into the portal', () => {
     expect(
       queryClient.getQueryData<PortalMeResponse>(getGetPortalMeQueryKey())?.analyticsChoices
     ).toEqual(refusedBoth);
+  });
+
+  it('stay away with the portal once access is refused, until a read succeeds', async () => {
+    me = account({ analytics: answer(false), replay: answer(false) });
+    const { queryClient } = open();
+    await screen.findByTestId('portal-home');
+    const read = () =>
+      act(async () => {
+        await queryClient.refetchQueries({ queryKey: getGetPortalMeQueryKey() });
+        // React Query tells the screen in a later task.
+        await new Promise((resolve) => setTimeout(resolve));
+      });
+
+    readFails = 403;
+    await read();
+    await screen.findByTestId('portal-no-access');
+    readFails = 500;
+    await read();
+    expect(screen.queryByTestId('portal-no-access')).toBeTruthy();
+    expect(screen.queryByTestId('portal-home')).toBeNull();
+
+    readFails = false;
+    await read();
+    await screen.findByTestId('portal-home');
+  });
+
+  it('change language after a failed read without passing it for a good one', async () => {
+    me = account({ analytics: answer(true), replay: null });
+    const { person, queryClient } = open();
+    await enter();
+    readFails = 500;
+    await act(() => queryClient.refetchQueries({ queryKey: getGetPortalMeQueryKey() }));
+
+    await person.click(screen.getByTestId('language-en'));
+    expect(screen.getByTestId('language-en').getAttribute('aria-pressed')).toBe('true');
+    expect(queryClient.getQueryState(getGetPortalMeQueryKey())?.status).toBe('error');
+  });
+
+  it('never put a withdrawn grant back when the other answer times out', async () => {
+    me = account(unanswered);
+    let fail!: (reason: Error) => void;
+    vi.mocked(setPortalAnalyticsChoice).mockImplementation(async (purpose) => {
+      if (purpose === 'replay') return new Promise((_, reject) => (fail = reject));
+      return { analytics: answer(true), replay: null };
+    });
+    const { person, queryClient } = open();
+    const choices = () =>
+      queryClient.getQueryData<PortalMeResponse>(getGetPortalMeQueryKey())?.analyticsChoices;
+    await person.click(await screen.findByTestId('analytics-consent-analytics-yes'));
+    await person.click(screen.getByTestId('analytics-consent-replay-yes'));
+    await person.click(await enter());
+    await waitFor(() => expect(choices()?.analytics?.granted).toBe(true));
+
+    me = account({ analytics: answer(false), replay: null });
+    await act(() => queryClient.refetchQueries({ queryKey: getGetPortalMeQueryKey() }));
+    await act(async () => fail(new Error('timeout')));
+    await screen.findByTestId('analytics-consent-error');
+    expect(choices()?.analytics?.granted).toBe(false);
   });
 });
