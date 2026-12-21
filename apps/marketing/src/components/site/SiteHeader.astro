@@ -470,7 +470,15 @@ const drawerCtaHref = onFeature ? '#cont' : `${home}#cont`;
       }
     };
 
-    const setMenu = (activeKey: string | null, { focusKey }: { focusKey?: string } = {}) => {
+    let hoverTimer: number | undefined;
+    let openedByHover = false;
+
+    const setMenu = (
+      activeKey: string | null,
+      { focusKey, byHover = false }: { focusKey?: string; byHover?: boolean } = {}
+    ) => {
+      window.clearTimeout(hoverTimer);
+      openedByHover = byHover;
       for (const menu of navMenus) {
         if (!menu.panel) continue;
         const open = menu.key === activeKey;
@@ -516,12 +524,40 @@ const drawerCtaHref = onFeature ? '#cont' : `${home}#cont`;
       closeTimer = window.setTimeout(finishClose, 240);
     };
 
-    // Click-only disclosure: hover triggers flicker when moving across the header.
+    // The pointer crosses the other trigger and the gap under the bar on its way to a panel.
+    const HOVER_OPEN_DELAY_MS = 120;
+    const HOVER_CLOSE_DELAY_MS = 250;
+
+    const panelHasKeyboardFocus = () =>
+      root.querySelector('[data-nav-panel] :focus-visible') !== null;
+
+    const hoverMenu = (activeKey: string | null) => {
+      window.clearTimeout(hoverTimer);
+      if (getOpenMenuKey() === activeKey) return;
+      hoverTimer = window.setTimeout(
+        () => setMenu(activeKey, { byHover: activeKey !== null }),
+        activeKey ? HOVER_OPEN_DELAY_MS : HOVER_CLOSE_DELAY_MS
+      );
+    };
+
     for (const menu of navMenus) {
       menu.trigger.addEventListener('click', () => {
         const isOpen = menu.trigger.getAttribute('aria-expanded') === 'true';
-        setMenu(isOpen ? null : menu.key);
+        // Hover has usually opened the menu before the click lands, so that click keeps it open.
+        setMenu(isOpen && !openedByHover ? null : menu.key);
       });
+
+      for (const area of [menu.trigger, menu.panel]) {
+        // A tap also fires pointerenter, and the click after it would close the menu again.
+        area?.addEventListener('pointerenter', (event) => {
+          if (event.pointerType === 'mouse') hoverMenu(menu.key);
+        });
+        area?.addEventListener('pointerleave', (event) => {
+          if (event.pointerType !== 'mouse') return;
+          window.clearTimeout(hoverTimer);
+          if (openedByHover && !panelHasKeyboardFocus()) hoverMenu(null);
+        });
+      }
 
       menu.panel?.addEventListener('click', (event) => {
         if ((event.target as HTMLElement).closest('a')) setMenu(null);
@@ -572,7 +608,8 @@ const drawerCtaHref = onFeature ? '#cont' : `${home}#cont`;
     document.addEventListener('keydown', (event) => {
       if (event.key !== 'Escape') return;
       const openKey = getOpenMenuKey();
-      if (openKey) setMenu(null, { focusKey: openKey });
+      const returnFocus = !openedByHover || panelHasKeyboardFocus();
+      setMenu(null, { focusKey: openKey && returnFocus ? openKey : undefined });
     });
 
     window.matchMedia('(min-width: 901px)').addEventListener('change', (event) => {
@@ -614,6 +651,7 @@ const drawerCtaHref = onFeature ? '#cont' : `${home}#cont`;
   }
   .mainnav > a,
   .navbtn {
+    position: relative;
     display: inline-flex;
     align-items: center;
     gap: 5px;
@@ -644,6 +682,15 @@ const drawerCtaHref = onFeature ? '#cont' : `${home}#cont`;
   }
   .navbtn.open .chev {
     transform: rotate(180deg);
+  }
+  /* Bridges the gap to the panel, so a slow pointer never leaves the menu on its way down. */
+  .navbtn.open::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    height: 28px;
   }
   .auth {
     display: flex;
