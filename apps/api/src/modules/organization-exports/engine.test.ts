@@ -476,7 +476,7 @@ function createFakeBackend(options?: {
     },
 
     'POST /storage/v1/upload/resumable': (call) => {
-      expect(call.init?.redirect).toBe('error');
+      expect(call.init?.redirect).toBe('manual');
       expect(call.headers.get('Tus-Resumable')).toBe('1.0.0');
       expect(call.headers.get('Authorization')).toBe(`Bearer ${testSecretKey}`);
       expect(call.headers.get('apikey')).toBe(testSecretKey);
@@ -507,7 +507,7 @@ function createFakeBackend(options?: {
       });
     },
     'HEAD /storage/v1/upload/resumable/*': (call) => {
-      expect(call.init?.redirect).toBe('error');
+      expect(call.init?.redirect).toBe('manual');
       expect(call.headers.get('Tus-Resumable')).toBe('1.0.0');
       expect(call.headers.get('Authorization')).toBe(`Bearer ${testSecretKey}`);
       expect(call.headers.get('apikey')).toBe(testSecretKey);
@@ -528,7 +528,7 @@ function createFakeBackend(options?: {
       });
     },
     'PATCH /storage/v1/upload/resumable/*': async (call) => {
-      expect(call.init?.redirect).toBe('error');
+      expect(call.init?.redirect).toBe('manual');
       expect(call.headers.get('Tus-Resumable')).toBe('1.0.0');
       expect(call.headers.get('Authorization')).toBe(`Bearer ${testSecretKey}`);
       expect(call.headers.get('apikey')).toBe(testSecretKey);
