@@ -153,13 +153,18 @@ const M = legalEntity.filled ? 'span' : 'mark';
       securitatea și funcționarea site-ului. Temei: interesul legitim.
     </li>
     <li>
-      <strong>Analiză pe site-ul de prezentare.</strong> Folosim PostHog, fără cookie-uri și fără
-      stocare în browser, ca să numărăm vizitele, să vedem ce pagini și secțiuni sunt citite, de
-      unde vin vizitatorii, cât de repede se încarcă paginile și câți vizitatori lasă adresa în
-      formularul de anunțuri. Un vizitator este recunoscut în cursul aceleiași zile printr-un cod
-      calculat pe serverele PostHog din adresa IP, browser și site, cu o cheie care se schimbă
-      zilnic; adresa IP nu se păstrează și nu poate fi reconstituită din cod. Nu asociem aceste date
-      cu o persoană. Temei: interesul legitim de a ști dacă site-ul este vizitat și înțeles.
+      <strong>Analiză pe site-ul de prezentare.</strong> Folosim PostHog ca să numărăm vizitele, să
+      vedem ce pagini și secțiuni sunt citite, de unde vin vizitatorii, cât de repede se încarcă
+      paginile și câți vizitatori lasă adresa în formularul de anunțuri. Cât timp nu ai acceptat
+      cookie-urile, facem asta fără cookie-uri și fără stocare în browser: un vizitator este
+      recunoscut în cursul aceleiași zile printr-un cod calculat pe serverele PostHog din adresa IP,
+      browser și site, cu o cheie care se schimbă zilnic; adresa IP nu se păstrează și nu poate fi
+      reconstituită din cod. Temei: interesul legitim de a ști dacă site-ul este vizitat și înțeles.
+      Dacă accepți cookie-urile, PostHog păstrează în browserul tău un identificator generat la
+      întâmplare, după care vedem că ai revenit pe site, și strânge date pentru hărți de căldură:
+      locurile în care vizitatorii dau clic sau mișcă mouse-ul și cât coboară în pagină. Temei:
+      consimțământul tău, pe care îl poți retrage oricând din „Cookie-uri”, în subsolul site-ului.
+      Orice ai alege, nu legăm aceste date de numele tău sau de contul tău din platformă.
     </li>
     <li>
       <strong>Feedback pentru instrumentele gratuite.</strong> Dacă alegi să ne trimiți feedback din
@@ -221,20 +226,34 @@ const M = legalEntity.filled ? 'span' : 'mark';
     citirea actului de identitate.
   </p>
 
-  <h2>4. Cookie-uri</h2>
+  <h2 id="cookie-uri">4. Cookie-uri</h2>
   <p>
-    Site-ul de prezentare nu folosește cookie-uri de urmărire sau de publicitate; analiza de pe el
-    nu scrie nimic în browser. Dacă nu vrei să fii numărat, deschide site-ul cu
-    <code>?analytics=off</code> la sfârșitul adresei; alegerea se reține în stocarea locală a
-    browserului și se șterge cu <code>?analytics=auto</code>. Instrumentele gratuite salvează în
-    stocarea locală a browserului doar data până la care să nu îți mai afișeze fereastra de feedback
-    după un export (fără identificatori de urmărire), iar generatorul de plan de evacuare își
-    păstrează ciorna local, în browser. Platforma folosește stocarea locală pentru autentificare.
-    Cât timp analiza utilizării sau înregistrarea sesiunilor este pornită, PostHog păstrează în
-    stocarea filei de browser, până închizi fila, identificatorul sesiunii și setările sale; dacă le
-    oprești pe amândouă, nu păstrează nimic. O conversație deschisă prin „Raportează o problemă”
-    rămâne în stocarea locală până ieși din cont. Portalul lucrătorilor folosește stocarea la fel,
-    fără conversațiile de asistență. PostHog nu se încarcă pe paginile de autentificare.
+    Site-ul de prezentare te întreabă dacă accepți cookie-urile. Până accepți, analiza de pe el nu
+    scrie nimic în browser. Cookie-uri de publicitate nu folosim. Răspunsul tău se păstrează 6 luni
+    în cookie-ul <code>ssmusor-cookies</code>, apoi te întrebăm din nou. Dacă accepți, PostHog ține
+    în stocarea browserului, sub nume care conțin <code>ssmusor-site</code>, identificatorul tău, pe
+    cel al sesiunii și adresa site-ului de pe care ai venit. Le ștergem când alegi „Nu, mulțumesc”
+    sau la prima vizită după ce răspunsul a expirat. Îl poți schimba oricând din „Cookie-uri”, în
+    subsolul fiecărei pagini.
+  </p>
+  <p>
+    Dacă nu vrei să fii numărat deloc, deschide site-ul cu <code>?analytics=off</code> la sfârșitul
+    adresei; alegerea se reține în stocarea locală a browserului și se șterge cu{' '}
+    <code>?analytics=auto</code>.
+  </p>
+  <p>
+    Instrumentele gratuite își țin datele în browserul tău, ca să nu pierzi ce ai lucrat:
+    calculatorul de risc și generatorul de plan de evacuare în stocarea locală, iar calculatorul de
+    stingătoare doar până închizi fila. Tot în browser rămâne și data până la care nu îți mai arătăm
+    fereastra de feedback după un export. Niciuna nu are identificatori de urmărire.
+  </p>
+  <p>
+    Platforma folosește stocarea locală pentru autentificare. Cât timp analiza utilizării sau
+    înregistrarea sesiunilor este pornită, PostHog păstrează în stocarea filei de browser, până
+    închizi fila, identificatorul sesiunii și setările sale; dacă le oprești pe amândouă, nu
+    păstrează nimic. O conversație deschisă prin „Raportează o problemă” rămâne în stocarea locală
+    până ieși din cont. Portalul lucrătorilor folosește stocarea la fel, fără conversațiile de
+    asistență. PostHog nu se încarcă pe paginile de autentificare.
   </p>
   <p>
     Formularul de anunțuri este protejat împotriva abuzurilor cu Cloudflare Turnstile, care se

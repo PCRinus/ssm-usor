@@ -19,7 +19,8 @@ export type SiteMarkName =
   | 'itmReport'
   | 'itmRows'
   | 'itmModel'
-  | 'itmSigned';
+  | 'itmSigned'
+  | 'cookie';
 
 interface Props {
   mark: SiteMarkName;
@@ -46,6 +47,47 @@ const riskMatrix = [
       <circle cx="25" cy="40" r="3" fill="#b6d86f" />
       <circle cx="41" cy="26" r="2" fill="#18342e" />
     </g>
+  )}
+
+  {mark === 'cookie' && (
+    <>
+      <path
+        d="M35.5 14.2a5.4 5.4 0 0 0 4.7 8.4 5.2 5.2 0 0 0 6.2 6 5.4 5.4 0 0 0 7.4 5.6 20.4 20.4 0 1 1-18.3-20z"
+        fill="#ecc98a"
+        stroke="#18342e"
+        stroke-width="1.6"
+        stroke-linejoin="round"
+      />
+      <g fill="#18342e">
+        <rect
+          x="23.4"
+          y="21.6"
+          width="6.4"
+          height="5.4"
+          rx="1.8"
+          transform="rotate(-18 26.6 24.3)"
+        />
+        <rect x="33" y="30.4" width="7" height="5.8" rx="1.9" transform="rotate(14 36.5 33.3)" />
+        <rect x="18.4" y="34" width="6" height="5.2" rx="1.7" transform="rotate(24 21.4 36.6)" />
+        <rect x="42" y="39.6" width="6" height="5.2" rx="1.7" transform="rotate(-20 45 42.2)" />
+        <rect
+          x="27.6"
+          y="43.6"
+          width="6.6"
+          height="5.4"
+          rx="1.8"
+          transform="rotate(-10 30.9 46.3)"
+        />
+        <circle cx="54.4" cy="24.4" r="1.5" />
+      </g>
+      <path
+        d="M30.6 38.6h.01M24.4 30h.01M37.8 48.6h.01M44.4 34.6h.01"
+        stroke="#b98f4c"
+        stroke-width="2"
+        stroke-linecap="round"
+      />
+      <circle cx="47.6" cy="18" r="2.3" fill="#ecc98a" stroke="#18342e" stroke-width="1.4" />
+    </>
   )}
 
   {mark === 'signature' && (

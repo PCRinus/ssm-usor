@@ -15,7 +15,8 @@
     "check:build": "node --import tsx scripts/check-build.ts",
     "update:page-dates": "astro build && node --import tsx scripts/update-page-dates.ts",
     "capture:screens": "tsx scripts/capture-screens.ts",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@astrojs/check": "^0.9.12",
@@ -35,9 +36,11 @@
     "satori": "^0.64.2",
     "satteri": "^0.11.7",
     "sharp": "^0.35.5",
+    "vanilla-cookieconsent": "^3.3.1",
     "yaml": "^2.9.1"
   },
   "devDependencies": {
+    "@playwright/test": "^1.64.1",
     "@ssm-usor/contracts": "workspace:*",
     "@ssm-usor/discord": "workspace:*",
     "@types/node": "^24.19.2",

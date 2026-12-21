@@ -98,6 +98,11 @@ const resources = [
             </li>
           ))}
           <li>
+            <button type="button" data-cookie-open>
+              {footer.cookies}
+            </button>
+          </li>
+          <li>
             <a href={`mailto:${links.email}`}>{links.email}</a>
           </li>
         </ul>
@@ -155,12 +160,17 @@ const resources = [
     display: grid;
     gap: 10px;
   }
-  .foot nav a {
+  .foot nav :is(a, button) {
     color: var(--ink-2);
     text-decoration: none;
   }
-  .foot nav a:hover {
+  .foot nav :is(a, button):hover {
     color: var(--ink);
+  }
+  .foot nav button {
+    padding: 0;
+    background: none;
+    cursor: pointer;
   }
   .social {
     display: flex;
@@ -212,7 +222,7 @@ const resources = [
     .prodcol {
       grid-column: 1 / -1;
     }
-    .foot nav a {
+    .foot nav :is(a, button) {
       display: inline-block;
       padding-block: 4px;
     }

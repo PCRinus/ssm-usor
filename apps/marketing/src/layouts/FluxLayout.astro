@@ -3,6 +3,7 @@ import '../styles/flux.css';
 
 import { Font } from 'astro:assets';
 
+import CookieCard from '../components/site/CookieCard.astro';
 import { page } from '../components/site/copy';
 import SiteFooter from '../components/site/SiteFooter.astro';
 import SiteHeader from '../components/site/SiteHeader.astro';
@@ -65,6 +66,7 @@ const image = new URL(preview.path, Astro.site);
   </head>
   <body>
     <div class="flux">
+      <CookieCard />
       <SiteHeader home={home} current={current} />
       <main>
         <slot />
