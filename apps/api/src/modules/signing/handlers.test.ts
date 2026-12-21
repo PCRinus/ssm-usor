@@ -562,17 +562,17 @@ function portalUpstream(kind: string, overrides: Record<string, UpstreamRoute> =
 }
 
 describe('the portal’s request lists', () => {
-  it('lists the requests addressed to the participant, reading the records by id with the secret key', async () => {
+  it('lists the requests addressed to the participant at that client, no more', async () => {
     portalUpstream('employee', {
       '/rest/v1/signature_requests': () => [
         {
           id: 'f0000000-0000-4000-8000-000000000001',
           slot: 'admitter',
           issued_at: '2026-10-02T08:00:00+00:00',
-          training_record_id: recordId,
+          training_records: portalRecord,
+          test_sheets: null,
         },
       ],
-      '/rest/v1/training_records': () => [portalRecord],
     });
 
     const response = await request(`/portal/participants/${participantId}/signature-requests`);
@@ -589,41 +589,22 @@ describe('the portal’s request lists', () => {
       },
     });
     const [requests] = callsTo('/rest/v1/signature_requests');
-    expect(requests!.secret).toBe(false);
     expect(requests!.url.searchParams.get('signer_account_id')).toBe(`eq.${user.id}`);
     expect(requests!.url.searchParams.get('client_id')).toBe(`eq.${clientId}`);
-    const [records] = callsTo('/rest/v1/training_records');
-    expect(records!.secret).toBe(true);
-    expect(records!.url.searchParams.get('id')).toBe(`in.(${recordId})`);
-    expect(records!.url.searchParams.get('client_id')).toBe(`eq.${clientId}`);
-    expect(records!.url.searchParams.get('select')).not.toMatch(/cnp|notes/);
+    expect(requests!.url.searchParams.get('state')).toBe('eq.pending');
+    expect(requests!.url.searchParams.get('select')).not.toMatch(/cnp|notes/);
   });
 
-  it('reads nothing with the secret key when nothing is pending', async () => {
-    portalUpstream('employee', { '/rest/v1/signature_requests': () => [] });
-
-    const response = await request(`/portal/participants/${participantId}/signature-requests`);
-
-    expect(await response.json()).toEqual({ items: [] });
-    expect(callsTo('/rest/v1/training_records')).toHaveLength(0);
-  });
-
-  it('gives the client administrator every pending request, its records read a hundred ids at a time', async () => {
+  it('gives the client administrator every pending request past the thousandth', async () => {
     const rows = Array.from({ length: 1200 }, (_, n) => ({
       id: requestIdOf(n),
       slot: 'trainee',
       issued_at: '2026-10-02T08:00:00+00:00',
-      training_record_id: requestIdOf(n),
-      test_sheet_id: null,
+      training_records: { ...portalRecord, id: requestIdOf(n) },
+      test_sheets: null,
     }));
-    const batches: number[] = [];
     portalUpstream('client_administrator', {
       '/rest/v1/signature_requests': ({ url }) => pageOf(rows, url),
-      '/rest/v1/training_records': ({ url }) => {
-        const ids = url.searchParams.get('id')!.slice('in.('.length, -1).split(',');
-        batches.push(ids.length);
-        return ids.map((id) => ({ ...portalRecord, id }));
-      },
     });
 
     const response = await request(
@@ -632,7 +613,6 @@ describe('the portal’s request lists', () => {
 
     const { items } = portalSignatureRequestsResponseSchema.parse(await response.json());
     expect(items.map((item) => item.record!.id)).toEqual(rows.map((row) => row.id));
-    expect(batches).toEqual(Array.from({ length: 12 }, () => 100));
   });
 
   it("gives the client administrator the client's pending requests, as the administrator", async () => {
@@ -642,19 +622,17 @@ describe('the portal’s request lists', () => {
           id: 'f0000000-0000-4000-8000-000000000001',
           slot: 'trainee',
           issued_at: '2026-10-02T08:00:00+00:00',
-          training_record_id: recordId,
-          test_sheet_id: null,
+          training_records: portalRecord,
+          test_sheets: null,
         },
         {
           id: 'f0000000-0000-4000-8000-000000000002',
           slot: 'examiner',
           issued_at: '2026-10-21T08:00:00+00:00',
-          training_record_id: null,
-          test_sheet_id: testSheetId,
+          training_records: null,
+          test_sheets: portalTestSheet,
         },
       ],
-      '/rest/v1/training_records': () => [portalRecord],
-      '/rest/v1/test_sheets': () => [portalTestSheet],
     });
 
     const response = await request(
@@ -691,10 +669,6 @@ describe('the portal’s request lists', () => {
     expect(call!.secret).toBe(true);
     expect(call!.url.searchParams.get('client_id')).toBe(`eq.${clientId}`);
     expect(call!.url.searchParams.get('select')).not.toMatch(/cnp|notes/);
-    const [sheets] = callsTo('/rest/v1/test_sheets');
-    expect(sheets!.secret).toBe(true);
-    expect(sheets!.url.searchParams.get('id')).toBe(`in.(${testSheetId})`);
-    expect(sheets!.url.searchParams.get('client_id')).toBe(`eq.${clientId}`);
   });
 
   it("lists the trainee's request on their own test sheet beside the records'", async () => {
@@ -704,11 +678,10 @@ describe('the portal’s request lists', () => {
           id: 'f0000000-0000-4000-8000-000000000003',
           slot: 'trainee',
           issued_at: '2026-10-21T08:00:00+00:00',
-          training_record_id: null,
-          test_sheet_id: testSheetId,
+          training_records: null,
+          test_sheets: portalTestSheet,
         },
       ],
-      '/rest/v1/test_sheets': () => [portalTestSheet],
     });
 
     const response = await request(`/portal/participants/${participantId}/signature-requests`);
@@ -721,7 +694,6 @@ describe('the portal’s request lists', () => {
       signerName: 'Popescu Ion',
       agreement: { state: 'generated' },
     });
-    expect(callsTo('/rest/v1/training_records')).toHaveLength(0);
   });
 
   it('names the examiner the sheet prints even when their function is not filled in', async () => {
@@ -731,14 +703,11 @@ describe('the portal’s request lists', () => {
           id: 'f0000000-0000-4000-8000-000000000002',
           slot: 'examiner',
           issued_at: '2026-10-21T08:00:00+00:00',
-          training_record_id: null,
-          test_sheet_id: testSheetId,
-        },
-      ],
-      '/rest/v1/test_sheets': () => [
-        {
-          ...portalTestSheet,
-          test_results: { ...portalTestSheet.test_results, examiner_job_title: null },
+          training_records: null,
+          test_sheets: {
+            ...portalTestSheet,
+            test_results: { ...portalTestSheet.test_results, examiner_job_title: null },
+          },
         },
       ],
     });

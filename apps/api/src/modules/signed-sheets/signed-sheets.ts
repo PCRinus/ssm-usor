@@ -651,7 +651,7 @@ export const placeRecord = (ctx: SignedSheetContext, recordId: string) =>
  * alone. Best effort: a row a failed write left behind is filled again before its next signature.
  */
 export async function syncTrainingRows(ctx: SignedSheetContext, recordIds: string[]) {
-  for (const recordId of recordIds) {
+  for (const recordId of await ctx.store.recordsWithSheet(recordIds)) {
     try {
       await syncRecordRow(ctx, recordId, { create: false });
     } catch (error) {

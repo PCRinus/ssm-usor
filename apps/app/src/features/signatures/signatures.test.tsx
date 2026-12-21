@@ -321,7 +321,7 @@ function mockApi(routes: Partial<Record<string, Handler>> = {}) {
         return Response.json({ items: [] });
       case `GET ${trainingsPath}`:
         return Response.json({ items: [], page: 1, pageSize: 25, total: 0, unfilteredTotal: 0 });
-      case `GET ${trainingsPath}/proposal`:
+      case `POST ${trainingsPath}/proposal`:
         return Response.json(proposal);
       case `POST ${trainingsPath}`:
         return Response.json({ training: {} }, { status: 201 });

@@ -7,7 +7,7 @@ import type { ApiEnv } from './env';
 afterEach(() => vi.restoreAllMocks());
 
 describe('everyRowOf', () => {
-  it('asks for a hundred ids at a time, reads past a thousand rows and keeps the order of the ids', async () => {
+  it('asks for two hundred ids at a time, reads past a thousand rows and keeps the order of the ids', async () => {
     const ids = Array.from({ length: 250 }, (_, n) => `id-${n}`);
     const rowsOf = (batch: string[]) =>
       batch.flatMap((id) => Array.from({ length: 12 }, (_, n) => `${id}:${n}`));
@@ -23,7 +23,7 @@ describe('everyRowOf', () => {
     );
 
     expect(rows).toEqual(rowsOf(ids));
-    expect(Math.max(...asked)).toBe(100);
+    expect(Math.max(...asked)).toBe(200);
   });
 
   it('asks nothing for no ids', async () => {

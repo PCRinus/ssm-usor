@@ -234,7 +234,7 @@ function mockApi(routes: Partial<Record<string, Handler>> = {}) {
         });
       case `GET ${trainingsPath}`:
         return Response.json(page([]));
-      case `GET ${trainingsPath}/proposal`:
+      case `POST ${trainingsPath}/proposal`:
         return Response.json(proposal());
       case `POST ${trainingsPath}`:
         return Response.json(detailOf([popescu]), { status: 201 });
@@ -537,12 +537,14 @@ describe("an employee's training tabs", () => {
         'IPSSM art. 1–40; art. 120–135'
       )
     );
-    const proposals = requests('GET', `${trainingsPath}/proposal`);
-    const asked = proposals.at(-1)!.url.searchParams;
-    expect(asked.get('phase')).toBe('periodic');
-    expect(asked.get('jobPositionId')).toBe(welderId);
-    expect(asked.get('heldOn')).toBe(todayIso());
-    expect(asked.get('employeeIds')).toBe(popescu.id);
+    const proposals = requests('POST', `${trainingsPath}/proposal`);
+    expect(proposals.at(-1)!.body).toEqual({
+      domain: 'ssm',
+      phase: 'periodic',
+      heldOn: todayIso(),
+      jobPositionId: welderId,
+      employeeIds: [popescu.id],
+    });
     expect((within(dialog).getByTestId('training-duration') as HTMLInputElement).value).toBe('120');
     await user.type(within(dialog).getByTestId('training-verifier-job-title'), 'Inspector SSM');
     await user.click(within(dialog).getByTestId('training-source'));
@@ -573,9 +575,9 @@ describe("an employee's training tabs", () => {
 
   it('keeps what the person typed when a later proposal arrives, and asks for the material the themes lack', async () => {
     mockApi({
-      [`GET ${trainingsPath}/proposal`]: (url) =>
+      [`POST ${trainingsPath}/proposal`]: (_url, init) =>
         Response.json(
-          url.searchParams.get('phase') === 'supplementary'
+          JSON.parse(String(init!.body)).phase === 'supplementary'
             ? proposal({ durationMinutes: 60, material: null, themesRevisionId: null })
             : proposal()
         ),
@@ -639,7 +641,7 @@ describe("an employee's training tabs", () => {
       material: longMaterial,
       employeeIds: [popescu.id, taranu.id],
     });
-    expect(requests('GET', `${trainingsPath}/proposal`)).toHaveLength(0);
+    expect(requests('POST', `${trainingsPath}/proposal`)).toHaveLength(0);
   });
   it('says in words what a paper sheet does not write, and saves the training so', async () => {
     const asWritten = training({
@@ -1416,7 +1418,7 @@ describe("an employee's knowledge tests", () => {
               }
             : employeeTests(testStatus('pending', 'hiring'))
         ),
-      [`GET ${trainingsPath}/proposal`]: () =>
+      [`POST ${trainingsPath}/proposal`]: () =>
         Response.json(proposal({ trainer: { name: 'Dan Marin', jobTitle: null } })),
       [`POST ${testsPath}/results`]: () => {
         passed = true;
@@ -1427,9 +1429,8 @@ describe("an employee's knowledge tests", () => {
     const user = userEvent.setup();
     await user.click(await screen.findByTestId('tests-record-paper'));
     const dialog = within(await screen.findByTestId('test-result-dialog'));
-    const asked = requests('GET', `${trainingsPath}/proposal`).at(-1)!.url.searchParams;
-    expect(asked.get('domain')).toBe('ssm');
-    expect(asked.get('phase')).toBe('introductory_general');
+    const asked = requests('POST', `${trainingsPath}/proposal`).at(-1)!.body;
+    expect(asked).toMatchObject({ domain: 'ssm', phase: 'introductory_general' });
     expect((dialog.getByTestId('test-result-test') as HTMLInputElement).value).toBe(
       'Testul la angajare (TASSM)'
     );
@@ -1458,7 +1459,7 @@ describe("an employee's knowledge tests", () => {
   it('records a paper result whose sheet names no examiner', async () => {
     mockApi({
       [`GET ${testsPath}`]: () => Response.json(employeeTests(testStatus('pending', 'hiring'))),
-      [`GET ${trainingsPath}/proposal`]: () =>
+      [`POST ${trainingsPath}/proposal`]: () =>
         Response.json(proposal({ trainer: { name: 'Dan Marin', jobTitle: null } })),
       [`POST ${testsPath}/results`]: () =>
         Response.json({ result: { ...paperResult, examiner: null } }, { status: 201 }),
@@ -1511,7 +1512,7 @@ describe("an employee's knowledge tests", () => {
   it('says so when the client was archived meanwhile', async () => {
     mockApi({
       [`GET ${testsPath}`]: () => Response.json(employeeTests(testStatus('pending', 'hiring'))),
-      [`GET ${trainingsPath}/proposal`]: () =>
+      [`POST ${trainingsPath}/proposal`]: () =>
         Response.json(proposal({ trainer: { name: 'Dan Marin', jobTitle: 'Inspector SSM' } })),
       [`POST ${testsPath}/results`]: () =>
         Response.json(
@@ -1569,7 +1570,7 @@ describe("an employee's knowledge tests", () => {
     expect(requests('PATCH', `${testsPath}/results/${paperResult.id}`)[0]!.body).toEqual({
       examiner: { name: 'Elena Voicu', jobTitle: 'Inspector SSM' },
     });
-    expect(requests('GET', `${trainingsPath}/proposal`)).toHaveLength(0);
+    expect(requests('POST', `${trainingsPath}/proposal`)).toHaveLength(0);
     for (const key of requestLists) {
       expect(queryClient.getQueryData(key)).toBeUndefined();
     }

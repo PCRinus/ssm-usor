@@ -27,7 +27,6 @@ import { z } from 'zod';
 
 import {
   type EmployeeTestsResponse,
-  getGetTrainingProposalQueryKey,
   useGetTrainingProposal,
   useRecordPaperTestResult,
   useUpdateTestResult,
@@ -41,6 +40,7 @@ import { HelpLink } from '@/components/help-link';
 import { useRevealErrors } from '@/components/use-reveal-errors';
 import { invalidateSignatures } from '@/features/signatures/signature-queries';
 import { notOnSheet } from '@/features/trainings/training-format';
+import { trainingProposalKey } from '@/features/trainings/training-queries';
 import { todayIso } from '@/lib/dates';
 
 import { invalidateEmployeeTests, testFailure } from './test-format';
@@ -137,11 +137,11 @@ function ProposedExaminer({
   children: (proposed: Examiner | null) => ReactNode;
 }) {
   const { request, key } = useApi();
-  const params = { domain, phase: 'introductory_general', heldOn: todayIso() } as const;
-  const proposal = useGetTrainingProposal(clientId, params, {
+  const body = { domain, phase: 'introductory_general', heldOn: todayIso() } as const;
+  const proposal = useGetTrainingProposal(clientId, body, {
     request,
     query: {
-      queryKey: key(getGetTrainingProposalQueryKey(clientId, params)),
+      queryKey: key(trainingProposalKey(clientId, body)),
       enabled: !skip && Boolean(request.baseUrl),
       retry: false,
     },

@@ -14,10 +14,8 @@ import {
   type TrainingDomain,
   type TrainingPhase,
 } from '@ssm-usor/contracts';
-import type { Context } from 'hono';
 
-import { createAdminClient } from '../../lib/admin-db';
-import { createDataClient, everyRow, everyRowOf } from '../../lib/db';
+import { createDataClient, everyRow } from '../../lib/db';
 import type { ApiEnv } from '../../lib/env';
 import { ApiError } from '../../lib/errors';
 import { createPortalReadClient, participationOf } from '../../lib/participant';
@@ -211,8 +209,8 @@ type PortalRequestRow = {
   id: string;
   slot: SignatureRequestSlot;
   issued_at: string;
-  training_record_id: string | null;
-  test_sheet_id: string | null;
+  training_records: PortalRecordRow | null;
+  test_sheets: PortalSheetRow | null;
 };
 
 function toPortalRequest(
@@ -320,56 +318,13 @@ function toPortalSheetRequest(
   };
 }
 
-// A workplace manager signs other employees' admissions, and an examiner who is a participant
-// other employees' test sheets, which the participant policies do not show. The request rows
-// the participant read as themselves are the authorization for reading these, by id and client,
-// with the secret key.
-async function portalItems(
-  c: Context<ApiEnv>,
-  clientId: string,
-  requests: PortalRequestRow[]
-): Promise<PortalSignatureRequest[]> {
-  if (requests.length === 0) return [];
-  const admin = createAdminClient(c);
-  const recordIds = [...new Set(requests.flatMap((request) => request.training_record_id ?? []))];
-  const sheetIds = [...new Set(requests.flatMap((request) => request.test_sheet_id ?? []))];
-  const [records, sheets] = await Promise.all([
-    everyRowOf(
-      recordIds,
-      (batch, from, to) =>
-        admin
-          .from('training_records')
-          .select(portalRecordColumns)
-          .eq('client_id', clientId)
-          .in('id', batch)
-          .order('id')
-          .range(from, to),
-      'portal signature records'
-    ),
-    everyRowOf(
-      sheetIds,
-      (batch, from, to) =>
-        admin
-          .from('test_sheets')
-          .select(portalSheetColumns)
-          .eq('client_id', clientId)
-          .in('id', batch)
-          .order('id')
-          .range(from, to),
-      'portal signature test sheets'
-    ),
-  ]);
-  const recordOf = new Map((records as unknown as PortalRecordRow[]).map((row) => [row.id, row]));
-  const sheetOf = new Map((sheets as unknown as PortalSheetRow[]).map((row) => [row.id, row]));
-  return requests.flatMap((request) => {
-    const record = request.training_record_id ? recordOf.get(request.training_record_id) : null;
-    if (record) return [toPortalRequest(request, record)];
-    const sheet = request.test_sheet_id ? sheetOf.get(request.test_sheet_id) : null;
-    return sheet ? [toPortalSheetRequest(request, sheet)] : [];
-  });
-}
+const portalRequestColumns = `id, slot, issued_at, training_records!signature_requests_record_of_client(${portalRecordColumns}), test_sheets!signature_requests_sheet_of_client(${portalSheetColumns})`;
 
-const portalRequestColumns = 'id, slot, issued_at, training_record_id, test_sheet_id';
+const portalItems = (requests: unknown[]) =>
+  (requests as PortalRequestRow[]).flatMap((request) => {
+    if (request.training_records) return [toPortalRequest(request, request.training_records)];
+    return request.test_sheets ? [toPortalSheetRequest(request, request.test_sheets)] : [];
+  });
 
 export const listPortalSignatureRequests: RouteHandler<
   typeof listPortalSignatureRequestsRoute,
@@ -377,7 +332,9 @@ export const listPortalSignatureRequests: RouteHandler<
 > = async (c) => {
   const { participantId } = c.req.valid('param');
   const { clientId } = participationOf(c, participantId);
-  const db = createDataClient(c);
+  // A workplace manager signs other employees' admissions, and an examiner other employees' test
+  // sheets: being the signer is what lets them read those.
+  const db = createPortalReadClient(c);
   const requests = await everyRow(
     (from, to) =>
       db
@@ -391,7 +348,7 @@ export const listPortalSignatureRequests: RouteHandler<
         .range(from, to),
     'portal signature requests'
   );
-  return c.json({ items: await portalItems(c, clientId, requests as PortalRequestRow[]) }, 200);
+  return c.json({ items: portalItems(requests) }, 200);
 };
 
 export const listPortalClientSignatureRequests: RouteHandler<
@@ -420,8 +377,5 @@ export const listPortalClientSignatureRequests: RouteHandler<
         .range(from, to),
     'portal client signature requests'
   );
-  return c.json(
-    { items: await portalItems(c, participation.clientId, requests as PortalRequestRow[]) },
-    200
-  );
+  return c.json({ items: portalItems(requests) }, 200);
 };

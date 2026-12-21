@@ -279,7 +279,7 @@ export async function everyRow<T>(
 }
 
 // The ids travel in the request's address, and the hosted data API refuses one of some 400 ids.
-const idBatchSize = 100;
+const idBatchSize = 200;
 
 export function idBatches(ids: readonly string[]) {
   return Array.from({ length: Math.ceil(ids.length / idBatchSize) }, (_, index) =>
@@ -287,7 +287,6 @@ export function idBatches(ids: readonly string[]) {
   );
 }
 
-/** Every row of any number of ids, the batches read side by side and answered in order. */
 export async function everyRowOf<T>(
   ids: readonly string[],
   page: (

@@ -84,6 +84,7 @@ const recordRows = [
     admitted_on: '2026-10-01',
     admitted_by_name: 'Ion POP',
     admitted_by_job_title: 'Șef atelier',
+    signature_requests: [],
     employees: { id: otherEmployeeId, last_name: 'Ștefan', first_name: 'Ana' },
   },
   {
@@ -92,6 +93,7 @@ const recordRows = [
     admitted_on: '2026-10-01',
     admitted_by_name: 'Ion POP',
     admitted_by_job_title: 'Șef atelier',
+    signature_requests: [],
     employees: { id: employeeId, last_name: 'Popescu', first_name: 'Ion' },
   },
 ];
@@ -625,13 +627,34 @@ describe('GET /clients/{clientId}/trainings/{trainingId}', () => {
   it("gives each slot's signer from the live requests, the first issued", async () => {
     const trainerAccount = 'a0000000-0000-4000-8000-000000000003';
     const managerAccount = 'a0000000-0000-4000-8000-000000000004';
+    const asked = (slot: string, signer: string | null, minute: string) => ({
+      slot,
+      signer_account_id: signer,
+      issued_at: `2026-10-01T10:${minute}:00+00:00`,
+    });
     mockUpstream({
-      requests: (_init, url) => {
-        const signer = { 'eq.trainer': trainerAccount, 'eq.admitter': managerAccount }[
-          url!.searchParams.get('slot')!
-        ];
-        return Response.json(signer ? [{ signer_account_id: signer }] : []);
-      },
+      trainings: () =>
+        Response.json([
+          {
+            ...trainingRow,
+            training_records: [
+              {
+                ...recordRows[0],
+                signature_requests: [
+                  asked('trainer', managerAccount, '05'),
+                  asked('admitter', managerAccount, '05'),
+                ],
+              },
+              {
+                ...recordRows[1],
+                signature_requests: [
+                  asked('trainee', employeeId, '01'),
+                  asked('trainer', trainerAccount, '01'),
+                ],
+              },
+            ],
+          },
+        ]),
     });
 
     const body = trainingResponseSchema.parse(await (await request(trainingPath)).json());
@@ -641,12 +664,9 @@ describe('GET /clients/{clientId}/trainings/{trainingId}', () => {
       verifier: null,
       admitter: managerAccount,
     });
-    const query = searchOf('/rest/v1/signature_requests');
-    expect(query.get('state')).toBe('neq.void');
-    expect(query.get('training_records.training_id')).toBe(`eq.${trainingRow.id}`);
-    expect(query.get('order')).toBe('issued_at.asc');
-    expect(query.get('limit')).toBe('1');
-    expect(query.get('signer_account_id')).toBe('not.is.null');
+    expect(searchOf('/rest/v1/trainings').get('training_records.signature_requests.state')).toBe(
+      'neq.void'
+    );
   });
 
   it("reads each attendee's signature and each slot's over every record", async () => {
@@ -691,7 +711,6 @@ describe('GET /clients/{clientId}/trainings/{trainingId}', () => {
     expect(searchOf('/rest/v1/trainings').get('select')).toContain(
       'training_signatures(slot,method,voided_at),signed_sheet_rows'
     );
-    expect(searchOf('/rest/v1/trainings').get('select')).not.toContain('signature_requests');
   });
 
   it('answers 404 for a training of another client', async () => {
@@ -703,9 +722,11 @@ describe('GET /clients/{clientId}/trainings/{trainingId}', () => {
 
   it('is not taken for the proposal', async () => {
     mockUpstream({});
-    const response = await request(
-      `${trainingsPath}/proposal?domain=ssm&phase=supplementary&heldOn=2026-10-01`
-    );
+    const response = await send('POST', `${trainingsPath}/proposal`, {
+      domain: 'ssm',
+      phase: 'supplementary',
+      heldOn: '2026-10-01',
+    });
     expect(response.status).toBe(200);
     expect(callsTo('/rest/v1/trainings')).toHaveLength(0);
   });
@@ -955,7 +976,7 @@ describe('GET /clients/{clientId}/employees/{employeeId}/training-records', () =
   });
 });
 
-describe('GET /clients/{clientId}/trainings/proposal', () => {
+describe('POST /clients/{clientId}/trainings/proposal', () => {
   const proposalPath = `${trainingsPath}/proposal`;
 
   it("proposes the session of the month from the newest themes revision's snapshot", async () => {
@@ -963,9 +984,12 @@ describe('GET /clients/{clientId}/trainings/proposal', () => {
       revisions: () =>
         Response.json([{ id: revisionId, data_snapshot: buildDocumentContext(facts) }]),
     });
-    const response = await request(
-      `${proposalPath}?domain=ssm&phase=periodic&heldOn=2026-04-14&jobPositionId=${positionId}`
-    );
+    const response = await send('POST', proposalPath, {
+      domain: 'ssm',
+      phase: 'periodic',
+      heldOn: '2026-04-14',
+      jobPositionId: positionId,
+    });
     expect(response.status).toBe(200);
     expect(trainingProposalSchema.parse(await response.json())).toEqual({
       durationMinutes: 120,
@@ -989,9 +1013,11 @@ describe('GET /clients/{clientId}/trainings/proposal', () => {
 
   it('proposes the fire-safety hiring plan with the technician, without reading themes', async () => {
     mockUpstream({});
-    const response = await request(
-      `${proposalPath}?domain=su&phase=introductory_general&heldOn=2026-10-01`
-    );
+    const response = await send('POST', proposalPath, {
+      domain: 'su',
+      phase: 'introductory_general',
+      heldOn: '2026-10-01',
+    });
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({
       durationMinutes: 480,
@@ -1010,9 +1036,14 @@ describe('GET /clients/{clientId}/trainings/proposal', () => {
     mockUpstream({
       membership: () => Response.json([{ ...membership, user_id: memberId }]),
     });
-    const response = await request(
-      `${proposalPath}?domain=ssm&phase=periodic&heldOn=2026-10-01&jobPositionId=${positionId}`,
-      { token: adminAccessToken(user.id) }
+    const response = await apiRequest(
+      proposalPath,
+      {
+        method: 'POST',
+        body: { domain: 'ssm', phase: 'periodic', heldOn: '2026-10-01', jobPositionId: positionId },
+        token: adminAccessToken(user.id),
+      },
+      env
     );
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({
@@ -1023,9 +1054,12 @@ describe('GET /clients/{clientId}/trainings/proposal', () => {
 
   it("falls back to the fire-safety schedule's duration without generated themes", async () => {
     mockUpstream({});
-    const response = await request(
-      `${proposalPath}?domain=su&phase=periodic&heldOn=2026-10-01&jobPositionId=${positionId}`
-    );
+    const response = await send('POST', proposalPath, {
+      domain: 'su',
+      phase: 'periodic',
+      heldOn: '2026-10-01',
+      jobPositionId: positionId,
+    });
     expect(await response.json()).toMatchObject({
       durationMinutes: 120,
       material: null,
@@ -1046,9 +1080,13 @@ describe('GET /clients/{clientId}/trainings/proposal', () => {
       employees: () =>
         Response.json([{ id: employeeId, last_name: 'Ionescu', first_name: 'Maria' }]),
     });
-    const response = await request(
-      `${proposalPath}?domain=ssm&phase=periodic&heldOn=2026-10-01&jobPositionId=${positionId}&employeeIds=${employeeId}`
-    );
+    const response = await send('POST', proposalPath, {
+      domain: 'ssm',
+      phase: 'periodic',
+      heldOn: '2026-10-01',
+      jobPositionId: positionId,
+      employeeIds: [employeeId],
+    });
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({
       trainer: { name: 'Dan MARIN', jobTitle: 'Inspector SSM' },
@@ -1059,16 +1097,23 @@ describe('GET /clients/{clientId}/trainings/proposal', () => {
     expect(employees.get('id')).toBe(`in.(${employeeId})`);
     expect(
       (
-        await request(
-          `${proposalPath}?domain=ssm&phase=periodic&heldOn=2026-10-01&employeeIds=not-an-id`
-        )
+        await send('POST', proposalPath, {
+          domain: 'ssm',
+          phase: 'periodic',
+          heldOn: '2026-10-01',
+          employeeIds: ['not-an-id'],
+        })
       ).status
     ).toBe(400);
   });
 
   it('proposes no specialist when the profile names nobody', async () => {
     mockUpstream({ profiles: () => Response.json([]), persons: () => Response.json([]) });
-    const response = await request(`${proposalPath}?domain=ssm&phase=workplace&heldOn=2026-10-01`);
+    const response = await send('POST', proposalPath, {
+      domain: 'ssm',
+      phase: 'workplace',
+      heldOn: '2026-10-01',
+    });
     expect(await response.json()).toMatchObject({
       trainer: { name: 'Maria IONESCU', jobTitle: 'Administrator' },
       verifier: null,
@@ -1078,9 +1123,12 @@ describe('GET /clients/{clientId}/trainings/proposal', () => {
 
   it('refuses a job position of another client', async () => {
     mockUpstream({ positions: () => Response.json([]) });
-    const response = await request(
-      `${proposalPath}?domain=ssm&phase=periodic&heldOn=2026-10-01&jobPositionId=${positionId}`
-    );
+    const response = await send('POST', proposalPath, {
+      domain: 'ssm',
+      phase: 'periodic',
+      heldOn: '2026-10-01',
+      jobPositionId: positionId,
+    });
     expect(response.status).toBe(400);
     expect(apiErrorResponseSchema.parse(await response.json()).issues).toEqual([
       { path: 'jobPositionId', message: expect.any(String) },
@@ -1089,6 +1137,8 @@ describe('GET /clients/{clientId}/trainings/proposal', () => {
 
   it('requires the domain, the phase and the day', async () => {
     mockUpstream({});
-    expect((await request(`${proposalPath}?domain=ssm&phase=periodic`)).status).toBe(400);
+    expect((await send('POST', proposalPath, { domain: 'ssm', phase: 'periodic' })).status).toBe(
+      400
+    );
   });
 });

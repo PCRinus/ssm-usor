@@ -295,7 +295,7 @@ describe('requests issued when a training is saved', () => {
     expect(stamp!.body).toEqual({ notified_at: expect.any(String) });
   });
 
-  it('stamps the requests of a training of many people a hundred at a time', async () => {
+  it('stamps the requests of a training of many people two hundred at a time', async () => {
     const recordOf = (n: number) => `d0000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
     upstream({
       '/rest/v1/trainings': ({ url }) =>
@@ -322,12 +322,12 @@ describe('requests issued when a training is saved', () => {
       callsTo('/rest/v1/signature_requests', 'PATCH').map(
         ({ url }) => url.searchParams.get('id')!.split(',').length
       )
-    ).toEqual([100, 100, 50]);
+    ).toEqual([200, 50]);
     expect(
       callsTo('/rest/v1/signature_requests', 'GET')
         .filter(isLiveRead)
         .map(({ url }) => url.searchParams.get('training_record_id')!.split(',').length)
-    ).toEqual([100, 100, 50]);
+    ).toEqual([200, 50]);
   });
 
   it('leaves a slot with a live request alone, so a save after an edit issues only what it voided', async () => {

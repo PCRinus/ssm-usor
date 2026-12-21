@@ -56,9 +56,15 @@ test('a training held gives its attendee a record and ends their untrained state
   });
   expect(employee.training.su.state).toBe('untrained');
 
-  const proposal = await api(
-    `/trainings/proposal?domain=ssm&phase=workplace&heldOn=${today}&jobPositionId=${positionId}`
-  );
+  const proposal = await api('/trainings/proposal', {
+    method: 'POST',
+    body: JSON.stringify({
+      domain: 'ssm',
+      phase: 'workplace',
+      heldOn: today,
+      jobPositionId: positionId,
+    }),
+  });
   expect(proposal.status).toBe(200);
   expect(proposal.body).toMatchObject({
     durationMinutes: 240,

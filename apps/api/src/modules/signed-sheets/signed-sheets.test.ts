@@ -75,6 +75,15 @@ class MemoryStore implements SignedSheetStore {
   async records(employee: string, domain: TrainingDomain) {
     return this.recordList.filter((r) => r.employeeId === employee && r.domain === domain);
   }
+  async recordsWithSheet(ids: string[]) {
+    return this.recordList
+      .filter(
+        (record) =>
+          ids.includes(record.id) &&
+          this.sheetRows.some((sheet) => sheet.employeeId === record.employeeId)
+      )
+      .map((record) => record.id);
+  }
   async result(id: string) {
     return this.resultList.find((result) => result.id === id) ?? null;
   }
@@ -624,11 +633,21 @@ describe('syncTrainingRows', () => {
     const onSheet = add(sheetRecord('periodic', '2026-04-03'));
     const fire = add(sheetRecord('periodic', '2026-04-03', { domain: 'su' }));
 
+    vi.spyOn(memory, 'recordsWithSheet').mockResolvedValueOnce(['missing', onSheet.id, fire.id]);
     await syncTrainingRows(ctx, [onSheet.id, fire.id, 'missing']);
 
     expect((await ctx.store.liveRowOf(onSheet.id))?.rowKey).toBe('p1');
     expect(await ctx.store.liveRowOf(fire.id)).toBeNull();
     expect(memory.sheetRows.filter((sheet) => sheet.domain === 'su')).toEqual([]);
+  });
+
+  it('reads no record of an employee without a stored sheet', async () => {
+    const record = add(sheetRecord('periodic', '2026-04-03'));
+    const read = vi.spyOn(memory, 'record');
+
+    await syncTrainingRows(ctx, [record.id]);
+
+    expect(read).not.toHaveBeenCalled();
   });
 });
 

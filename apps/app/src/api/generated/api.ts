@@ -3009,6 +3009,33 @@ export interface TrainingProposal {
   themesRevisionId: string | null;
 }
 
+export type TrainingProposalRequestDomain =
+  (typeof TrainingProposalRequestDomain)[keyof typeof TrainingProposalRequestDomain];
+
+export const TrainingProposalRequestDomain = {
+  ssm: 'ssm',
+  su: 'su',
+} as const;
+
+export type TrainingProposalRequestPhase =
+  (typeof TrainingProposalRequestPhase)[keyof typeof TrainingProposalRequestPhase];
+
+export const TrainingProposalRequestPhase = {
+  introductory_general: 'introductory_general',
+  workplace: 'workplace',
+  periodic: 'periodic',
+  supplementary: 'supplementary',
+} as const;
+
+export interface TrainingProposalRequest {
+  domain: TrainingProposalRequestDomain;
+  phase: TrainingProposalRequestPhase;
+  heldOn: string;
+  jobPositionId?: string;
+  /** @maxItems 500 */
+  employeeIds?: string[];
+}
+
 export type TrainingResponseTrainingDomain =
   (typeof TrainingResponseTrainingDomain)[keyof typeof TrainingResponseTrainingDomain];
 
@@ -23128,33 +23155,6 @@ export const ListTrainingsModeItem = {
   paper: 'paper',
 } as const;
 
-export type GetTrainingProposalParams = {
-  domain: GetTrainingProposalDomain;
-  phase: GetTrainingProposalPhase;
-  heldOn: string;
-  jobPositionId?: string;
-  /** @pattern ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}(,[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})*$ */
-  employeeIds?: string;
-};
-
-export type GetTrainingProposalDomain =
-  (typeof GetTrainingProposalDomain)[keyof typeof GetTrainingProposalDomain];
-
-export const GetTrainingProposalDomain = {
-  ssm: 'ssm',
-  su: 'su',
-} as const;
-
-export type GetTrainingProposalPhase =
-  (typeof GetTrainingProposalPhase)[keyof typeof GetTrainingProposalPhase];
-
-export const GetTrainingProposalPhase = {
-  introductory_general: 'introductory_general',
-  workplace: 'workplace',
-  periodic: 'periodic',
-  supplementary: 'supplementary',
-} as const;
-
 export type ListEmployeeTrainingRecordsParams = {
   domain?: ListEmployeeTrainingRecordsDomain;
 };
@@ -28782,20 +28782,8 @@ export const useCreateTraining = <TError = ErrorType<ApiErrorResponse>, TContext
   return useMutation(getCreateTrainingMutationOptions(options), queryClient);
 };
 
-export const getGetTrainingProposalUrl = (clientId: string, params: GetTrainingProposalParams) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? 'null' : String(value));
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0
-    ? `/clients/${clientId}/trainings/proposal?${stringifiedParams}`
-    : `/clients/${clientId}/trainings/proposal`;
+export const getGetTrainingProposalUrl = (clientId: string) => {
+  return `/clients/${clientId}/trainings/proposal`;
 };
 
 /**
@@ -28804,20 +28792,22 @@ export const getGetTrainingProposalUrl = (clientId: string, params: GetTrainingP
  */
 export const getTrainingProposal = async (
   clientId: string,
-  params: GetTrainingProposalParams,
+  trainingProposalRequest: TrainingProposalRequest,
   options?: Parameters<typeof apiFetch>[1]
 ): Promise<TrainingProposal> => {
-  return apiFetch<TrainingProposal>(getGetTrainingProposalUrl(clientId, params), {
+  return apiFetch<TrainingProposal>(getGetTrainingProposalUrl(clientId), {
     ...options,
-    method: 'GET',
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(trainingProposalRequest),
   });
 };
 
 export const getGetTrainingProposalQueryKey = (
   clientId: string,
-  params?: GetTrainingProposalParams
+  trainingProposalRequest?: TrainingProposalRequest
 ) => {
-  return [`/clients/${clientId}/trainings/proposal`, ...(params ? [params] : [])] as const;
+  return ['POST', `/clients/${clientId}/trainings/proposal`, trainingProposalRequest] as const;
 };
 
 export const getGetTrainingProposalQueryOptions = <
@@ -28825,7 +28815,7 @@ export const getGetTrainingProposalQueryOptions = <
   TError = ErrorType<ApiErrorResponse>,
 >(
   clientId: string,
-  params: GetTrainingProposalParams,
+  trainingProposalRequest: TrainingProposalRequest,
   options?: {
     query?: Partial<
       UseQueryOptions<Awaited<ReturnType<typeof getTrainingProposal>>, TError, TData>
@@ -28835,10 +28825,11 @@ export const getGetTrainingProposalQueryOptions = <
 ) => {
   const { query: queryOptions, request: requestOptions } = options ?? {};
 
-  const queryKey = queryOptions?.queryKey ?? getGetTrainingProposalQueryKey(clientId, params);
+  const queryKey =
+    queryOptions?.queryKey ?? getGetTrainingProposalQueryKey(clientId, trainingProposalRequest);
 
   const queryFn: QueryFunction<Awaited<ReturnType<typeof getTrainingProposal>>> = ({ signal }) =>
-    getTrainingProposal(clientId, params, { signal, ...requestOptions });
+    getTrainingProposal(clientId, trainingProposalRequest, { signal, ...requestOptions });
 
   return {
     queryKey,
@@ -28864,7 +28855,7 @@ export function useGetTrainingProposal<
   TError = ErrorType<ApiErrorResponse>,
 >(
   clientId: string,
-  params: GetTrainingProposalParams,
+  trainingProposalRequest: TrainingProposalRequest,
   options: {
     query: Partial<
       UseQueryOptions<Awaited<ReturnType<typeof getTrainingProposal>>, TError, TData>
@@ -28890,7 +28881,7 @@ export function useGetTrainingProposal<
   TError = ErrorType<ApiErrorResponse>,
 >(
   clientId: string,
-  params: GetTrainingProposalParams,
+  trainingProposalRequest: TrainingProposalRequest,
   options?: {
     query?: Partial<
       UseQueryOptions<Awaited<ReturnType<typeof getTrainingProposal>>, TError, TData>
@@ -28916,7 +28907,7 @@ export function useGetTrainingProposal<
   TError = ErrorType<ApiErrorResponse>,
 >(
   clientId: string,
-  params: GetTrainingProposalParams,
+  trainingProposalRequest: TrainingProposalRequest,
   options?: {
     query?: Partial<
       UseQueryOptions<Awaited<ReturnType<typeof getTrainingProposal>>, TError, TData>
@@ -28934,7 +28925,7 @@ export function useGetTrainingProposal<
   TError = ErrorType<ApiErrorResponse>,
 >(
   clientId: string,
-  params: GetTrainingProposalParams,
+  trainingProposalRequest: TrainingProposalRequest,
   options?: {
     query?: Partial<
       UseQueryOptions<Awaited<ReturnType<typeof getTrainingProposal>>, TError, TData>
@@ -28943,7 +28934,11 @@ export function useGetTrainingProposal<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-  const queryOptions = getGetTrainingProposalQueryOptions(clientId, params, options);
+  const queryOptions = getGetTrainingProposalQueryOptions(
+    clientId,
+    trainingProposalRequest,
+    options
+  );
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
     queryKey: DataTag<QueryKey, TData, TError>;

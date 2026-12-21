@@ -4,7 +4,7 @@ import {
   listEmployeeTrainingRecordsQuerySchema,
   listTrainingsQuerySchema,
   trainingListResponseSchema,
-  trainingProposalQuerySchema,
+  trainingProposalRequestSchema,
   trainingProposalSchema,
   trainingRequestSchema,
   trainingResponseSchema,
@@ -76,8 +76,9 @@ export const listTrainingsRoute = createRoute({
   },
 });
 
+// A POST though it writes nothing: 500 attendees do not fit in an address.
 export const getTrainingProposalRoute = createRoute({
-  method: 'get',
+  method: 'post',
   path: '/clients/{clientId}/trainings/proposal',
   operationId: 'getTrainingProposal',
   summary: 'Propose the facts of a training held from the plan',
@@ -85,7 +86,17 @@ export const getTrainingProposalRoute = createRoute({
     "The duration, the material, the trainer, the verifier and who admits to work, as the plan proposes them for the domain, the phase, the day and the job position (ADR 021): a periodic training takes the session of that month, else the last one before it, from the client's newest training themes revision of the domain, by position for occupational safety and by the position's staff category for fire safety; a hiring training the templates' plan, 240 or 480 minutes; a supplementary training 60 minutes and no material. Each value is null where nothing can be proposed.",
   security: bearerSecurity,
   middleware: [requireAuth, requireMembership] as const,
-  request: { params: clientParams, query: trainingProposalQuerySchema },
+  request: {
+    params: clientParams,
+    body: {
+      required: true,
+      content: {
+        'application/json': {
+          schema: trainingProposalRequestSchema.meta({ id: 'TrainingProposalRequest' }),
+        },
+      },
+    },
+  },
   responses: {
     200: {
       description: 'The proposal',
@@ -94,7 +105,7 @@ export const getTrainingProposalRoute = createRoute({
       },
     },
     400: {
-      description: 'Invalid path or query, or a job position of another client',
+      description: 'Invalid path or body, or a job position of another client',
       content: errorContent,
     },
     404: clientNotFoundResponse,

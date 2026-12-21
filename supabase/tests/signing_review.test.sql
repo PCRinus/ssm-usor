@@ -1,5 +1,5 @@
 begin;
-select plan(95);
+select plan(97);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
 values
@@ -439,6 +439,25 @@ select results_eq(
        '[{"training_record_id": "7a7a7a7a-0000-4000-8000-000000000001", "slot": "trainer", "signer_account_id": "aaaaaaaa-0000-4000-8000-000000000002", "replaces": null, "reason": null}]'::jsonb) $$,
   $$ values ('trainer', 'aaaaaaaa-0000-4000-8000-000000000002'::uuid, 1) $$,
   'a member issues a save''s requests through one call'
+);
+select pg_temp.act_as_postgres();
+insert into public.trainings (id, organization_id, client_id, domain, phase, held_on, duration_minutes, material, trainer_name, trainer_job_title, verifier_name, verifier_job_title, source) values
+  ('a1a1a1a1-0000-4000-8000-000000000005', '11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000001', 'ssm', 'periodic', '2026-06-10', 60, 'Material', 'Ion POP', 'Șef atelier', 'Dan MARIN', 'Inspector SSM', 'app');
+insert into public.training_records (id, organization_id, client_id, training_id, phase, employee_id, occupation) values
+  ('7a7a7a7a-0000-4000-8000-000000000007', '11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000001', 'a1a1a1a1-0000-4000-8000-000000000005', 'periodic', 'e1e1e1e1-0000-4000-8000-000000000001', 'Sudor'),
+  ('7a7a7a7a-0000-4000-8000-000000000008', '11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000001', 'a1a1a1a1-0000-4000-8000-000000000005', 'periodic', 'e1e1e1e1-0000-4000-8000-000000000002', 'Sudor');
+select pg_temp.act_as('aaaaaaaa-0000-4000-8000-000000000001');
+select results_eq(
+  $$ select slot::text, signer_account_id, cardinality(ids) from public.issue_signature_requests(
+       '[{"training_record_id": "7a7a7a7a-0000-4000-8000-000000000007", "slot": "verifier", "signer_account_id": "aaaaaaaa-0000-4000-8000-000000000002", "replaces": null, "reason": null},
+         {"training_record_id": "7a7a7a7a-0000-4000-8000-000000000008", "slot": "verifier", "signer_account_id": "aaaaaaaa-0000-4000-8000-000000000002", "replaces": null, "reason": null}]'::jsonb) $$,
+  $$ values ('verifier', 'aaaaaaaa-0000-4000-8000-000000000002'::uuid, 2) $$,
+  'the requests to one signer for one slot come back as one row'
+);
+select is_empty(
+  $$ select * from public.issue_signature_requests(
+       '[{"training_record_id": "7a7a7a7a-0000-4000-8000-000000000002", "slot": "trainer", "signer_account_id": null, "replaces": null, "reason": "paper"}]'::jsonb) $$,
+  'and a call that asks nobody answers no row'
 );
 select throws_ok(
   format(

@@ -22,6 +22,8 @@ export default defineConfig({
       formatter: 'prettier',
       override: {
         ...override,
+        // Read as the form is filled in, though its attendees travel in a body.
+        operations: { getTrainingProposal: { query: { useQuery: true, useMutation: false } } },
         mutator: { path: './apps/app/src/api/http.ts', name: 'apiFetch' },
       },
     },

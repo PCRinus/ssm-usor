@@ -12,7 +12,7 @@ import type {
   TrainingSortKey,
   TrainingSource,
 } from '@ssm-usor/contracts';
-import { proposalEmployeeIds, searchTerms } from '@ssm-usor/contracts';
+import { searchTerms } from '@ssm-usor/contracts';
 import type { Context } from 'hono';
 
 import type { Database, Json } from '../../database.types';
@@ -48,7 +48,7 @@ import { toAdmission, toTraining, trainingColumns } from './training-rows';
 const signingColumns =
   'training_signatures(slot, method, voided_at), signed_sheet_rows!signed_sheet_rows_record_of_client(voided_at, signed_sheets!signed_sheet_rows_sheet_of_client(certified_at))';
 
-const recordColumns = `id, occupation, admitted_on, admitted_by_name, admitted_by_job_title, employees(id, last_name, first_name), ${signingColumns}`;
+const recordColumns = `id, occupation, admitted_on, admitted_by_name, admitted_by_job_title, employees(id, last_name, first_name), signature_requests!signature_requests_record_of_client(slot, signer_account_id, issued_at), ${signingColumns}`;
 
 type RecordSigning = {
   training_signatures: { slot: string; method: string; voided_at: string | null }[] | null;
@@ -107,21 +107,25 @@ async function findClient(db: DataClient, clientId: string) {
 }
 
 async function loadTraining(db: DataClient, clientId: string, trainingId: string) {
-  const [{ data, error }, signers] = await Promise.all([
-    db
-      .from('trainings')
-      .select(`${trainingColumns}, training_records(${recordColumns})`)
-      .eq('id', trainingId)
-      .eq('client_id', clientId)
-      .maybeSingle(),
-    slotSignersOf(db, trainingId),
-  ]);
+  const { data, error } = await db
+    .from('trainings')
+    .select(`${trainingColumns}, training_records(${recordColumns})`)
+    .eq('id', trainingId)
+    .eq('client_id', clientId)
+    .neq('training_records.signature_requests.state', 'void')
+    .maybeSingle();
   if (error) throw fromDatabaseError(error, 'get training');
   if (!data) throw noSuchTraining();
   const { training_records: records, ...training } = data;
   const slotsOf = records as unknown as RecordSigning[];
   const slotState = (slot: SignerSlot) =>
     overRecords(slotsOf.map((record) => slotStateOf(training.source, record, slot)));
+  const requests = records
+    .flatMap((record) => record.signature_requests)
+    .filter((request) => request.signer_account_id)
+    .sort((a, b) => a.issued_at.localeCompare(b.issued_at));
+  const signerOf = (slot: SignerSlot) =>
+    requests.find((request) => request.slot === slot)?.signer_account_id ?? null;
   return {
     ...toTraining(training),
     ...signingOf(training.source, records as unknown as RecordSigning[]),
@@ -130,7 +134,11 @@ async function loadTraining(db: DataClient, clientId: string, trainingId: string
       verifier: training.verifier_name ? slotState('verifier') : null,
       admitter: records.some((record) => record.admitted_on) ? slotState('admitter') : null,
     },
-    signers,
+    signers: {
+      trainer: signerOf('trainer'),
+      verifier: signerOf('verifier'),
+      admitter: signerOf('admitter'),
+    },
     records: records
       .map((record) => ({
         id: record.id,
@@ -149,35 +157,6 @@ async function loadTraining(db: DataClient, clientId: string, trainingId: string
           collator.compare(a.employee.firstName, b.employee.firstName)
       ),
   } satisfies TrainingDetail;
-}
-
-// Whoever was asked first for a slot, over all the training's records.
-async function slotSignersOf(
-  db: DataClient,
-  trainingId: string
-): Promise<TrainingDetail['signers']> {
-  const signerOf = async (slot: 'trainer' | 'verifier' | 'admitter') => {
-    const { data, error } = await db
-      .from('signature_requests')
-      .select(
-        'signer_account_id, training_records!signature_requests_record_of_client!inner(training_id)'
-      )
-      .eq('training_records.training_id', trainingId)
-      .eq('slot', slot)
-      .neq('state', 'void')
-      .not('signer_account_id', 'is', null)
-      .order('issued_at')
-      .limit(1)
-      .maybeSingle();
-    if (error) throw fromDatabaseError(error, 'training signers');
-    return data?.signer_account_id ?? null;
-  };
-  const [trainer, verifier, admitter] = await Promise.all([
-    signerOf('trainer'),
-    signerOf('verifier'),
-    signerOf('admitter'),
-  ]);
-  return { trainer, verifier, admitter };
 }
 
 const invalid = (path: string, message: string) =>
@@ -581,8 +560,7 @@ export const getTrainingProposal: RouteHandler<typeof getTrainingProposalRoute, 
   c
 ) => {
   const { clientId } = c.req.valid('param');
-  const { domain, phase, heldOn, jobPositionId, employeeIds } = c.req.valid('query');
-  const attendeeIds = proposalEmployeeIds(employeeIds);
+  const { domain, phase, heldOn, jobPositionId, employeeIds = [] } = c.req.valid('json');
   const db = createDataClient(c);
   const client = await findClient(db, clientId);
   const [position, profile, organization, manager, fireSafety, themes, attendees] =
@@ -633,7 +611,7 @@ export const getTrainingProposal: RouteHandler<typeof getTrainingProposalRoute, 
             .maybeSingle()
         : null,
       everyRowOf(
-        attendeeIds,
+        employeeIds,
         (batch, from, to) =>
           db
             .from('employees')
