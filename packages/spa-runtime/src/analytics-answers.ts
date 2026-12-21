@@ -24,8 +24,10 @@ export function useAnalyticsAnswers<Purpose extends string>({
 }) {
   const queryClient = useQueryClient();
   const [answers, setAnswers] = useState<Partial<Record<Purpose, boolean>>>({});
-  // A retry leaves these out: one may have been withdrawn elsewhere since.
-  const saved = useRef(new Set<Purpose>());
+  const read = () =>
+    queryClient.getQueryData<{ analyticsChoices: Choices<Purpose> | null }>(queryKey)
+      ?.analyticsChoices;
+  const before = useRef<ReturnType<typeof read>>(undefined);
   const mounted = useRef(false);
   useEffect(() => {
     mounted.current = true;
@@ -43,15 +45,16 @@ export function useAnalyticsAnswers<Purpose extends string>({
       const late = new Promise<never>((_, reject) =>
         signal.addEventListener('abort', () => reject(signal.reason))
       );
+      // Nobody waits for it when a retry has nothing left to send.
+      late.catch(() => {});
       const results = await Promise.allSettled(
         given.map(async ([purpose, granted]) => {
           const choices = await Promise.race([save(purpose, granted, signal), late]);
           // Only a sign-out or an account switch takes the screen away while it saves, and the
           // account read in the cache is then someone else's.
           if (!mounted.current) return;
-          saved.current.add(purpose);
-          const read = queryClient.getQueryState(queryKey);
-          const readAgain = read?.fetchStatus !== 'idle' || read.status === 'error';
+          const state = queryClient.getQueryState(queryKey);
+          const readAgain = state?.fetchStatus !== 'idle' || state.status === 'error';
           // A read started before the save would land after it and bring the unanswered choices back.
           await queryClient.cancelQueries({ queryKey });
           queryClient.setQueryData<{ analyticsChoices: Choices<Purpose> | null }>(
@@ -90,10 +93,13 @@ export function useAnalyticsAnswers<Purpose extends string>({
       setAnswers((current) => ({ ...current, [purpose]: granted }));
     },
     submit() {
+      if (!mutation.isError) before.current = read();
       mutation.mutate(
         purposes.flatMap((purpose): [Purpose, boolean][] => {
           const granted = answers[purpose];
-          return granted === undefined || saved.current.has(purpose) ? [] : [[purpose, granted]];
+          // A retry leaves out what was stored since the first try: it may be withdrawn by now.
+          const stored = read()?.[purpose]?.chosenAt !== before.current?.[purpose]?.chosenAt;
+          return granted === undefined || stored ? [] : [[purpose, granted]];
         })
       );
     },

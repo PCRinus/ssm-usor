@@ -127,6 +127,34 @@ describe('the analytics questions on the way in', () => {
     expect(saved.map(({ purpose }) => purpose)).toEqual(['analytics', 'replay', 'replay']);
   });
 
+  it('are not sent again when the other reply shows them stored', async () => {
+    const { saved, user } = mount({}, (purpose, store) => {
+      if (purpose !== 'analytics') return undefined;
+      store();
+      return failed();
+    });
+    await user.click(await screen.findByTestId('analytics-consent-analytics-yes'));
+    await user.click(radio('analytics-consent-replay-yes'));
+    await user.click(await enter());
+    await screen.findByTestId('analytics-consent-error');
+    await user.click(screen.getByRole('button', { name: 'Încearcă din nou' }));
+    await shell();
+    expect(saved.map(({ purpose }) => purpose)).toEqual(['analytics', 'replay']);
+  });
+
+  it('are sent though another tab has answered since they were asked', async () => {
+    const { runtime, saved, user, withdraw } = mount();
+    await enter();
+    withdraw('analytics');
+    withdraw('replay');
+    await act(() => runtime.queryClient.refetchQueries({ queryKey: meQueryKey('user-one') }));
+    await user.click(radio('analytics-consent-analytics-yes'));
+    await user.click(radio('analytics-consent-replay-no'));
+    await user.click(await enter());
+    await shell();
+    expect(saved.map(({ purpose }) => purpose)).toEqual(['analytics', 'replay']);
+  });
+
   it('cannot be changed once sent, as one may be stored although its reply is lost', async () => {
     const { runtime, user } = mount({}, (purpose, store) => {
       if (purpose !== 'analytics') return undefined;

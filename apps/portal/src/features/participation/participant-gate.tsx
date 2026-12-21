@@ -34,6 +34,10 @@ export function ParticipantGate({ userId }: { userId: string }) {
     setAsked(unansweredPurposes(me.data.analyticsChoices, currentAnalyticsNoticeVersion));
   }
 
+  const refused = me.error instanceof ApiHttpError && me.error.status === 403;
+  // Another failure after a refusal must not bring the questions back, or the picker behind them.
+  if (refused && asked?.length) setAsked([]);
+
   if (me.isPending) {
     return (
       <main data-testid="portal-loading" className="grid min-h-svh place-items-center">
@@ -43,7 +47,6 @@ export function ParticipantGate({ userId }: { userId: string }) {
       </main>
     );
   }
-  const refused = me.error instanceof ApiHttpError && me.error.status === 403;
   const asking = Boolean(asked?.length) && participation && !needsPrivacyNotice(participation);
   // A later read that fails leaves the questions in place, with the answers being sent.
   if (me.isError && (refused || !asking)) {
