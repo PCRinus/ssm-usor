@@ -1,10 +1,39 @@
+import { globSync, readFileSync } from 'node:fs';
+
 import { defineConfig } from 'vitest/config';
+
+const include = ['src/**/*.test.ts'];
+
+const needsIsolation = (source: string) =>
+  /\bvi\.(?:(?:do)?[mM]ock|stubEnv|stubGlobal|useFakeTimers|(?:reset|isolate)Modules)\(/.test(
+    source
+  ) ||
+  /(?:\b(?:globalThis|global)\.[A-Za-z0-9_$]+|\bprocess\.env(?:\.[A-Za-z0-9_$]+|\[[^\]]+\]))\s*=(?!=)|delete\s+(?:process\.env|globalThis|global)\b/.test(
+    source
+  );
+
+const isolated = globSync(include, { cwd: import.meta.dirname }).filter((file) =>
+  needsIsolation(readFileSync(new URL(file, import.meta.url), 'utf8'))
+);
 
 export default defineConfig({
   test: {
     // Turbo starts every package's run at once; a cache shared at the root is cleared by one run
     // while another writes to it (ENOTEMPTY) whenever the lockfile changes.
     fsModuleCachePath: 'node_modules/.vitest-cache',
-    name: '@ssm-usor/legislation-check',
+    projects: [
+      {
+        extends: true,
+        test: { name: '@ssm-usor/legislation-check', include, exclude: isolated, isolate: false },
+      },
+      ...(isolated.length > 0
+        ? [
+            {
+              extends: true,
+              test: { name: '@ssm-usor/legislation-check (isolated)', include: isolated },
+            },
+          ]
+        : []),
+    ],
   },
 });
