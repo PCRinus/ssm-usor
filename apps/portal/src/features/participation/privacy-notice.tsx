@@ -70,7 +70,8 @@ export function PrivacyNoticeText({ participation }: { participation: Participat
           Angajatorul este obligat să țină aceste evidențe de Legea nr. 319/2006 a securității și
           sănătății în muncă, de HG nr. 1425/2006 și de OMAI nr. 712/2005. Datele sunt prelucrate
           pentru aceste obligații legale, nu pe baza unui acord pe care să ți-l cerem, iar portalul
-          doar ți le arată. Dacă ceva nu este corect, spune-i specialistului {organizationName}.
+          doar ți le arată. Dacă ceva nu este corect, spune-i specialistului {organizationName},
+          care face corectura.
         </Trans>
       </p>
       <p data-testid="privacy-notice-analytics">

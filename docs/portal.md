@@ -23,7 +23,7 @@ the portal has no password.
 
 Everything but `/sign-in` sits under `_participant` (a session, then `useGetPortalMe`; a `403`
 says the account has no access and offers to sign out) and, but `/alege`, under `_portal`
-(a chosen participation, the privacy notice, the shell). One participation is chosen by itself;
+(a chosen participation, the privacy notice, the analytics questions, the shell). One participation is chosen by itself;
 the choice among several is kept in `localStorage` per account and changed from _Contul meu_.
 
 **Signing in.** A value with `@` is an email; anything else is a phone, normalized to E.164 with
@@ -44,7 +44,11 @@ participant reads it again. It links the privacy policy at `https://ssmusor.ro/c
 _Confidențialitate_ card of _Contul meu_ (`src/features/account/analytics-choices-section.tsx`):
 usage analytics and session replay, each saved at once. They belong to the account, not to one
 participation, and are separate from "Am înțeles": no page depends on them. The notice only says
-that they exist and where to change them.
+that they exist and where to change them. Whatever has no answer yet is asked once per visit, on a
+screen after the notice (`src/features/analytics-consent/analytics-consent-page.tsx`), which the
+person can only leave by answering, or after a failed save. The participant gate decides at the
+visit's first read of the account, and the app's own screen saves through the same hook,
+`useAnalyticsAnswers` of `@ssm-usor/spa-runtime`.
 
 **The client administrator's Acasă** shows the employee counts, which link to _Angajați_,
 and below them the client's responsible persons: name, job title and workplace, and the roles in

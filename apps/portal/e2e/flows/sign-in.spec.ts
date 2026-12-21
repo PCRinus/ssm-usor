@@ -7,6 +7,7 @@ import {
   createProvider,
   inviteByEmail,
   lastSignInCode,
+  refuseAnalytics,
 } from './support';
 
 test.afterAll(cleanUp);
@@ -41,6 +42,7 @@ test('an invited employee signs in with an emailed code and finds their places',
   await expect(notice).toContainText('Mobilă Bună E2E S.A. este angajatorul tău');
   await expect(notice).toContainText('Prevenție Vest E2E');
   await page.getByTestId('privacy-notice-accept').click();
+  await refuseAnalytics(page);
 
   const home = page.getByTestId('portal-home');
   await expect(home.getByRole('heading', { level: 1 })).toHaveText('Pop Ana');
@@ -77,6 +79,7 @@ test('an invited employee signs in with an emailed code and finds their places',
   await page.reload();
   await expect(page.getByTestId('account-page')).toBeVisible();
   await expect(page.getByTestId('privacy-notice')).toHaveCount(0);
+  await expect(page.getByTestId('analytics-consent')).toHaveCount(0);
 
   await page.getByTestId('sign-out').click();
   await expect(page).toHaveURL(/\/sign-in$/);
@@ -112,6 +115,7 @@ test('a participant reads the portal in English and goes back to Romanian on Con
     'Limbă Bună E2E S.A. is your employer'
   );
   await page.getByTestId('privacy-notice-accept').click();
+  await refuseAnalytics(page);
   await expect(page.getByTestId('training-state-ssm')).toHaveText('Not trained');
 
   await page.getByTestId('portal-bar-contul-meu').click();

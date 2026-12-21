@@ -39,15 +39,15 @@ export function choiceAllows(
   return choice !== null && choice.granted && choice.noticeVersion >= currentNoticeVersion;
 }
 
-// Undefined where the person still has to answer: they never did, or they agreed to an earlier
-// notice. A refusal stands under every notice.
-export function choiceAnswer(
-  choices: CaptureChoices,
-  purpose: CapturePurpose,
-  currentNoticeVersion: string
-) {
-  if (choiceAllows(choices, purpose, currentNoticeVersion)) return true;
-  return choices[purpose]?.granted === false ? false : undefined;
+// What the person still has to answer: they never did, or they agreed to an earlier notice. A
+// refusal stands under every notice. Choices that could not be read are not asked for.
+export function unansweredPurposes(choices: CaptureChoices | null, currentNoticeVersion: string) {
+  return (['analytics', 'replay'] as const).filter(
+    (purpose) =>
+      choices &&
+      choices[purpose]?.granted !== false &&
+      !choiceAllows(choices, purpose, currentNoticeVersion)
+  );
 }
 
 export function allowedCapture({

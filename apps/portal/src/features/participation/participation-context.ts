@@ -1,4 +1,4 @@
-import { currentPrivacyNoticeVersion } from '@ssm-usor/contracts';
+import { type AnalyticsPurpose, currentPrivacyNoticeVersion } from '@ssm-usor/contracts';
 import { createContext, useContext } from 'react';
 
 import type { PortalMeResponseParticipationsItem } from '@/api/generated/api';
@@ -10,6 +10,10 @@ export type ParticipationState = {
   // Null while an account with several participations has not chosen one.
   participation: Participation | null;
   choose(participantId: string): void;
+  // Empty once the person is in: decided by the visit's first read of the account, so that a later
+  // one never puts the questions over a test or a statement.
+  unansweredPurposes: AnalyticsPurpose[];
+  enter(): void;
 };
 
 export const ParticipationContext = createContext<ParticipationState | null>(null);

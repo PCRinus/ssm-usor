@@ -1,4 +1,6 @@
 import { Trans, useLingui } from '@lingui/react/macro';
+import { type AnalyticsPurpose, currentAnalyticsNoticeVersion } from '@ssm-usor/contracts';
+import { unansweredPurposes } from '@ssm-usor/observability';
 import { Button } from '@ssm-usor/ui/components/button';
 import { Outlet } from '@tanstack/react-router';
 import { useState } from 'react';
@@ -19,6 +21,7 @@ export function ParticipantGate({ userId }: { userId: string }) {
   const apiRequest = useApiRequest();
   const me = useGetPortalMe({ request: apiRequest });
   const [chosenId, setChosenId] = useState(() => readChosenParticipant(userId));
+  const [asked, setAsked] = useState<AnalyticsPurpose[]>();
   const participations = me.data?.participations ?? [];
   const participation =
     participations.length === 1
@@ -26,6 +29,10 @@ export function ParticipantGate({ userId }: { userId: string }) {
       : (participations.find((item) => item.participantId === chosenId) ?? null);
   useActiveLocale(participation?.language ?? deviceLocale());
   usePostHogSession(me, userId, participation);
+
+  if (!asked && me.data) {
+    setAsked(unansweredPurposes(me.data.analyticsChoices, currentAnalyticsNoticeVersion));
+  }
 
   if (me.isPending) {
     return (
@@ -69,6 +76,8 @@ export function ParticipantGate({ userId }: { userId: string }) {
           rememberChosenParticipant(userId, participantId);
           setChosenId(participantId);
         },
+        unansweredPurposes: asked ?? [],
+        enter: () => setAsked([]),
       }}
     >
       <Outlet />

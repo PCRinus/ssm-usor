@@ -245,6 +245,14 @@ export async function appointCommission(
   });
 }
 
+export async function refuseAnalytics(page: Page) {
+  const enter = page.getByTestId('analytics-consent-enter');
+  await expect(enter).toBeDisabled();
+  await page.getByTestId('analytics-consent-analytics-no').check({ force: true });
+  await page.getByTestId('analytics-consent-replay-no').check({ force: true });
+  await enter.click();
+}
+
 export async function signIn(page: Page, email: string) {
   await page.goto('/sign-in');
   await page.getByTestId('sign-in-address').fill(email);
@@ -253,6 +261,7 @@ export async function signIn(page: Page, email: string) {
   await page.getByTestId('sign-in-code').fill(await lastSignInCode(email));
   await page.getByTestId('sign-in-code').press('Enter');
   await page.getByTestId('privacy-notice-accept').click();
+  await refuseAnalytics(page);
   await expect(page.getByTestId('portal-home')).toBeVisible();
 }
 

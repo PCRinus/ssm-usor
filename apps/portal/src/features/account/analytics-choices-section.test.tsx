@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   getGetPortalMeQueryKey,
   type PortalMeResponse,
+  setPortalAnalyticsChoice,
   useGetPortalMe,
   useSetPortalAnalyticsChoice,
 } from '@/api/generated/api';
@@ -85,19 +86,19 @@ const analytics = 'Analiza utilizării';
 const replay = 'Înregistrarea sesiunilor';
 
 describe('the privacy choices on Contul meu', () => {
-  it('are both off before any answer', async () => {
-    readMe = () => me({ analytics: null, replay: null });
-    open();
+  it('are off without an answer that counts, once the person entered without saving one', async () => {
+    readMe = () => me({ analytics: answer(true, '2026-01-01'), replay: null });
+    vi.mocked(setPortalAnalyticsChoice).mockRejectedValue(new Error('offline'));
+    const { person } = open();
+    await person.click(await screen.findByTestId('analytics-consent-analytics-yes'));
+    await person.click(screen.getByTestId('analytics-consent-replay-yes'));
+    await person.click(screen.getByTestId('analytics-consent-enter'));
+    await screen.findByTestId('analytics-consent-error');
+    await person.click(screen.getByTestId('analytics-consent-enter'));
+
     expect(await isOn(analytics)).toBe(false);
     expect(await isOn(replay)).toBe(false);
     expect(screen.getByRole('heading', { name: 'Confidențialitate' })).toBeTruthy();
-  });
-
-  it('show a grant under an older notice as off', async () => {
-    readMe = () => me({ ...agreed, analytics: answer(true, '2026-01-01') });
-    open();
-    expect(await isOn(analytics)).toBe(false);
-    expect(await isOn(replay)).toBe(true);
   });
 
   it('save one by one and keep the rest of the account', async () => {

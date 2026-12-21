@@ -1,5 +1,6 @@
 import { Navigate, Outlet } from '@tanstack/react-router';
 
+import { AnalyticsConsentPage } from '@/features/analytics-consent/analytics-consent-page';
 import {
   needsPrivacyNotice,
   useParticipations,
@@ -11,9 +12,18 @@ import { PortalFooter } from './portal-footer';
 import { PortalHeader } from './portal-header';
 
 export function PortalShell() {
-  const { participation } = useParticipations();
+  const { participation, unansweredPurposes, enter } = useParticipations();
   if (!participation) return <Navigate to="/alege" replace />;
   if (needsPrivacyNotice(participation)) return <PrivacyNoticeGate participation={participation} />;
+  if (unansweredPurposes.length > 0) {
+    return (
+      <AnalyticsConsentPage
+        participation={participation}
+        purposes={unansweredPurposes}
+        onEnter={enter}
+      />
+    );
+  }
 
   return (
     <div className="flex min-h-svh flex-col">
