@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { routeUpstream, stubFetch, testEnv, testSecretKey } from '../test/upstream';
-import { adminFileStore } from './files';
+import { adminFileStore, clearBuiltInTemplateCache, isImmutableBuiltInTemplatePath } from './files';
 
 stubFetch();
 
@@ -230,5 +230,126 @@ describe('batch reads', () => {
     expect(read).toEqual(
       paths.filter((_, index) => index !== 7).map((path) => path.split('/').at(-1))
     );
+  });
+});
+
+describe('built-in template caching and import folder search', () => {
+  const sha = 'a'.repeat(64);
+  const shaPath = `built-in/decision_first_aid/${sha}.docx`;
+
+  afterEach(() => {
+    clearBuiltInTemplateCache();
+    vi.unstubAllGlobals();
+  });
+
+  it('recognizes only content-addressed built-in template paths as immutable', () => {
+    expect(isImmutableBuiltInTemplatePath(shaPath)).toBe(true);
+    expect(isImmutableBuiltInTemplatePath('built-in/decision_first_aid/v1.docx')).toBe(false);
+    expect(
+      isImmutableBuiltInTemplatePath(`built-in/decision_first_aid/${'A'.repeat(64)}.docx`)
+    ).toBe(false);
+    expect(isImmutableBuiltInTemplatePath(`org-123/custom/${sha}.docx`)).toBe(false);
+    expect(isImmutableBuiltInTemplatePath(`built-in/../org/${sha}.docx`)).toBe(false);
+    expect(isImmutableBuiltInTemplatePath(`built-in/decision_first_aid/${sha}.pdf`)).toBe(false);
+  });
+
+  it('caches immutable built-in templates and returns isolated copies per read', async () => {
+    let signCalls = 0;
+    let fetchCalls = 0;
+    routeUpstream({
+      [`POST /storage/v1/object/sign/document-templates/${shaPath}`]: () => {
+        signCalls += 1;
+        return { signedURL: `/object/sign/document-templates/${shaPath}?token=tok` };
+      },
+      [`GET /storage/v1/object/sign/document-templates/${shaPath}`]: () => {
+        fetchCalls += 1;
+        return new Response(new Uint8Array([1, 2, 3, 4]));
+      },
+    });
+
+    const store = adminFileStore(testEnv({ SUPABASE_SECRET_KEY: testSecretKey }));
+    const first = await store.readTemplate(shaPath);
+    first[0] = 99;
+    const second = await store.readTemplate(shaPath);
+
+    expect(signCalls).toBe(1);
+    expect(fetchCalls).toBe(1);
+    expect(second).toEqual(new Uint8Array([1, 2, 3, 4]));
+  });
+
+  it('never caches non-built-in, mutable, or document paths', async () => {
+    let templateReads = 0;
+    let documentReads = 0;
+    const orgPath = `org-123/custom/${sha}.docx`;
+    const draftPath = 'org-123/client-1/draft.docx';
+    routeUpstream({
+      [`POST /storage/v1/object/sign/document-templates/${orgPath}`]: () => ({
+        signedURL: `/object/sign/document-templates/${orgPath}?token=tok`,
+      }),
+      [`GET /storage/v1/object/sign/document-templates/${orgPath}`]: () => {
+        templateReads += 1;
+        return new Response(new Uint8Array([templateReads]));
+      },
+      [`POST /storage/v1/object/sign/documents/${draftPath}`]: () => ({
+        signedURL: `/object/sign/documents/${draftPath}?token=tok`,
+      }),
+      [`GET /storage/v1/object/sign/documents/${draftPath}`]: () => {
+        documentReads += 1;
+        return new Response(new Uint8Array([documentReads]));
+      },
+    });
+
+    const store = adminFileStore(testEnv({ SUPABASE_SECRET_KEY: testSecretKey }));
+    expect(await store.readTemplate(orgPath)).toEqual(new Uint8Array([1]));
+    expect(await store.readTemplate(orgPath)).toEqual(new Uint8Array([2]));
+    expect(await store.readDocument(draftPath)).toEqual(new Uint8Array([1]));
+    expect(await store.readDocument(draftPath)).toEqual(new Uint8Array([2]));
+    expect(templateReads).toBe(2);
+    expect(documentReads).toBe(2);
+  });
+
+  it('reads from and populates caches.default when available in Workers', async () => {
+    const edgeStore = new Map<string, Response>();
+    vi.stubGlobal('caches', {
+      default: {
+        match: vi.fn(async (req: Request) => edgeStore.get(req.url)?.clone()),
+        put: vi.fn(async (req: Request, res: Response) => {
+          edgeStore.set(req.url, res);
+        }),
+      },
+    });
+
+    let fetches = 0;
+    routeUpstream({
+      [`POST /storage/v1/object/sign/document-templates/${shaPath}`]: () => ({
+        signedURL: `/object/sign/document-templates/${shaPath}?token=tok`,
+      }),
+      [`GET /storage/v1/object/sign/document-templates/${shaPath}`]: () => {
+        fetches += 1;
+        return new Response(new Uint8Array([5, 6, 7]));
+      },
+    });
+
+    const store = adminFileStore(testEnv({ SUPABASE_SECRET_KEY: testSecretKey }));
+    expect(await store.readTemplate(shaPath)).toEqual(new Uint8Array([5, 6, 7]));
+    clearBuiltInTemplateCache();
+    expect(await store.readTemplate(shaPath)).toEqual(new Uint8Array([5, 6, 7]));
+    expect(fetches).toBe(1);
+  });
+
+  it('passes search prefix to Storage listImportFolder requests', async () => {
+    let listBody: unknown;
+    routeUpstream({
+      'POST /storage/v1/object/list/imports': (request) => {
+        listBody = request.body;
+        return [{ name: 'file-1.page-1.json', metadata: { size: 42 } }];
+      },
+    });
+
+    const store = adminFileStore(testEnv({ SUPABASE_SECRET_KEY: testSecretKey }));
+    const listed = await store.listImportFolder('org-1/imp-1', { search: 'file-1.page-' });
+
+    expect(listBody).toMatchObject({ prefix: 'org-1/imp-1', search: 'file-1.page-', limit: 1000 });
+    expect(listed).toEqual([{ name: 'file-1.page-1.json', size: 42 }]);
   });
 });

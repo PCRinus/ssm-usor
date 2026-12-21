@@ -21,6 +21,60 @@ const importCopiesBucket = 'import-copies';
 const organizationExportsBucket = 'organization-exports';
 const docxType = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 
+const immutableBuiltInTemplatePath = /^built-in\/[a-z][a-z0-9_]{1,59}\/[0-9a-f]{64}\.docx$/;
+const templateCacheMaxEntries = 48;
+const templateCacheMaxBytes = 16 * 1024 * 1024;
+const templateCacheMaxEntryBytes = 4 * 1024 * 1024;
+
+const builtInTemplateCache = new Map<string, Uint8Array>();
+let builtInTemplateCacheBytes = 0;
+
+export const isImmutableBuiltInTemplatePath = (path: string) =>
+  immutableBuiltInTemplatePath.test(path);
+
+export function clearBuiltInTemplateCache() {
+  builtInTemplateCache.clear();
+  builtInTemplateCacheBytes = 0;
+}
+
+function getCachedTemplate(key: string): Uint8Array | null {
+  const hit = builtInTemplateCache.get(key);
+  if (!hit) return null;
+  builtInTemplateCache.delete(key);
+  builtInTemplateCache.set(key, hit);
+  return new Uint8Array(hit);
+}
+
+function setCachedTemplate(key: string, bytes: Uint8Array) {
+  if (bytes.byteLength > templateCacheMaxEntryBytes) return;
+  const existing = builtInTemplateCache.get(key);
+  if (existing) {
+    builtInTemplateCacheBytes -= existing.byteLength;
+    builtInTemplateCache.delete(key);
+  }
+  const copy = new Uint8Array(bytes);
+  builtInTemplateCache.set(key, copy);
+  builtInTemplateCacheBytes += copy.byteLength;
+  while (
+    builtInTemplateCache.size > templateCacheMaxEntries ||
+    builtInTemplateCacheBytes > templateCacheMaxBytes
+  ) {
+    const oldest = builtInTemplateCache.entries().next().value;
+    if (!oldest) break;
+    builtInTemplateCache.delete(oldest[0]);
+    builtInTemplateCacheBytes -= oldest[1].byteLength;
+  }
+}
+
+function workerDefaultCache(): Cache | null {
+  if (typeof caches === 'undefined' || !('default' in caches)) return null;
+  return (caches as unknown as { default?: Cache }).default ?? null;
+}
+
+function templateEdgeCacheKey(supabaseUrl: string, path: string) {
+  return new Request(`https://built-in-template.cache/${encodeURIComponent(supabaseUrl)}/${path}`);
+}
+
 export function createFileStore(c: Context<ApiEnv>, options?: { detached?: boolean }) {
   const config = supabaseConfigOf(c.env);
   return fileStore(
@@ -232,8 +286,49 @@ function fileStore(
     return `${data.signedUrl}${separator}download=${encodeURIComponent(fileName)}`;
   }
 
+  async function readTemplate(path: string) {
+    if (!isImmutableBuiltInTemplatePath(path)) {
+      return read(templatesBucket, path, 'read template');
+    }
+    const memoryKey = `${config.SUPABASE_URL}\0${path}`;
+    const memoryHit = getCachedTemplate(memoryKey);
+    if (memoryHit) return memoryHit;
+
+    const edgeCache = workerDefaultCache();
+    const edgeKey = edgeCache ? templateEdgeCacheKey(config.SUPABASE_URL, path) : null;
+    if (edgeCache && edgeKey) {
+      try {
+        const edgeHit = await edgeCache.match(edgeKey);
+        if (edgeHit?.ok) {
+          const bytes = new Uint8Array(await edgeHit.arrayBuffer());
+          setCachedTemplate(memoryKey, bytes);
+          return bytes;
+        }
+      } catch {
+        // Fall through to Storage if the Workers Cache API is unavailable or rejects.
+      }
+    }
+
+    const bytes = await read(templatesBucket, path, 'read template');
+    setCachedTemplate(memoryKey, bytes);
+    if (edgeCache && edgeKey && bytes.byteLength <= templateCacheMaxEntryBytes) {
+      void edgeCache
+        .put(
+          edgeKey,
+          new Response(new Uint8Array(bytes), {
+            headers: {
+              'Content-Type': docxType,
+              'Cache-Control': 'public, max-age=31536000, immutable',
+            },
+          })
+        )
+        .catch(() => undefined);
+    }
+    return bytes;
+  }
+
   return {
-    readTemplate: (path: string) => read(templatesBucket, path, 'read template'),
+    readTemplate,
     readDocument: (path: string, maxBytes?: number) =>
       read(documentsBucket, path, 'read document', maxBytes),
     readClientFile: (path: string, maxBytes: number) =>
@@ -351,12 +446,14 @@ function fileStore(
       return data.signedUrl;
     },
 
-    async listImportFolder(folder: string) {
+    async listImportFolder(folder: string, options?: { search?: string }) {
       const objects: { name: string; size: number | null }[] = [];
       for (let offset = 0; ; offset += 1000) {
-        const { data, error } = await storage
-          .from(importsBucket)
-          .list(folder, { limit: 1000, offset });
+        const { data, error } = await storage.from(importsBucket).list(folder, {
+          limit: 1000,
+          offset,
+          ...(options?.search ? { search: options.search } : {}),
+        });
         if (error || !data) throw fileError('list import folder', error);
         for (const object of data) {
           const size = (object.metadata as { size?: unknown } | null)?.size;

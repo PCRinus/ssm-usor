@@ -18,7 +18,7 @@ import { ApiError } from '../../lib/errors';
 import { createFileStore } from '../../lib/files';
 import { requirePdfConverter } from '../../lib/pdf';
 import { printedNames } from '../../lib/printed-names';
-import { mergeBuiltIn } from '../../lib/templates';
+import { loadBuiltInTemplate, merge, mergeBuiltIn } from '../../lib/templates';
 import { fileNameOf } from '../../lib/text';
 import {
   clientReasons,
@@ -192,10 +192,21 @@ export const getClientRiskSheetCopiesPdf: RouteHandler<
       'No current worker of the client can have a copy.'
     );
   }
+  const query = c.req.valid('query');
+  const template = await loadBuiltInTemplate(
+    db,
+    createFileStore(c).readTemplate,
+    workerRiskFactorSheetTypeKey,
+    'risk-factor sheet copy'
+  );
   const files: Uint8Array[] = [];
   for (let start = 0; start < ready.length; start += copiesPerFile) {
     const workers = ready.slice(start, start + copiesPerFile);
-    files.push(await mergeCopies(c, db, sheets, workers, c.req.valid('query')));
+    files.push(
+      merge(template.bytes, copiesData(sheets, workers, query), workerRiskFactorSheetTypeKey, {
+        printing: printedNames,
+      }).bytes
+    );
   }
   return c.body(new Uint8Array(await pdf.convertDocuments(files)), 200, {
     'Content-Type': 'application/pdf',

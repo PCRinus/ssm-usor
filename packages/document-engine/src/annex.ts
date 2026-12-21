@@ -2,7 +2,7 @@ import PizZip from 'pizzip';
 
 import { type AnnexDomain, annexTemplate } from './annex-template';
 import { textWidth } from './arial-width';
-import { renderDocument, type TemplateData } from './render';
+import { renderTemplateZip, type TemplateData } from './render';
 import { decode } from './text';
 
 // The shape of `instructionBodySchema` in `@ssm-usor/contracts`, which this package does not
@@ -179,19 +179,21 @@ function withDashes(paragraphs: AnnexParagraph[]): AnnexParagraph[] {
   });
 }
 
-// `data` is what the own instructions' header merges (`issueDate`, `provider`, `client`,
-// `branding`, and for `su` `fireSafetyTechnician`) with the annex's `number`, `title` and
-// `versionDate`.
-export function renderAnnex(domain: AnnexDomain, body: AnnexBody, data: TemplateData): Uint8Array {
+const decodedAnnexTemplates: Partial<Record<AnnexDomain, Uint8Array>> = {};
+
+function cachedAnnexTemplate(domain: AnnexDomain) {
+  return (decodedAnnexTemplates[domain] ??= annexTemplate(domain));
+}
+
+export function renderAnnexZip(domain: AnnexDomain, body: AnnexBody, data: TemplateData): PizZip {
   const paragraphs = annexParagraphs(domain === 'ssm' ? withTypedDashes(body) : body, {
     articles: true,
     fireSafety: domain === 'su',
   });
-  const document = renderDocument(annexTemplate(domain), {
+  const { zip } = renderTemplateZip(cachedAnnexTemplate(domain), {
     ...data,
     paragraphs: withDashes(paragraphs),
   });
-  const zip = new PizZip(document);
   const part = zip.file('word/document.xml')!;
   const xml = part.asText();
   const styled = boldAlineats(xml);
@@ -200,7 +202,17 @@ export function renderAnnex(domain: AnnexDomain, body: AnnexBody, data: Template
     part.name,
     keptWithWhatFollows(fireSafety ? italicSourceNotes(styled) : styled, fireSafety)
   );
-  return zip.generate({ type: 'uint8array', compression: 'DEFLATE' });
+  return zip;
+}
+
+// `data` is what the own instructions' header merges (`issueDate`, `provider`, `client`,
+// `branding`, and for `su` `fireSafetyTechnician`) with the annex's `number`, `title` and
+// `versionDate`.
+export function renderAnnex(domain: AnnexDomain, body: AnnexBody, data: TemplateData): Uint8Array {
+  return renderAnnexZip(domain, body, data).generate({
+    type: 'uint8array',
+    compression: 'DEFLATE',
+  });
 }
 
 // An alineat's label is bold, as in the common part; the paragraph is one run of the member's text.
@@ -454,7 +466,7 @@ export type AnnexPageCount = 'section' | 'none';
 
 export function appendAnnexes(
   common: Uint8Array,
-  annexes: readonly Uint8Array[],
+  annexes: readonly (Uint8Array | PizZip)[],
   { pageCount = 'none' }: { pageCount?: AnnexPageCount } = {}
 ): Uint8Array {
   if (annexes.length === 0) return common;
@@ -485,7 +497,7 @@ export function appendAnnexes(
   let lastSection = '';
 
   annexes.forEach((annex, annexIndex) => {
-    const annexZip = new PizZip(annex);
+    const annexZip = annex instanceof PizZip ? annex : new PizZip(annex);
     const annexTargets = relationshipTargets(
       annexZip.file('word/_rels/document.xml.rels')!.asText()
     );

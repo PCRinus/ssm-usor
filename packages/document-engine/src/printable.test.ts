@@ -31,10 +31,12 @@ describe('the file a contents is printed from', () => {
   });
 
   it('leaves a file without contents, or that is no Word file, as it is', () => {
+    vi.mocked(printedContents).mockClear();
     const decision = read('1.1_decision_training.docx');
     expect(printableDocx(decision)).toBe(decision);
     const notWord = new TextEncoder().encode('%PDF-1.7');
     expect(printableDocx(notWord)).toBe(notWord);
+    expect(printedContents).not.toHaveBeenCalled();
   });
 
   it('converts a file as it is when a reference would not find its heading', () => {
