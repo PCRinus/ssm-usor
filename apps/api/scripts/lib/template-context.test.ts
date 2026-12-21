@@ -13,6 +13,7 @@ import {
 import {
   documentText,
   fiamTypeKeys,
+  projectReadData,
   renderAnnex,
   renderDocument,
   renderTemplate,
@@ -39,6 +40,7 @@ import {
   documentData,
   type DocumentFacts,
   documentGapConcerns,
+  documentGapRefuses,
   missingDocumentData,
 } from '../../src/modules/documents/context';
 import { facts, workshopId } from '../../src/modules/documents/context.fixture';
@@ -47,8 +49,10 @@ import {
   buildPartialFireSafetyContext,
   fireSafetyDocumentData,
   fireSafetyGapConcerns,
+  fireSafetyGapRefuses,
   missingFireSafetyData,
 } from '../../src/modules/documents/fire-safety';
+import { snapshotPaths } from '../../src/modules/documents/gaps';
 import { annexesData } from '../../src/modules/documents/snapshot';
 
 // Lives with the scripts because it reads the repository's files, which the Worker's own
@@ -339,18 +343,17 @@ describe('a document generated again while the set lacks data', () => {
     );
   });
 
-  // The names a template printed from the whole context are what its snapshot keeps, so a
-  // refusal here is also what marks its draft as changed.
-  const printedNames = new Map<string, string[]>();
+  // The paths a template printed from the whole context are what its projected snapshot keeps, so
+  // a refusal here is also what marks its draft as changed.
+  const printedPaths = new Map<string, string[]>();
   const printedBy = (typeKey: string, template: Buffer) => {
-    const known = printedNames.get(typeKey);
+    const known = printedPaths.get(typeKey);
     if (known) return known;
-    const { usedNames } = renderTemplate(
-      template,
-      documentData(buildDocumentContext(facts), typeKey)
-    );
-    printedNames.set(typeKey, usedNames);
-    return usedNames;
+    const data = documentData(buildDocumentContext(facts), typeKey);
+    const { reads } = renderTemplate(template, data);
+    const paths = snapshotPaths(projectReadData(data, reads));
+    printedPaths.set(typeKey, paths);
+    return paths;
   };
   it.each(
     manifest.templates.flatMap((entry) =>
@@ -360,7 +363,7 @@ describe('a document generated again while the set lacks data', () => {
     '%s is refused for exactly the gaps it prints, lacking %s',
     (typeKey, _, file, variant) => {
       const template = readFileSync(new URL(file, templatesUrl));
-      const usedNames = printedBy(typeKey, template);
+      const paths = printedBy(typeKey, template);
       const missing = missingDocumentData(variant, typeKey);
       expect(
         refusedFor(() =>
@@ -369,12 +372,12 @@ describe('a document generated again while the set lacks data', () => {
             documentData(buildPartialDocumentContext(variant, typeKey), typeKey),
             typeKey,
             {
-              printedGaps: (absentNames) =>
-                missing.filter((code) => documentGapConcerns(code, absentNames)),
+              printedGaps: (absentPaths) =>
+                missing.filter((code) => documentGapRefuses(code, absentPaths, variant)),
             }
           )
         )
-      ).toEqual(missing.filter((code) => documentGapConcerns(code, usedNames)));
+      ).toEqual(missing.filter((code) => documentGapConcerns(code, paths, variant)));
     },
     30_000
   );
@@ -1404,18 +1407,17 @@ describe('the fire-safety templates', () => {
     ).toEqual([...fireSafetyMissingDocumentData].sort());
   });
 
-  // As for the occupational safety set: the names a template printed from the whole context are
-  // what its snapshot keeps, so a refusal here is also what marks its draft as changed.
-  const printedNames = new Map<string, string[]>();
+  // As for the occupational safety set: the paths a template printed from the whole context are
+  // what its projected snapshot keeps, so a refusal here is also what marks its draft as changed.
+  const printedPaths = new Map<string, string[]>();
   const printedBy = (typeKey: string, template: Buffer) => {
-    const known = printedNames.get(typeKey);
+    const known = printedPaths.get(typeKey);
     if (known) return known;
-    const { usedNames } = renderTemplate(
-      template,
-      fireSafetyDocumentData(buildFireSafetyContext(datedFor(typeKey, facts)), typeKey)
-    );
-    printedNames.set(typeKey, usedNames);
-    return usedNames;
+    const data = fireSafetyDocumentData(buildFireSafetyContext(datedFor(typeKey, facts)), typeKey);
+    const { reads } = renderTemplate(template, data);
+    const paths = snapshotPaths(projectReadData(data, reads));
+    printedPaths.set(typeKey, paths);
+    return paths;
   };
   it.each(
     fireManifest.templates.flatMap((entry) =>
@@ -1425,24 +1427,22 @@ describe('the fire-safety templates', () => {
     '%s is generated again or refused for exactly the gaps it prints, lacking %s',
     (typeKey, _, file, variant) => {
       const template = readFileSync(new URL(file, fireUrl));
-      const usedNames = printedBy(typeKey, template);
+      const paths = printedBy(typeKey, template);
+      const dated = datedFor(typeKey, variant);
       const missing = missingFireSafetyData(variant, typeKey);
       expect(
         refusedFor(() =>
           merge(
             template,
-            fireSafetyDocumentData(
-              buildPartialFireSafetyContext(datedFor(typeKey, variant), typeKey),
-              typeKey
-            ),
+            fireSafetyDocumentData(buildPartialFireSafetyContext(dated, typeKey), typeKey),
             typeKey,
             {
-              printedGaps: (absentNames) =>
-                missing.filter((code) => fireSafetyGapConcerns(code, absentNames)),
+              printedGaps: (absentPaths) =>
+                missing.filter((code) => fireSafetyGapRefuses(code, absentPaths, dated)),
             }
           )
         )
-      ).toEqual(missing.filter((code) => fireSafetyGapConcerns(code, usedNames)));
+      ).toEqual(missing.filter((code) => fireSafetyGapConcerns(code, paths, dated)));
     },
     30_000
   );
@@ -1450,34 +1450,29 @@ describe('the fire-safety templates', () => {
   const refusedTypes = (variant: DocumentFacts) =>
     Object.fromEntries(
       fireManifest.templates.flatMap((entry) => {
+        const dated = datedFor(entry.typeKey, variant);
         const missing = missingFireSafetyData(variant, entry.typeKey);
         const refused = refusedFor(() =>
           merge(
             readFileSync(new URL(entry.file, fireUrl)),
             fireSafetyDocumentData(
-              buildPartialFireSafetyContext(datedFor(entry.typeKey, variant), entry.typeKey),
+              buildPartialFireSafetyContext(dated, entry.typeKey),
               entry.typeKey
             ),
             entry.typeKey,
             {
-              printedGaps: (absentNames) =>
-                missing.filter((code) => fireSafetyGapConcerns(code, absentNames)),
+              printedGaps: (absentPaths) =>
+                missing.filter((code) => fireSafetyGapRefuses(code, absentPaths, dated)),
             }
           )
         );
         return refused?.length ? [[entry.typeKey, refused]] : [];
       })
     );
-  const printingFire = () =>
-    fireManifest.templates
-      .filter((entry) =>
-        printedBy(entry.typeKey, readFileSync(new URL(entry.file, fireUrl))).includes('fire')
-      )
-      .map((entry) => entry.typeKey);
   const refusing = (typeKeys: readonly string[], code: string) =>
     Object.fromEntries(typeKeys.map((typeKey) => [typeKey, [code]]));
 
-  it('refuse the extinguisher register, as every document printing the fire object, while a workplace has no extinguisher', () => {
+  it('refuse only the documents that print extinguishers, schedules, site sheet, report or gas checks while a workplace has no extinguisher', () => {
     const withoutExtinguisher = {
       ...facts,
       fireSafety: {
@@ -1489,11 +1484,22 @@ describe('the fire-safety templates', () => {
     };
     expect(missingFireSafetyData(withoutExtinguisher)).toEqual(['fire.equipment']);
     expect(refusedTypes(withoutExtinguisher)).toEqual(
-      refusing([...printingFire(), 'fire_extinguisher_register'], 'fire.equipment')
+      refusing(
+        [
+          'fire_decision_instructions',
+          'fire_decision_control',
+          'fire_means_list',
+          'fire_maintenance_schedules',
+          'fire_extinguisher_register',
+          'fire_site_sheet',
+          'fire_annual_report',
+        ],
+        'fire.equipment'
+      )
     );
   }, 60_000);
 
-  it('refuse the drills, the control report, the extinguisher register, the schedule 3.2 and the outside staff record without a listed workplace', () => {
+  it('refuse every document that prints workplaces without a listed workplace', () => {
     const noneListed = {
       ...facts,
       workplaces: facts.workplaces.map((workplace) => ({ ...workplace, officeHasActivity: false })),
@@ -1502,25 +1508,37 @@ describe('the fire-safety templates', () => {
     expect(refusedTypes(noneListed)).toEqual(
       refusing(
         [
-          ...printingFire(),
+          'fire_decision_organization',
+          'fire_decision_training',
+          'fire_decision_instructions',
+          'fire_decision_seasons',
+          'fire_decision_control',
+          'fire_training_themes',
           'fire_training_schedule',
+          'fire_means_list',
+          'fire_workplace_organization',
+          'fire_maintenance_schedules',
           'fire_extinguisher_register',
           'fire_drills',
           'fire_control_report',
           'fire_outside_staff_training',
+          'fire_site_sheet',
+          'fire_annual_report',
         ],
         'fire.workplaces'
       )
     );
   }, 60_000);
 
-  it('generate the documents that name the workplaces again while one lacks its other facts', () => {
+  it('refuse only the posted sheet and instructions decision while a workplace lacks its assembly point', () => {
     const incomplete = {
       ...facts,
       workplaces: [facts.workplaces[0]!, { ...facts.workplaces[1]!, assemblyPoint: null }],
     };
     expect(missingFireSafetyData(incomplete)).toEqual(['fire.workplaces']);
-    expect(refusedTypes(incomplete)).toEqual(refusing(printingFire(), 'fire.workplaces'));
+    expect(refusedTypes(incomplete)).toEqual(
+      refusing(['fire_decision_instructions', 'fire_workplace_organization'], 'fire.workplaces')
+    );
   }, 60_000);
 
   it('report on the half-year asked from the set and the inventory, the rest left to fill in', () => {

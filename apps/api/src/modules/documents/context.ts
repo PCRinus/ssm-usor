@@ -33,7 +33,7 @@ import type { PrintedRiskFactorSheets } from '@ssm-usor/document-engine/risk-fac
 import { collator, listed, printedDay } from '../../lib/romanian';
 import { filled } from '../../lib/text';
 import type { FireSafetyClientFacts, FireWorkplaceFacts } from './fire-safety';
-import { type ContextParts, gapRules } from './gaps';
+import { type ContextParts, type ContextScope, gapRules } from './gaps';
 import {
   knowledgeTestData,
   type PrintedTest,
@@ -514,28 +514,44 @@ const workersRepresentativeNames = [
 ] as const;
 const riskNames = ['unitRisks', 'hasUnitRisks', 'noUnitRisks', 'riskAssessment'] as const;
 
+const periodicDurationPaths = [
+  'training.periodicDuration',
+  'positions[].trainingDuration',
+  'equippedPositions[].trainingDuration',
+  'themes',
+] as const;
+const trainingSchedulePaths = [
+  'training.intervalPhrase',
+  'training.administrative',
+  'training.worker',
+  'training.administrativeFrequency',
+  'training.administrativeMonths',
+  'training.workerFrequency',
+  'training.workerMonths',
+  'training.dayFrom',
+  'training.dayTo',
+  'positions[].intervalLabel',
+  'equippedPositions[].intervalLabel',
+  'dutyAnnexes',
+  'themes',
+] as const;
+
 /**
- * The names of the merge context each gap leaves out, which a template asking for any of them
+ * The paths of the merge context each gap leaves out, which a template asking for any of them
  * cannot be merged without. `workersRepresentativeDecision` is in none: the cover lists 1.5 by
  * the headcount, whoever represents the workers.
  */
 const printedAs = {
-  'provider.legalName': ['provider', 'themes'],
-  'provider.representativeName': ['provider'],
-  'provider.representativeRole': ['provider'],
+  'provider.legalName': ['provider.legalName', 'themes'],
+  'provider.representativeName': ['provider.representativeName'],
+  'provider.representativeRole': ['provider.representativeRole'],
   'provider.fireSafetyTechnician': [],
   'provider.fireSafetyTechnicianCertificate': [],
-  'specialist.name': ['specialist', 'themes', 'riskEvaluator'],
-  'specialist.professionalTitle': ['specialist', 'riskEvaluator'],
-  'client.representativeName': ['client'],
-  'client.representativeRole': ['client'],
-  'client.trainingSchedule': [
-    'training',
-    'positions',
-    'equippedPositions',
-    'dutyAnnexes',
-    'themes',
-  ],
+  'specialist.name': ['specialist.name', 'themes', 'riskEvaluator'],
+  'specialist.professionalTitle': ['specialist.professionalTitle', 'riskEvaluator'],
+  'client.representativeName': ['client.representativeName'],
+  'client.representativeRole': ['client.representativeRole'],
+  'client.trainingSchedule': [...periodicDurationPaths, ...trainingSchedulePaths],
   'responsible.workplace_manager': [
     'workplaceManagers',
     'workplaceManagersText',
@@ -556,7 +572,7 @@ const printedAs = {
   'responsible.workers_representatives_count': workersRepresentativeNames,
   'responsible.workers_representative_is_legal_representative': workersRepresentativeNames,
   'positions.any': [
-    'training',
+    ...trainingSchedulePaths,
     'positions',
     'equippedPositions',
     'hasEquippedPositions',
@@ -597,7 +613,72 @@ const printedAs = {
   'fire.substances': [],
   'fire.instructions': [],
   'documents.fire_own_instructions': [],
-} satisfies Record<MissingDocumentData, readonly (keyof DocumentContext)[]>;
+} satisfies Record<MissingDocumentData, readonly string[]>;
+
+function missingDocumentPaths(facts: SsmSetFacts, code: MissingDocumentData): readonly string[] {
+  if (code === 'client.trainingSchedule') {
+    const withPosts = staffCategoriesWithPosts(facts.jobPositions);
+    const adminMissing =
+      withPosts.includes('technical_administrative') &&
+      categoryInterval(facts.client, 'technical_administrative') === null;
+    const workerMissing =
+      withPosts.includes('execution') && categoryInterval(facts.client, 'execution') === null;
+    const paths: string[] = [];
+    if (facts.client.periodicTrainingMinutes === null) {
+      paths.push(...periodicDurationPaths);
+    }
+    if (facts.client.trainingDayFrom === null) {
+      paths.push('training.dayFrom');
+    }
+    if (facts.client.trainingDayTo === null) {
+      paths.push('training.dayTo');
+    }
+    if (facts.client.trainingFirstMonth === null) {
+      if (withPosts.includes('technical_administrative'))
+        paths.push('training.administrativeMonths');
+      if (withPosts.includes('execution')) paths.push('training.workerMonths');
+      paths.push('themes');
+    }
+    const inheritsMissingInterval = facts.jobPositions.some(
+      (position) =>
+        position.trainingIntervalMonths === null &&
+        categoryInterval(facts.client, position.staffCategory) === null
+    );
+    if (adminMissing || workerMissing) {
+      paths.push('training.intervalPhrase');
+    }
+    if (inheritsMissingInterval) {
+      paths.push(
+        'positions[].intervalLabel',
+        'equippedPositions[].intervalLabel',
+        'dutyAnnexes',
+        'themes'
+      );
+    }
+    if (adminMissing) {
+      paths.push(
+        'training.administrative',
+        'training.administrativeFrequency',
+        'training.administrativeMonths'
+      );
+    }
+    if (workerMissing) {
+      paths.push('training.worker', 'training.workerFrequency', 'training.workerMonths');
+    }
+    return [...new Set(paths)];
+  }
+  if (code === 'specialist.name') {
+    return hasRiskEvaluator(facts)
+      ? ['specialist.name', 'themes']
+      : ['specialist.name', 'themes', 'riskEvaluator'];
+  }
+  if (code === 'specialist.professionalTitle') {
+    return hasRiskEvaluator(facts)
+      ? ['specialist.professionalTitle']
+      : ['specialist.professionalTitle', 'riskEvaluator'];
+  }
+  return printedAs[code];
+}
 
 /** Whether the organization has named its risk evaluator; otherwise the specialist is printed. */
 export const hasRiskEvaluator = (facts: Pick<DocumentFacts, 'organization'>) =>
@@ -685,8 +766,8 @@ function imminentDangerWordingOf(facts: Pick<DocumentFacts, 'client' | 'responsi
   return { wording, designatedManagers, others };
 }
 
-// A part is only called when no gap leaves it out, which is what makes its `!` safe.
-function contextParts(facts: SsmSetFacts): ContextParts<DocumentContext> {
+// Every non-null assertion below sits behind `scope.include(...)` for the path its gap covers.
+function contextParts(facts: SsmSetFacts, scope: ContextScope): ContextParts<DocumentContext> {
   const { organization, client } = facts;
   const year = Number(facts.issueDate.slice(0, 4));
   const legalRepresentative = legalRepresentativeOf(facts);
@@ -738,16 +819,24 @@ function contextParts(facts: SsmSetFacts): ContextParts<DocumentContext> {
     withPosts.includes(category) ? categoryInterval(client, category) : null;
   const administrativeInterval = printedInterval('technical_administrative');
   const workerInterval = printedInterval('execution');
-  const positionContext = (position: DocumentFacts['jobPositions'][number]): PositionContext => ({
-    name: position.name.trim(),
-    activities: position.activities?.trim() || '—',
-    staffCategory: staffCategoryLabels[position.staffCategory],
-    workZone: position.workZone?.trim() ?? '',
-    workZoneLine: Boolean(position.workZone?.trim()),
-    workZoneOrDash: position.workZone?.trim() || '—',
-    intervalLabel: intervalLabel(intervalOf(position)),
-    trainingDuration: unbroken(formatTrainingDuration(client.periodicTrainingMinutes!)),
-  });
+  const positionContext = (
+    position: DocumentFacts['jobPositions'][number],
+    rootPath: 'positions' | 'equippedPositions'
+  ): PositionContext =>
+    ({
+      name: position.name.trim(),
+      activities: position.activities?.trim() || '—',
+      staffCategory: staffCategoryLabels[position.staffCategory],
+      workZone: position.workZone?.trim() ?? '',
+      workZoneLine: Boolean(position.workZone?.trim()),
+      workZoneOrDash: position.workZone?.trim() || '—',
+      ...(scope.include(`${rootPath}[].intervalLabel`)
+        ? { intervalLabel: intervalLabel(intervalOf(position)) }
+        : {}),
+      ...(scope.include(`${rootPath}[].trainingDuration`)
+        ? { trainingDuration: unbroken(formatTrainingDuration(client.periodicTrainingMinutes!)) }
+        : {}),
+    }) as PositionContext;
   const unequipped = facts.jobPositions.filter((position) => position.equipment.length === 0);
   let builtRisks: DocumentContext['unitRisks'] | undefined;
   const risks = () => (builtRisks ??= unitRisks(facts.riskEvaluations, facts.jobPositions));
@@ -767,20 +856,35 @@ function contextParts(facts: SsmSetFacts): ContextParts<DocumentContext> {
       Object.fromEntries(
         decisionTypeKeys.map((key, index) => [key, facts.firstDecisionNumber + index])
       ) as DocumentContext['decisionNumbers'],
-    client: () => ({
-      legalName: client.legalName.trim(),
-      representativeName: client.representativeName!.trim(),
-      representativeRole: client.representativeRole!.trim(),
-    }),
-    provider: () => ({
-      legalName: organization.legalName!.trim(),
-      representativeName: organization.representativeName!.trim(),
-      representativeRole: organization.representativeRole!.trim(),
-    }),
-    specialist: () => ({
-      name: facts.specialist!.fullName!.trim(),
-      professionalTitle: facts.specialist!.professionalTitle!.trim(),
-    }),
+    client: () =>
+      ({
+        legalName: client.legalName.trim(),
+        ...(scope.include('client.representativeName')
+          ? { representativeName: client.representativeName!.trim() }
+          : {}),
+        ...(scope.include('client.representativeRole')
+          ? { representativeRole: client.representativeRole!.trim() }
+          : {}),
+      }) as DocumentContext['client'],
+    provider: () => {
+      const result: Partial<DocumentContext['provider']> = {};
+      if (scope.include('provider.legalName')) result.legalName = organization.legalName!.trim();
+      if (scope.include('provider.representativeName')) {
+        result.representativeName = organization.representativeName!.trim();
+      }
+      if (scope.include('provider.representativeRole')) {
+        result.representativeRole = organization.representativeRole!.trim();
+      }
+      return Object.keys(result).length > 0 ? (result as DocumentContext['provider']) : undefined;
+    },
+    specialist: () => {
+      const result: Partial<DocumentContext['specialist']> = {};
+      if (scope.include('specialist.name')) result.name = facts.specialist!.fullName!.trim();
+      if (scope.include('specialist.professionalTitle')) {
+        result.professionalTitle = facts.specialist!.professionalTitle!.trim();
+      }
+      return Object.keys(result).length > 0 ? (result as DocumentContext['specialist']) : undefined;
+    },
     riskEvaluator: () => riskEvaluatorOf(facts),
     workplaceManagers: () => workplaceManagers,
     workplaceManagersText: () => described(workplaceManagers),
@@ -813,29 +917,47 @@ function contextParts(facts: SsmSetFacts): ContextParts<DocumentContext> {
     workersRepresentatives: () => workersRepresentatives,
     workersRepresentativesLead: () =>
       workersRepresentatives.length === 1 ? 'următorul angajat' : 'următorii angajați',
-    training: () => ({
-      periodicDuration: unbroken(formatTrainingDuration(client.periodicTrainingMinutes!)),
-      intervalPhrase:
-        administrativeInterval !== null && workerInterval !== null
-          ? 'se stabilesc următoarele intervale de timp'
-          : 'se stabilește următorul interval de timp',
-      administrative: administrativeInterval !== null,
-      worker: workerInterval !== null,
-      ...(administrativeInterval === null
-        ? {}
-        : {
-            administrativeFrequency: frequency(administrativeInterval),
-            administrativeMonths: months(client.trainingFirstMonth!, administrativeInterval),
-          }),
-      ...(workerInterval === null
-        ? {}
-        : {
-            workerFrequency: frequency(workerInterval),
-            workerMonths: months(client.trainingFirstMonth!, workerInterval),
-          }),
-      dayFrom: client.trainingDayFrom!,
-      dayTo: client.trainingDayTo!,
-    }),
+    training: () => {
+      const result: Partial<DocumentContext['training']> = {};
+      if (scope.include('training.periodicDuration') && client.periodicTrainingMinutes !== null) {
+        result.periodicDuration = unbroken(formatTrainingDuration(client.periodicTrainingMinutes));
+      }
+      if (scope.include('training.intervalPhrase')) {
+        result.intervalPhrase =
+          administrativeInterval !== null && workerInterval !== null
+            ? 'se stabilesc următoarele intervale de timp'
+            : 'se stabilește următorul interval de timp';
+      }
+      if (scope.include('training.administrative')) {
+        result.administrative = administrativeInterval !== null;
+      }
+      if (scope.include('training.worker')) {
+        result.worker = workerInterval !== null;
+      }
+      if (administrativeInterval !== null) {
+        if (scope.include('training.administrativeFrequency')) {
+          result.administrativeFrequency = frequency(administrativeInterval);
+        }
+        if (client.trainingFirstMonth !== null && scope.include('training.administrativeMonths')) {
+          result.administrativeMonths = months(client.trainingFirstMonth, administrativeInterval);
+        }
+      }
+      if (workerInterval !== null) {
+        if (scope.include('training.workerFrequency')) {
+          result.workerFrequency = frequency(workerInterval);
+        }
+        if (client.trainingFirstMonth !== null && scope.include('training.workerMonths')) {
+          result.workerMonths = months(client.trainingFirstMonth, workerInterval);
+        }
+      }
+      if (client.trainingDayFrom !== null && scope.include('training.dayFrom')) {
+        result.dayFrom = client.trainingDayFrom;
+      }
+      if (client.trainingDayTo !== null && scope.include('training.dayTo')) {
+        result.dayTo = client.trainingDayTo;
+      }
+      return Object.keys(result).length > 0 ? (result as DocumentContext['training']) : undefined;
+    },
     unitRisks: risks,
     hasUnitRisks: () => risks().length > 0,
     noUnitRisks: () => risks().length === 0,
@@ -850,7 +972,7 @@ function contextParts(facts: SsmSetFacts): ContextParts<DocumentContext> {
       }),
     riskZones: () => riskZonesRecord(facts) ?? undefined,
     riskFactorSheets: () => riskFactorSheets(facts) ?? undefined,
-    positions: () => facts.jobPositions.map(positionContext),
+    positions: () => facts.jobPositions.map((position) => positionContext(position, 'positions')),
     // Separate from `positions` so gap rules can omit equipment without leaving out `positions`.
     equippedPositions: () =>
       facts.jobPositions.flatMap((position) =>
@@ -858,7 +980,7 @@ function contextParts(facts: SsmSetFacts): ContextParts<DocumentContext> {
           ? []
           : [
               {
-                ...positionContext(position),
+                ...positionContext(position, 'equippedPositions'),
                 equipment: position.equipment.map((entry) => ({
                   risk: entry.risk.trim(),
                   item: entry.item.trim(),
@@ -911,14 +1033,22 @@ function contextParts(facts: SsmSetFacts): ContextParts<DocumentContext> {
 const documentGaps = gapRules<SsmSetFacts, MissingDocumentData, DocumentContext>({
   missing: missingDocumentData,
   printedAs,
+  missingPaths: missingDocumentPaths,
   parts: contextParts,
 });
 
-/** Whether a gap is in a name a document prints: one its snapshot keeps or its template asks for. */
+/** Whether a gap is in a path a document prints: one its snapshot keeps or its template asks for. */
 export const documentGapConcerns: (
-  code: MissingDocumentData,
-  printedNames: readonly string[]
+  code: string,
+  printedPaths: readonly string[],
+  facts?: SsmSetFacts
 ) => boolean = documentGaps.concerns;
+
+export const documentGapRefuses: (
+  code: string,
+  absentPaths: readonly string[],
+  facts?: SsmSetFacts
+) => boolean = documentGaps.refuses;
 
 /**
  * The data every template is merged with. Call `missingDocumentData` first: this throws when
@@ -934,7 +1064,7 @@ export const buildDocumentContext: (facts: SsmSetFacts) => DocumentContext = doc
 export const buildPartialDocumentContext = documentGaps.buildPartial as (
   facts: SsmSetFacts,
   typeKey: string,
-  only?: ReadonlySet<string>
+  only?: readonly string[]
 ) => PartialDocumentContext;
 
 const groupOrder = (group: InstructionModuleGroup) => instructionCategories.indexOf(group);
@@ -1033,10 +1163,10 @@ export function documentData(
 
 /** The number a decision gets in this generation; null for any other document. */
 export function decisionNumberOf(
-  context: Pick<DocumentContext, 'decisionNumbers'>,
+  context: Partial<Pick<DocumentContext, 'decisionNumbers'>>,
   typeKey: string
 ) {
-  return typeKey in context.decisionNumbers
+  return context.decisionNumbers && typeKey in context.decisionNumbers
     ? context.decisionNumbers[typeKey as keyof DocumentContext['decisionNumbers']]
     : null;
 }

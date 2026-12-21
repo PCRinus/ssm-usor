@@ -11,6 +11,7 @@ import {
   documentData,
   type DocumentFacts,
   documentGapConcerns,
+  documentGapRefuses,
   missingDocumentData,
   type SsmSetFacts,
 } from './context';
@@ -19,6 +20,7 @@ import {
   buildPartialFireSafetyContext,
   fireSafetyDocumentData,
   fireSafetyGapConcerns,
+  fireSafetyGapRefuses,
   type FireSafetySetFacts,
   missingFireSafetyData,
 } from './fire-safety';
@@ -34,16 +36,17 @@ export type ThemesRule<Stored> = {
 
 type SetRules<Facts, Stored> = {
   missing: (facts: Facts, typeKey?: string) => MissingDocumentData[];
-  concerns: (code: MissingDocumentData, printedNames: readonly string[]) => boolean;
+  concerns: (facts: Facts, code: MissingDocumentData, printedPaths: readonly string[]) => boolean;
+  refuses: (facts: Facts, code: MissingDocumentData, absentPaths: readonly string[]) => boolean;
   /**
-   * What the gaps of `missing(facts, typeKey)` cover is left out of the data, and with `only`, the
-   * context's parts not named there.
+   * What the gaps of `missing(facts, typeKey)` cover is left out of the data, and with `only`,
+   * parts that do not overlap any path named there.
    */
   data: (
     facts: Facts,
     typeKey: string,
     decisionNumber: number | null,
-    only?: ReadonlySet<string>
+    only?: readonly string[]
   ) => Record<string, unknown>;
   themes: ThemesRule<Stored>;
 };
@@ -54,7 +57,8 @@ export const setRules: {
 } = {
   occupational_safety: {
     missing: missingDocumentData,
-    concerns: documentGapConcerns,
+    concerns: (facts, code, printedPaths) => documentGapConcerns(code, printedPaths, facts),
+    refuses: (facts, code, absentPaths) => documentGapRefuses(code, absentPaths, facts),
     data: (facts, typeKey, decisionNumber, only) =>
       documentData(buildPartialDocumentContext(facts, typeKey, only), typeKey, decisionNumber),
     themes: {
@@ -66,7 +70,8 @@ export const setRules: {
   },
   fire_safety: {
     missing: missingFireSafetyData,
-    concerns: fireSafetyGapConcerns,
+    concerns: (facts, code, printedPaths) => fireSafetyGapConcerns(code, printedPaths, facts),
+    refuses: (facts, code, absentPaths) => fireSafetyGapRefuses(code, absentPaths, facts),
     data: (facts, typeKey, _decisionNumber, only) =>
       fireSafetyDocumentData(buildPartialFireSafetyContext(facts, typeKey, only), typeKey),
     themes: {
@@ -82,12 +87,13 @@ type AskedFacts = Pick<DocumentFacts, 'issueDate' | 'firstDecisionNumber' | 'per
 
 type BoundSetRules = {
   missing: (typeKey?: string) => MissingDocumentData[];
-  concerns: (code: MissingDocumentData, printedNames: readonly string[]) => boolean;
+  concerns: (code: MissingDocumentData, printedPaths: readonly string[]) => boolean;
+  refuses: (code: MissingDocumentData, absentPaths: readonly string[]) => boolean;
   data: (typeKey: string, decisionNumber: number | null) => Record<string, unknown>;
   printedData: (
     typeKey: string,
     decisionNumber: number | null,
-    printedNames: readonly string[]
+    printedPaths: readonly string[]
   ) => Record<string, unknown>;
 };
 
@@ -100,10 +106,11 @@ const bound = <Facts>(
   facts: Facts
 ): BoundSetRules => ({
   missing: (typeKey) => rules.missing(facts, typeKey),
-  concerns: rules.concerns,
+  concerns: (code, printedPaths) => rules.concerns(facts, code, printedPaths),
+  refuses: (code, absentPaths) => rules.refuses(facts, code, absentPaths),
   data: (typeKey, decisionNumber) => rules.data(facts, typeKey, decisionNumber),
-  printedData: (typeKey, decisionNumber, printedNames) =>
-    rules.data(facts, typeKey, decisionNumber, new Set([...printedNames, ...derivedFrom])),
+  printedData: (typeKey, decisionNumber, printedPaths) =>
+    rules.data(facts, typeKey, decisionNumber, [...printedPaths, ...derivedFrom]),
 });
 
 export const rulesOf = (facts: StoredDocumentFacts, asked: AskedFacts): BoundSetRules =>

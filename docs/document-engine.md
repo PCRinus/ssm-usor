@@ -1536,8 +1536,10 @@ The API builds the data once per generation and merges every template with it
   revision of one ([ADR 020](architecture/adr-020-fire-safety-from-ten-employees.md)); covers 1.0
   and 6.0 list each only then, and decision 6 cites decision 9 for the internal controls only
   then. A set document's snapshot projects only the paths its template reads (plus retained
-  downstream paths), so an edit of a client's fire-safety data or of the technician's certificate
-  or authorization marks only the drafts that actually print or derive from that field.
+  downstream paths), and gap checking (`printedAs`, partial nested contexts, and lazy
+  `printedData`) works on the same paths—so editing, clearing or lacking a field under `fire`,
+  `client`, `provider`, `specialist`, `fireSafetyTechnician`, `training`, or `positions` marks
+  or refuses only the drafts that actually print or derive from that path.
   The extinguisher register 6.4 and the installation register 6.3 print the inventory from two
   names of their own, `extinguisherRegister` and `installationSheets`, outside `fire`: their
   drafts generate without the facts `fire` waits for.

@@ -16,6 +16,7 @@ import { type DataClient, fromDatabaseError } from '../../lib/db';
 import { loadEventRegisterRows } from '../work-accidents/registers';
 import { documentApplies } from './context';
 import { loadDocumentFacts, loadFirePeriodRecords, type StoredDocumentFacts } from './facts';
+import { snapshotPaths } from './gaps';
 import {
   type Actor,
   type DocumentRow,
@@ -81,13 +82,10 @@ function dataChanged(
     eventRegisterAnnexes.some((annex) => facts.eventRegisters?.[annex].length)
   )
     return true;
+  const printedPaths = snapshotPaths(printed);
   const missing = rules.missing(document.type_key);
-  if (missing.some((code) => rules.concerns(code, Object.keys(printed)))) return true;
-  const current = rules.printedData(
-    document.type_key,
-    document.decision_number,
-    Object.keys(printed)
-  );
+  if (missing.some((code) => rules.concerns(code, printedPaths))) return true;
+  const current = rules.printedData(document.type_key, document.decision_number, printedPaths);
   return printedDataChanged(printed, current);
 }
 

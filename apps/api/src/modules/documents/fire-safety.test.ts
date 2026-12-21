@@ -186,7 +186,9 @@ describe('what the fire-safety set is missing', () => {
     expect(missingFireSafetyData(incomplete, 'fire_training_schedule')).toEqual([]);
     expect(missingFireSafetyData(incomplete, 'fire_outside_staff_training')).toEqual([]);
     expect(missingFireSafetyData(incomplete, 'fire_means_list')).toEqual(['fire.workplaces']);
-    expect(buildPartialFireSafetyContext(incomplete, 'fire_drills')).not.toHaveProperty('fire');
+    expect(
+      buildPartialFireSafetyContext(incomplete, 'fire_drills').fire?.workplaces?.[0]
+    ).not.toHaveProperty('assemblyPoint');
     expect(missingFireSafetyData(incomplete)).toEqual(['fire.workplaces']);
     const none = {
       ...facts,
@@ -1836,7 +1838,7 @@ describe('a fire-safety document generated again', () => {
       .filter((key) => !gaps.includes(key))
       .sort();
 
-  it('is built without the fire object while any of its data is missing, and with the rest', () => {
+  it('omits each missing fire sub-part while keeping independent fire fields and the rest of the context', () => {
     expect(missingFireSafetyData(stageTwoGaps)).toEqual([
       'fire.trainingSchedule',
       'fire.smokingPolicy',
@@ -1852,22 +1854,34 @@ describe('a fire-safety document generated again', () => {
     const context = buildPartialFireSafetyContext(stageTwoGaps);
     expect(Object.keys(context).sort()).toEqual(
       wholeKeysWithout(
-        'fire',
         'fireThemes',
         'representativeIsCoordinator',
         'fireTrainingSchedule',
-        'fireDrills',
-        'fireControlReport',
         'extinguisherRegister',
         'fireOutsideStaffTraining'
       )
     );
+    expect(Object.keys(context.fire ?? {}).sort()).toEqual([
+      'decisionNumbers',
+      'hasExteriorHydrants',
+      'representativeRoleRunOn',
+      'workplaces',
+    ]);
+    expect(context.fire?.workplaces?.[0]).toMatchObject({ name: 'Sediul social' });
+    expect(context.fire?.workplaces?.[0]).not.toHaveProperty('assemblyPoint');
+    expect(context.fire?.workplaces?.[0]).not.toHaveProperty('smokingPlace');
+    expect(context.fire?.workplaces?.[0]).not.toHaveProperty('extinguishers');
+    expect(context.fire?.workplaces?.[0]).not.toHaveProperty('manager');
+    expect(context.fire?.workplaces?.[0]).not.toHaveProperty('firstIntervention');
     expect(context).toMatchObject({ annexes: [], noAnnexes: true });
     expect(context.installationSheets).toEqual([
       { first: true, blank: true, number: '', name: '', place: '', maintainer: '' },
     ]);
+    const nonFire = Object.fromEntries(
+      Object.entries(context).filter(([key]) => key !== 'fire' && key !== 'fireControlReport')
+    );
     expect(buildFireSafetyContext(facts)).toMatchObject({
-      ...context,
+      ...nonFire,
       annexes: expect.any(Array),
       noAnnexes: false,
       extinguisherRegister: expect.any(Object),
@@ -1877,23 +1891,37 @@ describe('a fire-safety document generated again', () => {
     });
   });
 
-  it('leaves out the name of the provider, the technician or the client that a gap is in', () => {
+  it('leaves out only the missing fields of the provider, technician or client, keeping sibling fields intact', () => {
     const context = buildPartialFireSafetyContext({
       ...facts,
       organization: { ...facts.organization, fireSafetyTechnicianCertificate: ' ' },
       client: { ...facts.client, representativeRole: null },
     });
-    expect(Object.keys(context).sort()).toEqual(wholeKeysWithout('client', 'fireSafetyTechnician'));
+    expect(context.fireSafetyTechnician).toEqual({
+      name: 'Radu STAN',
+      authorization: 'nr. 12 din 15.09.2026, ISU Timiș',
+    });
+    expect(context.client).toEqual({
+      legalName: 'S.C. PIPETECH S.R.L.',
+      representativeName: 'Florin Cristian TALOȘ',
+    });
+    expect(context.fire).not.toHaveProperty('representativeRoleRunOn');
+    expect(context.fire).not.toHaveProperty('siteSheet');
+    expect(context.fire).not.toHaveProperty('annualReport');
+    expect(context.fire).toHaveProperty('waste');
   });
 
-  it('keeps the fire object without the provider or its technician, which the template names as trainers', () => {
+  it('keeps the rest of the fire object without the provider or technician name, omitting only siteSheet', () => {
     const context = buildPartialFireSafetyContext({
       ...facts,
       organization: { ...facts.organization, legalName: null, fireSafetyTechnicianName: ' ' },
     });
-    expect(Object.keys(context).sort()).toEqual(
-      wholeKeysWithout('provider', 'fireSafetyTechnician')
-    );
+    expect(context.provider).not.toHaveProperty('legalName');
+    expect(context.fireSafetyTechnician).not.toHaveProperty('name');
+    expect(context.fireSafetyTechnician).toHaveProperty('certificate', 'CT 1234/2024');
+    expect(context.fire).not.toHaveProperty('siteSheet');
+    expect(context.fire).toHaveProperty('waste');
+    expect(context.fire).toHaveProperty('workplaces');
   });
 
   it('leaves out the annexes while a position has not decided about the fire-safety modules', () => {
@@ -1916,15 +1944,19 @@ describe('a fire-safety document generated again', () => {
     expect(fireSafetyGapConcerns('fire.instructions', ['fire', 'client'])).toBe(false);
   });
 
-  it('is built without the fire object while a listed substance is incomplete, so 5.3 and 7.1 wait for it', () => {
+  it('omits only fire.substances and fire.siteSheet while a listed substance is incomplete, so only 5.3 and 7.1 wait for it', () => {
     const incomplete = withSubstances({ entries: [propane, unread] });
     expect(missingFireSafetyData(incomplete, 'fire_substances_list')).toEqual(['fire.substances']);
     for (const typeKey of ['fire_substances_list', 'fire_site_sheet']) {
       const context = buildPartialFireSafetyContext(incomplete, typeKey);
-      expect(context).not.toHaveProperty('fire');
+      expect(context.fire?.substances).toEqual({ state: 'listed', none: false, listed: true });
+      expect(context.fire).not.toHaveProperty('siteSheet');
+      expect(context.fire).toHaveProperty('waste');
       expect(context).toHaveProperty('client');
     }
-    expect(fireSafetyGapConcerns('fire.substances', ['fire'])).toBe(true);
+    expect(fireSafetyGapConcerns('fire.substances', ['fire.substances'])).toBe(true);
+    expect(fireSafetyGapConcerns('fire.substances', ['fire.siteSheet'])).toBe(true);
+    expect(fireSafetyGapConcerns('fire.substances', ['fire.waste'])).toBe(false);
   });
 
   it('is equal to the whole context when nothing is missing', () => {
@@ -1944,11 +1976,21 @@ describe('a gap in the fire-safety data', () => {
     expect(fireSafetyGapConcerns('provider.legalName', ['branding'])).toBe(false);
   });
 
-  it("in the technician's certificate concerns what prints the technician", () => {
+  it("in the technician's certificate concerns what prints the certificate or site sheet, not technician name alone", () => {
     expect(
-      fireSafetyGapConcerns('provider.fireSafetyTechnicianCertificate', ['fireSafetyTechnician'])
+      fireSafetyGapConcerns('provider.fireSafetyTechnicianCertificate', [
+        'fireSafetyTechnician.certificate',
+      ])
     ).toBe(true);
-    expect(fireSafetyGapConcerns('provider.fireSafetyTechnicianCertificate', ['fire'])).toBe(false);
+    expect(
+      fireSafetyGapConcerns('provider.fireSafetyTechnicianCertificate', ['fire.siteSheet'])
+    ).toBe(true);
+    expect(
+      fireSafetyGapConcerns('provider.fireSafetyTechnicianCertificate', [
+        'fireSafetyTechnician.name',
+        'fire.waste',
+      ])
+    ).toBe(false);
   });
 
   it('in the client data of the second stage concerns only what prints `fire`', () => {

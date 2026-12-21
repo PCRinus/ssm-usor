@@ -224,6 +224,52 @@ describe('renderDocument', () => {
     }
   });
 
+  it('attributes missing tags inside loops without wrongly prefixing outer references', () => {
+    const outerInLoop = docx(
+      paragraph(run('{{#fire.workplaces}}{{name}} {{fire.smoking.place}}{{/fire.workplaces}}'))
+    );
+    try {
+      renderDocument(outerInLoop, { fire: { workplaces: [{ name: 'Atelier' }] } });
+      expect.unreachable();
+    } catch (error) {
+      expect(error).toBeInstanceOf(TemplateError);
+      expect((error as TemplateError).missing).toEqual(['fire.smoking.place']);
+      expect((error as TemplateError).missingPaths).toEqual(['fire.smoking.place']);
+    }
+
+    const fieldInLoop = docx(
+      paragraph(run('{{#fire.workplaces}}{{name}} {{combustibleMaterials}}{{/fire.workplaces}}'))
+    );
+    try {
+      renderDocument(fieldInLoop, { fire: { workplaces: [{ name: 'Atelier' }] } });
+      expect.unreachable();
+    } catch (error) {
+      expect(error).toBeInstanceOf(TemplateError);
+      expect((error as TemplateError).missing).toEqual(['combustibleMaterials']);
+      expect((error as TemplateError).missingPaths).toEqual([
+        'combustibleMaterials',
+        'fire.workplaces[].combustibleMaterials',
+      ]);
+    }
+
+    const missingOuterRootInLoop = docx(
+      paragraph(
+        run('{{#fire.workplaces}}{{name}} {{client.representativeName}}{{/fire.workplaces}}')
+      )
+    );
+    try {
+      renderDocument(missingOuterRootInLoop, { fire: { workplaces: [{ name: 'Atelier' }] } });
+      expect.unreachable();
+    } catch (error) {
+      expect(error).toBeInstanceOf(TemplateError);
+      expect((error as TemplateError).missing).toEqual(['client.representativeName']);
+      expect((error as TemplateError).missingPaths).toEqual([
+        'client.representativeName',
+        'fire.workplaces[].client.representativeName',
+      ]);
+    }
+  });
+
   it('accepts a list with no items', () => {
     const template = docx(
       paragraph(run('Persoane:')) + paragraph(run('{{#people}}{{name}}{{/people}}'))

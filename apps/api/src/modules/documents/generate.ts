@@ -484,7 +484,7 @@ export async function regenerateDraft(
     data,
     document.type_key,
     {
-      printedGaps: (absentNames) => missing.filter((code) => rules.concerns(code, absentNames)),
+      printedGaps: (absentPaths) => missing.filter((code) => rules.refuses(code, absentPaths)),
       printing: printedNames,
       project: true,
       retain: retainedSnapshotPaths(document.type_key),

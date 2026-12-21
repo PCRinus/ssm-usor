@@ -34,23 +34,27 @@ export type TemplateRead =
   | { path: readonly PathSegment[]; kind: 'object' }
   | { path: readonly PathSegment[]; kind: 'array' };
 
-/** `missing` lists the placeholders without a value. */
+/** `missing` lists the placeholders without a value; `missingPaths` gives their candidate data paths. */
 export class TemplateError extends Error {
   constructor(
     message: string,
-    readonly missing: string[] = []
+    readonly missing: string[] = [],
+    readonly missingPaths: string[] = missing
   ) {
     super(message);
     this.name = 'TemplateError';
   }
 }
 
-interface ParserContext {
+interface ScopeContext {
   scopeList: unknown[];
   scopePath: string[];
   // docxtemplater passes scopeTypes at runtime (scope-manager.js) though its .d.ts omits it.
   scopeTypes?: (string | boolean)[];
   scopePathItem: number[];
+}
+
+interface ParserContext extends ScopeContext {
   scopePathLength: number[];
   num: number;
 }
@@ -112,7 +116,7 @@ function lookup(scope: unknown, path: string[]): unknown {
 // Replays `scopeList` from the root to `targetNum`. Boolean, text and inverted sections push
 // their enclosing scope again without descending into a child, so `scopePath` alone cannot be
 // joined into a data path.
-function scopePathAt(context: ParserContext, targetNum: number): PathSegment[] {
+function scopePathAt(context: ScopeContext, targetNum: number): PathSegment[] {
   const paths: PathSegment[][] = [[]];
   for (let level = 1; level <= targetNum; level++) {
     const step = level - 1;
@@ -151,6 +155,43 @@ function scopePathAt(context: ParserContext, targetNum: number): PathSegment[] {
   return paths[targetNum]!;
 }
 
+function wildcardPath(segments: readonly PathSegment[]): string {
+  let out = '';
+  for (const segment of segments) {
+    if (typeof segment === 'number') {
+      out += '[]';
+    } else {
+      out = out ? `${out}.${segment}` : segment;
+    }
+  }
+  return out;
+}
+
+// Attributes a missing tag to its data path(s) without blindly prefixing outer references with an
+// enclosing loop (e.g. `fire.smoking.place` inside `{{#fire.workplaces}}`). When a dotted tag's
+// first segment exists on an enclosing scope as a non-null object/array, attribute unambiguously to
+// that innermost scope; otherwise return deduplicated candidates across all enclosing scopes.
+function missingCandidatePaths(
+  context: ScopeContext | undefined,
+  keys: readonly string[]
+): string[] {
+  if (!context || context.scopeList.length === 0) return [keys.join('.')];
+  if (keys.length > 1) {
+    const head = keys[0]!;
+    for (let level = context.scopeList.length - 1; level >= 0; level--) {
+      const scope = context.scopeList[level];
+      if (isPlainObject(scope) && head in scope && scope[head] != null) {
+        return [wildcardPath([...scopePathAt(context, level), ...keys])];
+      }
+    }
+  }
+  const candidates = new Set<string>();
+  for (let level = context.scopeList.length - 1; level >= 0; level--) {
+    candidates.add(wildcardPath([...scopePathAt(context, level), ...keys]));
+  }
+  return [...candidates];
+}
+
 function readKey(path: readonly PathSegment[]): string {
   return JSON.stringify(path);
 }
@@ -164,7 +205,8 @@ function readKey(path: readonly PathSegment[]): string {
 const parserRecording = (
   used: Set<string>,
   reads: Map<string, TemplateRead>,
-  missing: Set<string>
+  missing: Set<string>,
+  missingPaths: Set<string>
 ) => {
   const recordRead = (next: TemplateRead) => {
     if (next.path.length === 0) return;
@@ -221,6 +263,9 @@ const parserRecording = (
           context.scopeList.every((each) => lookup(each, keys) === undefined)
         ) {
           missing.add(path);
+          for (const candidate of missingCandidatePaths(context, keys)) {
+            missingPaths.add(candidate);
+          }
         }
         return value;
       },
@@ -257,6 +302,7 @@ export function renderTemplate(
   data: TemplateData
 ): { document: Uint8Array; usedNames: string[]; reads: TemplateRead[] } {
   const missing = new Set<string>();
+  const missingPaths = new Set<string>();
   const used = new Set<string>();
   const reads = new Map<string, TemplateRead>();
   let document: Docxtemplater;
@@ -270,10 +316,14 @@ export function renderTemplate(
       errorLogging: false,
       // Otherwise a control character pasted into any value aborts the whole document.
       stripInvalidXMLChars: true,
-      parser: parserRecording(used, reads, missing),
-      nullGetter: (part: { value?: string; module?: string }) => {
+      parser: parserRecording(used, reads, missing, missingPaths),
+      nullGetter: (part: { value?: string; module?: string }, scopeManager?: ScopeContext) => {
         if (part.module === 'loop') return [];
-        missing.add(part.value ?? '?');
+        const tag = part.value ?? '?';
+        missing.add(tag);
+        for (const candidate of missingCandidatePaths(scopeManager, tag.trim().split('.'))) {
+          missingPaths.add(candidate);
+        }
         return '';
       },
     });
@@ -283,7 +333,11 @@ export function renderTemplate(
   }
   if (missing.size > 0) {
     const names = [...missing].sort();
-    throw new TemplateError(`The template has no value for: ${names.join(', ')}.`, names);
+    throw new TemplateError(
+      `The template has no value for: ${names.join(', ')}.`,
+      names,
+      [...missingPaths].sort()
+    );
   }
   return {
     document: tidy(document.getZip()).generate({ type: 'uint8array', compression: 'DEFLATE' }),

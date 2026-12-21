@@ -105,7 +105,7 @@ Fire-safety templates read the client's fire-safety facts from one object, `fire
 
 `fire.staff` lists the names of the client's current job positions by staff category, the posts decision 2 prints, and nothing else of them: no equipment, no instructions, no evaluation. ADR 016 kept the first set's `positions` out of fire-safety templates because a snapshot keeps the whole value of every name a template printed, so a protective-equipment edit would mark fire-safety drafts as changed. A names-only projection keeps that rule: renaming a post or moving it to the other category marks the fire-safety drafts, as it should, since decision 2 prints both, and nothing else about a post does.
 
-The snapshot keeps the whole `fire` value, so any edit of the facts above marks the set's drafts "Date modificate". The occupational safety drafts never print `fire` and are not marked. (Amended 2026-12-21: set document snapshots now project only the paths each template actually reads, plus explicitly retained downstream paths, compared by recursive containment—so editing one `fire.*` fact marks only the drafts that print or derive from it.)
+The snapshot keeps the whole `fire` value, so any edit of the facts above marks the set's drafts "Date modificate". The occupational safety drafts never print `fire` and are not marked. (Amended 2026-12-21: set document snapshots now project only the paths each template actually reads, plus explicitly retained downstream paths, compared by recursive containment, and missing-data gaps / partial contexts operate at path granularity too—so editing or clearing one `fire.*` fact marks or blocks only the drafts that print or derive from it.)
 
 ### Fire-safety decisions keep their place in the binder
 

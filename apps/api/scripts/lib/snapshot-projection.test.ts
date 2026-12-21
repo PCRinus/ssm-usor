@@ -1,6 +1,11 @@
 import { readFileSync } from 'node:fs';
 
-import { isDatedDocumentType } from '@ssm-usor/contracts';
+import {
+  documentSetGroups,
+  fireSafetyMissingDocumentData,
+  isDatedDocumentType,
+  type MissingDocumentData,
+} from '@ssm-usor/contracts';
 import {
   renderAnnex,
   renderDocument,
@@ -26,20 +31,32 @@ import { describe, expect, it } from 'vitest';
 
 import type { Json } from '../../src/database.types';
 import { printedDataChanged } from '../../src/lib/branding';
+import { ApiError } from '../../src/lib/errors';
 import { printedNames } from '../../src/lib/printed-names';
 import { merge } from '../../src/lib/templates';
 import {
   buildDocumentContext,
+  buildPartialDocumentContext,
+  decisionNumberOf,
   documentData,
   type DocumentFacts,
+  documentGapConcerns,
+  documentGapRefuses,
+  missingDocumentData,
 } from '../../src/modules/documents/context';
 import { facts, workshopId } from '../../src/modules/documents/context.fixture';
 import {
   buildFireSafetyContext,
+  buildPartialFireSafetyContext,
   fireSafetyDocumentData,
+  fireSafetyGapConcerns,
+  fireSafetyGapRefuses,
+  missingFireSafetyData,
 } from '../../src/modules/documents/fire-safety';
+import { snapshotPaths } from '../../src/modules/documents/gaps';
 import { presentDocuments } from '../../src/modules/documents/present';
 import type { DocumentRow } from '../../src/modules/documents/rows';
+import { rulesOf } from '../../src/modules/documents/sets';
 import {
   annexedVersionIds,
   annexesData,
@@ -72,6 +89,17 @@ const datedFor = (typeKey: string, source: DocumentFacts): DocumentFacts => ({
 const baseFacts: DocumentFacts = {
   ...facts,
   eventRegisters: buildEventRegisters([registerCaseFixture()]),
+  decisionsInRun: [],
+  decisionDocuments: {
+    decision_imminent_danger: {
+      number: facts.firstDecisionNumber + 3,
+      issueDate: facts.issueDate,
+    },
+    decision_workers_representative: {
+      number: facts.firstDecisionNumber + 4,
+      issueDate: facts.issueDate,
+    },
+  },
 };
 
 function mergeSetDocument(
@@ -139,6 +167,95 @@ describe('projected snapshots across all 59 real SSM and SU templates', () => {
     expect(baseline).toHaveLength(59);
     expect(projectedBytes).toBeLessThan(fullBytes * 0.4);
   }, 30_000);
+
+  it('produces zero staleness through rulesOf().printedData across fact variants (including substances: none and mobile_site)', () => {
+    const variants: [string, DocumentFacts][] = [
+      ['base fixture', baseFacts],
+      [
+        'substances none and smoking forbidden',
+        {
+          ...baseFacts,
+          fireSafety: {
+            ...baseFacts.fireSafety,
+            card: {
+              ...baseFacts.fireSafety.card!,
+              smokingPolicy: 'forbidden_everywhere',
+              smokingPlace: null,
+            },
+            substances: { state: 'none', entries: [] },
+          },
+        },
+      ],
+      [
+        'mobile site',
+        {
+          ...baseFacts,
+          workplaces: baseFacts.workplaces.map((workplace) =>
+            workplace.id === workshopId
+              ? { ...workplace, kind: 'mobile_site', floorAreaM2: null, extinguisherNorm: null }
+              : workplace
+          ),
+        },
+      ],
+      [
+        '12 employees with workers representative',
+        {
+          ...baseFacts,
+          currentEmployeeCount: 12,
+          responsiblePersons: [
+            ...baseFacts.responsiblePersons,
+            {
+              employeeId: null,
+              fullName: 'Mihai POPESCU',
+              jobTitle: 'Sudor',
+              roles: ['workers_representative'],
+              currentEmployee: true,
+              workplaceId: null,
+            },
+          ],
+        },
+      ],
+    ];
+
+    for (const [label, variant] of variants) {
+      const ssmContext = buildDocumentContext(variant);
+      for (const entry of ssmEntries) {
+        if (
+          entry.typeKey === 'decision_workers_representative' &&
+          variant.currentEmployeeCount < 10
+        ) {
+          continue;
+        }
+        const decisionNumber = decisionNumberOf(ssmContext, entry.typeKey);
+        const merged = mergeSetDocument('ssm', entry.typeKey, entry.path, variant, true);
+        const roundTripped = JSON.parse(JSON.stringify(merged.snapshot)) as Record<string, unknown>;
+        const rebuilt = rulesOf(
+          { ...variant, set: 'occupational_safety', clientArchived: false },
+          { issueDate: variant.issueDate, firstDecisionNumber: 1, period: null }
+        ).printedData(entry.typeKey, decisionNumber, snapshotPaths(roundTripped));
+        expect(printedDataChanged(roundTripped, rebuilt), `${label} / ${entry.typeKey}`).toBe(
+          false
+        );
+      }
+
+      for (const entry of fireEntries) {
+        const dated = datedFor(entry.typeKey, variant);
+        const merged = mergeSetDocument('fire', entry.typeKey, entry.path, variant, true);
+        const roundTripped = JSON.parse(JSON.stringify(merged.snapshot)) as Record<string, unknown>;
+        const rebuilt = rulesOf(
+          { ...dated, set: 'fire_safety', clientArchived: false },
+          {
+            issueDate: variant.issueDate,
+            firstDecisionNumber: variant.firstDecisionNumber,
+            period: dated.period,
+          }
+        ).printedData(entry.typeKey, null, snapshotPaths(roundTripped));
+        expect(printedDataChanged(roundTripped, rebuilt), `${label} / ${entry.typeKey}`).toBe(
+          false
+        );
+      }
+    }
+  }, 60_000);
 
   describe('targeted domain mutations mark only documents that print or retain the changed fact', () => {
     const mutations: {
@@ -650,5 +767,1096 @@ describe('projected snapshots across all 59 real SSM and SU templates', () => {
       expect(blankRows.length).toBeGreaterThan(0);
       expect(printedDataChanged(snapshot, item.data)).toBe(false);
     });
+  });
+
+  describe('clearing a field marks only the drafts that print or retain it via presentDocuments', () => {
+    const ssmContext = buildDocumentContext(baseFacts);
+    const rowsFor = (set: 'ssm' | 'fire'): DocumentRow[] =>
+      baseline
+        .filter(
+          (item) =>
+            item.set === set &&
+            (set !== 'ssm' || item.entry.typeKey !== 'decision_workers_representative')
+        )
+        .map((item) => ({
+          id: `doc-${item.entry.typeKey}`,
+          client_id: 'client-1',
+          type_key: item.entry.typeKey,
+          title: item.entry.typeKey,
+          decision_number: set === 'ssm' ? decisionNumberOf(ssmContext, item.entry.typeKey) : null,
+          period: isDatedDocumentType(item.entry.typeKey) ? 20262 : null,
+          document_group: documentSetGroups[set === 'ssm' ? 'occupational_safety' : 'fire_safety'],
+          document_revisions: [
+            {
+              id: `rev-${item.entry.typeKey}`,
+              revision: 1,
+              status: 'draft',
+              docx_path: `${item.entry.typeKey}.docx`,
+              pdf_path: null,
+              generation_id: 'gen-1',
+              data_snapshot: JSON.parse(JSON.stringify(item.snapshot)) as Json,
+              edited_at: null,
+              issued_at: null,
+              created_at: '2026-01-19T00:00:00Z',
+              document_generations: {
+                issue_date: baseFacts.issueDate,
+                first_decision_number: baseFacts.firstDecisionNumber,
+              },
+              document_template_versions: null,
+              document_signed_copies: null,
+            },
+          ],
+        }));
+
+    const emptyAnnexDb = {
+      from: () => ({
+        select: () => ({
+          in: () =>
+            Object.assign(Promise.resolve({ data: [], error: null }), {
+              order: async () => ({ data: [], error: null }),
+            }),
+        }),
+      }),
+    };
+
+    const staleIn = async (set: 'ssm' | 'fire', cleared: DocumentFacts) => {
+      const presented = await presentDocuments(emptyAnnexDb as never, rowsFor(set), {
+        ...cleared,
+        set: set === 'ssm' ? 'occupational_safety' : 'fire_safety',
+        clientArchived: false,
+      });
+      return presented
+        .filter((doc) => doc.draft?.dataChanged)
+        .map((doc) => doc.typeKey)
+        .sort();
+    };
+
+    it('clearing waste kinds marks only fire_decision_waste', async () => {
+      const cleared: DocumentFacts = {
+        ...baseFacts,
+        fireSafety: {
+          ...baseFacts.fireSafety,
+          card: { ...baseFacts.fireSafety.card!, wasteKinds: [] },
+        },
+      };
+      expect(await staleIn('fire', cleared)).toEqual(['fire_decision_waste']);
+    });
+
+    it('clearing technician certificate marks only fire_decision_technician, fire_site_sheet and fire_annual_report', async () => {
+      const cleared: DocumentFacts = {
+        ...baseFacts,
+        organization: { ...baseFacts.organization, fireSafetyTechnicianCertificate: null },
+      };
+      expect(await staleIn('fire', cleared)).toEqual([
+        'fire_annual_report',
+        'fire_decision_technician',
+        'fire_site_sheet',
+      ]);
+    });
+
+    it('clearing combustible materials on one workplace marks only fire_decision_instructions and fire_workplace_organization', async () => {
+      const cleared: DocumentFacts = {
+        ...baseFacts,
+        workplaces: baseFacts.workplaces.map((workplace) =>
+          workplace.id === workshopId ? { ...workplace, combustibleMaterials: null } : workplace
+        ),
+      };
+      expect(await staleIn('fire', cleared)).toEqual([
+        'fire_decision_instructions',
+        'fire_workplace_organization',
+      ]);
+    });
+
+    it('clearing trainingDayTo in SSM marks only decision_training', async () => {
+      const cleared: DocumentFacts = {
+        ...baseFacts,
+        client: { ...baseFacts.client, trainingDayTo: null },
+      };
+      expect(await staleIn('ssm', cleared)).toEqual(['decision_training']);
+    });
+
+    it('clearing workerTrainingIntervalMonths leaves own_instructions, training_themes and ssm_duties clean when every execution post has its own override', async () => {
+      const cleared: DocumentFacts = {
+        ...baseFacts,
+        client: { ...baseFacts.client, workerTrainingIntervalMonths: null },
+      };
+      const stale = await staleIn('ssm', cleared);
+      expect(stale).toEqual(['decision_training']);
+    });
+
+    it('unchanged substances state none leaves every SU draft clean via presentDocuments', async () => {
+      const noneSubstances: DocumentFacts = {
+        ...baseFacts,
+        fireSafety: { ...baseFacts.fireSafety, substances: { state: 'none', entries: [] } },
+      };
+      const rows: DocumentRow[] = fireEntries.map((entry) => {
+        const merged = mergeSetDocument('fire', entry.typeKey, entry.path, noneSubstances, true);
+        return {
+          id: `doc-none-${entry.typeKey}`,
+          client_id: 'client-1',
+          type_key: entry.typeKey,
+          title: entry.typeKey,
+          decision_number: null,
+          period: isDatedDocumentType(entry.typeKey) ? 20262 : null,
+          document_group: documentSetGroups.fire_safety,
+          document_revisions: [
+            {
+              id: `rev-none-${entry.typeKey}`,
+              revision: 1,
+              status: 'draft',
+              docx_path: `${entry.typeKey}.docx`,
+              pdf_path: null,
+              generation_id: 'gen-1',
+              data_snapshot: JSON.parse(JSON.stringify(merged.snapshot)) as Json,
+              edited_at: null,
+              issued_at: null,
+              created_at: '2026-01-19T00:00:00Z',
+              document_generations: {
+                issue_date: baseFacts.issueDate,
+                first_decision_number: baseFacts.firstDecisionNumber,
+              },
+              document_template_versions: null,
+              document_signed_copies: null,
+            },
+          ],
+        };
+      });
+      const presented = await presentDocuments(emptyAnnexDb as never, rows, {
+        ...noneSubstances,
+        set: 'fire_safety',
+        clientArchived: false,
+      });
+      expect(presented.filter((doc) => doc.draft?.dataChanged).map((doc) => doc.typeKey)).toEqual(
+        []
+      );
+    });
+
+    it('removing workplace_manager on an administrative-only client leaves fire_site_sheet and fire_training_schedule clean', async () => {
+      const adminOnly: DocumentFacts = {
+        ...baseFacts,
+        jobPositions: baseFacts.jobPositions.filter(
+          (position) => position.staffCategory === 'technical_administrative'
+        ),
+      };
+      const withoutManager: DocumentFacts = {
+        ...adminOnly,
+        responsiblePersons: adminOnly.responsiblePersons.map((person) => ({
+          ...person,
+          roles: person.roles.filter((role) => role !== 'workplace_manager'),
+        })),
+      };
+      const rows: DocumentRow[] = (['fire_site_sheet', 'fire_training_schedule'] as const).map(
+        (typeKey) => {
+          const entry = fireEntries.find((each) => each.typeKey === typeKey)!;
+          const merged = mergeSetDocument('fire', typeKey, entry.path, adminOnly, true);
+          return {
+            id: `doc-admin-${typeKey}`,
+            client_id: 'client-1',
+            type_key: typeKey,
+            title: typeKey,
+            decision_number: null,
+            period: null,
+            document_group: documentSetGroups.fire_safety,
+            document_revisions: [
+              {
+                id: `rev-admin-${typeKey}`,
+                revision: 1,
+                status: 'draft',
+                docx_path: `${typeKey}.docx`,
+                pdf_path: null,
+                generation_id: 'gen-1',
+                data_snapshot: JSON.parse(JSON.stringify(merged.snapshot)) as Json,
+                edited_at: null,
+                issued_at: null,
+                created_at: '2026-01-19T00:00:00Z',
+                document_generations: {
+                  issue_date: baseFacts.issueDate,
+                  first_decision_number: baseFacts.firstDecisionNumber,
+                },
+                document_template_versions: null,
+                document_signed_copies: null,
+              },
+            ],
+          };
+        }
+      );
+      const presented = await presentDocuments(emptyAnnexDb as never, rows, {
+        ...withoutManager,
+        set: 'fire_safety',
+        clientArchived: false,
+      });
+      expect(presented.filter((doc) => doc.draft?.dataChanged).map((doc) => doc.typeKey)).toEqual(
+        []
+      );
+    });
+
+    it('clearing trainingDayTo in SU marks only fire_decision_training and fire_training_schedule', async () => {
+      const cleared: DocumentFacts = {
+        ...baseFacts,
+        fireSafety: {
+          ...baseFacts.fireSafety,
+          card: { ...baseFacts.fireSafety.card!, trainingDayTo: null },
+        },
+      };
+      expect(await staleIn('fire', cleared)).toEqual([
+        'fire_decision_training',
+        'fire_training_schedule',
+      ]);
+    });
+
+    it('clearing a listed substance quantity leaves fire_workplace_organization clean and marks only fire_substances_list and fire_site_sheet', async () => {
+      const cleared: DocumentFacts = {
+        ...baseFacts,
+        fireSafety: {
+          ...baseFacts.fireSafety,
+          substances: {
+            state: 'listed',
+            entries: baseFacts.fireSafety.substances.entries.map((entry, index) =>
+              index === 0 ? { ...entry, quantity: null } : entry
+            ),
+          },
+        },
+      };
+      expect(await staleIn('fire', cleared)).toEqual(['fire_site_sheet', 'fire_substances_list']);
+    });
+
+    it('clearing fireRiskEquipment on a mobile site leaves fire_site_sheet clean', async () => {
+      const withMobileSite: DocumentFacts = {
+        ...baseFacts,
+        workplaces: baseFacts.workplaces.map((workplace) =>
+          workplace.id === workshopId
+            ? { ...workplace, kind: 'mobile_site', floorAreaM2: null, extinguisherNorm: null }
+            : workplace
+        ),
+      };
+      const mobileCleared: DocumentFacts = {
+        ...withMobileSite,
+        workplaces: withMobileSite.workplaces.map((workplace) =>
+          workplace.id === workshopId ? { ...workplace, fireRiskEquipment: null } : workplace
+        ),
+      };
+      const sheetItem = baseline.find((each) => each.entry.typeKey === 'fire_site_sheet')!;
+      const sheetBefore = mergeSetDocument(
+        'fire',
+        'fire_site_sheet',
+        sheetItem.entry.path,
+        withMobileSite,
+        true
+      );
+      const presented = await presentDocuments(
+        emptyAnnexDb as never,
+        [
+          {
+            id: 'doc-site-sheet',
+            client_id: 'client-1',
+            type_key: 'fire_site_sheet',
+            title: 'fire_site_sheet',
+            decision_number: null,
+            period: null,
+            document_group: documentSetGroups.fire_safety,
+            document_revisions: [
+              {
+                id: 'rev-site-sheet',
+                revision: 1,
+                status: 'draft',
+                docx_path: 'fire_site_sheet.docx',
+                pdf_path: null,
+                generation_id: 'gen-1',
+                data_snapshot: JSON.parse(JSON.stringify(sheetBefore.snapshot)) as Json,
+                edited_at: null,
+                issued_at: null,
+                created_at: '2026-01-19T00:00:00Z',
+                document_generations: {
+                  issue_date: baseFacts.issueDate,
+                  first_decision_number: baseFacts.firstDecisionNumber,
+                },
+                document_template_versions: null,
+                document_signed_copies: null,
+              },
+            ],
+          },
+        ],
+        { ...mobileCleared, set: 'fire_safety', clientArchived: false }
+      );
+      expect(presented[0]?.draft?.dataChanged).toBe(false);
+    });
+
+    it('refuses fire_decision_organization when no workplace is listed and fire_decision_control when card is null', () => {
+      const noListedWorkplaces: DocumentFacts = {
+        ...baseFacts,
+        workplaces: baseFacts.workplaces.map((workplace) => ({
+          ...workplace,
+          officeHasActivity: false,
+        })),
+      };
+      const orgItem = baseline.find((each) => each.entry.typeKey === 'fire_decision_organization')!;
+      const orgMissing = missingFireSafetyData(noListedWorkplaces, 'fire_decision_organization');
+      expect(() =>
+        merge(
+          readTemplate(orgItem.entry.path),
+          fireSafetyDocumentData(
+            buildPartialFireSafetyContext(noListedWorkplaces, 'fire_decision_organization'),
+            'fire_decision_organization'
+          ),
+          'fire_decision_organization',
+          {
+            printedGaps: (absentPaths) =>
+              orgMissing.filter((gap) =>
+                fireSafetyGapRefuses(gap, absentPaths, noListedWorkplaces)
+              ),
+          }
+        )
+      ).toThrowError(
+        expect.objectContaining({ reason: 'missing_document_data', missing: ['fire.workplaces'] })
+      );
+
+      const withoutCard: DocumentFacts = {
+        ...baseFacts,
+        fireSafety: { ...baseFacts.fireSafety, card: null },
+      };
+      const controlItem = baseline.find((each) => each.entry.typeKey === 'fire_decision_control')!;
+      const controlMissing = missingFireSafetyData(withoutCard, 'fire_decision_control');
+      expect(() =>
+        merge(
+          readTemplate(controlItem.entry.path),
+          fireSafetyDocumentData(
+            buildPartialFireSafetyContext(withoutCard, 'fire_decision_control'),
+            'fire_decision_control'
+          ),
+          'fire_decision_control',
+          {
+            printedGaps: (absentPaths) =>
+              controlMissing.filter((gap) => fireSafetyGapRefuses(gap, absentPaths, withoutCard)),
+          }
+        )
+      ).toThrowError(
+        expect.objectContaining({
+          reason: 'missing_document_data',
+          missing: ['fire.trainingSchedule'],
+        })
+      );
+    });
+
+    it('does not attach unrelated fire.smokingPolicy when fire.workplaces is empty', () => {
+      const bothMissing: DocumentFacts = {
+        ...baseFacts,
+        workplaces: [],
+        fireSafety: {
+          ...baseFacts.fireSafety,
+          card: { ...baseFacts.fireSafety.card!, smokingPolicy: null },
+        },
+      };
+      for (const typeKey of [
+        'fire_decision_training',
+        'fire_decision_seasons',
+        'fire_means_list',
+      ] as const) {
+        const item = baseline.find((each) => each.entry.typeKey === typeKey)!;
+        const missing = missingFireSafetyData(bothMissing, typeKey);
+        expect(() =>
+          merge(
+            readTemplate(item.entry.path),
+            fireSafetyDocumentData(buildPartialFireSafetyContext(bothMissing, typeKey), typeKey),
+            typeKey,
+            {
+              printedGaps: (absentPaths) =>
+                missing.filter((gap) => fireSafetyGapRefuses(gap, absentPaths, bothMissing)),
+            }
+          )
+        ).toThrowError(
+          expect.objectContaining({
+            reason: 'missing_document_data',
+            missing: ['fire.workplaces'],
+          })
+        );
+      }
+    });
+
+    it('documentData handles narrow partial contexts without decisionNumbers', () => {
+      const narrow = buildPartialDocumentContext(baseFacts, 'cover_decisions', [
+        'client.legalName',
+      ]);
+      expect(() => documentData(narrow, 'cover_decisions')).not.toThrow();
+    });
+
+    it('clearing specialist professionalTitle leaves training_themes clean', async () => {
+      const cleared: DocumentFacts = {
+        ...baseFacts,
+        specialist: { ...baseFacts.specialist!, professionalTitle: null },
+      };
+      const stale = await staleIn('ssm', cleared);
+      expect(stale).not.toContain('training_themes');
+      expect(stale).toContain('risk_assessment');
+    });
+
+    it('lazy printedData for fire_decision_waste builds only the fire paths its snapshot carries', () => {
+      const wasteItem = baseline.find((each) => each.entry.typeKey === 'fire_decision_waste')!;
+      const printed = snapshotPaths(wasteItem.snapshot);
+      const rebuilt = rulesOf(
+        { ...baseFacts, set: 'fire_safety', clientArchived: false },
+        {
+          issueDate: baseFacts.issueDate,
+          firstDecisionNumber: baseFacts.firstDecisionNumber,
+          period: null,
+        }
+      ).printedData('fire_decision_waste', null, printed);
+      const fire = rebuilt.fire as Record<string, unknown>;
+      expect(fire).toHaveProperty('waste');
+      expect(fire).toHaveProperty('decisionNumbers');
+      expect(fire).toHaveProperty('designated');
+      expect(fire).toHaveProperty('representativeRoleRunOn');
+      expect(fire).not.toHaveProperty('workplaces');
+      expect(fire).not.toHaveProperty('siteSheet');
+      expect(fire).not.toHaveProperty('schedules');
+      expect(fire).not.toHaveProperty('substances');
+      expect(fire).not.toHaveProperty('annualReport');
+      expect(printedDataChanged(wasteItem.snapshot, rebuilt)).toBe(false);
+    });
+  });
+
+  describe('single-gap regeneration matrix across all 59 real templates', () => {
+    const withTenWorkers: DocumentFacts = {
+      ...baseFacts,
+      currentEmployeeCount: 12,
+      responsiblePersons: [
+        ...baseFacts.responsiblePersons,
+        {
+          employeeId: null,
+          fullName: 'Mihai POPESCU',
+          jobTitle: 'Sudor',
+          roles: ['workers_representative'],
+          currentEmployee: true,
+          workplaceId: null,
+        },
+      ],
+    };
+
+    const ssmSingleGaps: { label: string; code: MissingDocumentData; facts: DocumentFacts }[] = [
+      {
+        label: 'provider.legalName',
+        code: 'provider.legalName',
+        facts: {
+          ...withTenWorkers,
+          organization: { ...withTenWorkers.organization, legalName: null },
+        },
+      },
+      {
+        label: 'provider.representativeName',
+        code: 'provider.representativeName',
+        facts: {
+          ...withTenWorkers,
+          organization: { ...withTenWorkers.organization, representativeName: null },
+        },
+      },
+      {
+        label: 'provider.representativeRole',
+        code: 'provider.representativeRole',
+        facts: {
+          ...withTenWorkers,
+          organization: { ...withTenWorkers.organization, representativeRole: null },
+        },
+      },
+      {
+        label: 'specialist.name (no separate risk evaluator)',
+        code: 'specialist.name',
+        facts: { ...withTenWorkers, specialist: { ...withTenWorkers.specialist!, fullName: null } },
+      },
+      {
+        label: 'specialist.name (with separate risk evaluator)',
+        code: 'specialist.name',
+        facts: {
+          ...withTenWorkers,
+          organization: {
+            ...withTenWorkers.organization,
+            riskEvaluatorName: 'Mihai IONESCU',
+            riskEvaluatorTitle: 'Evaluator riscuri',
+          },
+          specialist: { ...withTenWorkers.specialist!, fullName: null },
+        },
+      },
+      {
+        label: 'specialist.professionalTitle',
+        code: 'specialist.professionalTitle',
+        facts: {
+          ...withTenWorkers,
+          specialist: { ...withTenWorkers.specialist!, professionalTitle: null },
+        },
+      },
+      {
+        label: 'client.representativeName',
+        code: 'client.representativeName',
+        facts: {
+          ...withTenWorkers,
+          client: { ...withTenWorkers.client, representativeName: null },
+        },
+      },
+      {
+        label: 'client.representativeRole',
+        code: 'client.representativeRole',
+        facts: {
+          ...withTenWorkers,
+          client: { ...withTenWorkers.client, representativeRole: null },
+        },
+      },
+      {
+        label: 'client.trainingSchedule (only periodicTrainingMinutes)',
+        code: 'client.trainingSchedule',
+        facts: {
+          ...withTenWorkers,
+          client: { ...withTenWorkers.client, periodicTrainingMinutes: null },
+        },
+      },
+      {
+        label: 'client.trainingSchedule (only trainingDayTo)',
+        code: 'client.trainingSchedule',
+        facts: { ...withTenWorkers, client: { ...withTenWorkers.client, trainingDayTo: null } },
+      },
+      {
+        label: 'responsible.workplace_manager',
+        code: 'responsible.workplace_manager',
+        facts: {
+          ...withTenWorkers,
+          responsiblePersons: withTenWorkers.responsiblePersons.map((person) => ({
+            ...person,
+            roles: person.roles.filter((role) => role !== 'workplace_manager'),
+          })),
+        },
+      },
+      {
+        label: 'responsible.first_aid',
+        code: 'responsible.first_aid',
+        facts: {
+          ...withTenWorkers,
+          responsiblePersons: withTenWorkers.responsiblePersons.map((person) => ({
+            ...person,
+            roles: person.roles.filter((role) => role !== 'first_aid'),
+          })),
+        },
+      },
+      {
+        label: 'responsible.risk_evaluation_team',
+        code: 'responsible.risk_evaluation_team',
+        facts: {
+          ...withTenWorkers,
+          responsiblePersons: withTenWorkers.responsiblePersons.map((person) => ({
+            ...person,
+            roles: person.roles.filter((role) => role !== 'risk_evaluation_team'),
+          })),
+        },
+      },
+      {
+        label: 'responsible.imminent_danger',
+        code: 'responsible.imminent_danger',
+        facts: {
+          ...withTenWorkers,
+          responsiblePersons: withTenWorkers.responsiblePersons.map((person) => ({
+            ...person,
+            roles: person.roles.filter((role) => role !== 'imminent_danger'),
+          })),
+        },
+      },
+      {
+        label: 'responsible.workers_representative',
+        code: 'responsible.workers_representative',
+        facts: { ...baseFacts, currentEmployeeCount: 12 },
+      },
+      {
+        label: 'responsible.workers_representatives_count',
+        code: 'responsible.workers_representatives_count',
+        facts: { ...withTenWorkers, currentEmployeeCount: 55 },
+      },
+      {
+        label: 'responsible.workers_representative_is_legal_representative',
+        code: 'responsible.workers_representative_is_legal_representative',
+        facts: {
+          ...baseFacts,
+          currentEmployeeCount: 12,
+          responsiblePersons: [
+            ...baseFacts.responsiblePersons,
+            {
+              employeeId: null,
+              fullName: baseFacts.client.representativeName!,
+              jobTitle: 'Administrator',
+              roles: ['workers_representative'],
+              currentEmployee: true,
+              workplaceId: null,
+            },
+          ],
+        },
+      },
+      {
+        label: 'positions.any',
+        code: 'positions.any',
+        facts: {
+          ...withTenWorkers,
+          jobPositions: [],
+          riskEvaluations: [],
+          riskZones: { state: 'none', zones: [] },
+          client: { ...withTenWorkers.client, sensitiveGroupsState: 'none' },
+        },
+      },
+      {
+        label: 'positions.equipment',
+        code: 'positions.equipment',
+        facts: {
+          ...withTenWorkers,
+          jobPositions: withTenWorkers.jobPositions.map((position, index) =>
+            index === 0 ? { ...position, needsProtectiveEquipment: null, equipment: [] } : position
+          ),
+        },
+      },
+      {
+        label: 'positions.instructions',
+        code: 'positions.instructions',
+        facts: {
+          ...withTenWorkers,
+          jobPositions: withTenWorkers.jobPositions.map((position, index) =>
+            index === 0 ? { ...position, needsInstructions: null, instructions: [] } : position
+          ),
+        },
+      },
+      {
+        label: 'positions.risk_evaluation',
+        code: 'positions.risk_evaluation',
+        facts: {
+          ...withTenWorkers,
+          riskEvaluations: [],
+          riskZones: { state: 'none', zones: [] },
+        },
+      },
+      {
+        label: 'risk_evaluations.sensitive_groups',
+        code: 'risk_evaluations.sensitive_groups',
+        facts: {
+          ...withTenWorkers,
+          client: { ...withTenWorkers.client, sensitiveGroupsState: 'undecided' },
+        },
+      },
+      {
+        label: 'risk_evaluations.measures',
+        code: 'risk_evaluations.measures',
+        facts: {
+          ...withTenWorkers,
+          riskEvaluations: withTenWorkers.riskEvaluations.map((evaluation, index) =>
+            index === 0
+              ? {
+                  ...evaluation,
+                  factors: evaluation.factors.map((factor, fIndex) =>
+                    fIndex === 0
+                      ? { ...factor, gravityClass: 5, probabilityClass: 4, measures: [] }
+                      : factor
+                  ),
+                }
+              : evaluation
+          ),
+        },
+      },
+      {
+        label: 'risk_evaluations.plan',
+        code: 'risk_evaluations.plan',
+        facts: {
+          ...withTenWorkers,
+          riskEvaluations: withTenWorkers.riskEvaluations.map((evaluation, index) =>
+            index === 0
+              ? {
+                  ...evaluation,
+                  factors: evaluation.factors.map((factor, fIndex) =>
+                    fIndex === 0
+                      ? {
+                          ...factor,
+                          measures: factor.measures.map((measure, mIndex) =>
+                            mIndex === 0 ? { ...measure, deadline: null } : measure
+                          ),
+                        }
+                      : factor
+                  ),
+                }
+              : evaluation
+          ),
+        },
+      },
+      {
+        label: 'documents.own_instructions',
+        code: 'documents.own_instructions',
+        facts: { ...withTenWorkers, ownInstructions: null },
+      },
+      {
+        label: 'risk_zones.decided',
+        code: 'risk_zones.decided',
+        facts: { ...withTenWorkers, riskZones: { state: 'undecided', zones: [] } },
+      },
+      {
+        label: 'risk_zones.measures',
+        code: 'risk_zones.measures',
+        facts: {
+          ...withTenWorkers,
+          riskZones: {
+            state: 'listed',
+            zones: [
+              {
+                name: 'Zonă fără măsuri',
+                workplace: null,
+                location: null,
+                measures: null,
+                factors: [],
+              },
+            ],
+          },
+        },
+      },
+      {
+        label: 'risk_factor_sheets.positions',
+        code: 'risk_factor_sheets.positions',
+        facts: {
+          ...withTenWorkers,
+          riskSheets: {
+            ...withTenWorkers.riskSheets,
+            answers: {
+              ...withTenWorkers.riskSheets.answers,
+              [withTenWorkers.jobPositions[0]!.id]: {
+                ...withTenWorkers.riskSheets.answers[withTenWorkers.jobPositions[0]!.id]!,
+                physicalEffort: null,
+              },
+            },
+          },
+        },
+      },
+      {
+        label: 'risk_factor_sheets.workplaces',
+        code: 'risk_factor_sheets.workplaces',
+        facts: {
+          ...withTenWorkers,
+          riskSheets: {
+            ...withTenWorkers.riskSheets,
+            workplaces: {
+              ...withTenWorkers.riskSheets.workplaces,
+              [workshopId]: {
+                ...withTenWorkers.riskSheets.workplaces[workshopId]!,
+                sufficientLighting: null,
+              },
+            },
+          },
+        },
+      },
+      {
+        label: 'client.address',
+        code: 'client.address',
+        facts: { ...withTenWorkers, client: { ...withTenWorkers.client, addressLine: null } },
+      },
+      {
+        label: 'client.phone',
+        code: 'client.phone',
+        facts: { ...withTenWorkers, client: { ...withTenWorkers.client, contactPhone: null } },
+      },
+    ];
+
+    const fireSingleGaps: {
+      label: string;
+      code: (typeof fireSafetyMissingDocumentData)[number];
+      facts: DocumentFacts;
+    }[] = [
+      {
+        label: 'provider.legalName',
+        code: 'provider.legalName',
+        facts: { ...baseFacts, organization: { ...baseFacts.organization, legalName: null } },
+      },
+      {
+        label: 'provider.fireSafetyTechnician',
+        code: 'provider.fireSafetyTechnician',
+        facts: {
+          ...baseFacts,
+          organization: { ...baseFacts.organization, fireSafetyTechnicianName: null },
+        },
+      },
+      {
+        label: 'provider.fireSafetyTechnicianCertificate',
+        code: 'provider.fireSafetyTechnicianCertificate',
+        facts: {
+          ...baseFacts,
+          organization: { ...baseFacts.organization, fireSafetyTechnicianCertificate: null },
+        },
+      },
+      {
+        label: 'client.representativeName',
+        code: 'client.representativeName',
+        facts: { ...baseFacts, client: { ...baseFacts.client, representativeName: null } },
+      },
+      {
+        label: 'client.representativeRole',
+        code: 'client.representativeRole',
+        facts: { ...baseFacts, client: { ...baseFacts.client, representativeRole: null } },
+      },
+      {
+        label: 'fire.trainingSchedule (only periodicTrainingHours)',
+        code: 'fire.trainingSchedule',
+        facts: {
+          ...baseFacts,
+          fireSafety: {
+            ...baseFacts.fireSafety,
+            card: { ...baseFacts.fireSafety.card!, periodicTrainingHours: null },
+          },
+        },
+      },
+      {
+        label: 'fire.trainingSchedule (only trainingDayTo)',
+        code: 'fire.trainingSchedule',
+        facts: {
+          ...baseFacts,
+          fireSafety: {
+            ...baseFacts.fireSafety,
+            card: { ...baseFacts.fireSafety.card!, trainingDayTo: null },
+          },
+        },
+      },
+      {
+        label: 'fire.smokingPolicy',
+        code: 'fire.smokingPolicy',
+        facts: {
+          ...baseFacts,
+          fireSafety: {
+            ...baseFacts.fireSafety,
+            card: { ...baseFacts.fireSafety.card!, smokingPolicy: null },
+          },
+        },
+      },
+      {
+        label: 'fire.waste',
+        code: 'fire.waste',
+        facts: {
+          ...baseFacts,
+          fireSafety: {
+            ...baseFacts.fireSafety,
+            card: { ...baseFacts.fireSafety.card!, wasteKinds: [] },
+          },
+        },
+      },
+      {
+        label: 'responsible.workplace_manager',
+        code: 'responsible.workplace_manager',
+        facts: {
+          ...baseFacts,
+          responsiblePersons: baseFacts.responsiblePersons.map((person) => ({
+            ...person,
+            roles: person.roles.filter((role) => role !== 'workplace_manager'),
+          })),
+        },
+      },
+      {
+        label: 'responsible.fire_safety_coordinator',
+        code: 'responsible.fire_safety_coordinator',
+        facts: {
+          ...baseFacts,
+          responsiblePersons: baseFacts.responsiblePersons.map((person) => ({
+            ...person,
+            roles: person.roles.filter((role) => role !== 'fire_safety_coordinator'),
+          })),
+        },
+      },
+      {
+        label: 'responsible.fire_intervention_leader',
+        code: 'responsible.fire_intervention_leader',
+        facts: {
+          ...baseFacts,
+          responsiblePersons: baseFacts.responsiblePersons.map((person) => ({
+            ...person,
+            roles: person.roles.filter((role) => role !== 'fire_intervention_leader'),
+          })),
+        },
+      },
+      {
+        label: 'positions.any',
+        code: 'positions.any',
+        facts: { ...baseFacts, jobPositions: [] },
+      },
+      {
+        label: 'fire.instructions',
+        code: 'fire.instructions',
+        facts: {
+          ...baseFacts,
+          jobPositions: baseFacts.jobPositions.map((position, index) =>
+            index === 0 ? { ...position, needsFireInstructions: null } : position
+          ),
+        },
+      },
+      {
+        label: 'fire.workplaces (none listed)',
+        code: 'fire.workplaces',
+        facts: {
+          ...baseFacts,
+          workplaces: baseFacts.workplaces.map((workplace) => ({
+            ...workplace,
+            officeHasActivity: false,
+          })),
+        },
+      },
+      {
+        label: 'fire.workplaces (missing activity)',
+        code: 'fire.workplaces',
+        facts: {
+          ...baseFacts,
+          workplaces: baseFacts.workplaces.map((workplace) =>
+            workplace.id === workshopId ? { ...workplace, activity: null } : workplace
+          ),
+        },
+      },
+      {
+        label: 'fire.workplaces (missing assemblyPoint)',
+        code: 'fire.workplaces',
+        facts: {
+          ...baseFacts,
+          workplaces: baseFacts.workplaces.map((workplace) =>
+            workplace.id === workshopId ? { ...workplace, assemblyPoint: null } : workplace
+          ),
+        },
+      },
+      {
+        label: 'fire.workplaces (missing combustibleMaterials)',
+        code: 'fire.workplaces',
+        facts: {
+          ...baseFacts,
+          workplaces: baseFacts.workplaces.map((workplace) =>
+            workplace.id === workshopId ? { ...workplace, combustibleMaterials: null } : workplace
+          ),
+        },
+      },
+      {
+        label: 'fire.workplaces (missing ignitionSources)',
+        code: 'fire.workplaces',
+        facts: {
+          ...baseFacts,
+          workplaces: baseFacts.workplaces.map((workplace) =>
+            workplace.id === workshopId ? { ...workplace, ignitionSources: null } : workplace
+          ),
+        },
+      },
+      {
+        label: 'fire.workplaces (missing fireRiskEquipment)',
+        code: 'fire.workplaces',
+        facts: {
+          ...baseFacts,
+          workplaces: baseFacts.workplaces.map((workplace) =>
+            workplace.id === workshopId ? { ...workplace, fireRiskEquipment: null } : workplace
+          ),
+        },
+      },
+      {
+        label: 'fire.workplaces (missing floorAreaM2)',
+        code: 'fire.workplaces',
+        facts: {
+          ...baseFacts,
+          workplaces: baseFacts.workplaces.map((workplace) =>
+            workplace.id === workshopId ? { ...workplace, floorAreaM2: null } : workplace
+          ),
+        },
+      },
+      {
+        label: 'fire.equipment',
+        code: 'fire.equipment',
+        facts: {
+          ...baseFacts,
+          fireSafety: {
+            ...baseFacts.fireSafety,
+            equipment: baseFacts.fireSafety.equipment.filter(
+              (unit) => unit.workplaceId !== workshopId || unit.kind !== 'extinguisher'
+            ),
+          },
+        },
+      },
+      {
+        label: 'fire.substances',
+        code: 'fire.substances',
+        facts: {
+          ...baseFacts,
+          fireSafety: {
+            ...baseFacts.fireSafety,
+            substances: { state: 'undecided', entries: [] },
+          },
+        },
+      },
+      {
+        label: 'documents.fire_own_instructions',
+        code: 'documents.fire_own_instructions',
+        facts: { ...baseFacts, fireOwnInstructions: null },
+      },
+    ];
+
+    it.each(ssmSingleGaps)(
+      'SSM single gap "$label": every template either renders cleanly or refuses with 409 for that gap',
+      ({ code, facts: variant }) => {
+        for (const item of baseline.filter((each) => each.set === 'ssm')) {
+          const typeKey = item.entry.typeKey;
+          const missing = missingDocumentData(variant, typeKey);
+          const printed = snapshotPaths(item.snapshot);
+          const expectedRefusal = missing.filter((gap) =>
+            documentGapConcerns(gap, printed, variant)
+          );
+          const template = readTemplate(item.entry.path);
+          try {
+            const merged = merge(
+              template,
+              documentData(buildPartialDocumentContext(variant, typeKey), typeKey),
+              typeKey,
+              {
+                printing: printedNames,
+                project: true,
+                retain: retainedSnapshotPaths(typeKey),
+                printedGaps: (absentPaths) =>
+                  missing.filter((gap) => documentGapRefuses(gap, absentPaths, variant)),
+              }
+            );
+            expect(expectedRefusal, `${typeKey} rendered despite expected refusal`).toEqual([]);
+            const xml = renderedXml(merged.bytes);
+            expect(xml, `${typeKey} leaked placeholder`).not.toMatch(/\{\{|\}\}|undefined|NaN/);
+          } catch (error) {
+            expect(error, `${typeKey} threw non-ApiError for ${code}`).toBeInstanceOf(ApiError);
+            const apiError = error as ApiError;
+            expect(apiError.reason, `${typeKey} wrong error reason`).toBe('missing_document_data');
+            expect(apiError.missing, `${typeKey} wrong missing codes`).toEqual(expectedRefusal);
+            expect(apiError.missing).toContain(code);
+          }
+        }
+      },
+      30_000
+    );
+
+    it.each(fireSingleGaps)(
+      'SU single gap "$label": every template either renders cleanly or refuses with 409 for that gap',
+      ({ code, facts: variant }) => {
+        for (const item of baseline.filter((each) => each.set === 'fire')) {
+          const typeKey = item.entry.typeKey;
+          const dated = datedFor(typeKey, variant);
+          const missing = missingFireSafetyData(dated, typeKey);
+          const printed = snapshotPaths(item.snapshot);
+          const expectedRefusal = missing.filter((gap) =>
+            fireSafetyGapConcerns(gap, printed, dated)
+          );
+          const template = readTemplate(item.entry.path);
+          try {
+            const merged = merge(
+              template,
+              fireSafetyDocumentData(buildPartialFireSafetyContext(dated, typeKey), typeKey),
+              typeKey,
+              {
+                printing: printedNames,
+                project: true,
+                retain: retainedSnapshotPaths(typeKey),
+                printedGaps: (absentPaths) =>
+                  missing.filter((gap) => fireSafetyGapRefuses(gap, absentPaths, dated)),
+              }
+            );
+            expect(expectedRefusal, `${typeKey} rendered despite expected refusal`).toEqual([]);
+            const xml = renderedXml(merged.bytes);
+            expect(xml, `${typeKey} leaked placeholder`).not.toMatch(/\{\{|\}\}|undefined|NaN/);
+          } catch (error) {
+            expect(error, `${typeKey} threw non-ApiError for ${code}`).toBeInstanceOf(ApiError);
+            const apiError = error as ApiError;
+            expect(apiError.reason, `${typeKey} wrong error reason`).toBe('missing_document_data');
+            expect(apiError.missing, `${typeKey} wrong missing codes`).toEqual(expectedRefusal);
+            expect(apiError.missing).toContain(code);
+          }
+        }
+      },
+      30_000
+    );
   });
 });
