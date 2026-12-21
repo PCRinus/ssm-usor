@@ -340,10 +340,11 @@ when the rule holds. The handler
 reads the client as the caller, so `404` and the policies are as for `GET`, answers `409` with
 the reason `client_not_archived` for an active client, and then calls `delete_archived_client`
 with the secret key and the caller's organization. Members cannot call that function, so the rule
-cannot be skipped through PostgREST. It returns the client's objects in the `documents`,
-`client-files` and `imports` buckets, which the handler removes after the rows are gone; a removal
-that fails is logged with the bucket and the number of objects, never their paths, and the answer
-is still `204`. No audit log records it: the API has none.
+cannot be skipped through PostgREST. It returns the client's objects, one row
+per bucket with all its paths, since the data API answers at most 1,000 rows. The handler removes
+them after the rows are gone; a removal that fails is logged with the bucket and the number of
+objects, never their paths, and the answer is still `204`. The database records one
+`client_deleted` event ([ADR 033](architecture/adr-033-audit-log.md)).
 
 What is known about the provider is two resources, as the organization page shows it.
 `/organization/company-details` is the company: its name and registration, `vatPayer`, which

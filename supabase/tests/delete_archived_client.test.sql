@@ -1,5 +1,5 @@
 begin;
-select plan(34);
+select plan(36);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
 select v.id::uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', v.email, '', now(), '{"provider":"email"}', '{}', now(), now()
@@ -208,6 +208,10 @@ insert into storage.objects (bucket_id, name) values
   ('client-files', '11111111-0000-4000-8000-000000000001/c1c1c1c1-0000-4000-8000-000000000001/cf000000-0000-4000-8000-000000000003.pdf'),
   ('imports', '11111111-0000-4000-8000-000000000001/10000000-0000-4000-8000-000000000002/f0000000-0000-4000-8000-000000000002.pdf'),
   ('imports', '11111111-0000-4000-8000-000000000001/10000000-0000-4000-8000-000000000002/f0000000-0000-4000-8000-000000000002.page-1.jpg');
+-- More than the thousand rows the data API answers.
+insert into storage.objects (bucket_id, name)
+select 'imports', '11111111-0000-4000-8000-000000000001/10000000-0000-4000-8000-000000000001/bulk-' || n || '.jpg'
+from generate_series(1, 1001) as n;
 
 create function pg_temp.accident_key(n integer) returns uuid language sql immutable as $$
   select ('9a000000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid;
@@ -308,13 +312,13 @@ select throws_ok(
   'an active client is archived first'
 );
 
-create temporary table deleted_objects as
+create temporary table deleted_buckets as
 select * from public.delete_archived_client('11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000001');
 
 reset role;
 
 select results_eq(
-  $$ select bucket, path from deleted_objects order by 1, 2 $$,
+  $$ select bucket, p from deleted_buckets, unnest(paths) as p where p not like '%/bulk-%' order by 1, 2 $$,
   $$ values
     ('client-files', '11111111-0000-4000-8000-000000000001/c1c1c1c1-0000-4000-8000-000000000001/cf000000-0000-4000-8000-000000000001.pdf'),
     ('client-files', '11111111-0000-4000-8000-000000000001/c1c1c1c1-0000-4000-8000-000000000001/cf000000-0000-4000-8000-000000000002.jpg'),
@@ -335,6 +339,17 @@ select results_eq(
     ('imports', '11111111-0000-4000-8000-000000000001/10000000-0000-4000-8000-000000000002/f0000000-0000-4000-8000-000000000002.pdf'),
     ('work-accident-statements', '11111111-0000-4000-8000-000000000001/c1c1c1c1-0000-4000-8000-000000000001/work-accidents/9a000000-0000-4000-8000-000000000001/statements/9a000000-0000-4000-8000-000000000002/signed-0a1b2c3d.pdf') $$,
   'the client''s objects are returned, unrecorded earlier versions too, under its organization or under their kind as older evidence is, and no other client''s'
+);
+
+select results_eq(
+  $$ select bucket from deleted_buckets $$,
+  $$ values ('client-files'), ('documents'), ('imports'), ('work-accident-statements') $$,
+  'one row per bucket, whatever the number of objects, so the data API cuts none'
+);
+select is(
+  (select count(*) from deleted_buckets, unnest(paths) as p where p like '%/bulk-%'),
+  1001::bigint,
+  'every path past the thousandth is returned'
 );
 
 select is((select count(*) from public.clients where id = 'c1c1c1c1-0000-4000-8000-000000000001'), 0::bigint, 'the client is gone');

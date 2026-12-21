@@ -420,10 +420,10 @@ export const deleteClient: RouteHandler<typeof deleteClientRoute, ApiEnv> = asyn
   // reason to tell the caller the client is still there.
   const files = createAdminFileStore(c);
   for (const bucket of clientObjectBuckets) {
-    const paths = deleted.data.filter((row) => row.bucket === bucket).map((row) => row.path);
-    if (paths.length === 0) continue;
+    const paths = deleted.data.find((row) => row.bucket === bucket)?.paths;
+    if (!paths) continue;
     await files.removeClientObjects(bucket, paths).catch(() => {
-      console.error(`Objects of a deleted client left in ${bucket}: ${paths.length}`);
+      console.error(`Not all ${paths.length} objects of a deleted client left ${bucket}.`);
     });
   }
   return c.body(null, 204);

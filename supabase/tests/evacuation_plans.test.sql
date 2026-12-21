@@ -80,7 +80,7 @@ select results_eq($$ select p.version from public.client_evacuation_plans p join
 
 reset role;
 select set_config('request.jwt.claims', '', true);
-select results_eq($$ select path from public.delete_archived_client('11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000001') $$,
+select results_eq($$ select unnest(paths) from public.delete_archived_client('11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000001') $$,
   $$ select pg_temp.poster(2) $$, 'permanent deletion also collects the final PDF');
 
 select * from finish();
