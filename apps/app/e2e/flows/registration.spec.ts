@@ -1,6 +1,14 @@
 import { expect, test } from '@playwright/test';
 
-import { addressOf, cleanUp, emailedLink, password, signInThroughForm, signOut } from './support';
+import {
+  addressOf,
+  answerAnalytics,
+  cleanUp,
+  emailedLink,
+  password,
+  signInThroughForm,
+  signOut,
+} from './support';
 
 test.afterAll(cleanUp);
 
@@ -82,6 +90,7 @@ test('a person registers, confirms their address, and sets up their organization
   await page.getByTestId('onboarding-later').click();
 
   await expect(page).toHaveURL(/\/dashboard$/);
+  await answerAnalytics(page);
   await page.getByTestId('setup-guide').getByTestId('setup-guide-close').click();
   await expect(page.getByTestId('account-name')).toHaveText('Felicia Fondatoare');
   await expect(page.getByTestId('account-organization')).toHaveText('Prevent SSM E2E SRL');

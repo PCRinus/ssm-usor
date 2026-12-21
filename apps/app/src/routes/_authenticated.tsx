@@ -2,6 +2,7 @@ import { createFileRoute, Navigate, notFound, redirect } from '@tanstack/react-r
 
 import { AppShell } from '@/app/app-shell';
 import { useMe } from '@/features/account/use-me';
+import { AnalyticsConsentGate } from '@/features/analytics-consent/analytics-consent-gate';
 import { useAuth } from '@/features/auth/auth-context';
 import { requireSecondFactor } from '@/features/auth/second-factor';
 import { AdminWithoutOrganizationPage } from '@/features/impersonation/admin-without-organization-page';
@@ -41,5 +42,9 @@ function MembershipGate() {
     if (isPlatformAdmin(session)) return <AdminWithoutOrganizationPage me={me.data} />;
     return <Navigate to="/configurare" replace />;
   }
-  return <AppShell />;
+  return (
+    <AnalyticsConsentGate key={session?.user.id} me={me}>
+      <AppShell />
+    </AnalyticsConsentGate>
+  );
 }

@@ -2,6 +2,7 @@ import { expect, type Locator, type Page, test } from '@playwright/test';
 
 import {
   addressOf,
+  answerAnalytics,
   cleanUp,
   createAccount,
   createOrganization,
@@ -62,6 +63,7 @@ test('an owner invites a person, who creates an account, joins, and is then mana
   await guest.getByTestId('accept-submit').click();
 
   await expect(guest).toHaveURL(/\/dashboard$/);
+  await answerAnalytics(guest);
   await guest.getByTestId('setup-guide').getByTestId('setup-guide-close').click();
   await expect(guest.getByTestId('account-name')).toHaveText('Ion Invitat');
   await guest.getByTestId('nav-organization').click();

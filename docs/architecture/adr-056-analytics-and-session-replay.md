@@ -2,6 +2,7 @@
 
 - Status: accepted
 - Date: 2026-12-17
+- Amended 2026-12-21, [below](#amendment-2026-12-21-everyone-answers-before-they-enter): both choices are off until answered, and a screen asks for both answers. It ends the default of the 2026-12-17 amendment.
 - Amends [ADR 009](adr-009-problem-report-intake.md) on PostHog startup, identity, URLs and Support, and [ADR 022](adr-022-participants-and-the-portal.md) on the scope of the portal notice.
 - Related: [#179](https://github.com/PCRinus/ssm-usor/issues/179) for external members and [#1544](https://github.com/PCRinus/ssm-usor/issues/1544) for marketing cookies.
 
@@ -142,3 +143,28 @@ The owner has to find the recording of a person who agreed, to help them. A pseu
 - The Support chat keeps a client of its own and shares no session or device id with the routine session.
 
 [#1631](https://github.com/PCRinus/ssm-usor/issues/1631) still carries release check 1 for the portal. It now also covers recordings of workers identified by name, email or phone.
+
+## Amendment 2026-12-21: everyone answers before they enter
+
+Mircea chose how the two questions are asked. This ends the testing default of the 2026-12-17 amendment.
+
+### What changes
+
+- **An unanswered choice is off.** `analyticsGrantedByDefault` and the `grantedByDefault` the API sent are gone.
+- **The app asks on a screen of its own**, titled "Ne ajuți să îmbunătățim aplicația?", in place of the page the person was going to. It comes after the last onboarding step, for an invited member after accepting, and for everyone else at their next visit. The onboarding steps, registration and invitation acceptance stay unchanged.
+- **Both questions need an answer.** Each has **Nu permit** and **Permit**, equal in size and look, with neither chosen beforehand. The button that enters the app is disabled until both are answered. This replaces "Skip or decline either without losing functionality": nobody skips, and declining still costs nothing.
+- **Only what is unanswered is asked.** Someone who answered one question already, in **Setări** for instance, sees the other alone.
+- **A failure never keeps anyone out.** When an answer cannot be saved, also offline or after 15 seconds without a reply, the button lets the person in, what was not saved stays off, and they are asked again at their next visit. Once sent, the answers can no longer be changed on this screen, only in **Setări**: one may be stored although its reply was lost, and nobody may enter with a choice other than the one they see. When the choices could not be read on the way in, nobody is asked. Once the questions show, a failed read does not take them away.
+- **Nobody is interrupted.** The questions come on the way in only. Someone who has begun to type while a slow account read was still running is asked at their next visit.
+- **The portal asks the same way**, on a screen after "Am înțeles", once per account however many participations it has. This replaces "Declining or ignoring the invitation". Its screen ships only after release check 1 for the portal: until then the choices there are off and can be changed in **Contul meu**.
+- **The notice version is raised**, because the 2026-12-18 amendment tied capture to the account after the earlier grants were given.
+
+### Why
+
+A question that can be passed over is mostly passed over, and then neither side knows what the person wants. Asking for an answer is not asking for a yes: consent stays free as long as refusing is as easy as accepting and changes nothing else.
+
+### What does not change
+
+- A person can change either answer at any time, in **Setări → Confidențialitate** or, in the portal, in **Contul meu**.
+- An admin acting as a member is not asked: the answers belong to the person.
+- A refusal is never asked about again. A grant given under an earlier notice version no longer counts, so its question comes back.

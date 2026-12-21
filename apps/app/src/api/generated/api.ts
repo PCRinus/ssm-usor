@@ -362,7 +362,6 @@ export type MeResponseAnalyticsChoicesReplay = {
  * @nullable
  */
 export type MeResponseAnalyticsChoices = {
-  grantedByDefault: boolean;
   /** @nullable */
   analytics: MeResponseAnalyticsChoicesAnalytics;
   /** @nullable */
@@ -440,7 +439,6 @@ export type AnalyticsChoicesResponseReplay = {
 } | null;
 
 export interface AnalyticsChoicesResponse {
-  grantedByDefault: boolean;
   /** @nullable */
   analytics: AnalyticsChoicesResponseAnalytics;
   /** @nullable */

@@ -23,12 +23,12 @@ import {
 
 type Choices = NonNullable<PortalMeResponse['analyticsChoices']>;
 
-const unanswered: Choices = { grantedByDefault: true, analytics: null, replay: null };
 const answer = (granted: boolean, noticeVersion = currentAnalyticsNoticeVersion) => ({
   granted,
   noticeVersion,
-  chosenAt: '2026-12-17T10:00:00+00:00',
+  chosenAt: '2026-12-21T10:00:00+00:00',
 });
+const agreed: Choices = { analytics: answer(true), replay: answer(true) };
 
 const fetchMock = vi.fn<typeof fetch>();
 let readMe: () => PortalMeResponse | Promise<PortalMeResponse>;
@@ -49,7 +49,7 @@ beforeEach(async () => {
     actual.useSetPortalAnalyticsChoice as never
   );
 
-  let stored = unanswered;
+  let stored = agreed;
   saved = [];
   readMe = () => me(stored);
   save = (purpose, granted) => {
@@ -85,15 +85,16 @@ const analytics = 'Analiza utilizării';
 const replay = 'Înregistrarea sesiunilor';
 
 describe('the privacy choices on Contul meu', () => {
-  it('are both on before any answer', async () => {
+  it('are both off before any answer', async () => {
+    readMe = () => me({ analytics: null, replay: null });
     open();
-    expect(await isOn(analytics)).toBe(true);
-    expect(await isOn(replay)).toBe(true);
+    expect(await isOn(analytics)).toBe(false);
+    expect(await isOn(replay)).toBe(false);
     expect(screen.getByRole('heading', { name: 'Confidențialitate' })).toBeTruthy();
   });
 
   it('show a grant under an older notice as off', async () => {
-    readMe = () => me({ ...unanswered, analytics: answer(true, '2026-01-01') });
+    readMe = () => me({ ...agreed, analytics: answer(true, '2026-01-01') });
     open();
     expect(await isOn(analytics)).toBe(false);
     expect(await isOn(replay)).toBe(true);
@@ -104,7 +105,7 @@ describe('the privacy choices on Contul meu', () => {
     await person.click(await screen.findByText(replay));
     await waitFor(() =>
       expect(queryClient.getQueryData(getGetPortalMeQueryKey())).toEqual(
-        me({ ...unanswered, replay: answer(false) })
+        me({ ...agreed, replay: answer(false) })
       )
     );
     expect(saved).toEqual([
@@ -130,7 +131,7 @@ describe('the privacy choices on Contul meu', () => {
         ?.granted;
     await waitFor(() => expect(granted()).toBe(false));
     await act(async () => {
-      answerLate(me(unanswered));
+      answerLate(me(agreed));
       await new Promise((resolve) => setTimeout(resolve, 20));
     });
     expect(granted()).toBe(false);
@@ -152,13 +153,13 @@ describe('the privacy choices on Contul meu', () => {
     const unread = await screen.findByTestId('account-analytics-unread');
     expect(screen.queryByRole('switch')).toBeNull();
 
-    readMe = () => me(unanswered);
+    readMe = () => me(agreed);
     await person.click(within(unread).getByRole('button', { name: 'Încearcă din nou' }));
     expect(await isOn(analytics)).toBe(true);
   });
 
   it('read in English for a participant who chose it', async () => {
-    readMe = () => me(unanswered, { language: 'en' });
+    readMe = () => me(agreed, { language: 'en' });
     const { person } = open();
     expect(await screen.findByRole('heading', { name: 'Privacy' })).toBeTruthy();
     expect(await isOn('Usage analytics')).toBe(true);

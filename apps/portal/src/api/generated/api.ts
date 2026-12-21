@@ -79,7 +79,6 @@ export type PortalMeResponseAnalyticsChoicesReplay = {
  * @nullable
  */
 export type PortalMeResponseAnalyticsChoices = {
-  grantedByDefault: boolean;
   /** @nullable */
   analytics: PortalMeResponseAnalyticsChoicesAnalytics;
   /** @nullable */
@@ -211,7 +210,6 @@ export type AnalyticsChoicesResponseReplay = {
 } | null;
 
 export interface AnalyticsChoicesResponse {
-  grantedByDefault: boolean;
   /** @nullable */
   analytics: AnalyticsChoicesResponseAnalytics;
   /** @nullable */

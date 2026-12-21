@@ -6,7 +6,6 @@ interface StoredChoice {
 }
 
 export interface CaptureChoices {
-  grantedByDefault: boolean;
   analytics: StoredChoice | null;
   replay: StoredChoice | null;
 }
@@ -34,14 +33,21 @@ export function choiceAllows(
   purpose: CapturePurpose,
   currentNoticeVersion: string
 ) {
-  // The payload is trusted by its type, never checked: a purpose or a default that an API of
-  // another version does not send must read as off, not as unanswered.
-  const { grantedByDefault, [purpose]: choice } = choices as Partial<CaptureChoices>;
-  if (choice === undefined) return false;
-  if (choice === null) return grantedByDefault === true;
+  const choice = choices[purpose];
   // Versions are ISO dates, so they compare as text. A build older than the notice agreed to
   // collects no more than that notice says.
-  return choice.granted && choice.noticeVersion >= currentNoticeVersion;
+  return choice !== null && choice.granted && choice.noticeVersion >= currentNoticeVersion;
+}
+
+// Undefined where the person still has to answer: they never did, or they agreed to an earlier
+// notice. A refusal stands under every notice.
+export function choiceAnswer(
+  choices: CaptureChoices,
+  purpose: CapturePurpose,
+  currentNoticeVersion: string
+) {
+  if (choiceAllows(choices, purpose, currentNoticeVersion)) return true;
+  return choices[purpose]?.granted === false ? false : undefined;
 }
 
 export function allowedCapture({

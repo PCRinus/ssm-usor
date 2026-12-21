@@ -39,6 +39,7 @@ const supabase = localSupabase();
 
 // The specs create their fixtures with the secret key.
 process.env.E2E_SUPABASE_URL = supabase.url;
+process.env.E2E_SUPABASE_PUBLISHABLE_KEY = supabase.publishableKey;
 process.env.E2E_SUPABASE_SECRET_KEY = supabase.secretKey;
 process.env.E2E_API_URL = apiUrl;
 

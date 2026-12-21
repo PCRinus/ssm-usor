@@ -17,7 +17,7 @@ export const legalEntity = {
 
 /** The day each text last changed: shown on the page and sent to search engines in the sitemap. */
 export const legalUpdated = {
-  '/termeni/': '2026-12-18',
-  '/confidentialitate/': '2026-12-18',
+  '/termeni/': '2026-12-21',
+  '/confidentialitate/': '2026-12-21',
   '/prelucrare-date/': '2026-12-10',
 };

@@ -1,6 +1,5 @@
 import {
   type AnalyticsChoices,
-  analyticsGrantedByDefault,
   type AnalyticsPurpose,
   type SetAnalyticsChoiceRequest,
 } from '@ssm-usor/contracts';
@@ -23,7 +22,6 @@ function toAnalyticsChoices(rows: ChoiceRow[]): AnalyticsChoices {
       : null;
   };
   return {
-    grantedByDefault: analyticsGrantedByDefault,
     analytics: choice('analytics'),
     replay: choice('replay'),
   };

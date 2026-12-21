@@ -119,10 +119,15 @@ export function createSessionStore(
     async getAccessToken() {
       await ready;
       if (!client || !snapshot.session) return null;
+      const accountId = snapshot.session.user.id;
       const { data, error } = await client.getSession();
       // The refresh failed, most likely offline. The request fails either way.
-      if (error) return snapshot.session?.access_token ?? null;
-      return data.session?.access_token ?? null;
+      const session = error ? snapshot.session : data.session;
+      // Another tab may have signed in as someone else, and this page's request is not theirs.
+      if (session && session.user.id !== accountId) {
+        throw new Error('The signed-in account changed.');
+      }
+      return session?.access_token ?? null;
     },
     subscribe(listener: () => void) {
       listeners.add(listener);

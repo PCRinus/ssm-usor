@@ -69,8 +69,28 @@ test('a session loads the API identity, survives a reload, and signs out', async
 
   const initialIdentity = page.waitForResponse(meUrl);
   await page.goto('/dashboard');
-  expect((await initialIdentity).status()).toBe(200);
+  const identity = await initialIdentity;
+  expect(identity.status()).toBe(200);
   await expect(page).toHaveURL(/\/dashboard$/);
+
+  // Asked once per environment, as a refusal stands under every later notice. The dashboard may
+  // show for a moment before the questions do, so they are waited for unless both were refused.
+  const { analyticsChoices } = (await identity.json()) as {
+    analyticsChoices: Record<'analytics' | 'replay', { granted: boolean } | null> | null;
+  };
+  const enter = page.getByTestId('analytics-consent-enter');
+  const refused = (purpose: 'analytics' | 'replay') =>
+    analyticsChoices?.[purpose]?.granted === false;
+  if (!(refused('analytics') && refused('replay'))) {
+    await enter.waitFor({ timeout: 5_000 }).catch(() => {});
+  }
+  if (await enter.isVisible()) {
+    for (const purpose of ['analytics', 'replay']) {
+      const no = page.getByTestId(`analytics-consent-${purpose}-no`);
+      if ((await no.count()) > 0) await no.check({ force: true });
+    }
+    await enter.click();
+  }
   await expect(greeting).toBeVisible();
 
   const restoredIdentity = page.waitForResponse(meUrl);

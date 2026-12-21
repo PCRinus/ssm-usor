@@ -1,4 +1,4 @@
-import { currentPrivacyNoticeVersion } from '@ssm-usor/contracts';
+import { currentAnalyticsNoticeVersion, currentPrivacyNoticeVersion } from '@ssm-usor/contracts';
 import { createQueryClient } from '@ssm-usor/spa-runtime/query-client';
 import { withoutRetryWait } from '@ssm-usor/spa-runtime/testing/query-client';
 import type { Session } from '@supabase/supabase-js';
@@ -167,11 +167,17 @@ export function readySheets(
   return { ssm: sheet(overrides.ssm), su: sheet(overrides.su) };
 }
 
+const agreed = {
+  granted: true,
+  noticeVersion: currentAnalyticsNoticeVersion,
+  chosenAt: '2026-12-21T10:00:00+00:00',
+};
+
 export const portalMe = (
   ...participations: PortalMeResponseParticipationsItem[]
 ): PortalMeResponse => ({
   participations,
-  analyticsChoices: { grantedByDefault: true, analytics: null, replay: null },
+  analyticsChoices: { analytics: agreed, replay: agreed },
 });
 
 export function stubEmployeePortal() {

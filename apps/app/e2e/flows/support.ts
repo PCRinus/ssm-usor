@@ -3,6 +3,8 @@ import { readFile } from 'node:fs/promises';
 
 import { expect, type Locator, type Page } from '@playwright/test';
 import {
+  analyticsPurposes,
+  currentAnalyticsNoticeVersion,
   type InstructionBody,
   type PreventionMeasureKind,
   riskLevelTotals,
@@ -91,8 +93,40 @@ export async function createAccount(name: string, fullName?: string) {
       setup_guide_closed_at: new Date().toISOString(),
     });
     if (profile.error) throw profile.error;
+    await refuseAnalytics(email);
   }
   return { id: data.user.id, email };
+}
+
+// Answered as the person: the database lets nobody else write a choice, the secret key included.
+async function refuseAnalytics(email: string) {
+  const client = stackClient(
+    process.env.E2E_SUPABASE_URL!,
+    process.env.E2E_SUPABASE_PUBLISHABLE_KEY!
+  );
+  const signedIn = await client.auth.signInWithPassword({
+    email,
+    password,
+    options: { captchaToken },
+  });
+  if (signedIn.error) throw signedIn.error;
+  for (const purpose of analyticsPurposes) {
+    const { error } = await client.rpc('set_analytics_choice', {
+      p_application: 'app',
+      p_purpose: purpose,
+      p_granted: false,
+      p_notice_version: currentAnalyticsNoticeVersion,
+    });
+    if (error) throw error;
+  }
+}
+
+export async function answerAnalytics(page: Page) {
+  const enter = page.getByTestId('analytics-consent-enter');
+  await expect(enter).toBeDisabled();
+  await page.getByTestId('analytics-consent-analytics-yes').check({ force: true });
+  await page.getByTestId('analytics-consent-replay-no').check({ force: true });
+  await enter.click();
 }
 
 export async function openSetupGuide(userId: string) {

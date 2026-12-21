@@ -40,7 +40,7 @@ function mount() {
     {
       me: {
         ...meResponse,
-        analyticsChoices: { grantedByDefault: true, analytics: refused, replay: refused },
+        analyticsChoices: { analytics: refused, replay: refused },
       },
     }
   );

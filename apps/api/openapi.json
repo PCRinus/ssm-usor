@@ -467,9 +467,6 @@
             "type": "object",
             "nullable": true,
             "properties": {
-              "grantedByDefault": {
-                "type": "boolean"
-              },
               "analytics": {
                 "type": "object",
                 "nullable": true,
@@ -507,7 +504,7 @@
                 "required": ["granted", "noticeVersion", "chosenAt"]
               }
             },
-            "required": ["grantedByDefault", "analytics", "replay"]
+            "required": ["analytics", "replay"]
           }
         },
         "required": ["user", "profile", "membership", "analyticsChoices"]
@@ -568,9 +565,6 @@
       "AnalyticsChoicesResponse": {
         "type": "object",
         "properties": {
-          "grantedByDefault": {
-            "type": "boolean"
-          },
           "analytics": {
             "type": "object",
             "nullable": true,
@@ -608,7 +602,7 @@
             "required": ["granted", "noticeVersion", "chosenAt"]
           }
         },
-        "required": ["grantedByDefault", "analytics", "replay"]
+        "required": ["analytics", "replay"]
       },
       "SetAnalyticsChoiceRequest": {
         "type": "object",
@@ -29906,9 +29900,6 @@
             "type": "object",
             "nullable": true,
             "properties": {
-              "grantedByDefault": {
-                "type": "boolean"
-              },
               "analytics": {
                 "type": "object",
                 "nullable": true,
@@ -29946,7 +29937,7 @@
                 "required": ["granted", "noticeVersion", "chosenAt"]
               }
             },
-            "required": ["grantedByDefault", "analytics", "replay"]
+            "required": ["analytics", "replay"]
           }
         },
         "required": ["participations", "analyticsChoices"]
