@@ -25,6 +25,7 @@ import {
   itemStates,
   officeActivityChoice,
   officeActivityStates,
+  personalFlag,
   suggestedFields,
   suggestedValue,
   suggestionsConfirmed,
@@ -216,7 +217,7 @@ function SuggestedValueRow({
         </span>
       )}
       {flags.map((flag) => (
-        <RowNote key={`${flag.path}-${flag.code}`}>
+        <RowNote key={`${flag.path}-${flag.code}`} personal={personalFlag(flag)}>
           {flagNote(flag, context.proposal, context.changes)}
         </RowNote>
       ))}

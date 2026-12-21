@@ -26,6 +26,7 @@ import {
 } from '@/test/import-fixture';
 import { disposeRuntimes, mountApp } from '@/test/mount';
 import { clientRecord, workplaceListItem } from '@/test/records';
+import { replayedText } from '@/test/replay';
 
 import type { Proposal } from './review-model';
 
@@ -960,6 +961,7 @@ describe('what the checks found', () => {
       true
     );
     expect(within(choice).getByRole('radio', { name: /^IPSSM\.docx/ })).toBeTruthy();
+    expect(replayedText(choice)).not.toMatch(/IPSSM|Radu/);
     await userEvent.click(within(choice).getByRole('radio', { name: /Radu Lozăr/ }));
     await waitFor(() => expect(saves).toBe(1));
     expect(savedChanges(0).changes.items).toEqual({

@@ -476,6 +476,7 @@ export function ClientFilesCard({
       <RenameClientFileDialog
         clientId={client.id}
         file={renaming}
+        personal={Boolean(employee)}
         onClose={() => setRenaming(null)}
       />
       <DeleteClientFileDialog

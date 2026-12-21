@@ -1377,6 +1377,11 @@ const referenceNouns: Record<string, string> = {
 
 const isoDay = (iso: string) => iso.split('-').reverse().join('.');
 
+// A spelling note quotes a file's name as well as the two spellings.
+export const personalFlag = ({ code, path }: Flag) =>
+  code === 'name_spelled_differently' ||
+  (code === 'duplicate' && personalLists.has(path.split('.')[0] as ItemList));
+
 /** What a check found, said for the specialist: by the names they see, never a path or an id. */
 export function flagNote(flag: Flag, proposal: Proposal, changes: Changes): string {
   const parts = flag.path.split('.');

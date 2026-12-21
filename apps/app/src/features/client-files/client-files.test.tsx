@@ -8,6 +8,7 @@ import { bodyOf, fetchMock, installFetchMock, mockApi, requestsTo } from '@/test
 import { authFixture, makeSession } from '@/test/auth-fixture';
 import { mountApp } from '@/test/mount';
 import { clientId, clientRecord, employeeRecord, meRecord, meResponse } from '@/test/records';
+import { replayedText } from '@/test/replay';
 import { riskSheetReads } from '@/test/risk-sheets';
 import { fullText } from '@/test/text';
 
@@ -695,12 +696,18 @@ describe('the files of an employee', () => {
     const name = within(row!).getByTestId('client-file-open');
     expect(name.textContent).toBe('Fișă de instruire 2019');
     expect(name.closest('[data-replay-mask]')).not.toBeNull();
-    expect(within(row!).getByTestId('client-file-actions')).toBeTruthy();
     expect(
       requestsTo(filesPath, 'GET').map(([input]) =>
         new URL(String(input)).searchParams.get('employeeId')
       )
     ).toEqual([employee.id]);
+
+    const user = userEvent.setup();
+    await user.click(within(row!).getByTestId('client-file-actions'));
+    await user.click(await screen.findByTestId('client-file-rename'));
+    const dialog = await screen.findByTestId('client-file-dialog');
+    expect(dialog.textContent).toContain(`Încărcat ca „${trainingSheet.originalFileName}”`);
+    expect(replayedText(dialog)).not.toContain(trainingSheet.originalFileName);
   });
 
   it("uploads from the employee's Documente tab for that employee, whom the dialog names", async () => {

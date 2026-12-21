@@ -6,7 +6,7 @@ import {
   importLimits,
 } from '@ssm-usor/contracts';
 import { useQueryClient } from '@tanstack/react-query';
-import { useRef, useState } from 'react';
+import { type ReactNode, useRef, useState } from 'react';
 
 import {
   abandonImport,
@@ -21,6 +21,7 @@ import {
 } from '@/api/generated/api';
 import { apiErrorBody, apiErrorReason } from '@/api/http';
 import { useApi } from '@/api/use-api';
+import { maskPeople } from '@/components/mask-people';
 
 import { importErrorMessage } from './import-format';
 import { sha256Of, uploadImportObject } from './import-storage';
@@ -36,7 +37,7 @@ export type UploadPhase =
   | { step: 'stalled'; failed: number; uploaded: number }
   | { step: 'unstarted'; error: string }
   | { step: 'empty' }
-  | { step: 'failed'; error: string }
+  | { step: 'failed'; error: ReactNode }
   | { step: 'short'; credits: CreditsShort };
 
 export const busySteps = new Set<UploadPhase['step']>([
@@ -71,10 +72,11 @@ function overAfterShrinking(files: SelectedFile[], foundBytes: number) {
   const limits = importLimits.employees;
   const large = files.filter((file) => file.size > limits.fileBytes);
   if (large.length === 1) {
-    return `Fotografia „${large[0]!.name}” are peste 25 MB și nu am putut-o micșora. Salveaz-o mai mică sau fotografiaz-o din nou, apoi alege fotografiile din nou.`;
+    return maskPeople`Fotografia „${large[0]!.name}” are peste 25 MB și nu am putut-o micșora. Salveaz-o mai mică sau fotografiaz-o din nou, apoi alege fotografiile din nou.`;
   }
   if (large.length > 1) {
-    return `${countOf(large.length, 'fotografie', 'fotografii')} au peste 25 MB și nu le-am putut micșora, între ele „${large[0]!.name}”. Salvează-le mai mici, apoi alege fotografiile din nou.`;
+    const photos = countOf(large.length, 'fotografie', 'fotografii');
+    return maskPeople`${photos} au peste 25 MB și nu le-am putut micșora, între ele „${large[0]!.name}”. Salvează-le mai mici, apoi alege fotografiile din nou.`;
   }
   const bytes = files.reduce((total, file) => total + file.size, foundBytes);
   if (bytes > limits.totalBytes) {

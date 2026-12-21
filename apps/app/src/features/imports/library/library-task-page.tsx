@@ -10,6 +10,7 @@ import { Link } from '@tanstack/react-router';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 
 import type { ImportDetail } from '@/api/generated/api';
+import { Masked } from '@/components/replay';
 import { invalidateLibrary } from '@/features/instructions/instruction-schema';
 import { scrollAndFocus } from '@/features/missing-data/focus';
 
@@ -372,8 +373,8 @@ function TaskContent({
                 <ul className="grid gap-1">
                   {proposal.unread.map((item) => (
                     <li key={item.key} className="wrap-anywhere">
-                      <span className="font-medium">{item.title}</span> ({item.file}) –{' '}
-                      {unreadReason(item.reason)}.
+                      <span className="font-medium">{item.title}</span> (
+                      <Masked>{item.file}</Masked>) – {unreadReason(item.reason)}.
                     </li>
                   ))}
                 </ul>

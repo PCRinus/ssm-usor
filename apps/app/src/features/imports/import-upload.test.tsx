@@ -18,6 +18,7 @@ import {
 } from '@/test/import-fixture';
 import { mountApp } from '@/test/mount';
 import { clientOverviewRecord, clientRecord, meResponse } from '@/test/records';
+import { replayedText } from '@/test/replay';
 
 vi.mock('@/features/imports/import-storage', async (original) => ({
   ...(await original<typeof import('@/features/imports/import-storage')>()),
@@ -226,6 +227,8 @@ describe('starting an import from the client list', () => {
     expect(within(aside).getByTestId('import-system-files').textContent).toContain(
       '__MACOSX, un fișier de sistem'
     );
+    expect(replayedText(aside)).not.toContain('evacuare');
+    expect(replayedText(screen.getByTestId('import-archive-refused'))).not.toContain('acte-psi');
 
     await userEvent.click(screen.getByTestId('import-upload-submit'));
 

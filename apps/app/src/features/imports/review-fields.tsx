@@ -64,6 +64,7 @@ import {
   flagsAt,
   formatFieldValue,
   inferenceNote,
+  personalFlag,
   personalPaths,
   type Proposal,
   type RegisteredCompany,
@@ -1075,7 +1076,7 @@ function ValueRow({
         </RowNote>
       )}
       {flags.map((flag) => (
-        <RowNote key={`${flag.path}-${flag.code}`}>
+        <RowNote key={`${flag.path}-${flag.code}`} personal={personalFlag(flag)}>
           {flagNote(flag, context.proposal, context.changes)}
         </RowNote>
       ))}

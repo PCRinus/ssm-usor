@@ -9,6 +9,7 @@ import type { ImportDetail } from '@/api/generated/api';
 import { replayMask } from '@/app/observability/replay-masking';
 import { openedHere } from '@/app/opener';
 import { TitleWithBack } from '@/components/back-link';
+import { Masked } from '@/components/replay';
 
 import { AbandonImportDialog } from './abandon-import-dialog';
 import { ConfirmImportDialog } from './confirm-import-dialog';
@@ -66,7 +67,13 @@ export function ReviewHub({ detail }: { detail: ImportDetail }) {
             <h1 className="text-3xl font-semibold tracking-tight wrap-anywhere">{name}</h1>
             <p className="text-sm text-muted-foreground">
               Propunere {read === 1 ? 'dintr-un fișier citit' : `din ${filesLabel(read)} citite`}
-              {summary ? ` din ${summary}` : ''}.{' '}
+              {summary && (
+                <>
+                  {' '}
+                  din <Masked>{summary}</Masked>
+                </>
+              )}
+              .{' '}
               {intoExisting
                 ? 'Alegerile se salvează în propunere. Clientul se completează când confirmi.'
                 : 'Alegerile se salvează în propunere. Clientul se creează când confirmi.'}

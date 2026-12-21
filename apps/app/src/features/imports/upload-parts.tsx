@@ -5,6 +5,8 @@ import { cn } from '@ssm-usor/ui/lib/utils';
 import { FileX, FolderUp, Image as ImageIcon, LoaderCircle, Plus } from 'lucide-react';
 import { type ReactNode, useRef } from 'react';
 
+import { Masked } from '@/components/replay';
+
 import { filesLabel, formatFileSize } from './import-format';
 import { pickedFromInput } from './picked-files';
 import { isPhoto, type PickedFile, type SelectedFile, type SetAsideFile } from './upload-selection';
@@ -329,10 +331,18 @@ export function SetAsideList({
           >
             <FileX className="mt-0.5 size-4" aria-hidden="true" />
             <span className="wrap-anywhere">
-              <span className="font-medium text-foreground">{file.path}</span>,{' '}
-              {file.reason === 'duplicate'
-                ? `${isPhoto(file) ? 'aceeași fotografie' : 'același fișier'} ca ${file.duplicateOf}`
-                : reasons[file.reason]}
+              <span className="font-medium text-foreground">
+                <Masked>{file.path}</Masked>
+              </span>
+              ,{' '}
+              {file.reason === 'duplicate' ? (
+                <>
+                  {isPhoto(file) ? 'aceeași fotografie' : 'același fișier'} ca{' '}
+                  <Masked>{file.duplicateOf}</Masked>
+                </>
+              ) : (
+                reasons[file.reason]
+              )}
             </span>
           </li>
         ))}
@@ -343,7 +353,10 @@ export function SetAsideList({
           >
             <FileX className="mt-0.5 size-4" aria-hidden="true" />
             <span>
-              <span className="font-medium text-foreground">{systemNames.join(', ')}</span>,{' '}
+              <span className="font-medium text-foreground">
+                <Masked>{systemNames.join(', ')}</Masked>
+              </span>
+              ,{' '}
               {systemFiles.length === 1
                 ? 'un fișier de sistem'
                 : `${filesLabel(systemFiles.length)} de sistem`}

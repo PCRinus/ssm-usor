@@ -100,6 +100,7 @@ import {
   itemStates,
   meansTaken,
   nameSpellings,
+  personalFlag,
   personalLists,
   roleLabel,
   sameValue,
@@ -499,7 +500,7 @@ function ItemRow({
             ))}
           <NameChoice state={state} context={context} />
           {flags.map((flag) => (
-            <RowNote key={`${flag.path}-${flag.code}`}>
+            <RowNote key={`${flag.path}-${flag.code}`} personal={personalFlag(flag)}>
               {flagNote(flag, context.proposal, context.changes)}
             </RowNote>
           ))}
@@ -730,7 +731,7 @@ const quoteAside = (sources: Source[], openSource: () => void) => {
         <div className="grid min-w-0 flex-1 basis-48 gap-1">
           <h3 className="text-base leading-snug font-semibold text-foreground">Din document</h3>
           <p className="text-sm leading-5 wrap-anywhere text-muted-foreground">
-            {first.file.split('/').at(-1)}
+            <Masked>{first.file.split('/').at(-1)}</Masked>
           </p>
         </div>
         <SourceButton sources={sources} onOpen={openSource} />

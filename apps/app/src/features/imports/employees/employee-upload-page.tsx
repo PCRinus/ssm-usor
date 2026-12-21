@@ -202,8 +202,11 @@ export function EmployeeUploadPage({
       )}
       {[...selection.largeZips, ...selection.brokenZips, ...selection.archives].map((name) => (
         <Notice key={name} variant="warning" data-testid="employee-upload-zip">
-          <strong className="font-semibold">{name}</strong> nu se poate deschide aici.
-          Dezarhivează-l și trage folderul aici, sau împarte fotografiile în mai multe importuri.
+          <strong className="font-semibold">
+            <Masked>{name}</Masked>
+          </strong>{' '}
+          nu se poate deschide aici. Dezarhivează-l și trage folderul aici, sau împarte fotografiile
+          în mai multe importuri.
         </Notice>
       ))}
       {over && (
@@ -322,7 +325,11 @@ function FoundOffer({
         </span>
         <span className="text-[13px] text-muted-foreground">
           {photosLabel(sheets.length)} de fișe de instruire
-          {where ? `, găsite în ${where}` : ''}
+          {where && (
+            <>
+              , găsite în <Masked>{where}</Masked>
+            </>
+          )}
         </span>
       </span>
       <Button
