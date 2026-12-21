@@ -10,6 +10,7 @@ export interface PosterLayoutCard {
   title: string;
   formats: string;
   text: string;
+  alt: string;
 }
 
 export interface LegalTrack {
@@ -54,6 +55,7 @@ export const posterLayouts = {
       title: 'Cadru românesc (3 coloane — Incendiu + Cutremur)',
       formats: 'A3 peisaj · A4 portret',
       text: 'Afișul clasic de perete: coloana roșie pentru prevenirea și acțiunea în caz de incendiu, centrul cu 112, schița de nivel și legenda completată automat, iar în dreapta regulile de evacuare și cutremur. Disponibil în română sau bilingv (RO+EN).',
+      alt: 'Model de afiș Plan de evacuare în format cadru românesc cu trei coloane pentru incendiu, schiță și cutremur',
     },
     {
       id: 'iso_23601',
@@ -61,6 +63,7 @@ export const posterLayouts = {
       title: 'SR ISO 23601',
       formats: 'A3 peisaj · A4 portret',
       text: 'Schița ocupă cea mai mare parte a afișului. Lângă ea găsești legenda, instrucțiunile în caz de incendiu și avertismentul pentru lift, dacă e cazul.',
+      alt: 'Model de afiș Plan de evacuare în format SR ISO 23601, cu antet verde, schiță extinsă și legendă',
     },
     {
       id: 'sketch_only',
@@ -68,6 +71,7 @@ export const posterLayouts = {
       title: 'Doar schița (pentru panou PVC cu buzunar)',
       formats: 'A3 peisaj · A4 portret',
       text: 'Schița curată cu antetul nivelului și punctul de adunare, gândită pentru spațiile care au deja panouri PVC pretipărite cu buzunar transparent A4.',
+      alt: 'Model de plan de evacuare cu schița nivelului, antetul și punctul de adunare, pentru panou PVC cu buzunar',
     },
   ] satisfies PosterLayoutCard[],
   rotationNote: {

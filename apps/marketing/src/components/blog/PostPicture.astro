@@ -40,11 +40,15 @@ const image = post.data.image;
 const priority = frame === 'banner' || eager;
 ---
 
-<div class:list={['pic', frame, { drawing: !image }]}>
+{/* Thumbnails sit inside the post link: aria-hidden keeps the link name to the title while keeping image.alt for crawlers. */}
+<div
+  class:list={['pic', frame, { drawing: !image }]}
+  aria-hidden={frame === 'thumb' ? 'true' : undefined}
+>
   {image ? (
     <Picture
       src={image.src}
-      alt={frame === 'thumb' ? '' : image.alt}
+      alt={image.alt}
       widths={fitWidths(frames[frame].widths, image.src.width)}
       sizes={sizes}
       formats={['avif']}
