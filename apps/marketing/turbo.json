@@ -3,7 +3,19 @@
   "tasks": {
     "build": {
       "inputs": [
-        "$TURBO_EXTENDS$",
+        "$TURBO_DEFAULT$",
+        "!**/*.test.*",
+        "!**/*.spec.*",
+        "!**/*.fixture.*",
+        "!**/*.snap",
+        "!**/__tests__/**",
+        "!**/__snapshots__/**",
+        "!src/test/**",
+        "!e2e/**",
+        "!**/fixtures/**",
+        "!vitest.config.*",
+        "!playwright*.config.*",
+        "!**/README.md",
         ".env",
         ".env.local",
         ".env.production",
@@ -21,7 +33,7 @@
     },
     "test": {
       "inputs": [
-        "$TURBO_DEFAULT$",
+        "$TURBO_EXTENDS$",
         "$TURBO_ROOT$/.github/filters.yml",
         "$TURBO_ROOT$/.github/workflows/deploy-environment.yml",
         "$TURBO_ROOT$/.github/workflows/deploy-production.yml",

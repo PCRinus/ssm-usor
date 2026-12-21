@@ -1,0 +1,22 @@
+{
+  "extends": ["//"],
+  "tasks": {
+    "build": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!**/*.test.*",
+        "!**/*.spec.*",
+        "!**/*.fixture.*",
+        "!**/*.snap",
+        "!**/__tests__/**",
+        "!**/__snapshots__/**",
+        "!src/test/**",
+        "!e2e/**",
+        "!**/fixtures/**",
+        "!vitest.config.*",
+        "!playwright*.config.*",
+        "!**/README.md"
+      ]
+    }
+  }
+}

@@ -3,7 +3,7 @@
   "tasks": {
     "build": {
       "inputs": [
-        "$TURBO_EXTENDS$",
+        "$TURBO_DEFAULT$",
         ".env",
         ".env.local",
         ".env.production",

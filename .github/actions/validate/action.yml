@@ -124,8 +124,9 @@ runs:
     # environment, in its own job, with the real public settings. Each wrangler.jsonc is
     # packaged as both environments, production at its top level and non-prod, so a mistake
     # in the non-prod block fails here and not after the merge. Worker-only apps (api, mail,
-    # sms, pdf, legislation) emit no build files and their `build` script is `tsc --noEmit`,
-    # which `pnpm typecheck` above already ran along with every `^build` dependency.
+    # sms, pdf, legislation) emit no build files: their `build` script is `tsc --noEmit` (plus
+    # `tsc --noEmit -p extractor` in `pdf`), which `pnpm typecheck` above already ran along
+    # with every `^build` dependency.
     - name: Build and validate affected applications
       if: inputs.mode == 'full' && inputs.projects != '' && inputs.projects != '[]'
       env:

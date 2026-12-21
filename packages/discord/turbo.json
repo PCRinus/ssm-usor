@@ -1,0 +1,16 @@
+{
+  "extends": ["//"],
+  "tasks": {
+    "build": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!src/**/*.test.ts",
+        "!vitest.config.*",
+        "!**/*.snap",
+        "!**/__snapshots__/**",
+        "!**/fixtures/**",
+        "!**/README.md"
+      ]
+    }
+  }
+}
