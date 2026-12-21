@@ -1,5 +1,5 @@
 import type { MissingDocumentData } from '@ssm-usor/contracts';
-import { renderTemplate, TemplateError } from '@ssm-usor/document-engine';
+import { projectReadData, renderTemplate, TemplateError } from '@ssm-usor/document-engine';
 
 import { type DataClient, fromDatabaseError } from './db';
 import { ApiError } from './errors';
@@ -47,6 +47,8 @@ export function missingDocumentDataError(missing: MissingDocumentData[]) {
  * The merged file, and the part of the data it printed. That part is the revision's snapshot:
  * a new first-aider then marks the first aid decision as out of date, not the whole set.
  * `printing` sets the data in type, for the file only.
+ * `project` keeps only the paths the template actually read (plus any `retain` paths read by
+ * downstream consumers) instead of whole top-level keys.
  * `printedGaps` names the gaps behind the top-level names the template found no value for;
  * when there are any, the document is refused for them rather than left with a gap.
  */
@@ -57,16 +59,22 @@ export function merge(
   {
     printedGaps = () => [],
     printing = (same) => same,
+    project = false,
+    retain = [],
   }: {
     printedGaps?: (absentNames: string[]) => MissingDocumentData[];
     printing?: (data: Record<string, unknown>) => Record<string, unknown>;
+    project?: boolean;
+    retain?: readonly string[];
   } = {}
 ) {
   try {
-    const { document, usedNames } = renderTemplate(template, printing(data));
+    const { document, usedNames, reads } = renderTemplate(template, printing(data));
     return {
       bytes: document,
-      snapshot: Object.fromEntries(usedNames.map((name) => [name, data[name]])),
+      snapshot: project
+        ? projectReadData(data, reads, retain)
+        : Object.fromEntries(usedNames.map((name) => [name, data[name]])),
     };
   } catch (error) {
     if (error instanceof TemplateError) {

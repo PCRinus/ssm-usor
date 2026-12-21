@@ -27,6 +27,13 @@ import { fillTableOfContents } from './toc';
 
 export type TemplateData = Record<string, unknown>;
 
+export type PathSegment = string | number;
+
+export type TemplateRead =
+  | { path: readonly PathSegment[]; kind: 'value' }
+  | { path: readonly PathSegment[]; kind: 'object' }
+  | { path: readonly PathSegment[]; kind: 'array'; length: number };
+
 /** `missing` lists the placeholders without a value. */
 export class TemplateError extends Error {
   constructor(
@@ -40,9 +47,16 @@ export class TemplateError extends Error {
 
 interface ParserContext {
   scopeList: unknown[];
+  scopePath: string[];
+  // docxtemplater passes scopeTypes at runtime (scope-manager.js) though its .d.ts omits it.
+  scopeTypes?: (string | boolean)[];
   scopePathItem: number[];
   scopePathLength: number[];
   num: number;
+}
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
 function lookup(scope: unknown, path: string[]): unknown {
@@ -54,26 +68,96 @@ function lookup(scope: unknown, path: string[]): unknown {
   return value;
 }
 
+// Replays `scopeList` from the root to `targetNum`. Boolean, text and inverted sections push
+// their enclosing scope again without descending into a child, so `scopePath` alone cannot be
+// joined into a data path.
+function scopePathAt(context: ParserContext, targetNum: number): PathSegment[] {
+  const paths: PathSegment[][] = [[]];
+  for (let level = 1; level <= targetNum; level++) {
+    const step = level - 1;
+    const type = context.scopeTypes?.[step];
+    const scope = context.scopeList[level];
+    if (type !== 'object' && type !== 'array') {
+      paths.push(paths[level - 1]!);
+      continue;
+    }
+    const tag = context.scopePath[step]!.trim();
+    if (tag === '.') {
+      const parent = paths[level - 1]!;
+      paths.push(type === 'array' ? [...parent, context.scopePathItem[step]!] : parent);
+      continue;
+    }
+    const keys = tag.split('.');
+    let resolved: PathSegment[] | null = null;
+    for (let parent = level - 1; parent >= 0; parent--) {
+      const value = lookup(context.scopeList[parent], keys);
+      if (value == null) continue;
+      if (type === 'object' && value === scope) {
+        resolved = [...paths[parent]!, ...keys];
+        break;
+      }
+      if (
+        type === 'array' &&
+        Array.isArray(value) &&
+        value[context.scopePathItem[step]!] === scope
+      ) {
+        resolved = [...paths[parent]!, ...keys, context.scopePathItem[step]!];
+        break;
+      }
+    }
+    paths.push(resolved ?? paths[level - 1]!);
+  }
+  return paths[targetNum]!;
+}
+
+function readKey(path: readonly PathSegment[]): string {
+  return JSON.stringify(path);
+}
+
 // docxtemplater's own parser reads one property name. This one reads a dotted path; where a
 // scope has none, docxtemplater asks again with the next scope outwards, so a row of a list
 // can still print the client. It evaluates nothing, which is what Workers require: no `eval`,
-// no `new Function`. `used` collects the top-level names that gave a value, which is what a
-// document depends on.
-const parserRecording = (used: Set<string>, missing: Set<string>) =>
-  function parser(tag: string, options?: { tag?: { module?: string } }) {
+// no `new Function`. `reads` collects every path that gave a value, and `used` its top-level
+// names, which is what a document depends on.
+const parserRecording = (
+  used: Set<string>,
+  reads: Map<string, TemplateRead>,
+  missing: Set<string>
+) => {
+  const record = (path: readonly PathSegment[], value: unknown, section: boolean) => {
+    if (path.length === 0) return;
+    if (typeof path[0] === 'string') used.add(path[0]);
+    const next: TemplateRead = section
+      ? Array.isArray(value)
+        ? { path, kind: 'array', length: value.length }
+        : isPlainObject(value)
+          ? { path, kind: 'object' }
+          : { path, kind: 'value' }
+      : { path, kind: 'value' };
+    const key = readKey(path);
+    const existing = reads.get(key);
+    // A value read subsumes a container read at the same path.
+    if (!existing || (existing.kind !== 'value' && next.kind === 'value')) {
+      reads.set(key, next);
+    }
+  };
+  return function parser(tag: string, options?: { tag?: { module?: string } }) {
     const path = tag.trim();
     const section = options?.tag?.module === 'loop';
     return {
       get(scope: unknown, context: ParserContext) {
-        if (path === '.') return scope;
+        if (path === '.') {
+          if (scope !== undefined) record(scopePathAt(context, context.num), scope, section);
+          return scope;
+        }
         if (path === '$index') return (context.scopePathItem.at(-1) ?? 0) + 1;
         if (path === '$last')
           return (context.scopePathItem.at(-1) ?? 0) + 1 === (context.scopePathLength.at(-1) ?? 1);
         const keys = path.split('.');
         const value = lookup(scope, keys);
-        // A section on a boolean or a text pushes the scope it stands in once more, so the
-        // top level is not always at index 0.
-        if (value !== undefined && scope === context.scopeList[0]) used.add(keys[0]!);
+        if (value !== undefined) {
+          record([...scopePathAt(context, context.num), ...keys], value, section);
+        }
         // The nullGetter cannot tell null, an empty value, from a name no scope has.
         if (
           section &&
@@ -86,6 +170,7 @@ const parserRecording = (used: Set<string>, missing: Set<string>) =>
       },
     };
   };
+};
 
 interface DocxtemplaterFailure {
   properties?: { errors?: { properties?: { explanation?: string; id?: string } }[] };
@@ -107,15 +192,17 @@ export function renderDocument(template: Uint8Array, data: TemplateData): Uint8A
 }
 
 /**
- * Merges like `renderDocument`, and also says which top-level names of the data the template
- * printed: what the document depends on, so a caller can tell later whether it is out of date.
+ * Merges like `renderDocument`, and also says which top-level names and exact paths of the data
+ * the template read: what the document depends on, so a caller can project its snapshot and tell
+ * later whether it is out of date.
  */
 export function renderTemplate(
   template: Uint8Array,
   data: TemplateData
-): { document: Uint8Array; usedNames: string[] } {
+): { document: Uint8Array; usedNames: string[]; reads: TemplateRead[] } {
   const missing = new Set<string>();
   const used = new Set<string>();
+  const reads = new Map<string, TemplateRead>();
   let document: Docxtemplater;
   try {
     document = new Docxtemplater(new PizZip(template), {
@@ -127,7 +214,7 @@ export function renderTemplate(
       errorLogging: false,
       // Otherwise a control character pasted into any value aborts the whole document.
       stripInvalidXMLChars: true,
-      parser: parserRecording(used, missing),
+      parser: parserRecording(used, reads, missing),
       nullGetter: (part: { value?: string; module?: string }) => {
         if (part.module === 'loop') return [];
         missing.add(part.value ?? '?');
@@ -145,6 +232,7 @@ export function renderTemplate(
   return {
     document: tidy(document.getZip()).generate({ type: 'uint8array', compression: 'DEFLATE' }),
     usedNames: [...used].sort(),
+    reads: [...reads.values()],
   };
 }
 
