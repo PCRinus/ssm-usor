@@ -3626,15 +3626,18 @@ describe('bounded concurrency and direct import lookups', () => {
     expect(results).toEqual(delays.map((_, index) => `item-${index}`));
 
     const started: number[] = [];
+    const completed: number[] = [];
     await expect(
       mapConcurrent([0, 1, 2, 3, 4, 5], 2, async (item) => {
         started.push(item);
-        await new Promise((resolve) => setTimeout(resolve, item === 0 ? 5 : 20));
+        await new Promise((resolve) => setTimeout(resolve, item === 0 ? 5 : 25));
         if (item === 0) throw new Error('boom');
+        completed.push(item);
         return item;
       })
     ).rejects.toThrow('boom');
-    expect(started.length).toBeLessThan(6);
+    expect(started).toEqual([0, 1]);
+    expect(completed).toEqual([1]);
 
     const settled = await mapConcurrentSettled([1, 2, 3], 2, async (item) => {
       if (item === 2) throw new Error('bad');
@@ -3645,6 +3648,47 @@ describe('bounded concurrency and direct import lookups', () => {
       { status: 'rejected', reason: expect.any(Error) },
       { status: 'fulfilled', value: 30 },
     ]);
+  });
+
+  it('settles in-flight sibling page writes before scanPages rejects on a transient error', async () => {
+    world.addImport({ status: 'reading', kind: 'client' });
+    const id = world.addFile(longScan, 0, 'prepared');
+    const file = world.files.get(id)!;
+    file.text_path = file.storage_path.replace(/\.pdf$/, '.json');
+    world.objects.set(
+      file.text_path,
+      strToU8(
+        JSON.stringify({
+          pageCount: 5,
+          pages: [1, 2, 3, 4, 5].map((number) => ({ number, text: '', isScan: true })),
+        })
+      )
+    );
+
+    const base = deps();
+    const origComplete = base.model!.complete.bind(base.model);
+    const startedPages: number[] = [];
+    base.model = {
+      complete: async (request) => {
+        const text = JSON.stringify(request.messages);
+        const pageNum = Number(/\(pagina (\d+)\)/.exec(text)?.[1]);
+        startedPages.push(pageNum);
+        if (pageNum === 1) {
+          await new Promise((resolve) => setTimeout(resolve, 5));
+          throw new GatewayError('gateway busy', 503, { input: 10, cachedInput: 0, output: 0 }, 0);
+        }
+        await new Promise((resolve) => setTimeout(resolve, 30));
+        return origComplete(request);
+      },
+    };
+
+    await expect(scanPages(base, importId, id, [1, 2, 3, 4, 5], 'msg-fail')).rejects.toBeInstanceOf(
+      GatewayError
+    );
+    expect(startedPages).toEqual([1, 2, 3]);
+    expect(world.objects.has(`${organizationId}/${importId}/${id}.page-2.json`)).toBe(true);
+    expect(world.objects.has(`${organizationId}/${importId}/${id}.page-3.json`)).toBe(true);
+    expect(world.objects.has(`${organizationId}/${importId}/${id}.page-4.json`)).toBe(false);
   });
 
   it('uses single-file DB queries and prefix-filtered Storage lists during prepare, scan, and locate', async () => {
@@ -3689,7 +3733,94 @@ describe('bounded concurrency and direct import lookups', () => {
     ]);
   });
 
-  it('scans a 5-page batch with bounded concurrency and reads the source PDF once', async () => {
+  it('handles Storage substring matches, similarly numbered pages, and paginated lists in scanPages and locatePage', async () => {
+    world.addImport({ status: 'reading', kind: 'employees' });
+    const id = world.addFile(longScan, 0, 'prepared');
+    const file = world.files.get(id)!;
+    file.text_path = file.storage_path.replace(/\.pdf$/, '.json');
+    world.objects.set(
+      file.text_path,
+      strToU8(
+        JSON.stringify({
+          pageCount: 10,
+          pages: [1, 10].map((number) => ({ number, text: '', isScan: true })),
+        })
+      )
+    );
+    const folder = `${organizationId}/${importId}`;
+    const sheetReading = page({
+      pageKind: 'ssm_sheet_front',
+      person: { lastName: 'Ionescu', firstName: 'Maria' },
+      fields: { jobTitle: 'Vânzătoare', hiredAt: '2019-01-07' },
+      trainings: [
+        row({
+          phase: 'introductory_general',
+          heldOn: '2019-01-07',
+          durationMinutes: 480,
+          trainerName: 'Vasile Georgescu',
+          verifierName: 'Elena Marin',
+          verifierJobTitle: 'Administrator',
+          material: 'Legislația SSM',
+          verifierSignature: 'present',
+        }),
+      ],
+    });
+    world.objects.set(`${folder}/copy-${id}.page-1.json`, strToU8(JSON.stringify(sheetReading)));
+    world.objects.set(
+      `${folder}/copy-${id}.page-1.locations.json`,
+      strToU8(JSON.stringify({ locations: {} }))
+    );
+    world.objects.set(`${folder}/${id}.page-10.json`, strToU8(JSON.stringify(sheetReading)));
+    world.objects.set(`${folder}/${id}.page-10.jpg`, strToU8('jpeg-10'));
+    world.objects.set(
+      `${folder}/${id}.page-10.locations.json`,
+      strToU8(JSON.stringify({ locations: {} }))
+    );
+
+    const base = deps();
+    const paginatedFillers = Array.from({ length: 1005 }, (_, i) => `filler-${i}-${id}.page-.tmp`);
+    base.objects.list = async (targetFolder, search) => {
+      const names = [
+        ...paginatedFillers,
+        ...[...world.objects.keys()].flatMap((path) =>
+          path.startsWith(`${targetFolder}/`) ? [path.slice(targetFolder.length + 1)] : []
+        ),
+      ];
+      return search
+        ? names.filter((name) => name.toLowerCase().includes(search.toLowerCase()))
+        : names;
+    };
+    const origModel = model;
+    model = (request) => {
+      if (request.name === 'sheet_page') return sheetReading;
+      if (request.name === 'locations') {
+        return {
+          locations: [...request.text.matchAll(/^- id: (\S+)/gm)].map((match, index) => ({
+            id: match[1]!,
+            found: true,
+            box_2d: [100 + index * 50, 80, 140 + index * 50, 600],
+          })),
+        };
+      }
+      return origModel(request);
+    };
+
+    await scanPages(base, importId, id, [1, 10], 'msg-pages-1-10');
+    expect(world.objects.has(`${folder}/${id}.page-1.json`)).toBe(true);
+    expect(world.files.get(id)!.state).toBe('read');
+    expect(modelRequests.filter((req) => req.name === 'sheet_page')).toHaveLength(1);
+
+    await locatePage(base, importId, id, 1);
+    expect(world.objects.has(`${folder}/${id}.page-1.locations.json`)).toBe(true);
+    expect(modelRequests.filter((req) => req.name === 'locations')).toHaveLength(1);
+
+    world.objects.delete(`${folder}/${id}.page-10.locations.json`);
+    await locatePage(base, importId, id, 10);
+    expect(world.objects.has(`${folder}/${id}.page-10.locations.json`)).toBe(true);
+    expect(modelRequests.filter((req) => req.name === 'locations')).toHaveLength(2);
+  });
+
+  it('serializes PDF extractor renders while running vision LLM calls concurrently in scanPages', async () => {
     world.addImport({ status: 'reading', kind: 'client' });
     const id = world.addFile(longScan, 0, 'prepared');
     const file = world.files.get(id)!;
@@ -3704,9 +3835,22 @@ describe('bounded concurrency and direct import lookups', () => {
       )
     );
 
+    let activeExtractor = 0;
+    let peakExtractor = 0;
     let activeModel = 0;
     let peakModel = 0;
-    const base = deps();
+    const base = deps({
+      extractor: {
+        ...extractor,
+        pdfPageImage: vi.fn(async () => {
+          activeExtractor += 1;
+          peakExtractor = Math.max(peakExtractor, activeExtractor);
+          await new Promise((resolve) => setTimeout(resolve, 10));
+          activeExtractor -= 1;
+          return strToU8('jpeg-page').buffer as ArrayBuffer;
+        }),
+      },
+    });
     const origRead = base.objects.read;
     let pdfReads = 0;
     base.objects.read = async (path) => {
@@ -3721,7 +3865,7 @@ describe('bounded concurrency and direct import lookups', () => {
       complete: async (request) => {
         activeModel += 1;
         peakModel = Math.max(peakModel, activeModel);
-        await new Promise((resolve) => setTimeout(resolve, 15));
+        await new Promise((resolve) => setTimeout(resolve, 45));
         activeModel -= 1;
         return origComplete(request);
       },
@@ -3729,8 +3873,8 @@ describe('bounded concurrency and direct import lookups', () => {
 
     await scanPages(base, importId, id, [1, 2, 3, 4, 5], 'msg-batch');
     expect(pdfReads).toBe(1);
-    expect(peakModel).toBeGreaterThan(1);
-    expect(peakModel).toBeLessThanOrEqual(scanPageConcurrency);
+    expect(peakExtractor).toBe(1);
+    expect(peakModel).toBe(scanPageConcurrency);
     expect(world.files.get(id)!.state).toBe('read');
     const saved = JSON.parse(strFromU8(world.objects.get(file.text_path)!)) as {
       readings: Record<string, unknown>;

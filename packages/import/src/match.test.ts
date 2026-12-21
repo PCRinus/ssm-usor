@@ -107,19 +107,21 @@ describe('findQuote', () => {
     expect(findQuote(text, '   ')).toBeNull();
   });
 
-  it('matches identically with pre-folded text across ASCII, diacritics, NFD marks, and surrogates', () => {
-    const rich = `${text}\nA\u0302nregistrare: 💡 Brutar șef S\u0326EF 2025!`;
-    const folded = foldWithOffsets(rich);
-    for (const quote of [
-      'în funcția de CONDUCĂTOR al locului',
-      'Brutar Mănuși de protecție',
-      'Se numește … conducător al locului',
-      'Anregistrare Brutar sef SEF 2025',
-      'Lipsa',
-    ]) {
-      expect(findQuotes(folded, quote)).toEqual(findQuotes(rich, quote));
-      expect(findQuote(folded, quote)).toEqual(findQuote(rich, quote));
-    }
+  it('folds ASCII, diacritics, NFD combining marks, and surrogate pairs with exact UTF-16 offsets', () => {
+    const sample = '  A\u0302n💡Șef: S\u0326EF 25! ';
+    const folded = foldWithOffsets(sample);
+    expect(folded).toEqual({
+      folded: 'an sef sef 25',
+      starts: [2, 4, 5, 7, 8, 9, 10, 12, 14, 15, 16, 17, 18],
+      ends: [3, 5, 7, 8, 9, 10, 11, 13, 15, 16, 17, 18, 19],
+    });
+    expect(findQuote(folded, 'an')).toEqual({ start: 2, end: 5 });
+    expect(sample.slice(2, 5)).toBe('A\u0302n');
+    expect(findQuote(folded, 'an sef')).toEqual({ start: 2, end: 10 });
+    expect(sample.slice(2, 10)).toBe('A\u0302n💡Șef');
+    expect(findQuote(folded, 'sef 25')).toEqual({ start: 12, end: 19 });
+    expect(sample.slice(12, 19)).toBe('S\u0326EF 25');
+    expect(findQuote(folded, 'Lipsa')).toBeNull();
   });
 });
 

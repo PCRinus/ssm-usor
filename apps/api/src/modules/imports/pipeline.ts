@@ -79,7 +79,7 @@ export const sortingOutputTokens = 16_000;
 export const readingOutputTokens = 64_000;
 // One sheet page answers in a few thousand tokens, reasoning included.
 export const sheetOutputTokens = 16_000;
-// About a hundred seconds of reading, well inside a consumer's 15 minutes of wall time.
+// Kept small enough that each batch checkpoints well inside a consumer's 15 minutes of wall time.
 export const scanBatchPages = 5;
 // Workers allow 6 concurrent outbound connections; keep Storage and scan batches inside that budget.
 export const storageConcurrency = 5;
@@ -96,7 +96,8 @@ export async function mapConcurrent<T, R>(
   const limit = Math.max(1, Math.min(concurrency, items.length));
   let next = 0;
   let failed = false;
-  await Promise.all(
+  let firstError: unknown;
+  await Promise.allSettled(
     Array.from({ length: limit }, async () => {
       while (!failed) {
         const index = next++;
@@ -104,12 +105,16 @@ export async function mapConcurrent<T, R>(
         try {
           results[index] = await fn(items[index]!, index);
         } catch (error) {
-          failed = true;
-          throw error;
+          if (!failed) {
+            failed = true;
+            firstError = error;
+          }
+          return;
         }
       }
     })
   );
+  if (failed) throw firstError;
   return results;
 }
 

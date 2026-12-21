@@ -42,8 +42,6 @@ import {
 import { readingVersion } from './reading-version';
 import {
   asJson,
-  getImportFile,
-  hasFilesInState,
   type ImportFileRow,
   type ImportFileUpdate,
   ImportLimitError,
@@ -175,7 +173,7 @@ function requireExtractor(deps: PipelineDeps) {
 export async function prepareFile(deps: PipelineDeps, importId: string, fileId: string) {
   const row = await deps.store.getImport(importId);
   if (!row || row.status !== 'preparing') return;
-  const file = await getImportFile(deps.store, importId, fileId);
+  const file = await deps.store.getFile(importId, fileId);
   if (file?.state === 'uploaded') {
     try {
       await deps.store.updateFile(file.id, await prepare(deps, file), 'uploaded');
@@ -196,7 +194,7 @@ export async function prepareFile(deps: PipelineDeps, importId: string, fileId: 
 }
 
 export async function afterPreparing(deps: PipelineDeps, importId: string) {
-  if (await hasFilesInState(deps.store, importId, 'uploaded')) return;
+  if (await deps.store.hasFilesInState(importId, 'uploaded')) return;
   const row = await deps.store.getImport(importId);
   if (!row) return;
   await transition(
@@ -294,7 +292,7 @@ export async function claimed(deps: PipelineDeps, path: string, owner: string) {
 async function scanning(deps: PipelineDeps, importId: string, fileId: string) {
   const row = await deps.store.getImport(importId);
   if (!row || row.status !== 'reading') return null;
-  const file = await getImportFile(deps.store, importId, fileId);
+  const file = await deps.store.getFile(importId, fileId);
   if (!file || file.state !== 'prepared') return null;
   return { row, file };
 }
@@ -311,6 +309,7 @@ async function failScan(deps: PipelineDeps, file: ImportFileRow, error: unknown)
 export async function pageImage(deps: PipelineDeps, file: ImportFileRow) {
   let original: Promise<Uint8Array> | null = null;
   let derived: Promise<Uint8Array> | null = null;
+  let renderChain: Promise<unknown> = Promise.resolve();
   return async (page: number) => {
     if (file.derived_path && isImage(file)) {
       derived ??= deps.objects.read(file.derived_path);
@@ -320,8 +319,13 @@ export async function pageImage(deps: PipelineDeps, file: ImportFileRow) {
     const bytes = await original;
     // A JPEG or PNG prepared before photographs were converted, in an import still running.
     if (isImage(file)) return { bytes, type: file.mime_type };
-    const jpeg = await requireExtractor(deps).pdfPageImage(arrayBuffer(bytes), page);
-    return { bytes: new Uint8Array(jpeg), type: 'image/jpeg' };
+    // Keep one PDF copy and one extractor render in flight per consumer while vision calls overlap.
+    const next = renderChain.then(async () => {
+      const jpeg = await requireExtractor(deps).pdfPageImage(arrayBuffer(bytes), page);
+      return { bytes: new Uint8Array(jpeg), type: 'image/jpeg' };
+    });
+    renderChain = next.catch(() => undefined);
+    return next;
   };
 }
 

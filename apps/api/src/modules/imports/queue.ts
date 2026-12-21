@@ -39,7 +39,7 @@ import { afterPreparing, copyFolder, prepareFile, scanFile, scanPages } from './
 import { importRecords } from './records';
 import { importModel } from './settings';
 import { locatePage } from './sheet-steps';
-import { getImportFile, importStore } from './store';
+import { importStore } from './store';
 
 // The consumer's `max_retries` in wrangler.jsonc plus one: the delivery the queue gives up after.
 export const lastDelivery = 4;
@@ -171,7 +171,7 @@ export async function recordFailure(deps: PipelineDeps, message: ImportMessage, 
     case 'prepare':
     case 'scan': {
       const pending = message.type === 'prepare' ? 'uploaded' : 'prepared';
-      const file = await getImportFile(deps.store, message.importId, message.fileId);
+      const file = await deps.store.getFile(message.importId, message.fileId);
       if (file?.state === pending) {
         await deps.store.updateFile(
           file.id,

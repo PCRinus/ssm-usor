@@ -161,4 +161,51 @@ describe('compareRiskSheets', () => {
       ['sheet-2', 'similar', 'e2', 0.7],
     ]);
   });
+
+  it('breaks equal-share ties using pack-order floating-point similarity sums', () => {
+    const factor = (key: string, description: string): PackRiskFactor => ({
+      key,
+      component: 'means_of_production',
+      description,
+      gravityClass: 2,
+      probabilityClass: 3,
+      measures: [],
+    });
+    const pack = [
+      factor('s1.1', 'alfa unu doi trei patru cinci'),
+      factor('s1.2', 'beta unu doi trei patru cinci sase'),
+      factor('s1.3', 'gama unu doi trei patru cinci'),
+    ];
+    const e1 = entry('e1', [
+      factor('l1.1', 'alfa unu doi trei patru cinci sase'),
+      factor('l1.2', 'beta unu doi trei patru cinci sase sapte'),
+      factor('l1.3', 'gama unu doi trei patru cinci'),
+    ]);
+    const e2 = entry('e2', [
+      factor('l2.1', 'alfa unu doi trei patru cinci'),
+      factor('l2.2', 'beta unu doi trei patru cinci sase sapte'),
+      factor('l2.3', 'gama unu doi trei patru cinci sase'),
+    ]);
+
+    expect(
+      pack.map((each, index) =>
+        jaccard(
+          descriptionTrigrams(each.description),
+          descriptionTrigrams(e1.factors[index]!.description)
+        )
+      )
+    ).toEqual([0.8, 5 / 6, 1]);
+    expect(
+      pack.map((each, index) =>
+        jaccard(
+          descriptionTrigrams(each.description),
+          descriptionTrigrams(e2.factors[index]!.description)
+        )
+      )
+    ).toEqual([1, 5 / 6, 0.8]);
+
+    const [result] = compare([e1, e2], [{ key: 'sheet-1', name: 'Brutar', factors: pack }]);
+    expect(result!.status).toBe('similar');
+    expect(result!.match?.evaluationId).toBe('e2');
+  });
 });

@@ -137,14 +137,12 @@ function pairUp(
   const usedPack = new Set<number>();
   const usedLibrary = new Set<number>();
   const paired: { packIndex: number; pair: RiskFactorPair }[] = [];
-  let similaritySum = 0;
   for (const candidate of candidates) {
     if (usedPack.has(candidate.pack) || usedLibrary.has(candidate.library)) continue;
     usedPack.add(candidate.pack);
     usedLibrary.add(candidate.library);
     const factor = pack[candidate.pack]!;
     const libraryFactor = entry.factors[candidate.library]!;
-    similaritySum += candidate.similarity;
     paired.push({
       packIndex: candidate.pack,
       pair: {
@@ -160,6 +158,8 @@ function pairUp(
   }
   paired.sort((a, b) => a.packIndex - b.packIndex);
   const pairs = paired.map(({ pair }) => pair);
+  // Sum in pack order so floating-point tie-breaks do not depend on candidate sort order.
+  const similaritySum = pairs.reduce((sum, pair) => sum + pair.similarity, 0);
   return {
     similaritySum,
     match: {

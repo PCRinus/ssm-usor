@@ -41,13 +41,7 @@ import {
   startReadOf,
 } from './pipeline-files';
 import { employeeReadingFlags } from './reading-flags';
-import {
-  asJson,
-  getImportFile,
-  type ImportFileRow,
-  type ImportRow,
-  type ImportStatus,
-} from './store';
+import { asJson, type ImportFileRow, type ImportRow, type ImportStatus } from './store';
 
 // An employee import has no sorting: each page says its own kind as it is read (ADR 032). Only
 // what is not a photograph or a PDF is set aside, which the upload already refuses.
@@ -115,7 +109,7 @@ export async function locatePage(
 ) {
   const row = await locating(deps, importId);
   if (!row) return;
-  const file = await getImportFile(deps.store, importId, fileId);
+  const file = await deps.store.getFile(importId, fileId);
   if (!file) return;
   const names = new Set(await deps.objects.list(folderOf(row), `${file.id}.page-${page}.`));
   const name = (path: string) => path.slice(path.lastIndexOf('/') + 1);

@@ -83,8 +83,8 @@ const libraryPartColumns = 'import_id, part, status, attempt, proposal';
 export interface ImportStore {
   getImport(importId: string): Promise<ImportRow | null>;
   listFiles(importId: string): Promise<ImportFileRow[]>;
-  getFile?(importId: string, fileId: string): Promise<ImportFileRow | null>;
-  hasFilesInState?(importId: string, state: ImportFileState): Promise<boolean>;
+  getFile(importId: string, fileId: string): Promise<ImportFileRow | null>;
+  hasFilesInState(importId: string, state: ImportFileState): Promise<boolean>;
   // With `from`, only a file still in that state is changed; false when it was not.
   updateFile(fileId: string, patch: ImportFileUpdate, from?: ImportFileState): Promise<boolean>;
   // False when the import was no longer at `from`, which another delivery moved on, or no longer
@@ -499,21 +499,3 @@ export function importStore(admin: AdminClient, hooks?: CreditsHooks): ImportSto
 }
 
 export const asJson = (value: unknown) => value as Json;
-
-export async function getImportFile(
-  store: Pick<ImportStore, 'getFile' | 'listFiles'>,
-  importId: string,
-  fileId: string
-): Promise<ImportFileRow | null> {
-  if (store.getFile) return store.getFile(importId, fileId);
-  return (await store.listFiles(importId)).find((each) => each.id === fileId) ?? null;
-}
-
-export async function hasFilesInState(
-  store: Pick<ImportStore, 'hasFilesInState' | 'listFiles'>,
-  importId: string,
-  state: ImportFileState
-): Promise<boolean> {
-  if (store.hasFilesInState) return store.hasFilesInState(importId, state);
-  return (await store.listFiles(importId)).some((file) => file.state === state);
-}

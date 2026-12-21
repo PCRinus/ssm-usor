@@ -277,13 +277,6 @@ export interface PreparedComparison {
   pairs: JudgePair[];
 }
 
-export async function identicalOf(hash: string, library: readonly LibraryModule[]) {
-  for (const module of library) {
-    if ((module.textHash ?? (await textHash(module.body))) === hash) return module;
-  }
-  return null;
-}
-
 export async function prepareComparison(
   input: Omit<CompareInput, 'clientName' | 'judged'>
 ): Promise<PreparedComparison> {

@@ -255,6 +255,9 @@ function memoryStore(state: CaseState, context: CaseContext): ImportStore {
   return {
     getImport: async () => row(),
     listFiles: async () => state.files,
+    getFile: async (_importId, fileId) => state.files.find((each) => each.id === fileId) ?? null,
+    hasFilesInState: async (_importId, fileState) =>
+      state.files.some((each) => each.state === fileState),
     async updateFile(fileId, patch, from) {
       const file = state.files.find((each) => each.id === fileId);
       if (!file || (from && file.state !== from)) return false;

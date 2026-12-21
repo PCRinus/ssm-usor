@@ -293,6 +293,36 @@ function uniqueAnswers(answer: SortingAnswer) {
 
 const discoveryBatchConcurrency = 4;
 
+async function runConcurrent<T>(
+  items: readonly T[],
+  concurrency: number,
+  fn: (item: T, index: number) => Promise<void>
+): Promise<void> {
+  if (items.length === 0) return;
+  const workerCount = Math.min(concurrency, items.length);
+  let next = 0;
+  let failed = false;
+  let firstError: unknown;
+  await Promise.allSettled(
+    Array.from({ length: workerCount }, async () => {
+      while (!failed) {
+        const index = next++;
+        if (index >= items.length) return;
+        try {
+          await fn(items[index]!, index);
+        } catch (error) {
+          if (!failed) {
+            failed = true;
+            firstError = error;
+          }
+          return;
+        }
+      }
+    })
+  );
+  if (failed) throw firstError;
+}
+
 export async function discoverEvidence(
   input: TextFile[],
   identity: { provider: ProviderIdentity; client?: ExistingClient },
@@ -314,6 +344,7 @@ export async function discoverEvidence(
   let current: Passage[] = [];
   let size = 0;
   let nextId = 1;
+  let exhausted = false;
   for (const [index, file] of input.entries()) {
     if (!file.text.trim()) continue;
     for (const segment of passages(file, index)) {
@@ -326,67 +357,47 @@ export async function discoverEvidence(
         allBatches.push(current);
         current = [];
         size = 0;
+        if (allBatches.length >= discoveryLimits.batches) {
+          exhausted = true;
+          missing.add(index);
+          break;
+        }
       }
       current.push(passage);
       size += passage.text.length;
     }
+    if (exhausted) break;
   }
-  if (current.length > 0) allBatches.push(current);
+  if (!exhausted && current.length > 0) allBatches.push(current);
 
-  const more = allBatches.length > 1;
-  const batchResults = new Array<Map<string, SortingAnswer['files'][number] | null> | null>(
+  const batchResults = new Array<Map<string, SortingAnswer['files'][number] | null>>(
     allBatches.length
-  ).fill(null);
-  let nextBatch = 0;
-  let reserved = 0;
-  let exhausted = false;
-  let failed = false;
-
-  const workerCount = Math.min(discoveryBatchConcurrency, allBatches.length);
-  await Promise.all(
-    Array.from({ length: workerCount }, async () => {
-      while (!failed) {
-        if (nextBatch >= allBatches.length) return;
-        if (reserved >= discoveryLimits.batches) {
-          exhausted = true;
-          return;
-        }
-        const batchIndex = nextBatch++;
-        reserved++;
-        const batch = allBatches[batchIndex]!;
-        try {
-          const answer = await ask(batch, more);
-          const byId = uniqueAnswers(answer);
-          const omitted = batch.filter((part) => !byId.get(part.passageId));
-          if (omitted.length > 0) {
-            if (reserved < discoveryLimits.batches) {
-              reserved++;
-              const retry = await ask(omitted, false);
-              const retried = uniqueAnswers(retry);
-              for (const { passageId } of omitted) {
-                byId.set(passageId, retried.get(passageId) ?? null);
-              }
-            } else {
-              exhausted = true;
-            }
-          }
-          batchResults[batchIndex] = byId;
-        } catch (error) {
-          failed = true;
-          throw error;
-        }
-      }
-    })
   );
+  await runConcurrent(allBatches, discoveryBatchConcurrency, async (batch, batchIndex) => {
+    const answer = await ask(batch, batchIndex < allBatches.length - 1);
+    batchResults[batchIndex] = uniqueAnswers(answer);
+  });
+
+  const retries: { batchIndex: number; omitted: Passage[] }[] = [];
+  for (let batchIndex = 0; batchIndex < allBatches.length; batchIndex++) {
+    const byId = batchResults[batchIndex]!;
+    const omitted = allBatches[batchIndex]!.filter((part) => !byId.get(part.passageId));
+    if (omitted.length > 0) retries.push({ batchIndex, omitted });
+  }
+  const retryBudget = Math.max(0, discoveryLimits.batches - allBatches.length);
+  if (retries.length > retryBudget) exhausted = true;
+  await runConcurrent(retries.slice(0, retryBudget), discoveryBatchConcurrency, async (job) => {
+    const retry = await ask(job.omitted, false);
+    const retried = uniqueAnswers(retry);
+    const byId = batchResults[job.batchIndex]!;
+    for (const { passageId } of job.omitted) {
+      byId.set(passageId, retried.get(passageId) ?? null);
+    }
+  });
 
   for (let batchIndex = 0; batchIndex < allBatches.length; batchIndex++) {
     const batch = allBatches[batchIndex]!;
-    const byId = batchResults[batchIndex];
-    if (!byId) {
-      exhausted = true;
-      for (const passage of batch) missing.add(passage.index);
-      continue;
-    }
+    const byId = batchResults[batchIndex]!;
     for (const passage of batch) {
       const match = byId.get(passage.passageId);
       if (match) {
