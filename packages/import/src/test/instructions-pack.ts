@@ -62,20 +62,3 @@ export const ipssm = packFile('SSM/3.2._IPSSM.docx', [
   article(2, 'Tăvile fierbinți se scot din cuptor numai cu mănușile termorezistente din dotare.'),
   article(3, 'La sfârșitul schimbului brutarul predă locul de muncă curat schimbului de zi.'),
 ]);
-
-export const ipsu = packFile('PSI/2.2._IPSU.docx', [
-  line('Capitolul I. Dispoziții generale'),
-  article(1, 'Prezentele instrucțiuni stabilesc regulile de apărare împotriva incendiilor.'),
-  article(2, 'Fumatul este interzis în toate spațiile societății, cu excepția locului amenajat.'),
-  article(3, 'Căile de evacuare se păstrează libere în permanență și sunt semnalizate.'),
-  line(
-    'Anexa nr. 1 INSTRUCȚIUNI DE APĂRARE ÎMPOTRIVA INCENDIILOR SPECIFICE ACTIVITĂȚILOR DESFĂȘURATE ÎN BRUTĂRII'
-  ),
-  article(1, 'Cuptoarele se exploatează numai de personal instruit și autorizat pentru ele.'),
-  article(2, 'Făina se depozitează departe de sursele de căldură, în saci pe paleți de lemn.'),
-  line(
-    'Anexa nr. 2 INSTRUCȚIUNI DE APĂRARE ÎMPOTRIVA INCENDIILOR SPECIFICE ACTIVITĂȚILOR DESFĂȘURATE ÎN MAGAZINE'
-  ),
-  article(1, 'În magazin nu se folosesc aparate electrice improvizate sau cu cabluri deteriorate.'),
-  article(2, 'Stingătoarele se păstrează la vedere, lângă ieșire, și se verifică anual.'),
-]);

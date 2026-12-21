@@ -324,10 +324,3 @@ export const knowledgeTestTemplates: Record<KnowledgeTestCode, string> = {
   TASU: 'fire/4.1_fire_test_hiring.docx',
   TPSU: 'fire/4.2_fire_test_annual.docx',
 };
-
-export function knowledgeTestSamples(code: KnowledgeTestCode) {
-  return [
-    { label: 'ten', data: knowledgeTestData(code, 10) },
-    { label: 'twelve', data: knowledgeTestData(code, 12) },
-  ];
-}

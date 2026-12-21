@@ -5,7 +5,6 @@ export const feedPath = '/blog/rss.xml';
 
 export const topicPath = (topic: Topic) => `/blog/${topic}/`;
 export const postPath = (slug: string) => `/blog/${slug}/`;
-export const cardSvgPath = (slug: string) => `/blog/${slug}/card.svg`;
 export const cardPngPath = (slug: string) => `/blog/${slug}/og.png`;
 
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;

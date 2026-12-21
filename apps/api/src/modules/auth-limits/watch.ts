@@ -159,5 +159,3 @@ export function authLimitWatch(
     },
   };
 }
-
-export type AuthLimitWatch = ReturnType<typeof authLimitWatch>;

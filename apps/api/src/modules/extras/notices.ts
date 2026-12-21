@@ -66,8 +66,6 @@ export function createExtrasNotices(deps: ExtrasNoticeDeps) {
   };
 }
 
-export type ExtrasNotices = ReturnType<typeof createExtrasNotices>;
-
 export function extrasNoticeDeps(
   db: AdminClient,
   rest: Pick<ExtrasNoticeDeps, 'store' | 'recipient' | 'mail' | 'subscriptionUrl'>

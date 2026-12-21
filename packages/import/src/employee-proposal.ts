@@ -120,8 +120,6 @@ export const themeFillableFields = [
   'durationMinutes',
 ] as const;
 
-export type ThemeFillableField = (typeof themeFillableFields)[number];
-
 export const paperTestSchema = z.object({
   test: z.enum(knowledgeTests),
   // The row's date as read: a sheet dates its test only by the row it signs.
@@ -134,8 +132,6 @@ export const paperTestSchema = z.object({
   // The employee already has a pass of this test in the app.
   inApp: z.boolean(),
 });
-
-export type PaperTest = z.infer<typeof paperTestSchema>;
 
 export const proposedSheetRowSchema = z.object({
   id: z.string().min(1),

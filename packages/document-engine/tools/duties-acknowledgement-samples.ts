@@ -38,8 +38,6 @@ const withRoles: DutiesAcknowledgementFacts = {
   roles: ['workplace_manager', 'imminent_danger'],
 };
 
-export const dutiesAcknowledgementFacts = { plain, withRoles };
-
 export function dutiesAcknowledgementSamples() {
   return [
     { label: 'plain', data: buildDutiesAcknowledgementData(plain) },

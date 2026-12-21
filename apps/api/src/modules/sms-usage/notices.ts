@@ -66,5 +66,3 @@ export function createUsageNotices(
     return outcome === 'duplicate' ? null : kind;
   };
 }
-
-export type UsageNotices = ReturnType<typeof createUsageNotices>;

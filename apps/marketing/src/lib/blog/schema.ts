@@ -50,6 +50,3 @@ export function postSchema<Image extends z.ZodType>(image: Image) {
       message: 'updated must not be earlier than published',
     });
 }
-
-export type PostData = z.output<ReturnType<typeof postSchema<z.ZodString>>>;
-export type Source = PostData['sources'][number];

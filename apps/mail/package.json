@@ -16,8 +16,7 @@
     "@ssm-usor/contracts": "workspace:*",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-email": "^6.11.19",
-    "zod": "^4.6.7"
+    "react-email": "^6.11.19"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261128.1",
