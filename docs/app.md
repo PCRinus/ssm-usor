@@ -53,16 +53,15 @@ turning on live: they start when PostHog's code first loads with analytics on, a
 cannot be removed, so after analytics was off, or on a page that loaded with the recording alone,
 they wait for the next page load. The client fetches none of PostHog's optional scripts
 (`disable_external_dependency_loading`), so a product switched on in the project's settings, console
-logs for one, does not start by itself. The replay masks input
-values and element attributes, and the text inside `Masked`, `maskPeople` or `replayMask`; inside
-`Shaped` or `replayShape` it keeps the shape of the text, with every letter and digit replaced.
-Other text stays readable except for CNPs, emails and phone numbers. Three things a screen shows
-therefore need one of the markers: a person's name, a search term it repeats, and the name of an
-uploaded file, which often holds a person's name; only a file in a client's own folder, not in a
+logs for one, does not start by itself. The replay masks input values and element attributes, and
+the text inside `Masked`, `maskPeople` or `replayMask`; inside `Shaped` or `replayShape` it keeps
+the shape of the text, with every letter and digit replaced except in address words such as
+`Strada`. Other text stays readable except for CNPs, emails and phone numbers. Three things a screen
+shows therefore need one of the markers: a person's name, a search term it repeats, and the name of
+an uploaded file, which often holds a person's name; only a file in a client's own folder, not in a
 worker's, keeps its name readable. A field around which `replayShow` is set plays readable: it is
 for the organization's own content, such as the text of an instruction, never for a person's data.
-Network recording includes the route, method, status, and
-timing but excludes headers and bodies.
+Network recording includes the route, method, status, and timing but excludes headers and bodies.
 
 **Raportează o problemă** opens the Support chat whatever the choices. The chat runs on a PostHog
 client of its own (`src/app/observability/support.ts`), loaded on the first report, or at start

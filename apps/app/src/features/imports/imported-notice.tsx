@@ -4,6 +4,8 @@ import { Link } from '@tanstack/react-router';
 import { ChevronRight, FileCheck, FileText } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
+import { Masked } from '@/components/replay';
+
 import { filesLabel } from './import-format';
 import { forgetImportNotice, readImportNotice } from './import-notice';
 
@@ -43,7 +45,12 @@ export function ImportedNotice({ clientId }: { clientId: string }) {
             : 'Clientul a fost creat din documente.'}
         </strong>
         {notice.existing && notice.added.length > 0 && ` Am adăugat ${join(notice.added)}.`}
-        {notice.existing && notice.changed.length > 0 && ` ${join(notice.changed)}.`}
+        {notice.existing && notice.changed.length > 0 && (
+          <>
+            {' '}
+            <Masked>{join(notice.changed)}</Masked>.
+          </>
+        )}
         {files}
       </Notice>
       <section aria-labelledby="client-imported-next" className="grid gap-2">

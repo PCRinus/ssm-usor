@@ -28,6 +28,7 @@ import { disposeRuntimes, mountApp } from '@/test/mount';
 import { clientRecord, workplaceListItem } from '@/test/records';
 import { replayedText } from '@/test/replay';
 
+import { leaveImportNotice } from './import-notice';
 import type { Proposal } from './review-model';
 
 type Detail = ReturnType<typeof readyDetail>;
@@ -286,6 +287,22 @@ describe('the review hub', () => {
     expect((await screen.findByTestId('client-imported-notice')).textContent).toContain(
       'Clientul a fost creat din documente. Cele 3 fișiere sunt în Alte documente, grupate ca dosarul importat.'
     );
+  });
+
+  it('plays the values it says it replaced masked, as one can be the name of a person', async () => {
+    mockReview(readyDetail());
+    leaveImportNotice(clientId, {
+      existing: true,
+      files: 0,
+      added: [],
+      changed: ['Reprezentant legal e acum Dorin Mureșan, cum ai ales'],
+    });
+    mountApp(authFixture(makeSession()).client, `/clienti/${clientId}/detalii`);
+    const notice = await screen.findByTestId('client-imported-notice');
+    expect(notice.textContent).toBe(
+      'Clientul a fost completat din documente. Reprezentant legal e acum Dorin Mureșan, cum ai ales.'
+    );
+    expect(replayedText(notice)).not.toContain('Dorin');
   });
 });
 
