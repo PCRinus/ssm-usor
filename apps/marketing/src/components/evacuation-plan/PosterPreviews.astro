@@ -3,11 +3,11 @@ import type { PosterLayoutId } from './copy';
 
 interface Props {
   variant: 'hero' | PosterLayoutId;
-  ariaLabel?: string;
+  alt: string;
   eager?: boolean;
 }
 
-const { variant, ariaLabel, eager = false } = Astro.props;
+const { variant, alt, eager = false } = Astro.props;
 const layout = variant === 'hero' ? 'ro_frame' : variant;
 ---
 
@@ -18,7 +18,7 @@ const layout = variant === 'hero' ? 'ro_frame' : variant;
   height="594"
   loading={eager ? 'eager' : 'lazy'}
   fetchpriority={eager ? 'high' : undefined}
-  alt={ariaLabel ?? ''}
+  alt={alt}
 />
 
 <style>

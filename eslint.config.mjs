@@ -59,6 +59,10 @@ export default defineConfig([
   {
     files: ['**/*.astro'],
     ...orderedImports,
+    rules: {
+      ...orderedImports.rules,
+      'astro/jsx-a11y/alt-text': ['error', { img: ['Image', 'Picture'] }],
+    },
   },
   {
     files: reactFiles,
