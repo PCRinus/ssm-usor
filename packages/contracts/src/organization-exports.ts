@@ -43,14 +43,6 @@ export const defaultOrganizationExportKinds = [
   'invoices',
 ] as const satisfies readonly OrganizationExportKind[];
 
-export const organizationExportStates = ['preparing', 'ready', 'failed'] as const;
-
-export const organizationExportStateSchema = z
-  .enum(organizationExportStates)
-  .meta({ id: 'OrganizationExportState' });
-
-export type OrganizationExportState = z.infer<typeof organizationExportStateSchema>;
-
 export const organizationExportChoiceSchema = z
   .object({
     kinds: z.array(organizationExportKindSchema).min(1),
