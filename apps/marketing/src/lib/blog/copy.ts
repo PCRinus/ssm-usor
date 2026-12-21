@@ -4,7 +4,6 @@ export const reviewerLinkedIn = founder.linkedin;
 
 export const blogCopy = {
   name: 'Blog',
-  home: 'Acasă',
   title: 'Blog: SSM, SU și servicii externe | SSM Ușor',
   heading: 'Blog',
   description:

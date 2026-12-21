@@ -25,16 +25,9 @@ import {
 } from './pricing';
 
 export const siteLanguage = 'ro-RO';
+export const countryRomania = { '@type': 'Country', name: 'Romania' } as const;
 
 const logoImage = { path: '/brand/logo.png', width: 2172, height: 724 } as const;
-const ogScreenshot = { path: '/brand/og.png', width: 1200, height: 630 } as const;
-const romania = { '@type': 'Country', name: 'Romania' } as const;
-
-const evacuationFeatureList = [
-  'Cadru românesc (OMAI 163/2007) și SR ISO 23601',
-  'Export PDF A3 și A4, română sau bilingv',
-  'Verificări automate înainte de tipărire',
-];
 
 function pageModified(path: string): string | undefined {
   return (pageDates as Record<string, { updated: string }>)[path]?.updated;
@@ -75,12 +68,6 @@ function software(site: URL) {
     inLanguage: siteLanguage,
     url: home,
     description: page.description,
-    screenshot: {
-      '@type': 'ImageObject',
-      url: new URL(ogScreenshot.path, site).href,
-      width: ogScreenshot.width,
-      height: ogScreenshot.height,
-    },
     featureList: featureMenuItems.map((item) => item.title),
     publisher: { '@id': organizationId(site) },
     offers: offers(site),
@@ -164,9 +151,8 @@ export function organization(site: URL) {
         value: legalEntity.registry,
       },
     }),
-    areaServed: romania,
+    areaServed: countryRomania,
     knowsLanguage: siteLanguage,
-    founder: founderPerson(site),
     ...(legalEntity.city && {
       address: {
         '@type': 'PostalAddress',
@@ -332,7 +318,7 @@ export function evacuationPlanStructuredData(site: URL) {
         inLanguage: siteLanguage,
         isAccessibleForFree: true,
         description: evacuationPlanPage.seoDescription,
-        featureList: evacuationFeatureList,
+        featureList: evacuationPlanPage.features,
         publisher: { '@id': organizationId(site) },
         offers: {
           '@type': 'Offer',
@@ -369,7 +355,7 @@ export function safetySignsStructuredData(site: URL) {
         ]),
       },
       {
-        '@type': 'SoftwareApplication',
+        '@type': 'WebApplication',
         '@id': appId,
         name: safetySignsPage.appName,
         url,
@@ -430,7 +416,7 @@ export function freeCalculatorStructuredData(
         breadcrumb: breadcrumbList(site, [{ name: toolName(path, tool.appName), path }]),
       },
       {
-        '@type': 'SoftwareApplication',
+        '@type': 'WebApplication',
         '@id': appId,
         name: tool.appName,
         url,

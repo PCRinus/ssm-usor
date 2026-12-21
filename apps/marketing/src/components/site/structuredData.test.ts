@@ -1,17 +1,16 @@
 import { describe, expect, it } from 'vitest';
 
 import pageDates from '../../lib/pageDates.json' with { type: 'json' };
-import { evacuationFaq, evacuationPlanPath } from '../evacuation-plan/copy';
+import { evacuationFaq, evacuationPlanPage, evacuationPlanPath } from '../evacuation-plan/copy';
 import { extinguisherFaq, extinguisherPage, extinguisherPath } from '../extinguishers/copy';
 import { calculatorFaq, calculatorHero, riskCalculatorPath } from '../risk-calculator/copy';
 import { safetySignsFaq, safetySignsHero, safetySignsPath } from '../safety-signs/copy';
-import { founder, links, page } from './copy';
+import { links, page } from './copy';
 import { featureMenuItems, featurePages } from './features';
 import { legalEntity, legalUpdated } from './legal';
 import {
   evacuationPlanStructuredData,
   featureStructuredData,
-  founderPerson,
   freeCalculatorStructuredData,
   homeStructuredData,
   legalStructuredData,
@@ -53,7 +52,7 @@ describe('home structured data', () => {
     expect(org.sameAs).toContain('https://www.linkedin.com/company/ssm-usor/');
   });
 
-  it('names the VAT number, registry identifier, founder, logo object, and support contact', () => {
+  it('names the VAT number, registry identifier, logo object, and support contact', () => {
     const org = homeNode('Organization');
     expect(org.vatID).toBe(legalEntity.cui);
     expect(org.description).toBe(page.description);
@@ -72,14 +71,7 @@ describe('home structured data', () => {
     });
     expect(org.areaServed).toEqual({ '@type': 'Country', name: 'Romania' });
     expect(org.knowsLanguage).toBe(siteLanguage);
-    expect(org.founder).toEqual(founderPerson(site));
-    expect(org.founder).toMatchObject({
-      '@type': 'Person',
-      name: founder.name,
-      jobTitle: founder.role,
-      url: founder.linkedin,
-      sameAs: [founder.linkedin],
-    });
+    expect(org.founder).toBeUndefined();
     expect(org.contactPoint).toEqual({
       '@type': 'ContactPoint',
       contactType: 'customer support',
@@ -96,7 +88,7 @@ describe('home structured data', () => {
     });
   });
 
-  it('declares alternate site names, WebPage dateModified, and SoftwareApplication screenshot/features', () => {
+  it('declares alternate site names, WebPage dateModified, and SoftwareApplication features', () => {
     const webSite = homeNode('WebSite');
     expect(webSite['@id']).toBe(websiteId(site));
     expect(webSite.name).toBe(page.siteName);
@@ -111,12 +103,6 @@ describe('home structured data', () => {
 
     const app = homeNode('SoftwareApplication');
     expect(app.inLanguage).toBe(siteLanguage);
-    expect(app.screenshot).toEqual({
-      '@type': 'ImageObject',
-      url: 'https://ssmusor.ro/brand/og.png',
-      width: 1200,
-      height: 630,
-    });
     expect(app.featureList).toEqual(featureMenuItems.map((item) => item.title));
   });
 });
@@ -227,7 +213,7 @@ describe('evacuation plan structured data', () => {
     expect(webApp.url).toBe(links.evacuationPlanEditor);
     expect(webApp.inLanguage).toBe(siteLanguage);
     expect(webApp.isAccessibleForFree).toBe(true);
-    expect(webApp.featureList).toHaveLength(3);
+    expect(webApp.featureList).toEqual(evacuationPlanPage.features);
     expect(webApp.offers).toEqual({ '@type': 'Offer', price: 0, priceCurrency: 'EUR' });
 
     const faqNode = graphNode(graph, 'FAQPage') as { mainEntity: unknown[] };
@@ -236,12 +222,12 @@ describe('evacuation plan structured data', () => {
 });
 
 describe('safety signs structured data', () => {
-  it('emits Organization, WebPage, free SoftwareApplication and FAQPage', () => {
+  it('emits Organization, WebPage, free WebApplication and FAQPage', () => {
     const graph = safetySignsStructuredData(site)['@graph'] as Record<string, unknown>[];
     expect(graph.map((node) => node['@type'])).toEqual([
       'Organization',
       'WebPage',
-      'SoftwareApplication',
+      'WebApplication',
       'FAQPage',
     ]);
 
@@ -260,9 +246,10 @@ describe('safety signs structured data', () => {
       },
     ]);
 
-    const app = graphNode(graph, 'SoftwareApplication');
+    const app = graphNode(graph, 'WebApplication');
     expect(app.url).toBe(`https://ssmusor.ro${safetySignsPath}`);
     expect(app.inLanguage).toBe(siteLanguage);
+    expect(app.browserRequirements).toBe('Requires JavaScript');
     expect(app.isAccessibleForFree).toBe(true);
     expect(app.featureList).toEqual(safetySignsHero.facts);
     expect(app.offers).toEqual({ '@type': 'Offer', price: 0, priceCurrency: 'EUR' });
@@ -273,12 +260,12 @@ describe('safety signs structured data', () => {
 });
 
 describe('risk calculator structured data', () => {
-  it('emits Organization, WebPage, free SoftwareApplication and FAQPage', () => {
+  it('emits Organization, WebPage, free WebApplication and FAQPage', () => {
     const graph = riskCalculatorStructuredData(site)['@graph'] as Record<string, unknown>[];
     expect(graph.map((node) => node['@type'])).toEqual([
       'Organization',
       'WebPage',
-      'SoftwareApplication',
+      'WebApplication',
       'FAQPage',
     ]);
 
@@ -297,13 +284,13 @@ describe('risk calculator structured data', () => {
       },
     ]);
 
-    const softwareApp = graphNode(graph, 'SoftwareApplication');
-    expect(softwareApp.url).toBe(`https://ssmusor.ro${riskCalculatorPath}`);
-    expect(softwareApp.inLanguage).toBe(siteLanguage);
-    expect(softwareApp.browserRequirements).toBe('Requires JavaScript');
-    expect(softwareApp.isAccessibleForFree).toBe(true);
-    expect(softwareApp.featureList).toEqual(calculatorHero.facts);
-    expect(softwareApp.offers).toEqual({ '@type': 'Offer', price: 0, priceCurrency: 'EUR' });
+    const webApp = graphNode(graph, 'WebApplication');
+    expect(webApp.url).toBe(`https://ssmusor.ro${riskCalculatorPath}`);
+    expect(webApp.inLanguage).toBe(siteLanguage);
+    expect(webApp.browserRequirements).toBe('Requires JavaScript');
+    expect(webApp.isAccessibleForFree).toBe(true);
+    expect(webApp.featureList).toEqual(calculatorHero.facts);
+    expect(webApp.offers).toEqual({ '@type': 'Offer', price: 0, priceCurrency: 'EUR' });
 
     const faqNode = graphNode(graph, 'FAQPage') as { mainEntity: unknown[] };
     expect(faqNode.mainEntity).toHaveLength(calculatorFaq.items.length);
@@ -321,7 +308,7 @@ describe('extinguisher calculator structured data', () => {
     expect(graph.map((node) => node['@type'])).toEqual([
       'Organization',
       'WebPage',
-      'SoftwareApplication',
+      'WebApplication',
       'FAQPage',
     ]);
 
@@ -338,7 +325,7 @@ describe('extinguisher calculator structured data', () => {
       },
     ]);
 
-    const app = graphNode(graph, 'SoftwareApplication');
+    const app = graphNode(graph, 'WebApplication');
     expect(app.browserRequirements).toBe('Requires JavaScript');
     expect(app.featureList).toEqual(extinguisherPage.features);
   });

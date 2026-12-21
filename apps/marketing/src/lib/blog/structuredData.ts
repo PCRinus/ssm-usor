@@ -1,5 +1,6 @@
 import {
   breadcrumbList,
+  countryRomania,
   founderPerson,
   organization,
   organizationId,
@@ -28,8 +29,6 @@ export interface PostSummary {
   };
 }
 
-const romania = { '@type': 'Country', name: 'Romania' } as const;
-
 const blogId = (site: URL) => `${new URL(blogPath, site).href}#blog`;
 
 function latestModified(posts: PostSummary[]): string | undefined {
@@ -47,7 +46,7 @@ function citation(source: PostSource) {
       '@type': 'Legislation',
       name: `${actName(source.act)}, ${source.articles.join(', ')}`,
       url: actUrl(source.portalId),
-      legislationJurisdiction: romania,
+      legislationJurisdiction: countryRomania,
     };
   }
   return {
@@ -137,9 +136,13 @@ export function postStructuredData(site: URL, post: PostSummary) {
         },
         inLanguage: siteLanguage,
         articleSection: topicName(post.data.topic),
-        mainEntityOfPage: { '@type': 'WebPage', '@id': url },
+        mainEntityOfPage: {
+          '@type': 'WebPage',
+          '@id': url,
+          url,
+          reviewedBy: founderPerson(site),
+        },
         author: { '@id': organizationId(site) },
-        reviewedBy: founderPerson(site),
         publisher: { '@id': organizationId(site) },
         isPartOf: { '@id': blogId(site) },
         ...(citations?.length && { citation: citations }),

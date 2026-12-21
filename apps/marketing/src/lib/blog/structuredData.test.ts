@@ -57,23 +57,28 @@ describe('blog structured data', () => {
 });
 
 describe('post structured data', () => {
-  it('credits the organization the home page describes as author and the founder as reviewer', () => {
+  it('credits the organization the home page describes as author and the founder as WebPage reviewer', () => {
     const home = homeStructuredData(site)['@graph'].find(
       (item) => item['@type'] === 'Organization'
     ) as { '@id': string };
     expect(node('BlogPosting').author).toEqual({ '@id': home['@id'] });
-    expect(node('BlogPosting').reviewedBy).toEqual(founderPerson(site));
+    expect(node('BlogPosting').reviewedBy).toBeUndefined();
     expect(node('BlogPosting').publisher).toEqual({ '@id': home['@id'] });
     expect(node('Organization')['@id']).toBe(home['@id']);
   });
 
-  it('gives the true dates, the language, citations, and the social preview', () => {
+  it('gives the true dates, the language, citations, reviewer on mainEntityOfPage, and the social preview', () => {
     expect(node('BlogPosting')).toMatchObject({
       datePublished: '2026-12-03',
       dateModified: '2027-01-15',
       inLanguage: 'ro-RO',
       image: { url: 'https://ssmusor.ro/blog/abilitarea-serviciului-extern-ssm/og.png' },
-      mainEntityOfPage: { '@id': 'https://ssmusor.ro/blog/abilitarea-serviciului-extern-ssm/' },
+      mainEntityOfPage: {
+        '@type': 'WebPage',
+        '@id': 'https://ssmusor.ro/blog/abilitarea-serviciului-extern-ssm/',
+        url: 'https://ssmusor.ro/blog/abilitarea-serviciului-extern-ssm/',
+        reviewedBy: founderPerson(site),
+      },
       citation: [
         {
           '@type': 'Legislation',

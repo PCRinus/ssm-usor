@@ -28,6 +28,11 @@ export const evacuationPlanPage = {
     'Desenează planul de evacuare, marchează ieșirile și descarcă gratuit afișul în format PDF pentru tipărire pe A3 sau A4. Fără cont.',
   appName: 'Generator de plan de evacuare SSM Ușor',
   llmsLabel: 'Generator de plan de evacuare gratuit',
+  features: [
+    'Cadru românesc (OMAI 163/2007) și SR ISO 23601',
+    'Export PDF A3 și A4, română sau bilingv',
+    'Verificări automate înainte de tipărire',
+  ],
 };
 
 export const evacuationHero = {
