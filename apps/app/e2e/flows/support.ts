@@ -121,7 +121,6 @@ async function refuseAnalytics(email: string) {
   }
 }
 
-// What a new account meets on its way into the app.
 export async function answerAnalytics(page: Page) {
   const enter = page.getByTestId('analytics-consent-enter');
   await expect(enter).toBeDisabled();

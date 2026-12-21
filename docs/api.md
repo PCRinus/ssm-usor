@@ -298,7 +298,7 @@ application about usage analytics and session replay
 }
 ```
 
-A purpose that is null was never answered and counts as refused. `analyticsChoices` itself is null when the read failed: the page
+A purpose that is null was never answered and is off until it is. `analyticsChoices` itself is null when the read failed: the page
 still loads, and the client captures nothing. The choices come with these payloads because PostHog
 cannot start before they arrive anyway. They are always the caller's own: during an impersonation
 they are the platform admin's, not the member's.

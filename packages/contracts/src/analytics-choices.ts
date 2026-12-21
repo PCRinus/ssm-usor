@@ -17,7 +17,7 @@ export const analyticsChoiceSchema = z.object({
 export type AnalyticsChoice = z.infer<typeof analyticsChoiceSchema>;
 
 export const analyticsChoicesSchema = z.object({
-  // Null until the person chose, which counts as refused.
+  // Null until the person chose, and off until then.
   analytics: analyticsChoiceSchema.nullable(),
   replay: analyticsChoiceSchema.nullable(),
 });
