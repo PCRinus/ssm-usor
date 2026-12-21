@@ -218,6 +218,46 @@
       portalId: 23188
       articles: ['art. 7', 'art. 8', 'art. 11']
 
+# Annex 13, the communication form, and annexes 15–18, the four registers, are blank forms on the
+# portal rather than text to rest on, so they are not listed as sources; art. 109 states the
+# communication's content and art. 141 lists the four registers in text. The FIAM annex form lives
+# in Ordinul 3/2007, so keep the end-of-incapacity step to H.G. 1425/2006 art. 140 (6)'s 5-day
+# notice to the ITM.
+- slug: declararea-accidentului-de-munca
+  topic: ssm
+  phrase: în cât timp se declară accidentul de muncă
+  related:
+    - comunicare accident de muncă ITM
+    - termen declarare accident de muncă
+    - cine cercetează accidentul de muncă
+    - amendă nedeclarare accident de muncă
+  reader: An employer, or the person handling HR and safety paperwork in a company, who has had a work accident or received a medical certificate coded as one and needs to know the deadlines and steps.
+  outcome: The 24-hour deadline for communicating any event to the ITM (and, where the law asks, to the insurer and prosecutors), what information goes into the communication and keeping the scene unchanged (or recording changes), who investigates (the employer's commission of at least three people vs. the ITM vs. Inspecția Muncii) and how minor accidents and a medical certificate presented later (art. 134 declaration) are handled, every employer deadline after communication (10 working days for the investigation and written extension, 5 working days to send the dossier to the ITM or redo a returned one, 3 working days for the FIAM, and 5 working days to notify the ITM after temporary incapacity ends), who registers the accident and the four registers the employer keeps, and the fines for failing to communicate or investigate.
+  outline:
+    - the 24-hour deadline, who communicates, to whom (ITM, insurer, prosecutors) and from when the clock runs
+    - what goes into the communication and keeping the scene unchanged (or recording changes)
+    - who investigates (employer commission vs. ITM and Inspecția Muncii) and what happens with a minor accident
+    - when a worker brings a medical certificate coded as a work accident (the art. 134 declaration)
+    - the employer's deadlines after communication (10 working days for investigation and written extension, 5 working days to send or redo the dossier, 3 working days for FIAM, 5 working days after incapacity ends)
+    - who registers the accident and the four registers the employer keeps
+    - the fines for not communicating, not investigating or not registering
+  sources:
+    - act: lege-319-2006
+      portalId: 73772
+      articles: ['art. 5', 'art. 26–32', 'art. 39']
+    - act: hg-1425-2006
+      portalId: 76337
+      articles:
+        [
+          'art. 2',
+          'art. 108–111',
+          'art. 116',
+          'art. 120',
+          'art. 125',
+          'art. 134–136',
+          'art. 140–141',
+        ]
+
 # No source here asks for a separate risk assessor's certificate or names a method: the assessment
 # is one of the prevention activities of H.G. 1425/2006 art. 15, done by whoever art. 14 and
 # art. 16–19 let do them. How to choose between the four ways is the post on lucrătorul desemnat, so
@@ -304,3 +344,42 @@
     - act: lege-319-2006
       portalId: 73772
       articles: ['art. 13', 'art. 24', 'art. 25', 'art. 39']
+
+# Employer-facing overview combining both sides of the file (SSM + PSI) so it complements the
+# specialist PSI deep dive in documente-psi-obligatorii. As in that entry, O.M.A.I. 163/2007
+# art. 20 (1) sets the short PSI list by the small-enterprise headcount without giving a number,
+# and no source here defines one. Keep medical surveillance to Legea 319/2006 art. 13, 24 and 25
+# rather than naming forms from H.G. 355/2007.
+- slug: dosar-ssm-si-psi
+  topic: ssm
+  phrase: dosar SSM și PSI
+  related:
+    - ce conține dosarul SSM
+    - documente SSM obligatorii firmă
+    - ce acte cere ITM la control SSM
+    - acte necesare SSM și PSI firmă
+  reader: An employer setting up or checking their company's SSM and PSI file before an ITM or ISU inspection.
+  outcome: What belongs in the SSM half of the file (how prevention is organised, risk assessment, prevention and protection plan, job-specific instructions, SSM duties in job descriptions, individual training sheets, medical surveillance, protective equipment and the four accident registers) and what belongs in the PSI half (the administrator's written acts, the full vs. short document list under the general norms, and the individual emergency-situations training sheets), how obligations scale with company size and activity without citing an unstated small-enterprise headcount number, and the main fines for missing documents.
+  outline:
+    - why a company actually keeps two files (SSM for ITM, PSI/SU for ISU)
+    - the core SSM documents every employer must have
+    - training records, medical surveillance and the event registers on the SSM side
+    - the administrator's written acts and PSI documents (full list vs. short list)
+    - emergency-situations training sheets on the PSI side
+    - the fines for the missing documents most often checked
+  sources:
+    - act: lege-319-2006
+      portalId: 73772
+      articles: ['art. 8', 'art. 12', 'art. 13', 'art. 24', 'art. 25', 'art. 39']
+    - act: hg-1425-2006
+      portalId: 76337
+      articles: ['art. 15', 'art. 46', 'art. 81', 'art. 141']
+    - act: lege-307-2006
+      portalId: 73657
+      articles: ['art. 19', 'art. 45']
+    - act: omai-163-2007
+      portalId: 80730
+      articles: ['art. 17–21']
+    - act: omai-712-2005
+      portalId: 63056
+      articles: ['art. 53–54']
