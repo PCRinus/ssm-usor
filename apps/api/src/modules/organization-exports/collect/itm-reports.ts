@@ -17,14 +17,7 @@ import { formatExportDate } from '../archive/dates';
 import { buildItmReportSignatureEvidenceCsv } from '../archive/signature-evidence';
 import type { OrganizationExportQueueDeps } from '../queue';
 import type { ArchiveFileSource, SliceExport, SliceListing } from '../slice-source';
-import {
-  csvBytesFile,
-  csvFile,
-  dateOf,
-  documentsBucketMaxBytes,
-  type PathRegistry,
-  shouldSkipKey,
-} from './paths';
+import { csvBytesFile, csvFile, dateOf, documentsBucketMaxBytes, type PathRegistry } from './paths';
 
 type Tables = Database['public']['Tables'];
 
@@ -57,8 +50,7 @@ const semesterKey = (year: number, half: number) => `${year}-${half}`;
 export async function collectItmReports(
   deps: OrganizationExportQueueDeps,
   paths: PathRegistry,
-  exportRow: SliceExport,
-  afterKey?: string
+  exportRow: SliceExport
 ): Promise<SliceListing> {
   const organizationId = exportRow.organizationId;
 
@@ -146,18 +138,14 @@ export async function collectItmReports(
     ];
   });
 
-  const summaryKey = `itm_reports:${organizationId}:summary`;
-  if (!shouldSkipKey(summaryKey, afterKey)) {
-    files.push(
-      csvFile(
-        summaryKey,
-        paths.file('Rapoarte ITM', 'Rapoarte ITM.csv'),
-        reportSummaryHeaders,
-        summaryRows,
-        exportRow.requestedAt
-      )
-    );
-  }
+  files.push(
+    csvFile(
+      paths.file('Rapoarte ITM', 'Rapoarte ITM.csv'),
+      reportSummaryHeaders,
+      summaryRows,
+      exportRow.requestedAt
+    )
+  );
 
   for (const row of reports) {
     const semester: ItmReportSemester = { year: row.year, half: row.half === 1 ? 1 : 2 };
@@ -185,60 +173,42 @@ export async function collectItmReports(
       return cachedDocument;
     };
 
-    const fileKey = `itm_reports:${row.id}:file`;
-    if (!shouldSkipKey(fileKey, afterKey)) {
-      files.push({
-        key: fileKey,
-        path: paths.file(reportDir, `${baseName}.${extension}`),
-        size: null,
-        maxBytes: documentsBucketMaxBytes,
-        modifiedAt: reportModifiedAt,
-        read: async () => {
-          const services = itmReportServicesFor(deps.db, deps.files, null);
-          return (await renderItmReport(await loadDocument(), 'file', services)).bytes;
-        },
-      });
-    }
+    files.push({
+      path: paths.file(reportDir, `${baseName}.${extension}`),
+      size: null,
+      modifiedAt: reportModifiedAt,
+      read: async () => {
+        const services = itmReportServicesFor(deps.db, deps.files, null);
+        return (await renderItmReport(await loadDocument(), 'file', services)).bytes;
+      },
+    });
 
     if (allSlotsSigned) {
-      const signedPdfKey = `itm_reports:${row.id}:signed_pdf`;
-      if (!shouldSkipKey(signedPdfKey, afterKey)) {
-        const storagePath = signing.storage_path;
-        files.push({
-          key: signedPdfKey,
-          path: paths.file(reportDir, `${baseName}-semnat.pdf`),
-          size: null,
-          maxBytes: documentsBucketMaxBytes,
-          modifiedAt: dateOf(signing.updated_at, reportModifiedAt),
-          read: () => deps.files.readDocument(storagePath, documentsBucketMaxBytes),
-        });
-      }
-      const evidenceKey = `itm_reports:${row.id}:signatures_csv`;
-      if (!shouldSkipKey(evidenceKey, afterKey)) {
-        files.push(
-          csvBytesFile(
-            evidenceKey,
-            paths.file(reportDir, `${baseName}-dovezi-semnaturi.csv`),
-            () => buildItmReportSignatureEvidenceCsv(signingSignatures),
-            dateOf(signing.updated_at, reportModifiedAt)
-          )
-        );
-      }
+      const storagePath = signing.storage_path;
+      files.push({
+        path: paths.file(reportDir, `${baseName}-semnat.pdf`),
+        size: null,
+        maxBytes: documentsBucketMaxBytes,
+        modifiedAt: dateOf(signing.updated_at, reportModifiedAt),
+        read: () => deps.files.readDocument(storagePath, documentsBucketMaxBytes),
+      });
+      files.push(
+        csvBytesFile(
+          paths.file(reportDir, `${baseName}-dovezi-semnaturi.csv`),
+          () => buildItmReportSignatureEvidenceCsv(signingSignatures),
+          dateOf(signing.updated_at, reportModifiedAt)
+        )
+      );
     } else {
-      const pdfKey = `itm_reports:${row.id}:pdf`;
-      if (!shouldSkipKey(pdfKey, afterKey)) {
-        files.push({
-          key: pdfKey,
-          path: paths.file(reportDir, `${baseName}.pdf`),
-          size: null,
-          maxBytes: documentsBucketMaxBytes,
-          modifiedAt: reportModifiedAt,
-          read: async () => {
-            const services = itmReportServicesFor(deps.db, deps.files, pdfConverterFor(deps.env));
-            return (await renderItmReport(await loadDocument(), 'pdf', services)).bytes;
-          },
-        });
-      }
+      files.push({
+        path: paths.file(reportDir, `${baseName}.pdf`),
+        size: null,
+        modifiedAt: reportModifiedAt,
+        read: async () => {
+          const services = itmReportServicesFor(deps.db, deps.files, pdfConverterFor(deps.env));
+          return (await renderItmReport(await loadDocument(), 'pdf', services)).bytes;
+        },
+      });
     }
   }
 

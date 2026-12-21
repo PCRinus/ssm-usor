@@ -1,34 +1,17 @@
 import type { OrganizationExportKind } from '@ssm-usor/contracts';
-import { z } from 'zod';
 
-import type { AdminClient } from '../../lib/admin-db';
-import { everyRow, fromDatabaseError } from '../../lib/db';
+import { fromDatabaseError } from '../../lib/db';
 import { ApiError, errorMessage } from '../../lib/errors';
-import {
-  canAdmitToReadAhead,
-  createPartChunker,
-  createPartWriter,
-  DEFAULT_PART_CHUNK_SIZE,
-  DEFAULT_SLICE_MEMORY_BUDGET,
-} from './archive';
+import { createPartChunker, createPartWriter, DEFAULT_PART_CHUNK_SIZE } from './archive';
 import { listSliceFiles as defaultListSliceFiles } from './collect';
 import { type OrganizationExportQueueDeps, resendNextForDonePart } from './queue';
-import {
-  type ArchiveFileSource,
-  compareArchiveFileKeys,
-  type ListSliceFiles,
-  type SliceCursor,
-  type SliceExport,
-  type SliceListingContext,
-  type SliceTarget,
-} from './slice-source';
+import type { ArchiveFileSource, ListSliceFiles, SliceExport, SliceTarget } from './slice-source';
 
-export const defaultMaxSliceBytes = 500 * 1024 * 1024;
-export const defaultMaxSliceFiles = 1_000;
-export const defaultMaxSliceDurationMs = 10 * 60 * 1000;
-export const defaultMaxReadAheadFiles = 6;
-// Largest single-file upload cap across buckets (client-files and work-accident-statements).
-export const defaultUnknownFileMaxBytes = 25 * 1024 * 1024;
+// Leave 8 MiB outside this budget for the emitted chunk while it uploads, so at most two reads
+// in flight plus the pending and uploading chunks stay within 24 MiB per slice in steady state
+// (peaking around 41 MiB when a single 25 MiB upload is admitted alone).
+export const defaultReadAheadBudgetBytes = 16 * 1024 * 1024;
+export const defaultMaxReadAheadFiles = 2;
 
 export type PartChunkDescriptor = {
   path: string;
@@ -37,22 +20,11 @@ export type PartChunkDescriptor = {
 
 export type SliceEngineOptions = {
   listFiles?: ListSliceFiles;
-  maxBytes?: number;
-  maxFiles?: number;
-  maxDurationMs?: number;
   maxReadAheadFiles?: number;
   readAheadBudgetBytes?: number;
   chunkSize?: number;
-  now?: () => Date;
   createAttemptId?: () => string;
 };
-
-const sliceCursorSchema: z.ZodType<SliceCursor> = z.object({
-  afterKey: z.string().min(1),
-  folders: z.record(z.string(), z.string()).optional(),
-});
-
-const entryNameSchema = z.array(z.object({ name: z.string().min(1) }));
 
 type ReadAheadOutcome =
   { ok: true; bytes: Uint8Array; omissions: string[] } | { ok: false; error: unknown };
@@ -62,11 +34,6 @@ type ReadAheadSlot = {
   heldBytes: number;
   promise: Promise<ReadAheadOutcome>;
 };
-
-function parseSliceCursor(cursor: unknown): SliceCursor | null {
-  if (cursor === null || cursor === undefined) return null;
-  return sliceCursorSchema.parse(cursor);
-}
 
 function omissionForReadError(path: string, error: unknown): string | null {
   if (!(error instanceof ApiError)) return null;
@@ -82,118 +49,26 @@ function omissionForReadError(path: string, error: unknown): string | null {
   return null;
 }
 
-async function loadEarlierPartPaths(
-  db: AdminClient,
-  exportId: string,
-  partOrder: number,
-  continuation: number
-): Promise<string[]> {
-  if (continuation <= 0) return [];
-  const earlierParts = await everyRow(
-    (from, to) =>
-      db
-        .from('organization_export_parts')
-        .select('entries')
-        .eq('export_id', exportId)
-        .eq('part_order', partOrder)
-        .eq('state', 'done')
-        .lt('continuation', continuation)
-        .order('continuation')
-        .range(from, to),
-    'load earlier export part entries'
-  );
-  const paths: string[] = [];
-  for (const part of earlierParts) {
-    const parsed = entryNameSchema.safeParse(part.entries);
-    if (parsed.success) {
-      for (const entry of parsed.data) paths.push(entry.name);
-    }
-  }
-  return paths;
-}
-
-async function stampSliceTaken(
-  db: AdminClient,
-  exportRow: { id: string; first_slice_taken_at: string | null; last_progressed_at: string | null },
-  partRow: { id: string; taken_at: string | null },
-  nowIso: string
-) {
-  if (partRow.taken_at === null) {
-    const { error: partError } = await db
-      .from('organization_export_parts')
-      .update({ taken_at: nowIso })
-      .eq('id', partRow.id)
-      .eq('state', 'pending')
-      .is('taken_at', null);
-    if (partError) throw fromDatabaseError(partError, 'stamp export part taken_at');
-  }
-
-  if (exportRow.first_slice_taken_at === null && exportRow.last_progressed_at === null) {
-    const { data, error } = await db
-      .from('organization_exports')
-      .update({ first_slice_taken_at: nowIso, last_progressed_at: nowIso })
-      .eq('id', exportRow.id)
-      .eq('state', 'preparing')
-      .is('first_slice_taken_at', null)
-      .is('last_progressed_at', null)
-      .select('id')
-      .maybeSingle();
-    if (error) throw fromDatabaseError(error, 'stamp first_slice_taken_at on export');
-    if (data) return;
-  }
-
-  // Only fill null stamps on slice start so a retrying or watchdog-resent slice that crashes
-  // before completing cannot advance last_progressed_at and mask a stall.
-  if (exportRow.first_slice_taken_at === null) {
-    const { error } = await db
-      .from('organization_exports')
-      .update({ first_slice_taken_at: nowIso })
-      .eq('id', exportRow.id)
-      .eq('state', 'preparing')
-      .is('first_slice_taken_at', null);
-    if (error) throw fromDatabaseError(error, 'stamp first_slice_taken_at on export');
-  }
-
-  if (exportRow.last_progressed_at === null) {
-    const { error } = await db
-      .from('organization_exports')
-      .update({ last_progressed_at: nowIso })
-      .eq('id', exportRow.id)
-      .eq('state', 'preparing')
-      .is('last_progressed_at', null);
-    if (error) throw fromDatabaseError(error, 'stamp last_progressed_at on export');
-  }
-}
-
 export async function runOrganizationExportSlice(
   deps: OrganizationExportQueueDeps,
   message: { exportId: string; partId: string },
   options: SliceEngineOptions = {}
 ): Promise<void> {
-  const now = options.now ?? (() => new Date());
-  const startedAtMs = now().getTime();
   const listFiles = options.listFiles ?? defaultListSliceFiles;
-  const maxBytes = options.maxBytes ?? defaultMaxSliceBytes;
-  const maxFiles = options.maxFiles ?? defaultMaxSliceFiles;
-  const maxDurationMs = options.maxDurationMs ?? defaultMaxSliceDurationMs;
   const maxReadAheadFiles = options.maxReadAheadFiles ?? defaultMaxReadAheadFiles;
-  const readAheadBudgetBytes = options.readAheadBudgetBytes ?? DEFAULT_SLICE_MEMORY_BUDGET;
+  const readAheadBudgetBytes = options.readAheadBudgetBytes ?? defaultReadAheadBudgetBytes;
   const chunkSize = options.chunkSize ?? DEFAULT_PART_CHUNK_SIZE;
   const attemptId = (options.createAttemptId ?? (() => crypto.randomUUID()))();
 
   const [exportResult, partResult] = await Promise.all([
     deps.db
       .from('organization_exports')
-      .select(
-        'id, organization_id, kinds, include_archived, requested_at, state, first_slice_taken_at, last_progressed_at'
-      )
+      .select('id, organization_id, kinds, include_archived, requested_at, state')
       .eq('id', message.exportId)
       .maybeSingle(),
     deps.db
       .from('organization_export_parts')
-      .select(
-        'id, export_id, organization_id, slice_kind, client_id, folder_name, part_order, continuation, cursor, state, taken_at'
-      )
+      .select('id, export_id, organization_id, slice_kind, client_id, folder_name, state')
       .eq('id', message.partId)
       .eq('export_id', message.exportId)
       .maybeSingle(),
@@ -206,19 +81,10 @@ export async function runOrganizationExportSlice(
   if (!exportRow || exportRow.state !== 'preparing' || !partRow) return;
 
   if (partRow.state === 'done') {
-    await resendNextForDonePart(deps, exportRow.id, partRow);
+    await resendNextForDonePart(deps, exportRow.id);
     return;
   }
 
-  await stampSliceTaken(deps.db, exportRow, partRow, now().toISOString());
-
-  const cursor = parseSliceCursor(partRow.cursor);
-  const existingPaths = await loadEarlierPartPaths(
-    deps.db,
-    exportRow.id,
-    partRow.part_order,
-    partRow.continuation
-  );
   const target: SliceTarget = {
     sliceKind: partRow.slice_kind,
     clientId: partRow.client_id,
@@ -231,17 +97,9 @@ export async function runOrganizationExportSlice(
     includeArchived: exportRow.include_archived,
     requestedAt: new Date(exportRow.requested_at),
   };
-  const listingContext: SliceListingContext = {
-    ...(cursor?.afterKey ? { afterKey: cursor.afterKey } : {}),
-    ...(cursor?.folders ? { folders: cursor.folders } : {}),
-    ...(existingPaths.length > 0 ? { existingPaths } : {}),
-  };
 
-  const listing = await listFiles(deps, target, sliceExport, listingContext);
-  const sortedFiles = [...listing.files].sort((a, b) => compareArchiveFileKeys(a.key, b.key));
-  const remainingFiles = cursor
-    ? sortedFiles.filter((file) => compareArchiveFileKeys(file.key, cursor.afterKey) > 0)
-    : sortedFiles;
+  const listing = await listFiles(deps, target, sliceExport);
+  const files = [...listing.files].sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
 
   const writer = createPartWriter();
   const uploadedChunks: PartChunkDescriptor[] = [];
@@ -255,47 +113,38 @@ export async function runOrganizationExportSlice(
     { maxChunkSize: chunkSize }
   );
 
-  const hardEndIndex = Math.min(remainingFiles.length, maxFiles);
   const readAheadQueue: ReadAheadSlot[] = [];
   let readAheadBytes = 0;
   let admitIndex = 0;
-  let filesProcessed = 0;
-  let nextCursor: SliceCursor | null = null;
 
   function admitMore() {
-    while (readAheadQueue.length < maxReadAheadFiles && admitIndex < hardEndIndex) {
-      const file = remainingFiles[admitIndex]!;
-      const cap = file.maxBytes ?? defaultUnknownFileMaxBytes;
-      // Known sizes are bounded by their bucket cap; unknown sizes count as the bucket cap so
-      // large unread files do not stack in memory.
-      const estimatedSize = file.size !== null && file.size >= 0 ? Math.min(file.size, cap) : cap;
-      const chunkBufferedBytes = chunker.bufferedBytes();
-      const allowed =
-        readAheadQueue.length === 0
-          ? canAdmitToReadAhead({
-              fileSize: estimatedSize,
-              readAheadBytes: 0,
-              chunkBufferedBytes,
-              budgetBytes: readAheadBudgetBytes,
-            })
-          : readAheadBytes + chunkBufferedBytes + estimatedSize <= readAheadBudgetBytes &&
-            canAdmitToReadAhead({
-              fileSize: estimatedSize,
-              readAheadBytes,
-              chunkBufferedBytes,
-              budgetBytes: readAheadBudgetBytes,
-            });
-      if (!allowed) break;
+    while (readAheadQueue.length < maxReadAheadFiles && admitIndex < files.length) {
+      const file = files[admitIndex]!;
+      // Storage reads carry their bucket cap as a hard limit; generated files omit maxBytes so
+      // large CSV registers are never rejected and account their real length once generated.
+      const hardLimit =
+        file.maxBytes !== undefined
+          ? file.size !== null && file.size >= 0
+            ? Math.min(file.size, file.maxBytes)
+            : file.maxBytes
+          : undefined;
+      const admissionBytes = hardLimit ?? (file.size !== null && file.size >= 0 ? file.size : 0);
+      if (
+        readAheadQueue.length > 0 &&
+        readAheadBytes + chunker.bufferedBytes() + admissionBytes > readAheadBudgetBytes
+      ) {
+        break;
+      }
 
       const slotOmissions: string[] = [];
       const slot: ReadAheadSlot = {
         file,
-        heldBytes: estimatedSize,
+        heldBytes: admissionBytes,
         promise: Promise.resolve()
           .then(() => file.read((omission) => slotOmissions.push(omission)))
           .then(
             (bytes): ReadAheadOutcome => {
-              if (bytes.byteLength > estimatedSize) {
+              if (hardLimit !== undefined && bytes.byteLength > hardLimit) {
                 readAheadBytes -= slot.heldBytes;
                 slot.heldBytes = 0;
                 return {
@@ -317,7 +166,7 @@ export async function runOrganizationExportSlice(
             }
           ),
       };
-      readAheadBytes += estimatedSize;
+      readAheadBytes += admissionBytes;
       readAheadQueue.push(slot);
       admitIndex += 1;
     }
@@ -361,29 +210,7 @@ export async function runOrganizationExportSlice(
         slot.heldBytes = 0;
       }
 
-      filesProcessed += 1;
-      const reachedCut =
-        filesProcessed >= maxFiles ||
-        writer.size() >= maxBytes ||
-        now().getTime() - startedAtMs >= maxDurationMs;
-
-      if (reachedCut) {
-        if (filesProcessed < remainingFiles.length) {
-          const folders = listing.folders ?? cursor?.folders;
-          nextCursor = {
-            afterKey: slot.file.key,
-            ...(folders ? { folders } : {}),
-          };
-        }
-        break;
-      }
-
       admitMore();
-    }
-
-    if (readAheadQueue.length > 0) {
-      await Promise.allSettled(readAheadQueue.map((slot) => slot.promise));
-      readAheadQueue.length = 0;
     }
 
     await chunker.flush();
@@ -396,16 +223,10 @@ export async function runOrganizationExportSlice(
     throw error;
   }
 
-  // Only continuation 0 records listing-level omissions so continuations never duplicate them;
-  // runtime omissions belong to the part that attempted each missing file.
-  const recordedOmissions = [
-    ...(partRow.continuation === 0 ? listing.omissions : []),
-    ...runtimeOmissions,
-  ];
+  const recordedOmissions = [...listing.omissions, ...runtimeOmissions];
 
   let rpcResult: {
     recorded: boolean;
-    next_part_id: string | null;
     start_join: boolean;
     export_id: string | null;
   } | null = null;
@@ -416,7 +237,6 @@ export async function runOrganizationExportSlice(
       p_chunks: uploadedChunks,
       p_entries: [...writer.entries()],
       p_omissions: recordedOmissions,
-      p_next_cursor: nextCursor,
       p_attempt_id: attemptId,
     });
     if (error) throw fromDatabaseError(error, 'complete organization export part');
@@ -432,7 +252,7 @@ export async function runOrganizationExportSlice(
     // Re-read before touching chunks: a timed-out RPC may have already committed our attempt.
     const { data: reread, error: rereadError } = await deps.db
       .from('organization_export_parts')
-      .select('id, state, attempt_id, part_order, continuation')
+      .select('id, state, attempt_id')
       .eq('id', partRow.id)
       .eq('export_id', exportRow.id)
       .maybeSingle();
@@ -441,7 +261,7 @@ export async function runOrganizationExportSlice(
     if (reread?.state === 'done') {
       if (reread.attempt_id === attemptId) {
         try {
-          await resendNextForDonePart(deps, exportRow.id, reread);
+          await resendNextForDonePart(deps, exportRow.id);
         } catch (resendError) {
           console.error(
             `Follow-on message after committed part ${partRow.id} was not sent: ${errorMessage(resendError)}`
@@ -463,26 +283,6 @@ export async function runOrganizationExportSlice(
 
   // The slice is recorded in the database; a send failure here must not throw and trigger a
   // retry or failure of the export, because the watchdog re-sends untaken work.
-  if (rpcResult!.next_part_id) {
-    if (!deps.queue) {
-      console.error(
-        `Continuation slice ${rpcResult!.next_part_id} for export ${exportRow.id} was not sent: EXPORT_QUEUE is not configured`
-      );
-      return;
-    }
-    try {
-      await deps.queue.send({
-        type: 'slice',
-        exportId: exportRow.id,
-        partId: rpcResult!.next_part_id,
-      });
-    } catch (sendError) {
-      console.error(
-        `Continuation slice ${rpcResult!.next_part_id} for export ${exportRow.id} was not sent: ${errorMessage(sendError)}`
-      );
-    }
-  }
-
   if (rpcResult!.start_join) {
     if (!deps.queue) {
       console.error(

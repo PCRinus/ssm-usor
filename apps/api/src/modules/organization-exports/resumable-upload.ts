@@ -1,10 +1,8 @@
-import { z } from 'zod';
-
+import { secretKeySchema } from '../../lib/admin-db';
 import { supabaseConfigOf, timedFetch } from '../../lib/db';
 import type { ApiEnv } from '../../lib/env';
 import { ApiError } from '../../lib/errors';
 
-const secretKeySchema = z.string().startsWith('sb_secret_').min(16);
 const tusVersion = '1.0.0';
 const tusTimeoutMs = 60_000;
 
@@ -70,22 +68,14 @@ function parseNonNegativeOffset(header: string | null, context: string): number 
 
 export type CreateResumableUploadInput = {
   env: ApiEnv['Bindings'];
-  bucket?: string;
   objectName: string;
   totalLength: number;
-  contentType?: string;
-  cacheControl?: string;
-  upsert?: boolean;
 };
 
 export async function createResumableUpload({
   env,
-  bucket = organizationExportsBucket,
   objectName,
   totalLength,
-  contentType = 'application/zip',
-  cacheControl = '3600',
-  upsert = false,
 }: CreateResumableUploadInput): Promise<{ uploadUrl: string }> {
   const supabaseUrl = new URL(supabaseConfigOf(env).SUPABASE_URL);
   const secretKey = secretKeyOf(env);
@@ -100,12 +90,12 @@ export async function createResumableUpload({
       'Tus-Resumable': tusVersion,
       'Upload-Length': String(totalLength),
       'Upload-Metadata': encodeUploadMetadata({
-        bucketName: bucket,
+        bucketName: organizationExportsBucket,
         objectName,
-        contentType,
-        cacheControl,
+        contentType: 'application/zip',
+        cacheControl: '3600',
       }),
-      'x-upsert': upsert ? 'true' : 'false',
+      'x-upsert': 'false',
     },
   });
 
@@ -157,14 +147,12 @@ export async function getResumableUploadOffset(
   };
 }
 
-export type PatchResumableChunkResult = { status: 'ok'; offset: number } | { status: 'conflict' };
-
 export async function patchResumableUploadChunk(
   env: ApiEnv['Bindings'],
   uploadUrl: string,
   offset: number,
   bytes: Uint8Array
-): Promise<PatchResumableChunkResult> {
+): Promise<number> {
   const supabaseUrl = new URL(supabaseConfigOf(env).SUPABASE_URL);
   const secretKey = secretKeyOf(env);
   const target = new URL(uploadUrl);
@@ -183,9 +171,6 @@ export async function patchResumableUploadChunk(
     body: new Uint8Array(bytes),
   });
 
-  if (response.status === 409) {
-    return { status: 'conflict' };
-  }
   if (!response.ok) {
     throw new Error(`TUS PATCH failed with status ${response.status}`);
   }
@@ -196,5 +181,5 @@ export async function patchResumableUploadChunk(
       `TUS PATCH returned unexpected Upload-Offset ${nextOffset}, expected ${offset + bytes.byteLength}`
     );
   }
-  return { status: 'ok', offset: nextOffset };
+  return nextOffset;
 }

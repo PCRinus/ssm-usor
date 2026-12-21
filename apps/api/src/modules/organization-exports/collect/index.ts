@@ -1,14 +1,12 @@
 import { fromDatabaseError } from '../../../lib/db';
 import { hasClientLevelKind } from '../planning';
 import type { OrganizationExportQueueDeps } from '../queue';
-import {
-  type ArchiveFileSource,
-  compareArchiveFileKeys,
-  type ListSliceFiles,
-  type SliceExport,
-  type SliceListing,
-  type SliceListingContext,
-  type SliceTarget,
+import type {
+  ArchiveFileSource,
+  ListSliceFiles,
+  SliceExport,
+  SliceListing,
+  SliceTarget,
 } from '../slice-source';
 import { collectClientDocuments } from './documents';
 import { collectClientEmployees } from './employees';
@@ -22,7 +20,7 @@ import { collectClientUploadedFiles } from './uploaded-files';
 import { collectClientWorkAccidents } from './work-accidents';
 
 function sortListing(listing: SliceListing): SliceListing {
-  listing.files.sort((a, b) => compareArchiveFileKeys(a.key, b.key));
+  listing.files.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
   return listing;
 }
 
@@ -30,8 +28,7 @@ async function listClientSlice(
   deps: OrganizationExportQueueDeps,
   target: SliceTarget,
   exportRow: SliceExport,
-  paths: PathRegistry,
-  context?: SliceListingContext
+  paths: PathRegistry
 ): Promise<SliceListing> {
   if (!target.clientId || !hasClientLevelKind(exportRow.kinds)) {
     return { files: [], omissions: [] };
@@ -57,36 +54,19 @@ async function listClientSlice(
   const selected = new Set(exportRow.kinds);
   const files: ArchiveFileSource[] = [];
   const omissions: string[] = [];
-  const afterKey = context?.afterKey;
-  const folders: Record<string, string> = { ...context?.folders };
 
   if (selected.has('client_documentation')) {
-    const result = await collectClientDocuments(
-      deps,
-      paths,
-      clientPrefix,
-      client.id,
-      exportRow,
-      afterKey
-    );
+    const result = await collectClientDocuments(deps, paths, clientPrefix, client.id, exportRow);
     files.push(...result.files);
     omissions.push(...result.omissions);
   }
 
   let claimedClientFileIds = new Set<string>();
   if (selected.has('employees')) {
-    const result = await collectClientEmployees(
-      deps,
-      paths,
-      clientPrefix,
-      client.id,
-      exportRow,
-      context
-    );
+    const result = await collectClientEmployees(deps, paths, clientPrefix, client.id, exportRow);
     files.push(...result.files);
     omissions.push(...result.omissions);
     claimedClientFileIds = result.claimedClientFileIds;
-    if (result.folders) Object.assign(folders, result.folders);
   }
 
   if (selected.has('uploaded_files')) {
@@ -96,8 +76,7 @@ async function listClientSlice(
       clientPrefix,
       client.id,
       exportRow,
-      claimedClientFileIds,
-      afterKey
+      claimedClientFileIds
     );
     files.push(...result.files);
     omissions.push(...result.omissions);
@@ -109,12 +88,10 @@ async function listClientSlice(
       paths,
       clientPrefix,
       client.id,
-      exportRow,
-      context
+      exportRow
     );
     files.push(...result.files);
     omissions.push(...result.omissions);
-    if (result.folders) Object.assign(folders, result.folders);
   }
 
   if (selected.has('evacuation_plans')) {
@@ -123,51 +100,37 @@ async function listClientSlice(
       paths,
       clientPrefix,
       client.id,
-      exportRow,
-      afterKey
+      exportRow
     );
     files.push(...result.files);
     omissions.push(...result.omissions);
   }
 
-  return sortListing({
-    files,
-    omissions,
-    ...(Object.keys(folders).length > 0 ? { folders } : {}),
-  });
+  return sortListing({ files, omissions });
 }
 
-export const listSliceFiles: ListSliceFiles = async (deps, target, exportRow, context) => {
+export const listSliceFiles: ListSliceFiles = async (deps, target, exportRow) => {
   const selected = new Set(exportRow.kinds);
   const paths = new PathRegistry();
-  if (context?.existingPaths && context.existingPaths.length > 0) {
-    paths.seedFiles(context.existingPaths);
-  }
-  if (context?.folders) {
-    for (const folderPath of Object.values(context.folders)) {
-      paths.reserveFolder(folderPath);
-    }
-  }
-  const afterKey = context?.afterKey;
 
   switch (target.sliceKind) {
     case 'client':
-      return listClientSlice(deps, target, exportRow, paths, context);
+      return listClientSlice(deps, target, exportRow, paths);
     case 'library':
       return selected.has('library')
-        ? sortListing(await collectLibrary(deps, paths, exportRow, afterKey))
+        ? sortListing(await collectLibrary(deps, paths, exportRow))
         : { files: [], omissions: [] };
     case 'itm_reports':
       return selected.has('itm_reports')
-        ? sortListing(await collectItmReports(deps, paths, exportRow, afterKey))
+        ? sortListing(await collectItmReports(deps, paths, exportRow))
         : { files: [], omissions: [] };
     case 'invoices':
       return selected.has('invoices')
-        ? sortListing(await collectInvoices(deps, paths, exportRow, afterKey))
+        ? sortListing(await collectInvoices(deps, paths, exportRow))
         : { files: [], omissions: [] };
     case 'offers':
       return selected.has('offers')
-        ? sortListing(await collectOffers(deps, paths, exportRow, context))
+        ? sortListing(await collectOffers(deps, paths, exportRow))
         : { files: [], omissions: [] };
   }
 };

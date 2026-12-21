@@ -8,21 +8,19 @@ import { z } from 'zod';
 import type { AdminClient } from '../../lib/admin-db';
 import { everyRow, fromDatabaseError } from '../../lib/db';
 import { errorMessage } from '../../lib/errors';
-import { hex } from '../../lib/hash';
 import { printedDay, romanianTime } from '../../lib/romanian';
 import {
   type ArchiveJoinData,
   type ArchiveLayoutInput,
-  archiveTotalLength,
   buildArchiveJoinData,
   recutStream,
   RESUMABLE_UPLOAD_CHUNK_SIZE,
   type ZipEntryRecord,
 } from './archive';
 import { retentionExpiresAt } from './expiry';
-import { failOrganizationExport, sendExportReadyEmail } from './notifications';
+import { failOrganizationExport, requesterName, sendExportReadyEmail } from './notifications';
 import { archiveFileName } from './planning';
-import type { OrganizationExportQueueDeps } from './queue';
+import type { OrganizationExportDispatchOutcome, OrganizationExportQueueDeps } from './queue';
 import {
   createResumableUpload,
   getResumableUploadOffset,
@@ -35,7 +33,6 @@ export const defaultMaxJoinDurationMs = 13 * 60 * 1000;
 export const defaultJoinLeaseStaleMs = 2 * 60 * 1000;
 export const joinLiveLeaseRetryDelaySeconds = 150;
 export const defaultJoinHeartbeatIntervalMs = 30 * 1000;
-export const defaultMaxOffsetConflictRetries = 5;
 
 export type JoinEngineOptions = {
   maxArchiveSizeBytes?: number;
@@ -43,7 +40,6 @@ export type JoinEngineOptions = {
   leaseStaleMs?: number;
   heartbeatIntervalMs?: number;
   chunkSize?: number;
-  maxConflictRetries?: number;
   now?: () => Date;
   createLeaseHolder?: () => string;
   createAttemptId?: () => string;
@@ -67,20 +63,6 @@ const zipEntryRecordSchema: z.ZodType<ZipEntryRecord> = z.object({
 const partChunksSchema = z.array(partChunkSchema);
 const partEntriesSchema = z.array(zipEntryRecordSchema);
 const partOmissionsSchema = z.array(z.string());
-
-// PostgREST reads and writes bytea as hex text with a `\x` prefix.
-const toByteaHex = (bytes: Uint8Array) => `\\x${hex(bytes)}`;
-
-function fromByteaHex(text: string): Uint8Array {
-  const value = text.startsWith('\\x') ? text.slice(2) : text;
-  if (value.length === 0) return new Uint8Array(0);
-  return Uint8Array.from(value.match(/../g) ?? [], (pair) => parseInt(pair, 16));
-}
-
-function postgrestFilterValue(value: string): string {
-  if (!/[,()."\\]/.test(value)) return value;
-  return `"${value.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
-}
 
 export function formatArchiveManifest(input: {
   organizationName: string;
@@ -116,18 +98,21 @@ export function formatArchiveManifest(input: {
   return `${lines.join('\n')}\n`;
 }
 
-async function lookupRequesterName(db: AdminClient, userId: string | null): Promise<string | null> {
-  if (!userId) return null;
+async function releaseJoinLease(
+  db: AdminClient,
+  exportId: string,
+  leaseHolder: string
+): Promise<boolean> {
   const { data, error } = await db
-    .from('profiles')
-    .select('full_name')
-    .eq('user_id', userId)
+    .from('organization_exports')
+    .update({ join_lease_holder: null, join_lease_heartbeat_at: null })
+    .eq('id', exportId)
+    .eq('state', 'preparing')
+    .eq('join_lease_holder', leaseHolder)
+    .select('id')
     .maybeSingle();
-  if (error) {
-    console.error(`Profile lookup for export requester failed: ${error.code}`);
-    return null;
-  }
-  return data?.full_name?.trim() || null;
+  if (error) throw fromDatabaseError(error, 'release organization export join lease');
+  return data !== null;
 }
 
 async function releaseJoinLeaseBestEffort(
@@ -136,18 +121,13 @@ async function releaseJoinLeaseBestEffort(
   leaseHolder: string
 ): Promise<void> {
   try {
-    await db
-      .from('organization_exports')
-      .update({ join_lease_holder: null, join_lease_heartbeat_at: null })
-      .eq('id', exportId)
-      .eq('state', 'preparing')
-      .eq('join_lease_holder', leaseHolder);
+    await releaseJoinLease(db, exportId, leaseHolder);
   } catch {
     // Lease expires after defaultJoinLeaseStaleMs if this release fails.
   }
 }
 
-async function refreshJoinLease(
+async function stampJoinProgress(
   db: AdminClient,
   exportId: string,
   leaseHolder: string,
@@ -164,7 +144,7 @@ async function refreshJoinLease(
     .eq('join_lease_holder', leaseHolder)
     .select('id')
     .maybeSingle();
-  if (error) throw fromDatabaseError(error, 'refresh organization export join lease');
+  if (error) throw fromDatabaseError(error, 'stamp organization export join progress');
   return data !== null;
 }
 
@@ -252,9 +232,9 @@ function createArchiveSourceFromOffset(
 
 export async function runOrganizationExportJoin(
   deps: OrganizationExportQueueDeps,
-  message: { exportId: string; leaseHolder?: string },
+  message: { exportId: string },
   options: JoinEngineOptions = {}
-): Promise<void> {
+): Promise<OrganizationExportDispatchOutcome> {
   const now = options.now ?? (() => new Date());
   const startedAtMs = now().getTime();
   const startedAtIso = new Date(startedAtMs).toISOString();
@@ -263,37 +243,29 @@ export async function runOrganizationExportJoin(
   const leaseStaleMs = options.leaseStaleMs ?? defaultJoinLeaseStaleMs;
   const heartbeatIntervalMs = options.heartbeatIntervalMs ?? defaultJoinHeartbeatIntervalMs;
   const chunkSize = options.chunkSize ?? RESUMABLE_UPLOAD_CHUNK_SIZE;
-  const maxConflictRetries = options.maxConflictRetries ?? defaultMaxOffsetConflictRetries;
   const newLeaseHolder = (options.createLeaseHolder ?? (() => crypto.randomUUID()))();
   const createAttemptId = options.createAttemptId ?? (() => crypto.randomUUID());
 
   const staleBeforeIso = new Date(startedAtMs - leaseStaleMs).toISOString();
-  const leaseConditions = [
-    'join_lease_holder.is.null',
-    `join_lease_heartbeat_at.lt.${staleBeforeIso}`,
-    ...(message.leaseHolder
-      ? [`join_lease_holder.eq.${postgrestFilterValue(message.leaseHolder)}`]
-      : []),
-  ];
-
+  // Never advance last_progressed_at on lease claim so repeated crash/claim cycles cannot mask a
+  // stall from the watchdog.
   const { data: exportRow, error: claimError } = await deps.db
     .from('organization_exports')
     .update({
       join_lease_holder: newLeaseHolder,
       join_lease_heartbeat_at: startedAtIso,
-      last_progressed_at: startedAtIso,
     })
     .eq('id', message.exportId)
     .eq('state', 'preparing')
-    .or(leaseConditions.join(','))
+    .or(`join_lease_holder.is.null,join_lease_heartbeat_at.lt.${staleBeforeIso}`)
     .select(
-      'id, organization_id, kinds, include_archived, requested_by, requested_at, state, cuprins_bytes, cuprins_modified_at, upload_url, storage_path'
+      'id, organization_id, kinds, include_archived, requested_by, requested_at, state, cuprins, upload_url, storage_path'
     )
     .maybeSingle();
   if (claimError) throw fromDatabaseError(claimError, 'claim organization export join lease');
   if (!exportRow) {
-    // Re-enqueue past the 2-minute staleness window without burning retries when another holder's
-    // lease is live, so a crashed join is resumed; drop when no longer preparing.
+    // Retry this delivery past the 2-minute staleness window so a crashed join is resumed while
+    // spending this message's own retry budget instead of looping forever.
     const { data: current, error: currentError } = await deps.db
       .from('organization_exports')
       .select('state')
@@ -301,11 +273,7 @@ export async function runOrganizationExportJoin(
       .maybeSingle();
     if (currentError) throw fromDatabaseError(currentError, 'check organization export state');
     if (current?.state === 'preparing') {
-      if (!deps.queue) throw new Error('EXPORT_QUEUE is not configured');
-      await deps.queue.send(
-        { type: 'join', exportId: message.exportId },
-        { delaySeconds: joinLiveLeaseRetryDelaySeconds }
-      );
+      return { action: 'retry', delaySeconds: joinLiveLeaseRetryDelaySeconds };
     }
     return;
   }
@@ -317,13 +285,12 @@ export async function runOrganizationExportJoin(
       maxDurationMs,
       heartbeatIntervalMs,
       chunkSize,
-      maxConflictRetries,
       now,
       createAttemptId,
     });
   } catch (error) {
     // Release our lease on a clean error exit so the queue's 30s retry does not mistake this
-    // finished attempt for a live holder and drop.
+    // finished attempt for a live holder.
     await releaseJoinLeaseBestEffort(deps.db, exportRow.id, newLeaseHolder);
     throw error;
   }
@@ -337,8 +304,7 @@ type ClaimedExportRow = {
   requested_by: string | null;
   requested_at: string;
   state: 'preparing' | 'ready' | 'failed' | 'expired';
-  cuprins_bytes: string | null;
-  cuprins_modified_at: string | null;
+  cuprins: string | null;
   upload_url: string | null;
   storage_path: string | null;
 };
@@ -353,7 +319,6 @@ async function runClaimedOrganizationExportJoin(
     maxDurationMs: number;
     heartbeatIntervalMs: number;
     chunkSize: number;
-    maxConflictRetries: number;
     now: () => Date;
     createAttemptId: () => string;
   }
@@ -364,7 +329,6 @@ async function runClaimedOrganizationExportJoin(
     maxDurationMs,
     heartbeatIntervalMs,
     chunkSize,
-    maxConflictRetries,
     now,
     createAttemptId,
   } = config;
@@ -375,10 +339,9 @@ async function runClaimedOrganizationExportJoin(
       (from, to) =>
         deps.db
           .from('organization_export_parts')
-          .select('id, part_order, continuation, state, chunks, entries, omissions')
+          .select('id, part_order, state, chunks, entries, omissions')
           .eq('export_id', exportRow.id)
           .order('part_order', { ascending: true })
-          .order('continuation', { ascending: true })
           .range(from, to),
       'load parts for organization export join'
     ),
@@ -400,18 +363,17 @@ async function runClaimedOrganizationExportJoin(
     return { chunks, entries, omissions, size };
   });
 
-  let manifestBytes: Uint8Array;
-  let manifestModifiedAt: Date;
+  const manifestModifiedAt = new Date(exportRow.requested_at);
+  let manifestText: string;
   let needsManifestSave = false;
 
-  if (exportRow.cuprins_bytes !== null && exportRow.cuprins_modified_at !== null) {
-    manifestBytes = fromByteaHex(exportRow.cuprins_bytes);
-    manifestModifiedAt = new Date(exportRow.cuprins_modified_at);
+  if (exportRow.cuprins !== null) {
+    manifestText = exportRow.cuprins;
   } else {
-    const requestedByName = await lookupRequesterName(deps.db, exportRow.requested_by);
+    const requestedByName = await requesterName(deps.db, exportRow.requested_by);
     const fileCount = parts.reduce((sum, part) => sum + part.entries.length, 0);
     const omissions = parts.flatMap((part) => part.omissions);
-    const manifestText = formatArchiveManifest({
+    manifestText = formatArchiveManifest({
       organizationName,
       requestedAt: exportRow.requested_at,
       requestedByName,
@@ -420,30 +382,28 @@ async function runClaimedOrganizationExportJoin(
       fileCount,
       omissions,
     });
-    manifestBytes = new TextEncoder().encode(manifestText);
-    manifestModifiedAt = now();
     needsManifestSave = true;
   }
 
   const layout: ArchiveLayoutInput = {
-    manifestBytes,
+    manifestBytes: new TextEncoder().encode(manifestText),
     manifestModifiedAt,
     parts: parts.map((part) => ({ size: part.size, entries: part.entries })),
   };
 
-  const totalLength = archiveTotalLength(layout);
+  const joinData = buildArchiveJoinData(layout);
+  const { totalLength } = joinData;
   if (totalLength > sizeLimit) {
-    await failOrganizationExport(deps, exportRow.id, 'too_large', { now: now() });
+    await failOrganizationExport(deps, exportRow.id, 'too_large', {
+      expectedLeaseHolder: newLeaseHolder,
+    });
     return;
   }
 
   if (needsManifestSave) {
     const { data: savedManifest, error: manifestError } = await deps.db
       .from('organization_exports')
-      .update({
-        cuprins_bytes: toByteaHex(manifestBytes),
-        cuprins_modified_at: manifestModifiedAt.toISOString(),
-      })
+      .update({ cuprins: manifestText })
       .eq('id', exportRow.id)
       .eq('state', 'preparing')
       .eq('join_lease_holder', newLeaseHolder)
@@ -453,18 +413,14 @@ async function runClaimedOrganizationExportJoin(
     if (!savedManifest) return;
   }
 
-  const joinData = buildArchiveJoinData(layout);
-
   async function startFreshUpload(): Promise<{ uploadUrl: string; storagePath: string } | null> {
     const attemptId = createAttemptId();
-    const fileName = archiveFileName(organizationName, manifestModifiedAt.toISOString());
+    const fileName = archiveFileName(organizationName, exportRow.requested_at);
     const storagePath = `archives/${exportRow.id}/${attemptId}/${storageObjectKeyFromFileName(fileName)}`;
     const { uploadUrl } = await createResumableUpload({
       env: deps.env,
       objectName: storagePath,
       totalLength,
-      contentType: 'application/zip',
-      upsert: false,
     });
     const { data: savedUpload, error: uploadError } = await deps.db
       .from('organization_exports')
@@ -507,28 +463,21 @@ async function runClaimedOrganizationExportJoin(
 
   const segments = buildArchiveSegments(joinData, parts);
   let lastHeartbeatAtMs = startedAtMs;
-  let conflictRetries = 0;
 
-  while (offset < totalLength) {
-    const beforeStreamMs = now().getTime();
-    if (beforeStreamMs - startedAtMs >= maxDurationMs) {
-      const kept = await refreshJoinLease(
-        deps.db,
-        exportRow.id,
-        newLeaseHolder,
-        new Date(beforeStreamMs).toISOString()
-      );
-      if (!kept) return;
-      if (!deps.queue) throw new Error('EXPORT_QUEUE is not configured');
-      await deps.queue.send({
-        type: 'join',
-        exportId: exportRow.id,
-        leaseHolder: newLeaseHolder,
-      });
+  async function continueInNextMessage() {
+    // Release the lease first so the follow-on message claims a free lease immediately.
+    const released = await releaseJoinLease(deps.db, exportRow.id, newLeaseHolder);
+    if (!released) return;
+    if (!deps.queue) throw new Error('EXPORT_QUEUE is not configured');
+    await deps.queue.send({ type: 'join', exportId: exportRow.id });
+  }
+
+  if (offset < totalLength) {
+    if (now().getTime() - startedAtMs >= maxDurationMs) {
+      await continueInNextMessage();
       return;
     }
 
-    let conflictDetected = false;
     const { baseOffset, source } = createArchiveSourceFromOffset(segments, offset, (path) =>
       deps.files.readOrganizationExportChunk(path)
     );
@@ -538,39 +487,18 @@ async function runClaimedOrganizationExportJoin(
       baseOffset,
       startOffset: offset,
     })) {
-      const patched = await patchResumableUploadChunk(
+      const nextOffset = await patchResumableUploadChunk(
         deps.env,
         uploadUrl,
         chunk.offset,
         chunk.bytes
       );
-      if (patched.status === 'conflict') {
-        conflictRetries += 1;
-        if (conflictRetries > maxConflictRetries) {
-          throw new Error(
-            `Resumable upload offset conflict persisted after ${maxConflictRetries} retries`
-          );
-        }
-        const refreshed = await getResumableUploadOffset(deps.env, uploadUrl);
-        if (refreshed.status !== 'ok') {
-          throw new Error('Resumable upload disappeared during offset conflict recovery');
-        }
-        if (refreshed.offset > totalLength) {
-          throw new Error(
-            `Resumable upload offset ${refreshed.offset} exceeds archive total length ${totalLength}`
-          );
-        }
-        offset = refreshed.offset;
-        conflictDetected = true;
-        break;
-      }
-
-      conflictRetries = 0;
-      offset = patched.offset;
+      const advanced = nextOffset > offset;
+      offset = nextOffset;
 
       const currentMs = now().getTime();
-      if (currentMs - lastHeartbeatAtMs >= heartbeatIntervalMs) {
-        const kept = await refreshJoinLease(
+      if (advanced && currentMs - lastHeartbeatAtMs >= heartbeatIntervalMs) {
+        const kept = await stampJoinProgress(
           deps.db,
           exportRow.id,
           newLeaseHolder,
@@ -581,26 +509,12 @@ async function runClaimedOrganizationExportJoin(
       }
 
       if (offset < totalLength && currentMs - startedAtMs >= maxDurationMs) {
-        if (currentMs > lastHeartbeatAtMs) {
-          const kept = await refreshJoinLease(
-            deps.db,
-            exportRow.id,
-            newLeaseHolder,
-            new Date(currentMs).toISOString()
-          );
-          if (!kept) return;
-        }
-        if (!deps.queue) throw new Error('EXPORT_QUEUE is not configured');
-        await deps.queue.send({
-          type: 'join',
-          exportId: exportRow.id,
-          leaseHolder: newLeaseHolder,
-        });
+        await continueInNextMessage();
         return;
       }
     }
 
-    if (!conflictDetected && offset < totalLength) {
+    if (offset < totalLength) {
       throw new Error(`Archive stream ended at offset ${offset}, expected ${totalLength}`);
     }
   }
@@ -642,16 +556,10 @@ async function runClaimedOrganizationExportJoin(
   );
 
   // The export is ready and the owner has been notified; clean-up failures below must not fail
-  // the join because the nightly sweep removes leftover parts and replaced archives.
+  // the join because the nightly sweep removes leftover parts and replaced archives. The row is
+  // not marked swept here: a duplicate slice still running can write chunks after this delete.
   try {
     await deps.files.removeOrganizationExportFolder(`parts/${exportRow.id}`);
-    const { error: partsMarkError } = await deps.db
-      .from('organization_exports')
-      .update({ parts_cleaned_at: now().toISOString() })
-      .eq('id', finalized.id);
-    if (partsMarkError) {
-      throw fromDatabaseError(partsMarkError, 'mark organization export parts cleaned');
-    }
   } catch (cleanupError) {
     console.error(
       `Parts of ready export ${finalized.id} were left for nightly clean-up: ${errorMessage(cleanupError)}`

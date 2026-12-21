@@ -1,4 +1,13 @@
-import { foldText } from '@ssm-usor/contracts';
+import {
+  foldText,
+  workAccidentConsequenceLabels,
+  workAccidentEndingLabels,
+  workAccidentKindLabels,
+  workAccidentRouteLabels,
+  workAccidentSendingAnswerLabels,
+  workAccidentSendingChannelLabels,
+  workAccidentStepTitles,
+} from '@ssm-usor/contracts';
 
 import type { Database } from '../../../database.types';
 import { everyRow } from '../../../lib/db';
@@ -8,12 +17,7 @@ import { documentColumns, type DocumentRow, draftOf, issuedOf } from '../../docu
 import { formatExportDate, formatExportDateTime } from '../archive/dates';
 import { buildStatementSignatureEvidenceCsv } from '../archive/signature-evidence';
 import type { OrganizationExportQueueDeps } from '../queue';
-import type {
-  ArchiveFileSource,
-  SliceExport,
-  SliceListing,
-  SliceListingContext,
-} from '../slice-source';
+import type { ArchiveFileSource, SliceExport, SliceListing } from '../slice-source';
 import {
   boundedReadLimit,
   clientFilesBucketMaxBytes,
@@ -23,7 +27,6 @@ import {
   documentsBucketMaxBytes,
   extensionFromFileName,
   type PathRegistry,
-  shouldSkipKey,
   workAccidentStatementsBucketMaxBytes,
 } from './paths';
 
@@ -116,76 +119,6 @@ type SendingRow = Pick<
 >;
 
 const caseFolderMaxLength = 36;
-
-const kindLabels: Record<Database['public']['Enums']['work_accident_kind'], string> = {
-  accident: 'Accident',
-  dangerous_incident: 'Incident periculos',
-  commute: 'Accident de traseu',
-  road: 'Accident de circulație',
-  missing_person: 'Persoană dispărută',
-};
-
-const consequenceLabels: Record<Database['public']['Enums']['work_accident_consequence'], string> =
-  {
-    unknown: 'Nu știm încă',
-    minor: 'Accident ușor',
-    temporary_incapacity: 'Incapacitate temporară de muncă',
-    obvious_invalidity: 'Invaliditate evidentă',
-    confirmed_invalidity: 'Invaliditate confirmată',
-    death: 'Deces',
-  };
-
-const routeLabels: Record<Database['public']['Enums']['work_accident_route'], string> = {
-  commission: 'Comisia angajatorului',
-  itm: 'ITM',
-  minor: 'Fără comisie (accident ușor)',
-};
-
-const endingLabels: Record<Database['public']['Enums']['work_accident_ending'], string> = {
-  none: '',
-  registered: 'Înregistrat',
-  not_work_accident: 'Nu este accident de muncă',
-  declaration_archived: 'Declarație arhivată',
-};
-
-const stepLabels: Record<Database['public']['Enums']['work_accident_step_key'], string> = {
-  medical_declaration: 'Declarația lucrătorului',
-  communication: 'Comunicarea evenimentului',
-  commission_decision: 'Decizia de numire a comisiei',
-  scene_note: 'Nota de constatare la fața locului',
-  scene_changes: 'Procesul-verbal al modificărilor la locul evenimentului',
-  statements: 'Declarații',
-  evidence: 'Probe',
-  investigation: 'Cercetarea comisiei',
-  dossier_to_itm: 'Dosarul trimis la ITM pentru avizare',
-  dossier_rework: 'Dosarul refăcut după returnare',
-  itm_approval: 'Avizul ITM',
-  inspector_documents: 'Actele cerute de inspector',
-  itm_report: 'Procesul-verbal de cercetare de la ITM',
-  minor_report: 'Procesul-verbal al accidentului ușor',
-  fiam: 'FIAM',
-  fiam_annex: 'Anexa FIAM',
-  registers: 'Registrele clientului',
-};
-
-const sendingChannelLabels: Record<
-  Database['public']['Enums']['work_accident_sending_channel'],
-  string
-> = {
-  online_form: 'Formularul online',
-  email: 'Email',
-  post: 'Poștă',
-  in_person: 'Depus personal',
-};
-
-const sendingAnswerLabels: Record<
-  Database['public']['Enums']['work_accident_sending_answer'],
-  string
-> = {
-  approved: 'Avizat',
-  returned: 'Returnat',
-  other: 'Alt răspuns',
-};
 
 const contentTypeExtensions: Record<string, string> = {
   'application/pdf': '.pdf',
@@ -311,11 +244,9 @@ export async function collectClientWorkAccidents(
   paths: PathRegistry,
   clientPrefix: string,
   clientId: string,
-  exportRow: SliceExport,
-  context?: SliceListingContext
+  exportRow: SliceExport
 ): Promise<SliceListing> {
   const organizationId = exportRow.organizationId;
-  const afterKey = context?.afterKey;
   const cases = await everyRow(
     (from, to) =>
       deps.db
@@ -458,80 +389,80 @@ export async function collectClientWorkAccidents(
 
   const accidentsDir = `${clientPrefix}/Accidente de muncă`;
   const files: ArchiveFileSource[] = [];
-  const folders: Record<string, string> = {};
+  const folders = new Map<string, string>();
 
   for (const accident of cases) {
-    const caseDir =
-      context?.folders?.[accident.id] ??
+    folders.set(
+      accident.id,
       paths.folder(
         accidentsDir,
-        `${romanianDay(accident.occurred_at)} - ${kindLabels[accident.kind]}`,
+        `${romanianDay(accident.occurred_at)} - ${workAccidentKindLabels[accident.kind]}`,
         caseFolderMaxLength
-      );
-    folders[accident.id] = caseDir;
-  }
-
-  const casesCsvKey = `work_accident_cases:${clientId}:csv`;
-  if (!shouldSkipKey(casesCsvKey, afterKey)) {
-    const caseRows = cases.map((accident) => {
-      const caseDir = folders[accident.id]!;
-      const folderName = caseDir.slice(accidentsDir.length + 1);
-      const caseVictims = victimsByCase.get(accident.id) ?? [];
-      const victimNames = caseVictims
-        .map((victim) => personName(victim.employees, victim.outside_name, ''))
-        .filter(Boolean)
-        .join(', ');
-      const consequences = [
-        ...new Set(
-          caseVictims
-            .map((victim) => (victim.consequence ? consequenceLabels[victim.consequence] : ''))
-            .filter(Boolean)
-        ),
-      ].join(', ');
-      const effectiveRoute = accident.route_override ?? accident.suggested_route;
-      const itmSending = itmRegistrationOf(sendingsByCase.get(accident.id) ?? []);
-      const outsideAddress = [accident.outside_address, accident.outside_county_code]
-        .filter(Boolean)
-        .join(', ');
-      return [
-        formatExportDateTime(accident.occurred_at),
-        kindLabels[accident.kind],
-        accident.client_workplaces?.name ?? null,
-        accident.exact_place ?? null,
-        accident.outside_company_name ?? null,
-        outsideAddress || null,
-        accident.description ?? null,
-        victimNames || null,
-        consequences || null,
-        effectiveRoute ? routeLabels[effectiveRoute] : null,
-        accident.closed_at ? 'Închis' : 'Deschis',
-        accident.ending ? endingLabels[accident.ending] : null,
-        formatExportDateTime(accident.closed_at),
-        formatExportDateTime(accident.communication_completed_at),
-        itmSending?.registration_number ?? null,
-        formatExportDate(itmSending?.sent_on),
-        formatExportDate(accident.investigation_ended_on),
-        formatExportDate(accident.itm_approval_received_on),
-        formatExportDate(accident.itm_report_received_on),
-        formatExportDate(accident.dossier_returned_on),
-        accident.scene_changed ? 'Da' : 'Nu',
-        accident.hours_worked ?? null,
-        folderName,
-      ];
-    });
-    files.push(
-      csvFile(
-        casesCsvKey,
-        paths.file(accidentsDir, 'Cazuri.csv'),
-        caseSummaryHeaders,
-        caseRows,
-        exportRow.requestedAt
       )
     );
   }
 
+  const caseRows = cases.map((accident) => {
+    const caseDir = folders.get(accident.id)!;
+    const folderName = caseDir.slice(accidentsDir.length + 1);
+    const caseVictims = victimsByCase.get(accident.id) ?? [];
+    const victimNames = caseVictims
+      .map((victim) => personName(victim.employees, victim.outside_name, ''))
+      .filter(Boolean)
+      .join(', ');
+    const consequences = [
+      ...new Set(
+        caseVictims
+          .map((victim) =>
+            victim.consequence ? workAccidentConsequenceLabels[victim.consequence] : ''
+          )
+          .filter(Boolean)
+      ),
+    ].join(', ');
+    const effectiveRoute = accident.route_override ?? accident.suggested_route;
+    const itmSending = itmRegistrationOf(sendingsByCase.get(accident.id) ?? []);
+    const outsideAddress = [accident.outside_address, accident.outside_county_code]
+      .filter(Boolean)
+      .join(', ');
+    return [
+      formatExportDateTime(accident.occurred_at),
+      workAccidentKindLabels[accident.kind],
+      accident.client_workplaces?.name ?? null,
+      accident.exact_place ?? null,
+      accident.outside_company_name ?? null,
+      outsideAddress || null,
+      accident.description ?? null,
+      victimNames || null,
+      consequences || null,
+      effectiveRoute ? workAccidentRouteLabels[effectiveRoute] : null,
+      accident.closed_at ? 'Închis' : 'Deschis',
+      accident.ending && accident.ending !== 'none'
+        ? workAccidentEndingLabels[accident.ending]
+        : null,
+      formatExportDateTime(accident.closed_at),
+      formatExportDateTime(accident.communication_completed_at),
+      itmSending?.registration_number ?? null,
+      formatExportDate(itmSending?.sent_on),
+      formatExportDate(accident.investigation_ended_on),
+      formatExportDate(accident.itm_approval_received_on),
+      formatExportDate(accident.itm_report_received_on),
+      formatExportDate(accident.dossier_returned_on),
+      accident.scene_changed ? 'Da' : 'Nu',
+      accident.hours_worked ?? null,
+      folderName,
+    ];
+  });
+  files.push(
+    csvFile(
+      paths.file(accidentsDir, 'Cazuri.csv'),
+      caseSummaryHeaders,
+      caseRows,
+      exportRow.requestedAt
+    )
+  );
+
   for (const accident of cases) {
-    const caseDir = folders[accident.id]!;
+    const caseDir = folders.get(accident.id)!;
 
     for (const doc of documentsByCase.get(accident.id) ?? []) {
       const victimSuffix =
@@ -544,47 +475,35 @@ export async function collectClientWorkAccidents(
         const modifiedAt = dateOf(issued.issued_at ?? issued.created_at, exportRow.requestedAt);
 
         if (issued.pdf_path) {
-          const key = `work_accident_documents:${accident.id}:${doc.id}:issued:pdf`;
-          if (!shouldSkipKey(key, afterKey)) {
-            const pdfPath = issued.pdf_path;
-            files.push({
-              key,
-              path: paths.file(caseDir, `${baseName}.pdf`),
-              size: null,
-              maxBytes: documentsBucketMaxBytes,
-              modifiedAt,
-              read: () => deps.files.readDocument(pdfPath, documentsBucketMaxBytes),
-            });
-          }
+          const pdfPath = issued.pdf_path;
+          files.push({
+            path: paths.file(caseDir, `${baseName}.pdf`),
+            size: null,
+            maxBytes: documentsBucketMaxBytes,
+            modifiedAt,
+            read: () => deps.files.readDocument(pdfPath, documentsBucketMaxBytes),
+          });
         }
         if (issued.docx_path) {
-          const key = `work_accident_documents:${accident.id}:${doc.id}:issued:docx`;
-          if (!shouldSkipKey(key, afterKey)) {
-            const docxPath = issued.docx_path;
-            files.push({
-              key,
-              path: paths.file(caseDir, `${baseName}.docx`),
-              size: null,
-              maxBytes: documentsBucketMaxBytes,
-              modifiedAt,
-              read: () => deps.files.readDocument(docxPath, documentsBucketMaxBytes),
-            });
-          }
+          const docxPath = issued.docx_path;
+          files.push({
+            path: paths.file(caseDir, `${baseName}.docx`),
+            size: null,
+            maxBytes: documentsBucketMaxBytes,
+            modifiedAt,
+            read: () => deps.files.readDocument(docxPath, documentsBucketMaxBytes),
+          });
         }
         const signedCopy = issued.document_signed_copies;
         if (signedCopy?.confirmed_at && signedCopy.storage_path) {
-          const key = `work_accident_documents:${accident.id}:${doc.id}:issued:signed`;
-          if (!shouldSkipKey(key, afterKey)) {
-            const signedPath = signedCopy.storage_path;
-            files.push({
-              key,
-              path: paths.file(caseDir, `${baseName} - semnat.pdf`),
-              size: null,
-              maxBytes: documentsBucketMaxBytes,
-              modifiedAt: dateOf(signedCopy.uploaded_at, modifiedAt),
-              read: () => deps.files.readDocument(signedPath, documentsBucketMaxBytes),
-            });
-          }
+          const signedPath = signedCopy.storage_path;
+          files.push({
+            path: paths.file(caseDir, `${baseName} - semnat.pdf`),
+            size: null,
+            maxBytes: documentsBucketMaxBytes,
+            modifiedAt: dateOf(signedCopy.uploaded_at, modifiedAt),
+            read: () => deps.files.readDocument(signedPath, documentsBucketMaxBytes),
+          });
         }
         continue;
       }
@@ -594,31 +513,23 @@ export async function collectClientWorkAccidents(
         const baseName = `${fileNameOf(doc.title)}${victimSuffix} - rev. ${draft.revision} - ciornă`;
         const modifiedAt = dateOf(draft.edited_at ?? draft.created_at, exportRow.requestedAt);
         if (draft.docx_path) {
-          const key = `work_accident_documents:${accident.id}:${doc.id}:draft:docx`;
-          if (!shouldSkipKey(key, afterKey)) {
-            const docxPath = draft.docx_path;
-            files.push({
-              key,
-              path: paths.file(caseDir, `${baseName}.docx`),
-              size: null,
-              maxBytes: documentsBucketMaxBytes,
-              modifiedAt,
-              read: () => deps.files.readDocument(docxPath, documentsBucketMaxBytes),
-            });
-          }
+          const docxPath = draft.docx_path;
+          files.push({
+            path: paths.file(caseDir, `${baseName}.docx`),
+            size: null,
+            maxBytes: documentsBucketMaxBytes,
+            modifiedAt,
+            read: () => deps.files.readDocument(docxPath, documentsBucketMaxBytes),
+          });
         } else if (draft.pdf_path) {
-          const key = `work_accident_documents:${accident.id}:${doc.id}:draft:pdf`;
-          if (!shouldSkipKey(key, afterKey)) {
-            const pdfPath = draft.pdf_path;
-            files.push({
-              key,
-              path: paths.file(caseDir, `${baseName}.pdf`),
-              size: null,
-              maxBytes: documentsBucketMaxBytes,
-              modifiedAt,
-              read: () => deps.files.readDocument(pdfPath, documentsBucketMaxBytes),
-            });
-          }
+          const pdfPath = draft.pdf_path;
+          files.push({
+            path: paths.file(caseDir, `${baseName}.pdf`),
+            size: null,
+            maxBytes: documentsBucketMaxBytes,
+            modifiedAt,
+            read: () => deps.files.readDocument(pdfPath, documentsBucketMaxBytes),
+          });
         }
       }
     }
@@ -628,76 +539,53 @@ export async function collectClientWorkAccidents(
       const statementBase = `Declarație - ${declarant}`;
 
       if (statement.signed_pdf_path) {
-        const key = `work_accident_statements:${statement.id}:signed_pdf`;
-        if (!shouldSkipKey(key, afterKey)) {
-          const storagePath = statement.signed_pdf_path;
-          files.push({
-            key,
-            path: paths.file(caseDir, `${statementBase}.pdf`),
-            size: null,
-            maxBytes: workAccidentStatementsBucketMaxBytes,
-            modifiedAt: dateOf(
-              statement.filed_at ?? statement.signed_at ?? statement.requested_at,
-              exportRow.requestedAt
-            ),
-            read: () =>
-              deps.files.readWorkAccidentStatement(
-                storagePath,
-                workAccidentStatementsBucketMaxBytes
-              ),
-          });
-        }
+        const storagePath = statement.signed_pdf_path;
+        files.push({
+          path: paths.file(caseDir, `${statementBase}.pdf`),
+          size: null,
+          maxBytes: workAccidentStatementsBucketMaxBytes,
+          modifiedAt: dateOf(
+            statement.filed_at ?? statement.signed_at ?? statement.requested_at,
+            exportRow.requestedAt
+          ),
+          read: () =>
+            deps.files.readWorkAccidentStatement(storagePath, workAccidentStatementsBucketMaxBytes),
+        });
       }
       if (statement.typed_copy_path) {
-        const key = `work_accident_statements:${statement.id}:typed_copy`;
-        if (!shouldSkipKey(key, afterKey)) {
-          const storagePath = statement.typed_copy_path;
-          files.push({
-            key,
-            path: paths.file(caseDir, `${statementBase} - copie tehnoredactată.pdf`),
-            size: null,
-            maxBytes: workAccidentStatementsBucketMaxBytes,
-            modifiedAt: dateOf(
-              statement.filed_at ?? statement.signed_at ?? statement.requested_at,
-              exportRow.requestedAt
-            ),
-            read: () =>
-              deps.files.readWorkAccidentStatement(
-                storagePath,
-                workAccidentStatementsBucketMaxBytes
-              ),
-          });
-        }
+        const storagePath = statement.typed_copy_path;
+        files.push({
+          path: paths.file(caseDir, `${statementBase} - copie tehnoredactată.pdf`),
+          size: null,
+          maxBytes: workAccidentStatementsBucketMaxBytes,
+          modifiedAt: dateOf(
+            statement.filed_at ?? statement.signed_at ?? statement.requested_at,
+            exportRow.requestedAt
+          ),
+          read: () =>
+            deps.files.readWorkAccidentStatement(storagePath, workAccidentStatementsBucketMaxBytes),
+        });
       }
       if (statement.paper_original_path) {
-        const key = `work_accident_statements:${statement.id}:paper_original`;
-        if (!shouldSkipKey(key, afterKey)) {
-          const storagePath = statement.paper_original_path;
-          const ext = await paperOriginalExtension(deps, storagePath);
-          files.push({
-            key,
-            path: paths.file(caseDir, `${statementBase} - original hârtie${ext}`),
-            size: null,
-            maxBytes: workAccidentStatementsBucketMaxBytes,
-            modifiedAt: dateOf(
-              statement.paper_received_at ?? statement.requested_at,
-              exportRow.requestedAt
-            ),
-            read: () =>
-              deps.files.readWorkAccidentStatement(
-                storagePath,
-                workAccidentStatementsBucketMaxBytes
-              ),
-          });
-        }
+        const storagePath = statement.paper_original_path;
+        const ext = await paperOriginalExtension(deps, storagePath);
+        files.push({
+          path: paths.file(caseDir, `${statementBase} - original hârtie${ext}`),
+          size: null,
+          maxBytes: workAccidentStatementsBucketMaxBytes,
+          modifiedAt: dateOf(
+            statement.paper_received_at ?? statement.requested_at,
+            exportRow.requestedAt
+          ),
+          read: () =>
+            deps.files.readWorkAccidentStatement(storagePath, workAccidentStatementsBucketMaxBytes),
+        });
       }
 
       const sigs = signaturesByStatement.get(statement.id) ?? [];
-      const sigsKey = `work_accident_statement_signatures:${statement.id}:csv`;
-      if (sigs.length > 0 && !shouldSkipKey(sigsKey, afterKey)) {
+      if (sigs.length > 0) {
         files.push(
           csvBytesFile(
-            sigsKey,
             paths.file(caseDir, `${statementBase} - dovezi semnături.csv`),
             () => buildStatementSignatureEvidenceCsv(sigs),
             exportRow.requestedAt
@@ -708,12 +596,9 @@ export async function collectClientWorkAccidents(
 
     for (const evidence of evidenceByCase.get(accident.id) ?? []) {
       if (!evidence.storage_path) continue;
-      const key = `work_accident_evidence_files:${evidence.id}`;
-      if (shouldSkipKey(key, afterKey)) continue;
       const storagePath = evidence.storage_path;
       const readLimit = boundedReadLimit(evidence.size_bytes, clientFilesBucketMaxBytes);
       files.push({
-        key,
         path: paths.file(caseDir, evidence.original_file_name),
         size: evidence.size_bytes,
         maxBytes: readLimit,
@@ -723,20 +608,20 @@ export async function collectClientWorkAccidents(
     }
 
     const caseSendings = sendingsByCase.get(accident.id) ?? [];
-    const sendingsKey = `work_accident_sendings:${accident.id}:csv`;
-    if (caseSendings.length > 0 && !shouldSkipKey(sendingsKey, afterKey)) {
+    if (caseSendings.length > 0) {
       files.push(
         csvFile(
-          sendingsKey,
           paths.file(caseDir, 'Trimiteri.csv'),
           sendingHeaders,
           caseSendings.map((sending) => [
-            stepLabels[sending.step] ?? sending.step,
+            workAccidentStepTitles[sending.step] ?? sending.step,
             formatExportDate(sending.sent_on),
             sending.recipient,
-            sendingChannelLabels[sending.channel] ?? sending.channel,
+            workAccidentSendingChannelLabels[sending.channel] ?? sending.channel,
             sending.registration_number,
-            sending.answer ? (sendingAnswerLabels[sending.answer] ?? sending.answer) : null,
+            sending.answer
+              ? (workAccidentSendingAnswerLabels[sending.answer] ?? sending.answer)
+              : null,
             sending.answer_note,
             formatExportDateTime(sending.created_at),
           ]),
@@ -746,5 +631,5 @@ export async function collectClientWorkAccidents(
     }
   }
 
-  return { files, omissions: [], folders };
+  return { files, omissions: [] };
 }

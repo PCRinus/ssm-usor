@@ -108,8 +108,7 @@ describe('organization export main queue consumer', () => {
           requested_by: testUser.id,
           requested_at: '2026-12-20T10:00:00Z',
           state: 'failed',
-          first_slice_taken_at: null,
-          last_progressed_at: null,
+          last_progressed_at: '2026-12-20T10:00:00Z',
         },
       ],
       'GET /rest/v1/organization_export_parts': () => [
@@ -121,10 +120,7 @@ describe('organization export main queue consumer', () => {
           client_id: null,
           folder_name: null,
           part_order: 0,
-          continuation: 0,
-          cursor: null,
           state: 'pending',
-          taken_at: null,
         },
       ],
       'PATCH /rest/v1/organization_exports': () => [],
@@ -152,6 +148,21 @@ describe('organization export main queue consumer', () => {
     expect(sentAlerts).toEqual([]);
     expect(sentEmails).toEqual([]);
     errored.mockRestore();
+  });
+
+  it('calls message.retry with the requested delay when the dispatcher asks to retry', async () => {
+    const { env, deps, sentAlerts, sentEmails } = makeDeps({});
+    const message = queueMessage({ type: 'join', exportId }, 1);
+
+    await consumeOrganizationExportBatch({ messages: [message] }, env, deps, async () => ({
+      action: 'retry',
+      delaySeconds: 150,
+    }));
+
+    expect(message.acked).toBe(false);
+    expect(message.retried).toEqual([{ delaySeconds: 150 }]);
+    expect(sentAlerts).toEqual([]);
+    expect(sentEmails).toEqual([]);
   });
 
   it('fails the export on the last delivery of a pending slice via fail_organization_export, removing parts and archives', async () => {

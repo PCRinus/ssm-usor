@@ -6,8 +6,9 @@ import { fromDatabaseError } from '../../lib/db';
 import type { ApiEnv, OrganizationExportMessage, OrganizationExportQueue } from '../../lib/env';
 import { errorMessage } from '../../lib/errors';
 import { adminFileStore } from '../../lib/files';
-import { createOrganizationExportDispatcher } from './engine';
+import { runOrganizationExportJoin } from './join';
 import { type ExportFailureDeps, failOrganizationExport } from './notifications';
+import { runOrganizationExportSlice } from './slice';
 
 export type { OrganizationExportMessage };
 
@@ -60,19 +61,24 @@ export async function sendExportMessages(
   }
 }
 
+export type OrganizationExportDispatchOutcome = void | { action: 'retry'; delaySeconds: number };
+
 export type OrganizationExportDispatcher = (
   deps: OrganizationExportQueueDeps,
   message: OrganizationExportMessage,
   context: { messageId: string; attempts: number }
-) => Promise<void>;
+) => Promise<OrganizationExportDispatchOutcome>;
 
-const defaultDispatcher = createOrganizationExportDispatcher();
-
-export const dispatchOrganizationExportMessage: OrganizationExportDispatcher = (
+export const dispatchOrganizationExportMessage: OrganizationExportDispatcher = async (
   deps,
-  message,
-  context
-) => defaultDispatcher(deps, message, context);
+  message
+) => {
+  if (message.type === 'slice') {
+    await runOrganizationExportSlice(deps, message);
+    return;
+  }
+  return runOrganizationExportJoin(deps, message);
+};
 
 async function handleTerminalExportMessage(
   deps: OrganizationExportQueueDeps,
@@ -118,11 +124,15 @@ export async function consumeOrganizationExportBatch(
     }
     const body = parsed.data;
     try {
-      await dispatch(deps, body, {
+      const outcome = await dispatch(deps, body, {
         messageId: message.id,
         attempts: message.attempts,
       });
-      message.ack();
+      if (outcome?.action === 'retry') {
+        message.retry({ delaySeconds: outcome.delaySeconds });
+      } else {
+        message.ack();
+      }
     } catch (error) {
       console.error(
         `Organization export ${body.type} for ${body.exportId} failed on delivery ${message.attempts}: ${errorMessage(error)}`

@@ -3,13 +3,7 @@ import { everyRow, fromDatabaseError } from '../../../lib/db';
 import { readServiceContractRow } from '../../documents/rows';
 import type { OrganizationExportQueueDeps } from '../queue';
 import type { ArchiveFileSource, SliceExport, SliceListing } from '../slice-source';
-import {
-  boundedReadLimit,
-  clientFilesBucketMaxBytes,
-  dateOf,
-  type PathRegistry,
-  shouldSkipKey,
-} from './paths';
+import { boundedReadLimit, clientFilesBucketMaxBytes, dateOf, type PathRegistry } from './paths';
 import { collectServiceContractFiles, type ContractMeta } from './service-contract';
 
 type ClientFileRow = Pick<
@@ -28,8 +22,7 @@ export async function collectClientUploadedFiles(
   clientPrefix: string,
   clientId: string,
   exportRow: SliceExport,
-  excludedClientFileIds: ReadonlySet<string>,
-  afterKey?: string
+  excludedClientFileIds: ReadonlySet<string>
 ): Promise<SliceListing> {
   const [clientFiles, contractMetaResult, contractDocument] = await Promise.all([
     everyRow(
@@ -68,12 +61,9 @@ export async function collectClientUploadedFiles(
       if (row.employees.archived_at !== null) continue;
       if (!exportRow.includeArchived && row.employees.status !== 'active') continue;
     }
-    const key = `client_files:${row.id}`;
-    if (shouldSkipKey(key, afterKey)) continue;
     const storagePath = row.storage_path;
     const readLimit = boundedReadLimit(row.size_bytes, clientFilesBucketMaxBytes);
     files.push({
-      key,
       path: paths.file(folderPath, row.original_file_name),
       size: row.size_bytes,
       maxBytes: readLimit,
@@ -90,8 +80,7 @@ export async function collectClientUploadedFiles(
       folderPath,
       contractDocument,
       contractMeta,
-      exportRow.requestedAt,
-      afterKey
+      exportRow.requestedAt
     )
   );
 

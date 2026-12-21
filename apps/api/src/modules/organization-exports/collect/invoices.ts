@@ -3,7 +3,7 @@ import { everyRow } from '../../../lib/db';
 import { printedDay } from '../../../lib/romanian';
 import type { OrganizationExportQueueDeps } from '../queue';
 import type { ArchiveFileSource, SliceExport, SliceListing } from '../slice-source';
-import { billingInvoicesBucketMaxBytes, dateOf, type PathRegistry, shouldSkipKey } from './paths';
+import { billingInvoicesBucketMaxBytes, dateOf, type PathRegistry } from './paths';
 
 type InvoiceExportRow = Pick<
   Database['public']['Tables']['billing_invoices']['Row'],
@@ -27,8 +27,7 @@ function omissionLabel(row: InvoiceExportRow): string {
 export async function collectInvoices(
   deps: OrganizationExportQueueDeps,
   paths: PathRegistry,
-  exportRow: SliceExport,
-  afterKey?: string
+  exportRow: SliceExport
 ): Promise<SliceListing> {
   const rows = await everyRow(
     (from, to) =>
@@ -53,12 +52,9 @@ export async function collectInvoices(
       omissions.push(omissionLabel(row));
       continue;
     }
-    const key = `billing_invoices:${row.stripe_invoice_id}:pdf`;
-    if (shouldSkipKey(key, afterKey)) continue;
     const pdfPath = row.pdf_path;
     const rawName = pdfPath.split('/').pop() || `${row.stripe_invoice_id}.pdf`;
     files.push({
-      key,
       path: paths.file('Facturi', rawName),
       size: null,
       maxBytes: billingInvoicesBucketMaxBytes,

@@ -1,6 +1,8 @@
 import {
+  commuteMeansLabels,
   knowledgeTestCodeOf,
   maritalStatusLabels,
+  orderedCommuteMeans,
   supplementaryTrainingReasonLabels,
   type TrainingDomain,
   trainingPhaseLabels,
@@ -13,18 +15,14 @@ import { byRomanianName } from '../../../lib/romanian';
 import type { CsvCellValue } from '../archive/csv';
 import { formatExportDate } from '../archive/dates';
 import { sanitizeFolderName } from '../archive/names';
+import { formatExportPhone } from '../archive/phone';
 import {
   buildAgreementSignatureEvidenceCsv,
   buildTestSheetSignatureEvidenceCsv,
   buildTrainingSignatureEvidenceCsv,
 } from '../archive/signature-evidence';
 import type { OrganizationExportQueueDeps } from '../queue';
-import type {
-  ArchiveFileSource,
-  SliceExport,
-  SliceListing,
-  SliceListingContext,
-} from '../slice-source';
+import type { ArchiveFileSource, SliceExport, SliceListing } from '../slice-source';
 import {
   boundedReadLimit,
   clientFilesBucketMaxBytes,
@@ -35,7 +33,6 @@ import {
   extensionFromFileName,
   folderWithSuffix,
   type PathRegistry,
-  shouldSkipKey,
 } from './paths';
 
 type Tables = Database['public']['Tables'];
@@ -112,7 +109,7 @@ type TrainingRecordExportRow = Pick<
 type TrainingSignatureRow = Tables['training_signatures']['Row'];
 type SignedSheetRow = Pick<
   Tables['signed_sheets']['Row'],
-  'id' | 'employee_id' | 'domain' | 'sequence' | 'storage_path' | 'updated_at'
+  'id' | 'employee_id' | 'domain' | 'sequence' | 'storage_path' | 'certified_at' | 'updated_at'
 >;
 type TestResultRow = Pick<
   Tables['test_results']['Row'],
@@ -212,11 +209,8 @@ function employeeDisplayName(employee: Pick<EmployeeExportRow, 'last_name' | 'fi
 function planEmployeeFolders(
   paths: PathRegistry,
   employeesDir: string,
-  employees: readonly EmployeeExportRow[],
-  fixedFolders?: Readonly<Record<string, string>>
-): Record<string, string> {
-  const folders: Record<string, string> = {};
-
+  employees: readonly EmployeeExportRow[]
+): Map<string, string> {
   const baseCounts = new Map<string, number>();
   for (const employee of employees) {
     const base = sanitizeFolderName(employeeDisplayName(employee), {
@@ -227,12 +221,8 @@ function planEmployeeFolders(
     baseCounts.set(key, (baseCounts.get(key) ?? 0) + 1);
   }
 
+  const folders = new Map<string, string>();
   for (const employee of employees) {
-    const existing = fixedFolders?.[employee.id];
-    if (existing) {
-      folders[employee.id] = existing;
-      continue;
-    }
     const displayName = employeeDisplayName(employee);
     const base = sanitizeFolderName(displayName, {
       parentPath: employeesDir,
@@ -244,7 +234,7 @@ function planEmployeeFolders(
       colliding && position
         ? folderWithSuffix(displayName, position, employeeFolderMaxLength)
         : displayName;
-    folders[employee.id] = paths.folder(employeesDir, rawFolder, employeeFolderMaxLength);
+    folders.set(employee.id, paths.folder(employeesDir, rawFolder, employeeFolderMaxLength));
   }
   return folders;
 }
@@ -271,12 +261,6 @@ async function loadScanFiles(
   return result;
 }
 
-function commuteMeansText(means: readonly string[], other: string | null) {
-  const items = [...means];
-  if (other?.trim()) items.push(other.trim());
-  return items.join(', ');
-}
-
 export type EmployeesCollectResult = SliceListing & {
   claimedClientFileIds: Set<string>;
 };
@@ -286,11 +270,9 @@ export async function collectClientEmployees(
   paths: PathRegistry,
   clientPrefix: string,
   clientId: string,
-  exportRow: SliceExport,
-  context?: SliceListingContext
+  exportRow: SliceExport
 ): Promise<EmployeesCollectResult> {
   const organizationId = exportRow.organizationId;
-  const afterKey = context?.afterKey;
   const employees = await everyRow((from, to) => {
     let query = deps.db
       .from('employees')
@@ -364,9 +346,10 @@ export async function collectClientEmployees(
       (from, to) =>
         deps.db
           .from('signed_sheets')
-          .select('id, employee_id, domain, sequence, storage_path, updated_at')
+          .select('id, employee_id, domain, sequence, storage_path, certified_at, updated_at')
           .eq('organization_id', organizationId)
           .eq('client_id', clientId)
+          .not('certified_at', 'is', null)
           .order('domain')
           .order('sequence')
           .order('id')
@@ -491,7 +474,7 @@ export async function collectClientEmployees(
 
   const sheetsByEmployeeDomain = new Map<string, SignedSheetRow[]>();
   for (const sheet of signedSheets) {
-    if (!employeeById.has(sheet.employee_id)) continue;
+    if (!employeeById.has(sheet.employee_id) || sheet.certified_at === null) continue;
     const key = `${sheet.employee_id}:${sheet.domain}`;
     const list = sheetsByEmployeeDomain.get(key) ?? [];
     list.push(sheet);
@@ -565,7 +548,7 @@ export async function collectClientEmployees(
     employee.status === 'active' ? 'Activ' : 'Plecat',
     formatExportDate(employee.terminated_at),
     employee.email,
-    employee.phone,
+    formatExportPhone(employee.phone),
     formatExportDate(employee.birth_date),
     employee.birth_place,
     employee.home_address,
@@ -577,7 +560,10 @@ export async function collectClientEmployees(
     employee.rh_factor,
     employee.commute_route,
     employee.commute_minutes,
-    commuteMeansText(employee.commute_means, employee.commute_means_other),
+    commuteMeansLabels({
+      means: orderedCommuteMeans(employee.commute_means),
+      other: employee.commute_means_other,
+    }).join(', '),
     employee.cor_code,
     employee.citizenship,
     formatExportDate(employee.first_employment_on),
@@ -589,18 +575,14 @@ export async function collectClientEmployees(
     employee.notes,
   ]);
 
-  const registerKey = `employees:${clientId}:register`;
-  if (!shouldSkipKey(registerKey, afterKey)) {
-    files.push(
-      csvFile(
-        registerKey,
-        paths.file(employeesDir, 'Registru lucrători.csv'),
-        employeeRegisterHeaders,
-        employeeRows,
-        exportRow.requestedAt
-      )
-    );
-  }
+  files.push(
+    csvFile(
+      paths.file(employeesDir, 'Registru lucrători.csv'),
+      employeeRegisterHeaders,
+      employeeRows,
+      exportRow.requestedAt
+    )
+  );
 
   const trainingRows: CsvCellValue[][] = includedRecords.map((record) => {
     const employee = employeeById.get(record.employee_id)!;
@@ -629,18 +611,14 @@ export async function collectClientEmployees(
     ];
   });
 
-  const trainingsKey = `employees:${clientId}:trainings`;
-  if (!shouldSkipKey(trainingsKey, afterKey)) {
-    files.push(
-      csvFile(
-        trainingsKey,
-        paths.file(employeesDir, 'Registru instruiri.csv'),
-        trainingRegisterHeaders,
-        trainingRows,
-        exportRow.requestedAt
-      )
-    );
-  }
+  files.push(
+    csvFile(
+      paths.file(employeesDir, 'Registru instruiri.csv'),
+      trainingRegisterHeaders,
+      trainingRows,
+      exportRow.requestedAt
+    )
+  );
 
   const trainingEvidenceRecords = new Map(
     includedRecords.map((record) => [
@@ -648,10 +626,10 @@ export async function collectClientEmployees(
       { heldOn: record.trainings.held_on, phase: record.trainings.phase },
     ])
   );
-  const folders = planEmployeeFolders(paths, employeesDir, employees, context?.folders);
+  const folders = planEmployeeFolders(paths, employeesDir, employees);
 
   for (const employee of employees) {
-    const employeeDir = folders[employee.id]!;
+    const employeeDir = folders.get(employee.id)!;
 
     for (const domain of domainOrder) {
       const sheets = sheetsByEmployeeDomain.get(`${employee.id}:${domain}`) ?? [];
@@ -659,15 +637,12 @@ export async function collectClientEmployees(
 
       const label = domainLabels[domain];
       for (const sheet of sheets) {
-        const key = `signed_sheets:${sheet.id}:pdf`;
-        if (shouldSkipKey(key, afterKey)) continue;
         const sheetName =
           sheets.length > 1
             ? `Fișa individuală ${label} - partea ${sheet.sequence}.pdf`
             : `Fișa individuală ${label}.pdf`;
         const storagePath = sheet.storage_path;
         files.push({
-          key,
           path: paths.file(employeeDir, sheetName),
           size: null,
           maxBytes: documentsBucketMaxBytes,
@@ -676,18 +651,14 @@ export async function collectClientEmployees(
         });
       }
 
-      const sigsKey = `training_signatures:${employee.id}:${domain}:csv`;
-      if (!shouldSkipKey(sigsKey, afterKey)) {
-        const sigs = signaturesByEmployeeDomain.get(`${employee.id}:${domain}`) ?? [];
-        files.push(
-          csvBytesFile(
-            sigsKey,
-            paths.file(employeeDir, `Dovezi semnături fișă ${label}.csv`),
-            () => buildTrainingSignatureEvidenceCsv(sigs, trainingEvidenceRecords),
-            exportRow.requestedAt
-          )
-        );
-      }
+      const sigs = signaturesByEmployeeDomain.get(`${employee.id}:${domain}`) ?? [];
+      files.push(
+        csvBytesFile(
+          paths.file(employeeDir, `Dovezi semnături fișă ${label}.csv`),
+          () => buildTrainingSignatureEvidenceCsv(sigs, trainingEvidenceRecords),
+          exportRow.requestedAt
+        )
+      );
     }
 
     const empTestSheets = [...(testSheetsByEmployee.get(employee.id) ?? [])].sort((a, b) => {
@@ -706,25 +677,19 @@ export async function collectClientEmployees(
       const baseName = result
         ? `Fișă de test ${knowledgeTestCodeOf(result.domain, result.test)} - ${result.taken_on}`
         : `Fișă de test - ${sheet.generated_at.slice(0, 10)}`;
-      const pdfKey = `test_sheets:${sheet.id}:pdf`;
-      if (!shouldSkipKey(pdfKey, afterKey)) {
-        const storagePath = sheet.storage_path;
-        files.push({
-          key: pdfKey,
-          path: paths.file(employeeDir, `${baseName}.pdf`),
-          size: null,
-          maxBytes: documentsBucketMaxBytes,
-          modifiedAt: dateOf(sheet.updated_at, exportRow.requestedAt),
-          read: () => deps.files.readDocument(storagePath, documentsBucketMaxBytes),
-        });
-      }
+      const storagePath = sheet.storage_path;
+      files.push({
+        path: paths.file(employeeDir, `${baseName}.pdf`),
+        size: null,
+        maxBytes: documentsBucketMaxBytes,
+        modifiedAt: dateOf(sheet.updated_at, exportRow.requestedAt),
+        read: () => deps.files.readDocument(storagePath, documentsBucketMaxBytes),
+      });
 
       const sigs = testSignaturesBySheet.get(sheet.id) ?? [];
-      const sigsKey = `test_sheet_signatures:${sheet.id}:csv`;
-      if (sigs.some((sig) => sig.method === 'electronic') && !shouldSkipKey(sigsKey, afterKey)) {
+      if (sigs.some((sig) => sig.method === 'electronic')) {
         files.push(
           csvBytesFile(
-            sigsKey,
             paths.file(employeeDir, `${baseName} - dovezi semnături.csv`),
             () => buildTestSheetSignatureEvidenceCsv(sigs),
             exportRow.requestedAt
@@ -740,24 +705,18 @@ export async function collectClientEmployees(
         agreement.client_file_id !== null &&
         scanFiles.has(agreement.client_file_id);
       if (agreement.storage_path && !hasPaperScan) {
-        const pdfKey = `employee_signing_agreements:${employee.id}:pdf`;
-        if (!shouldSkipKey(pdfKey, afterKey)) {
-          const storagePath = agreement.storage_path;
-          files.push({
-            key: pdfKey,
-            path: paths.file(employeeDir, 'Act adițional semnare electronică.pdf'),
-            size: null,
-            maxBytes: documentsBucketMaxBytes,
-            modifiedAt: dateOf(agreement.signed_at ?? agreement.updated_at, exportRow.requestedAt),
-            read: () => deps.files.readDocument(storagePath, documentsBucketMaxBytes),
-          });
-        }
+        const storagePath = agreement.storage_path;
+        files.push({
+          path: paths.file(employeeDir, 'Act adițional semnare electronică.pdf'),
+          size: null,
+          maxBytes: documentsBucketMaxBytes,
+          modifiedAt: dateOf(agreement.signed_at ?? agreement.updated_at, exportRow.requestedAt),
+          read: () => deps.files.readDocument(storagePath, documentsBucketMaxBytes),
+        });
         const sigs = agreementSigsByEmployee.get(employee.id) ?? [];
-        const sigsKey = `agreement_signatures:${employee.id}:csv`;
-        if (sigs.length > 0 && !shouldSkipKey(sigsKey, afterKey)) {
+        if (sigs.length > 0) {
           files.push(
             csvBytesFile(
-              sigsKey,
               paths.file(employeeDir, 'Act adițional semnare electronică - dovezi semnături.csv'),
               () => buildAgreementSignatureEvidenceCsv(sigs),
               exportRow.requestedAt
@@ -768,20 +727,16 @@ export async function collectClientEmployees(
         const scan = scanFiles.get(agreement.client_file_id);
         if (scan) {
           claimedClientFileIds.add(scan.id);
-          const scanKey = `employee_signing_agreements:${employee.id}:paper:${scan.id}`;
-          if (!shouldSkipKey(scanKey, afterKey)) {
-            const ext = extensionFromFileName(scan.original_file_name);
-            const storagePath = scan.storage_path;
-            const readLimit = boundedReadLimit(scan.size_bytes, clientFilesBucketMaxBytes);
-            files.push({
-              key: scanKey,
-              path: paths.file(employeeDir, `Act adițional semnare electronică${ext}`),
-              size: scan.size_bytes,
-              maxBytes: readLimit,
-              modifiedAt: dateOf(scan.updated_at, exportRow.requestedAt),
-              read: () => deps.files.readClientFile(storagePath, readLimit),
-            });
-          }
+          const ext = extensionFromFileName(scan.original_file_name);
+          const storagePath = scan.storage_path;
+          const readLimit = boundedReadLimit(scan.size_bytes, clientFilesBucketMaxBytes);
+          files.push({
+            path: paths.file(employeeDir, `Act adițional semnare electronică${ext}`),
+            size: scan.size_bytes,
+            maxBytes: readLimit,
+            modifiedAt: dateOf(scan.updated_at, exportRow.requestedAt),
+            read: () => deps.files.readClientFile(storagePath, readLimit),
+          });
         }
       }
 
@@ -789,23 +744,16 @@ export async function collectClientEmployees(
         const withdrawalScan = scanFiles.get(agreement.withdrawal_file_id);
         if (withdrawalScan) {
           claimedClientFileIds.add(withdrawalScan.id);
-          const withdrawalKey = `employee_signing_agreements:${employee.id}:withdrawal:${withdrawalScan.id}`;
-          if (!shouldSkipKey(withdrawalKey, afterKey)) {
-            const ext = extensionFromFileName(withdrawalScan.original_file_name);
-            const storagePath = withdrawalScan.storage_path;
-            const readLimit = boundedReadLimit(
-              withdrawalScan.size_bytes,
-              clientFilesBucketMaxBytes
-            );
-            files.push({
-              key: withdrawalKey,
-              path: paths.file(employeeDir, `Retragere acord semnare electronică${ext}`),
-              size: withdrawalScan.size_bytes,
-              maxBytes: readLimit,
-              modifiedAt: dateOf(withdrawalScan.updated_at, exportRow.requestedAt),
-              read: () => deps.files.readClientFile(storagePath, readLimit),
-            });
-          }
+          const ext = extensionFromFileName(withdrawalScan.original_file_name);
+          const storagePath = withdrawalScan.storage_path;
+          const readLimit = boundedReadLimit(withdrawalScan.size_bytes, clientFilesBucketMaxBytes);
+          files.push({
+            path: paths.file(employeeDir, `Retragere acord semnare electronică${ext}`),
+            size: withdrawalScan.size_bytes,
+            maxBytes: readLimit,
+            modifiedAt: dateOf(withdrawalScan.updated_at, exportRow.requestedAt),
+            read: () => deps.files.readClientFile(storagePath, readLimit),
+          });
         }
       }
     }
@@ -815,23 +763,19 @@ export async function collectClientEmployees(
       const scan = scanFiles.get(latestDuty.client_file_id);
       if (scan) {
         claimedClientFileIds.add(scan.id);
-        const dutyKey = `employee_duty_acknowledgements:${employee.id}:scan:${scan.id}`;
-        if (!shouldSkipKey(dutyKey, afterKey)) {
-          const ext = extensionFromFileName(scan.original_file_name);
-          const storagePath = scan.storage_path;
-          const readLimit = boundedReadLimit(scan.size_bytes, clientFilesBucketMaxBytes);
-          files.push({
-            key: dutyKey,
-            path: paths.file(employeeDir, `Fișă atribuții SSM${ext}`),
-            size: scan.size_bytes,
-            maxBytes: readLimit,
-            modifiedAt: dateOf(scan.updated_at, exportRow.requestedAt),
-            read: () => deps.files.readClientFile(storagePath, readLimit),
-          });
-        }
+        const ext = extensionFromFileName(scan.original_file_name);
+        const storagePath = scan.storage_path;
+        const readLimit = boundedReadLimit(scan.size_bytes, clientFilesBucketMaxBytes);
+        files.push({
+          path: paths.file(employeeDir, `Fișă atribuții SSM${ext}`),
+          size: scan.size_bytes,
+          maxBytes: readLimit,
+          modifiedAt: dateOf(scan.updated_at, exportRow.requestedAt),
+          read: () => deps.files.readClientFile(storagePath, readLimit),
+        });
       }
     }
   }
 
-  return { files, omissions: [], claimedClientFileIds, folders };
+  return { files, omissions: [], claimedClientFileIds };
 }
