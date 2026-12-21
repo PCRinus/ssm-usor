@@ -28,11 +28,14 @@ describe('buildPagesRegistry', () => {
     expect(specialist).not.toContain('/oferte');
     expect(specialist).not.toContain('/radar');
     expect(specialist).not.toContain('/organizatie/raport-itm');
+    expect(specialist).not.toContain('/organizatie/export-date');
 
     const owner = destinations(
       buildPagesRegistry({ isOwner: true, features: { offers: true, radar: false } })
     );
-    expect(owner).toEqual(expect.arrayContaining(['/oferte', '/organizatie/raport-itm']));
+    expect(owner).toEqual(
+      expect.arrayContaining(['/oferte', '/organizatie/raport-itm', '/organizatie/export-date'])
+    );
     expect(owner).not.toContain('/radar');
     expect(
       destinations(buildPagesRegistry({ isOwner: true, features: { offers: true, radar: true } }))

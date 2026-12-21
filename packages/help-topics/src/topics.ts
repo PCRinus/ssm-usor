@@ -1945,6 +1945,12 @@ export const helpTopics = {
     title: 'Echipa',
     heading: 'Tabelul echipei',
   },
+  'organizatie.export-date': {
+    path: '/organizatie/export-date/',
+    anchor: 'arhiva-organizației',
+    title: 'Exportul de date',
+    heading: 'Arhiva organizației',
+  },
   'organizatie.extra': {
     path: '/organizatie/abonament/',
     anchor: 'extra',
@@ -2260,6 +2266,7 @@ export const helpArticles = [
   { path: '/oferte/radar/', title: 'Radar' },
   { path: '/organizatie/abonament/', title: 'Abonamentul' },
   { path: '/organizatie/echipa/', title: 'Echipa' },
+  { path: '/organizatie/export-date/', title: 'Exportul de date' },
   { path: '/organizatie/raport-itm/', title: 'Raportul semestrial pentru ITM' },
   { path: '/organizatie/setari/', title: 'Setările' },
   { path: '/primii-pasi/', title: 'Bun venit în ajutorul SSM Ușor' },

@@ -216,7 +216,9 @@ describe('the semi-annual report to the ITM', () => {
     mount();
 
     const state = await screen.findByTestId('itm-report-state');
-    expect(screen.getAllByTestId('organization-section').at(-1)!.textContent).toBe('Raport ITM');
+    expect(screen.getAllByTestId('organization-section').map((tab) => tab.textContent)).toContain(
+      'Raport ITM'
+    );
     expect(state.textContent).toContain('Ciornă');
     expect(state.textContent).toContain('de trimis la ITM Timiș până pe 15 ianuarie 2027');
     expect((screen.getByTestId('itm-report-semester') as HTMLSelectElement).value).toBe('2026-2');

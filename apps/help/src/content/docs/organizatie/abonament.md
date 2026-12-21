@@ -270,7 +270,7 @@ Dacă închizi fereastra sau confirmarea nu trece, apasă din nou **Confirmă pl
 
 ## Anularea abonamentului
 
-**Anulează abonamentul** deschide o fereastră care îți arată ce urmează:
+**Anulează abonamentul** deschide o fereastră care îți arată ce urmează și te trimite și la [Export date](/organizatie/export-date/), dacă vrei să descarci o arhivă cu datele organizației:
 
 1. până la sfârșitul perioadei plătite lucrezi ca acum;
 2. apoi, timp de 30 de zile, contul e doar pentru citire;
@@ -292,7 +292,7 @@ Contul devine doar pentru citire când proba se încheie fără un plan, când s
 
 Când se încheie proba sau un abonament anulat, adminul organizației primește un email care îl anunță că de acum contul e doar pentru citire și în ce zi se șterg datele. Vine de obicei în dimineața următoare și nu pleacă la adresa de la **Email pentru facturi**.
 
-Pagina **Abonament** funcționează și în acest timp. Cu **Alege un plan** sau **Reactivează abonamentul** plătești pe loc și contul revine imediat la acces complet, cu tot ce aveai. Dacă o plată de reînnoire e cea care nu a reușit, folosește **Confirmă plata**, dacă pagina o cere, sau **Schimbă metoda de plată**. După ce plata reușește, contul revine la acces complet.
+Pagina **Abonament** funcționează și în acest timp, la fel și [Export date](/organizatie/export-date/), unde ajungi și din banda de deasupra paginii. Cu **Alege un plan** sau **Reactivează abonamentul** plătești pe loc și contul revine imediat la acces complet, cu tot ce aveai. Dacă o plată de reînnoire e cea care nu a reușit, folosește **Confirmă plata**, dacă pagina o cere, sau **Schimbă metoda de plată**. După ce plata reușește, contul revine la acces complet.
 
 ## Ce văd colegii
 
