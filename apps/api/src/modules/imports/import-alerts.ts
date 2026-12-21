@@ -320,6 +320,10 @@ export async function importEnded(
 const busyAlertedAt = new Map<string, number>();
 const busyQuietMilliseconds = 60 * 60 * 1000;
 
+export function forgetBusyAlerts() {
+  busyAlertedAt.clear();
+}
+
 export async function alertBusyOrganization(
   deps: AlertDeps,
   started: { importId: string; organizationId: string; kind: ImportKind },

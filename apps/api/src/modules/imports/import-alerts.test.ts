@@ -9,6 +9,7 @@ import {
   daySummary,
   expensiveAlert,
   failureCode,
+  forgetBusyAlerts,
   importEnded,
   messageOf,
   reportAlert,
@@ -509,6 +510,14 @@ describe('the expensive alert', () => {
 });
 
 describe('alertBusyOrganization', () => {
+  beforeEach(() => {
+    forgetBusyAlerts();
+  });
+
+  afterEach(() => {
+    forgetBusyAlerts();
+  });
+
   it('trips past 10 imports started in an hour, or $5 spent since midnight, once an hour', async () => {
     const { deps, sent } = fakes();
     const started = { importId, organizationId, kind: 'client' as const };

@@ -20,6 +20,10 @@ export type OblioSessions = Map<string, Session>;
 // against the rate limit.
 const sharedSessions: OblioSessions = new Map();
 
+export function forgetOblioSessions() {
+  sharedSessions.clear();
+}
+
 export type OblioDeps = {
   fetch?: typeof fetch;
   now?: () => number;
