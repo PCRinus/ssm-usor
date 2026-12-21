@@ -337,19 +337,133 @@ describe('built-in template caching and import folder search', () => {
     expect(fetches).toBe(1);
   });
 
-  it('passes search prefix to Storage listImportFolder requests', async () => {
-    let listBody: unknown;
+  it('awaits delayed cache.put writes when no waitUntil context is provided and ignores rejections', async () => {
+    let finishedPut = false;
+    const edgeStore = new Map<string, Response>();
+    vi.stubGlobal('caches', {
+      default: {
+        match: vi.fn(async (req: Request) => edgeStore.get(req.url)?.clone()),
+        put: vi.fn(async (req: Request, res: Response) => {
+          await new Promise((resolve) => setTimeout(resolve, 20));
+          edgeStore.set(req.url, res);
+          finishedPut = true;
+        }),
+      },
+    });
+    routeUpstream({
+      [`POST /storage/v1/object/sign/document-templates/${shaPath}`]: () => ({
+        signedURL: `/object/sign/document-templates/${shaPath}?token=tok`,
+      }),
+      [`GET /storage/v1/object/sign/document-templates/${shaPath}`]: () =>
+        new Response(new Uint8Array([8, 9])),
+    });
+
+    const store = adminFileStore(testEnv({ SUPABASE_SECRET_KEY: testSecretKey }));
+    expect(await store.readTemplate(shaPath)).toEqual(new Uint8Array([8, 9]));
+    expect(finishedPut).toBe(true);
+
+    clearBuiltInTemplateCache();
+    vi.stubGlobal('caches', {
+      default: {
+        match: vi.fn(async () => undefined),
+        put: vi.fn(async () => {
+          throw new Error('cache write failed');
+        }),
+      },
+    });
+    expect(await store.readTemplate(shaPath)).toEqual(new Uint8Array([8, 9]));
+  });
+
+  it('registers delayed and rejected cache.put writes with waitUntil when provided', async () => {
+    let resolvePut!: () => void;
+    let finishedPut = false;
+    const pending: Promise<unknown>[] = [];
+    vi.stubGlobal('caches', {
+      default: {
+        match: vi.fn(async () => undefined),
+        put: vi.fn(
+          () =>
+            new Promise<void>((resolve) => {
+              resolvePut = () => {
+                finishedPut = true;
+                resolve();
+              };
+            })
+        ),
+      },
+    });
+    routeUpstream({
+      [`POST /storage/v1/object/sign/document-templates/${shaPath}`]: () => ({
+        signedURL: `/object/sign/document-templates/${shaPath}?token=tok`,
+      }),
+      [`GET /storage/v1/object/sign/document-templates/${shaPath}`]: () =>
+        new Response(new Uint8Array([1, 2, 3])),
+    });
+
+    const store = adminFileStore(
+      testEnv({ SUPABASE_SECRET_KEY: testSecretKey }),
+      undefined,
+      (work) => {
+        pending.push(work);
+      }
+    );
+    expect(await store.readTemplate(shaPath)).toEqual(new Uint8Array([1, 2, 3]));
+    expect(finishedPut).toBe(false);
+    expect(pending).toHaveLength(1);
+    resolvePut();
+    await Promise.all(pending);
+    expect(finishedPut).toBe(true);
+
+    clearBuiltInTemplateCache();
+    pending.length = 0;
+    vi.stubGlobal('caches', {
+      default: {
+        match: vi.fn(async () => undefined),
+        put: vi.fn(async () => {
+          throw new Error('edge cache rejected');
+        }),
+      },
+    });
+    expect(await store.readTemplate(shaPath)).toEqual(new Uint8Array([1, 2, 3]));
+    expect(pending).toHaveLength(1);
+    await expect(pending[0]).resolves.toBeUndefined();
+  });
+
+  it('passes search prefix and paginates Storage listImportFolder requests', async () => {
+    const requests: unknown[] = [];
     routeUpstream({
       'POST /storage/v1/object/list/imports': (request) => {
-        listBody = request.body;
-        return [{ name: 'file-1.page-1.json', metadata: { size: 42 } }];
+        const body = request.body as { offset?: number };
+        requests.push(body);
+        if ((body.offset ?? 0) === 0) {
+          return Array.from({ length: 1000 }, (_, i) => ({
+            name: `file-1.page-${i + 1}.json`,
+            metadata: { size: i + 1 },
+          }));
+        }
+        return [{ name: 'file-1.page-1001.json', metadata: { size: 1001 } }];
       },
     });
 
     const store = adminFileStore(testEnv({ SUPABASE_SECRET_KEY: testSecretKey }));
     const listed = await store.listImportFolder('org-1/imp-1', { search: 'file-1.page-' });
 
-    expect(listBody).toMatchObject({ prefix: 'org-1/imp-1', search: 'file-1.page-', limit: 1000 });
-    expect(listed).toEqual([{ name: 'file-1.page-1.json', size: 42 }]);
+    expect(requests).toEqual([
+      expect.objectContaining({
+        prefix: 'org-1/imp-1',
+        search: 'file-1.page-',
+        limit: 1000,
+        offset: 0,
+      }),
+      expect.objectContaining({
+        prefix: 'org-1/imp-1',
+        search: 'file-1.page-',
+        limit: 1000,
+        offset: 1000,
+      }),
+    ]);
+    expect(listed).toHaveLength(1001);
+    expect(listed[0]).toEqual({ name: 'file-1.page-1.json', size: 1 });
+    expect(listed[1000]).toEqual({ name: 'file-1.page-1001.json', size: 1001 });
   });
 });

@@ -95,22 +95,24 @@ vi.mock('@ssm-usor/document-engine', async (importOriginal) => {
       super(message);
     }
   }
+  const renderMockAnnex = (
+    domain: string,
+    body: { blocks: { kind: string; text?: string; paragraphs?: string[] }[] },
+    data: Record<string, unknown>
+  ) =>
+    new TextEncoder().encode(
+      JSON.stringify({
+        page: domain,
+        ...data,
+        text: body.blocks.map((block) => block.text ?? block.paragraphs!.join(' ')).join(' | '),
+      })
+    );
   return {
     ...engine,
     TemplateError,
     SigningAgreementDataError: class SigningAgreementDataError extends Error {},
-    renderAnnex: (
-      domain: string,
-      body: { blocks: { kind: string; text?: string; paragraphs?: string[] }[] },
-      data: Record<string, unknown>
-    ) =>
-      new TextEncoder().encode(
-        JSON.stringify({
-          page: domain,
-          ...data,
-          text: body.blocks.map((block) => block.text ?? block.paragraphs!.join(' ')).join(' | '),
-        })
-      ),
+    renderAnnex: renderMockAnnex,
+    renderAnnexZip: renderMockAnnex,
     appendAnnexes: (common: Uint8Array, annexes: Uint8Array[]) =>
       new TextEncoder().encode(
         JSON.stringify({

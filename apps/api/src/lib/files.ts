@@ -75,13 +75,25 @@ function templateEdgeCacheKey(supabaseUrl: string, path: string) {
   return new Request(`https://built-in-template.cache/${encodeURIComponent(supabaseUrl)}/${path}`);
 }
 
+type CacheWaitUntil = (work: Promise<unknown>) => void;
+
+function waitUntilOf(c: Context<ApiEnv>): CacheWaitUntil | undefined {
+  try {
+    const ctx = c.executionCtx;
+    return (work) => ctx.waitUntil(work);
+  } catch {
+    return undefined;
+  }
+}
+
 export function createFileStore(c: Context<ApiEnv>, options?: { detached?: boolean }) {
   const config = supabaseConfigOf(c.env);
   return fileStore(
     c.env,
     options?.detached ? undefined : c.req.raw.signal,
     config.SUPABASE_PUBLISHABLE_KEY,
-    `Bearer ${c.get('accessToken')}`
+    `Bearer ${c.get('accessToken')}`,
+    waitUntilOf(c)
   );
 }
 
@@ -89,13 +101,17 @@ export function createFileStore(c: Context<ApiEnv>, options?: { detached?: boole
 // in, and where every path comes from the token's own send; for the queue consumer, where
 // every path comes from a document of the job's own organization.
 export function createAdminFileStore(c: Context<ApiEnv>) {
-  return adminFileStore(c.env, c.req.raw.signal);
+  return adminFileStore(c.env, c.req.raw.signal, waitUntilOf(c));
 }
 
-export function adminFileStore(env: ApiEnv['Bindings'], signal?: AbortSignal) {
+export function adminFileStore(
+  env: ApiEnv['Bindings'],
+  signal?: AbortSignal,
+  waitUntil?: CacheWaitUntil
+) {
   const secretKey = secretKeySchema.safeParse(env.SUPABASE_SECRET_KEY);
   if (!secretKey.success) throw new ApiError('service_unavailable');
-  return fileStore(env, signal, secretKey.data, `Bearer ${secretKey.data}`);
+  return fileStore(env, signal, secretKey.data, `Bearer ${secretKey.data}`, waitUntil);
 }
 
 function parseContentLength(header: string | null): number | null {
@@ -137,7 +153,8 @@ function fileStore(
   env: ApiEnv['Bindings'],
   signal: AbortSignal | undefined,
   key: string,
-  authorization: string
+  authorization: string,
+  waitUntil?: CacheWaitUntil
 ) {
   const config = supabaseConfigOf(env);
   const storage = createClient<Database>(config.SUPABASE_URL, key, {
@@ -297,32 +314,36 @@ function fileStore(
     const edgeCache = workerDefaultCache();
     const edgeKey = edgeCache ? templateEdgeCacheKey(config.SUPABASE_URL, path) : null;
     if (edgeCache && edgeKey) {
-      try {
-        const edgeHit = await edgeCache.match(edgeKey);
-        if (edgeHit?.ok) {
-          const bytes = new Uint8Array(await edgeHit.arrayBuffer());
-          setCachedTemplate(memoryKey, bytes);
-          return bytes;
-        }
-      } catch {
-        // Fall through to Storage if the Workers Cache API is unavailable or rejects.
+      const edgeBytes = await Promise.resolve()
+        .then(async () => {
+          const edgeHit = await edgeCache.match(edgeKey);
+          return edgeHit?.ok ? new Uint8Array(await edgeHit.arrayBuffer()) : null;
+        })
+        .catch(() => null);
+      if (edgeBytes) {
+        setCachedTemplate(memoryKey, edgeBytes);
+        return edgeBytes;
       }
     }
 
     const bytes = await read(templatesBucket, path, 'read template');
     setCachedTemplate(memoryKey, bytes);
     if (edgeCache && edgeKey && bytes.byteLength <= templateCacheMaxEntryBytes) {
-      void edgeCache
-        .put(
-          edgeKey,
-          new Response(new Uint8Array(bytes), {
-            headers: {
-              'Content-Type': docxType,
-              'Cache-Control': 'public, max-age=31536000, immutable',
-            },
-          })
+      const put = Promise.resolve()
+        .then(() =>
+          edgeCache.put(
+            edgeKey,
+            new Response(new Uint8Array(bytes), {
+              headers: {
+                'Content-Type': docxType,
+                'Cache-Control': 'public, max-age=31536000, immutable',
+              },
+            })
+          )
         )
         .catch(() => undefined);
+      if (waitUntil) waitUntil(put);
+      else await put;
     }
     return bytes;
   }
