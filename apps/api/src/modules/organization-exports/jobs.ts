@@ -205,12 +205,12 @@ type WatchdogRow = {
 async function resendPendingWork(
   deps: OrganizationExportQueueDeps,
   row: WatchdogRow
-): Promise<boolean> {
+): Promise<void> {
   if (!deps.queue) throw new Error('EXPORT_QUEUE is not configured');
 
   if (row.join_started_at !== null) {
     await deps.queue.send({ type: 'join', exportId: row.id });
-    return true;
+    return;
   }
 
   const pending = await everyRow(
@@ -225,13 +225,10 @@ async function resendPendingWork(
     'pending export parts for watchdog'
   );
 
-  if (pending.length === 0) return false;
-
   await sendExportMessages(
     deps.queue,
     pending.map((part) => ({ type: 'slice', exportId: row.id, partId: part.id }))
   );
-  return true;
 }
 
 export async function runOrganizationExportWatchdog(
@@ -271,15 +268,20 @@ export async function runOrganizationExportWatchdog(
         continue;
       }
 
-      if (await resendPendingWork(deps, row)) {
-        const { error: markError } = await deps.db
-          .from('organization_exports')
-          .update({ watchdog_resent_at: nowIso })
-          .eq('id', row.id)
-          .eq('state', 'preparing');
-        if (markError) throw fromDatabaseError(markError, 'record stalled export resend');
-        result.resent += 1;
-      }
+      // Recorded before sending: a send that keeps failing must still end in a failed export, or
+      // it would stay in preparation and block the organization's next request.
+      const { data: marked, error: markError } = await deps.db
+        .from('organization_exports')
+        .update({ watchdog_resent_at: nowIso })
+        .eq('id', row.id)
+        .eq('state', 'preparing')
+        .eq('last_progressed_at', row.last_progressed_at)
+        .select('id')
+        .maybeSingle();
+      if (markError) throw fromDatabaseError(markError, 'record stalled export resend');
+      if (!marked) continue;
+      await resendPendingWork(deps, row);
+      result.resent += 1;
     } catch (rowError) {
       result.errors += 1;
       console.error(`Watchdog check for export ${row.id} failed: ${errorMessage(rowError)}`);

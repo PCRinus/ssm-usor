@@ -12,7 +12,6 @@ export type { OrganizationExportMessage };
 
 // Matches `max_retries: 3` in wrangler.jsonc plus the initial delivery.
 export const lastDelivery = 4;
-export const joinLeaseStaleMs = 2 * 60 * 1000;
 const retryDelaySeconds = 30;
 const queueBatchLimit = 100;
 
@@ -76,8 +75,7 @@ export const dispatchOrganizationExportMessage: OrganizationExportDispatcher = a
 async function handleTerminalExportMessage(
   deps: OrganizationExportQueueDeps,
   body: OrganizationExportMessage,
-  reason: string,
-  now = new Date()
+  reason: string
 ) {
   if (body.type === 'slice') {
     const { data: part, error } = await deps.db
@@ -98,27 +96,9 @@ async function handleTerminalExportMessage(
     return;
   }
 
-  const { data: exportRow, error } = await deps.db
-    .from('organization_exports')
-    .select('id, state, join_lease_holder, join_lease_heartbeat_at')
-    .eq('id', body.exportId)
-    .maybeSingle();
-  if (error) throw fromDatabaseError(error, 'read terminal export for join');
-  if (!exportRow || exportRow.state !== 'preparing') return;
-  const heartbeatMs = exportRow.join_lease_heartbeat_at
-    ? Date.parse(exportRow.join_lease_heartbeat_at)
-    : Number.NaN;
-  const leaseLive =
-    exportRow.join_lease_holder !== null &&
-    Number.isFinite(heartbeatMs) &&
-    now.getTime() - heartbeatMs < joinLeaseStaleMs;
-  if (leaseLive) return;
-
-  // Empty string cannot match any real holder (length check >= 1), so the RPC still blocks
-  // failing if another worker takes a live lease between this read and the update.
-  await failOrganizationExport(deps, body.exportId, reason, {
-    expectedLeaseHolder: exportRow.join_lease_holder ?? '',
-  });
+  // The delivery that threw has already released its lease. An empty string matches no holder
+  // (length check >= 1), so the RPC refuses when another delivery holds a live one.
+  await failOrganizationExport(deps, body.exportId, reason, { expectedLeaseHolder: '' });
 }
 
 export async function consumeOrganizationExportBatch(
@@ -192,6 +172,13 @@ export async function consumeOrganizationExportDeadLetters(
       continue;
     }
     const body = parsed.data;
+    // A dead join is one that found another delivery's lease each time, or crashed. It cannot tell
+    // a join that is still going, or about to continue, from a lost one; the watchdog can.
+    if (body.type === 'join') {
+      console.error(`Dead-letter export join for ${body.exportId} was left to the watchdog.`);
+      message.ack();
+      continue;
+    }
     try {
       await handleTerminalExportMessage(deps, body, `dead_letter_${body.type}`);
       message.ack();

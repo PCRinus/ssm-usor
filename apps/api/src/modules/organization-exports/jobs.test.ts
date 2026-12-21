@@ -1,5 +1,5 @@
 import type { MailService, OrganizationExportNoticeEmail } from '@ssm-usor/contracts';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { adminClient } from '../../lib/admin-db';
 import type { AlertMessage, AlertSender } from '../../lib/alerts';
@@ -239,7 +239,7 @@ describe('hourly organization export watchdog', () => {
         },
       ],
       'GET /rest/v1/organization_export_parts': () => [{ id: part1Id }, { id: part2Id }],
-      'PATCH /rest/v1/organization_exports': () => [],
+      'PATCH /rest/v1/organization_exports': () => [{ id: exportId }],
     });
 
     const result = await runOrganizationExportWatchdog(deps, now);
@@ -251,6 +251,36 @@ describe('hourly organization export watchdog', () => {
     ]);
     expect(sentAlerts).toEqual([]);
     expect(sentEmails).toEqual([]);
+  });
+
+  it('records the re-send before sending, so a queue that refuses it still ends in a failure', async () => {
+    const errored = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const rawProgress = '2026-12-20T12:10:00.123456+00:00';
+    const { deps } = makeDeps({
+      'GET /rest/v1/organization_exports': () => [
+        {
+          id: exportId,
+          last_progressed_at: rawProgress,
+          join_started_at: '2026-12-20T12:10:00+00:00',
+          watchdog_resent_at: null,
+        },
+      ],
+      'PATCH /rest/v1/organization_exports': () => [{ id: exportId }],
+    });
+    deps.queue = {
+      send: () => Promise.reject(new Error('queue is down')),
+      sendBatch: () => Promise.reject(new Error('queue is down')),
+    } as unknown as typeof deps.queue;
+    const now = new Date('2026-12-20T14:17:00.000Z');
+
+    const result = await runOrganizationExportWatchdog(deps, now);
+
+    expect(result).toEqual({ resent: 0, failed: 0, errors: 1 });
+    const patches = callsTo('/rest/v1/organization_exports', 'PATCH');
+    expect(patches).toHaveLength(1);
+    expect(patches[0]?.body).toEqual({ watchdog_resent_at: now.toISOString() });
+    expect(patches[0]?.url.searchParams.get('last_progressed_at')).toBe(`eq.${rawProgress}`);
+    errored.mockRestore();
   });
 
   it('ignores a preparing export whose last_progressed_at is less than 2 hours old', async () => {
@@ -347,7 +377,7 @@ describe('hourly organization export watchdog', () => {
           watchdog_resent_at: null,
         },
       ],
-      'PATCH /rest/v1/organization_exports': () => [],
+      'PATCH /rest/v1/organization_exports': () => [{ id: exportId }],
     });
 
     const result = await runOrganizationExportWatchdog(deps, now);

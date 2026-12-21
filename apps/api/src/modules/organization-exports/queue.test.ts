@@ -219,6 +219,26 @@ describe('organization export main queue consumer', () => {
     errored.mockRestore();
   });
 
+  it('fails a join that throws on its last delivery only while no other delivery holds the lease', async () => {
+    const errored = vi.spyOn(console, 'error').mockImplementation(() => {});
+    let rpcArgs: unknown;
+    const { env, deps } = makeDeps({
+      'POST /rest/v1/rpc/fail_organization_export': (call) => {
+        rpcArgs = call.body;
+        return false;
+      },
+    });
+
+    const message = queueMessage({ type: 'join', exportId }, lastDelivery);
+    await consumeOrganizationExportBatch({ messages: [message] }, env, deps, async () => {
+      throw new Error('storage is down');
+    });
+
+    expect(message.acked).toBe(true);
+    expect(rpcArgs).toEqual({ p_export_id: exportId, p_expected_lease_holder: '' });
+    errored.mockRestore();
+  });
+
   it('does not clean storage or notify when fail_organization_export returns false', async () => {
     const errored = vi.spyOn(console, 'error').mockImplementation(() => {});
     const { env, deps, sentAlerts, sentEmails } = makeDeps({
@@ -322,17 +342,9 @@ describe('organization export dead-letter consumer', () => {
     expect(sentAlerts[0]?.lines).toContain('Reason: dead_letter_slice');
   });
 
-  it('does nothing when failing an export that is no longer preparing', async () => {
-    const { env, deps, sentAlerts, sentEmails } = makeDeps({
-      'GET /rest/v1/organization_exports': () => [
-        {
-          id: exportId,
-          state: 'ready',
-          join_lease_holder: null,
-          join_lease_heartbeat_at: null,
-        },
-      ],
-    });
+  it('leaves a dead-letter join to the watchdog, whatever its lease', async () => {
+    const errored = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { env, deps, sentAlerts, sentEmails } = makeDeps({});
 
     const message = queueMessage({ type: 'join', exportId }, 1);
     await consumeOrganizationExportDeadLetters({ messages: [message] }, env, deps);
@@ -341,77 +353,6 @@ describe('organization export dead-letter consumer', () => {
     expect(callsTo('/rest/v1/rpc/fail_organization_export', 'POST')).toHaveLength(0);
     expect(sentAlerts).toEqual([]);
     expect(sentEmails).toEqual([]);
-  });
-
-  it('acks and drops a dead-letter join when a live lease is held', async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date('2026-12-20T12:01:30.000Z'));
-
-    const { env, deps, sentAlerts, sentEmails } = makeDeps({
-      'GET /rest/v1/organization_exports': () => [
-        {
-          id: exportId,
-          state: 'preparing',
-          join_lease_holder: 'holder-2',
-          join_lease_heartbeat_at: '2026-12-20T12:00:00.000Z',
-        },
-      ],
-    });
-
-    const message = queueMessage({ type: 'join', exportId }, 1);
-    await consumeOrganizationExportDeadLetters({ messages: [message] }, env, deps);
-
-    expect(message.acked).toBe(true);
-    expect(callsTo('/rest/v1/rpc/fail_organization_export', 'POST')).toHaveLength(0);
-    expect(sentAlerts).toEqual([]);
-    expect(sentEmails).toEqual([]);
-  });
-
-  it('fails the export on a dead-letter join with p_expected_lease_holder when the lease is stale or null', async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date('2026-12-20T12:05:00.000Z'));
-
-    for (const [leaseHolder, heartbeatAt, expectedArg] of [
-      ['holder-2', '2026-12-20T12:02:59.000Z', 'holder-2'],
-      [null, null, ''],
-    ] as const) {
-      let rpcArgs: unknown;
-      const { env, deps, sentAlerts, sentEmails } = makeDeps({
-        'GET /rest/v1/organization_exports': (call) => {
-          if (call.url.searchParams.get('select')?.includes('join_lease_holder')) {
-            return [
-              {
-                id: exportId,
-                state: 'preparing',
-                join_lease_holder: leaseHolder,
-                join_lease_heartbeat_at: heartbeatAt,
-              },
-            ];
-          }
-          return [{ id: exportId, organization_id: testOrganizationId, requested_by: testUser.id }];
-        },
-        'POST /rest/v1/rpc/fail_organization_export': (call) => {
-          rpcArgs = call.body;
-          return true;
-        },
-        'POST /storage/v1/object/list/organization-exports': () => [],
-        'GET /rest/v1/organization_members': () => [{ user_id: testUser.id }],
-        'GET /rest/v1/organizations': () => [{ name: 'Prevenire Plus SRL' }],
-        [`GET /auth/v1/admin/users/${testUser.id}`]: () => ({
-          user: { id: testUser.id, email: 'owner@exemplu.ro' },
-        }),
-      });
-
-      const message = queueMessage({ type: 'join', exportId }, 1);
-      await consumeOrganizationExportDeadLetters({ messages: [message] }, env, deps);
-
-      expect(message.acked).toBe(true);
-      expect(rpcArgs).toEqual({
-        p_export_id: exportId,
-        p_expected_lease_holder: expectedArg,
-      });
-      expect(sentEmails).toHaveLength(1);
-      expect(sentAlerts[0]?.lines).toContain('Reason: dead_letter_join');
-    }
+    errored.mockRestore();
   });
 });
