@@ -17,7 +17,14 @@ import { formatExportDate } from '../archive/dates';
 import { buildItmReportSignatureEvidenceCsv } from '../archive/signature-evidence';
 import type { OrganizationExportQueueDeps } from '../queue';
 import type { ArchiveFileSource, SliceExport, SliceListing } from '../slice-source';
-import { csvBytesFile, csvFile, dateOf, documentsBucketMaxBytes, type PathRegistry } from './paths';
+import {
+  csvBytesFile,
+  csvFile,
+  dateOf,
+  documentsBucketMaxBytes,
+  drawnAloneBytes,
+  type PathRegistry,
+} from './paths';
 
 type Tables = Database['public']['Tables'];
 
@@ -176,6 +183,7 @@ export async function collectItmReports(
     files.push({
       path: paths.file(reportDir, `${baseName}.${extension}`),
       size: null,
+      expectedBytes: drawnAloneBytes,
       modifiedAt: reportModifiedAt,
       read: async () => {
         const services = itmReportServicesFor(deps.db, deps.files, null);
@@ -203,6 +211,7 @@ export async function collectItmReports(
       files.push({
         path: paths.file(reportDir, `${baseName}.pdf`),
         size: null,
+        expectedBytes: drawnAloneBytes,
         modifiedAt: reportModifiedAt,
         read: async () => {
           const services = itmReportServicesFor(deps.db, deps.files, pdfConverterFor(deps.env));

@@ -918,7 +918,7 @@ describe('organization export engine: slices', () => {
       }
     );
 
-    expect(maxActiveReads).toBeLessThanOrEqual(3);
+    expect(maxActiveReads).toBe(3);
 
     const roomy = createFakeBackend();
     roomy.seedExport();
