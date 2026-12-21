@@ -731,4 +731,215 @@ describe('per-client bulk document actions (Proposal B)', () => {
     const dialog = await screen.findByTestId('pack-bulk-confirm-dialog');
     expect(dialog.textContent).toContain('se actualizează odată cu instrucțiunile proprii');
   });
+
+  it('defers SU 7.2 in section 7 while another SU section has drafts and allows issuing 7.2 once it is the only SU draft', async () => {
+    const user = userEvent.setup();
+    const fireDecision = {
+      id: '66666666-6666-4666-8666-666666666671',
+      clientId,
+      typeKey: 'fire_decision_organization',
+      title: 'Decizia privind organizarea apărării împotriva incendiilor',
+      decisionNumber: 1,
+      period: null,
+      editable: true,
+      draft: revision({ id: 'a6666666-6666-4666-8666-666666666671' }),
+      issued: null,
+    };
+    const fireAnnual = {
+      id: '66666666-6666-4666-8666-666666666672',
+      clientId,
+      typeKey: 'fire_annual_report',
+      title: 'Raport de evaluare',
+      decisionNumber: null,
+      period: '20262',
+      editable: true,
+      draft: revision({ id: 'a6666666-6666-4666-8666-666666666672' }),
+      issued: null,
+    };
+
+    setupRoutes({
+      set: 'fire_safety',
+      items: [fireDecision, fireAnnual],
+      behind: [],
+    });
+    mountApp(
+      authFixture(makeSession()).client,
+      `/clienti/${clientId}/documente-su?section=inspectorate`
+    );
+
+    await screen.findByTestId('pack-section');
+    expect(screen.queryByTestId('section-bulk-actions')).toBeNull();
+
+    cleanup();
+    const startedBodies: Record<string, unknown>[] = [];
+    setupRoutes({
+      set: 'fire_safety',
+      items: [fireAnnual],
+      behind: [],
+      onStart: (body) => {
+        startedBodies.push(body);
+        return Response.json(
+          {
+            job: {
+              id: '88888888-8888-4888-8888-888888888896',
+              clientId,
+              set: 'fire_safety',
+              action: 'issue',
+              sectionId: 'inspectorate',
+              requestedBy: 'user-1',
+              requestedAt: new Date().toISOString(),
+              finishedAt: new Date().toISOString(),
+              total: 1,
+              done: 1,
+              skipped: 0,
+              failed: 0,
+              items: [],
+            },
+          },
+          { status: 201 }
+        );
+      },
+    });
+    mountApp(
+      authFixture(makeSession()).client,
+      `/clienti/${clientId}/documente-su?section=inspectorate`
+    );
+
+    await user.click(await screen.findByTestId('section-bulk-issue'));
+    const dialog = await screen.findByTestId('pack-bulk-confirm-dialog');
+    expect(dialog.textContent).toContain('Emiți 1 ciornă din „Documente pentru inspectorat”?');
+    await user.click(within(dialog).getByTestId('pack-bulk-confirm'));
+    expect(startedBodies).toEqual([
+      {
+        set: 'fire_safety',
+        action: 'issue',
+        documentIds: [fireAnnual.id],
+        sectionId: 'inspectorate',
+      },
+    ]);
+  });
+
+  it('clears section confirm dialog on navigation and hides section actions for archived clients and hand-edited-only sections', async () => {
+    const user = userEvent.setup();
+    setupRoutes({ items: [doc1, doc2Edited, doc4ReadyDraft], behind: [] });
+    const { router } = mountApp(
+      authFixture(makeSession()).client,
+      `/clienti/${clientId}/documente-ssm?section=decisions`
+    );
+
+    await user.click(await screen.findByTestId('section-bulk-update'));
+    await screen.findByTestId('pack-bulk-confirm-dialog');
+
+    await router.navigate({
+      to: '/clienti/$clientId/documente-ssm',
+      params: { clientId },
+      search: { section: 'control-report' },
+    });
+    await waitFor(() => {
+      expect(screen.queryByTestId('pack-bulk-confirm-dialog')).toBeNull();
+    });
+    await router.navigate({
+      to: '/clienti/$clientId/documente-ssm',
+      params: { clientId },
+      search: { section: 'decisions' },
+    });
+    await screen.findByTestId('section-bulk-update');
+    expect(screen.queryByTestId('pack-bulk-confirm-dialog')).toBeNull();
+
+    cleanup();
+    setupRoutes({ items: [doc2Edited], behind: [] });
+    mountApp(
+      authFixture(makeSession()).client,
+      `/clienti/${clientId}/documente-ssm?section=prevention-plan`
+    );
+    await screen.findByTestId('pack-section');
+    expect(screen.queryByTestId('section-bulk-actions')).toBeNull();
+
+    cleanup();
+    mockRoutes((init, url) => {
+      const { pathname } = url;
+      if (pathname === '/me') return Response.json(meRecord());
+      if (pathname === `/clients/${clientId}`) {
+        return Response.json({
+          client: { ...sampleClient, archivedAt: '2026-12-01T10:00:00+00:00' },
+        });
+      }
+      if (pathname === `/clients/${clientId}/documents`) {
+        return Response.json({
+          items: [doc1],
+          lastGeneration: { issueDate: '2026-01-19', firstDecisionNumber: 1 },
+          notApplicable: [],
+          currentEmployeeCount: 12,
+        });
+      }
+      if (pathname === '/documents/behind') return Response.json({ items: [] });
+      if (pathname === '/documents/behind/summary') {
+        return Response.json({ counts: { occupational_safety: 0, fire_safety: 0 }, running: [] });
+      }
+      if (pathname === `/clients/${clientId}/documents/jobs/current`) {
+        return Response.json({ job: null });
+      }
+      if (pathname === `/clients/${clientId}/workplaces`) return Response.json({ items: [] });
+      if (pathname === '/evacuation-plans') return Response.json({ items: [] });
+      if (pathname === '/imports') return Response.json({ items: [] });
+      return undefined;
+    });
+    mountApp(
+      authFixture(makeSession()).client,
+      `/clienti/${clientId}/documente-ssm?section=decisions`
+    );
+    await screen.findByTestId('pack-section');
+    expect(screen.queryByTestId('section-bulk-actions')).toBeNull();
+  });
+
+  it('closes confirmation without starting a whole-pack job if eligible documents disappear before confirm', async () => {
+    const user = userEvent.setup();
+    let currentItems: unknown[] = [doc1, doc4ReadyDraft];
+    const startedBodies: Record<string, unknown>[] = [];
+    mockRoutes((init, url) => {
+      const { pathname } = url;
+      const method = init?.method ?? 'GET';
+      if (pathname === '/me') return Response.json(meRecord());
+      if (pathname === `/clients/${clientId}`) return Response.json({ client: sampleClient });
+      if (pathname === `/clients/${clientId}/documents`) {
+        return Response.json({
+          items: currentItems,
+          lastGeneration: { issueDate: '2026-01-19', firstDecisionNumber: 1 },
+          notApplicable: [],
+          currentEmployeeCount: 12,
+        });
+      }
+      if (pathname === '/documents/behind') return Response.json({ items: [] });
+      if (pathname === '/documents/behind/summary') {
+        return Response.json({ counts: { occupational_safety: 0, fire_safety: 0 }, running: [] });
+      }
+      if (pathname === `/clients/${clientId}/documents/jobs/current`) {
+        return Response.json({ job: null });
+      }
+      if (pathname === `/clients/${clientId}/documents/jobs` && method === 'POST') {
+        startedBodies.push(JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>);
+        return Response.json({ job: null }, { status: 201 });
+      }
+      if (pathname === `/clients/${clientId}/workplaces`) return Response.json({ items: [] });
+      if (pathname === '/evacuation-plans') return Response.json({ items: [] });
+      if (pathname === '/imports') return Response.json({ items: [] });
+      return undefined;
+    });
+
+    const { queryClient } = mountApp(
+      authFixture(makeSession()).client,
+      `/clienti/${clientId}/documente-ssm?section=decisions`
+    );
+
+    await user.click(await screen.findByTestId('section-bulk-update'));
+    await screen.findByTestId('pack-bulk-confirm-dialog');
+
+    currentItems = [doc4ReadyDraft];
+    await queryClient.invalidateQueries();
+
+    await waitFor(() => {
+      expect(screen.queryByTestId('pack-bulk-confirm-dialog')).toBeNull();
+    });
+    expect(startedBodies).toEqual([]);
+  });
 });

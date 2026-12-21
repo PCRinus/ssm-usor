@@ -87,6 +87,11 @@ export function DocumentsCard<Set extends DocumentSet>({
     | { action: ClientDocumentJobAction; scope: 'section'; sectionId: string }
     | null
   >(null);
+  const [prevSection, setPrevSection] = useState(section);
+  if (prevSection !== section) {
+    setPrevSection(section);
+    if (bulkConfirming !== null) setBulkConfirming(null);
+  }
   const [generating, setGenerating] = useState(false);
   const [unfoldedTypes, setUnfoldedTypes] = useState<ReadonlySet<string>>(new Set());
 
@@ -374,19 +379,35 @@ export function DocumentsCard<Set extends DocumentSet>({
       : null;
   const confirmTargetSummary =
     activeConfirm?.scope === 'section' ? sectionBulkSummary : bulkSummary;
-  const confirmSectionTitle = activeConfirm?.scope === 'section' ? openedSection?.title : undefined;
+  const confirmTargetIds =
+    activeConfirm && confirmTargetSummary
+      ? (activeConfirm.action === 'update'
+          ? confirmTargetSummary.actionableUpdate
+          : confirmTargetSummary.actionableIssue
+        ).map((row) => row.document.id)
+      : [];
+  const visibleConfirm = activeConfirm && confirmTargetIds.length > 0 ? activeConfirm : null;
+  const confirmSectionTitle =
+    visibleConfirm?.scope === 'section' ? openedSection?.title : undefined;
 
   async function confirmBulk(action: ClientDocumentJobAction) {
-    if (!activeConfirm) return;
-    const targetSummary = activeConfirm.scope === 'section' ? sectionBulkSummary : bulkSummary;
+    if (!visibleConfirm) {
+      setBulkConfirming(null);
+      return;
+    }
+    const targetSummary = visibleConfirm.scope === 'section' ? sectionBulkSummary : bulkSummary;
     const documentIds = targetSummary
       ? (action === 'update' ? targetSummary.actionableUpdate : targetSummary.actionableIssue).map(
           (row) => row.document.id
         )
-      : undefined;
-    const sectionId = activeConfirm.scope === 'section' ? activeConfirm.sectionId : undefined;
+      : [];
+    if (documentIds.length === 0) {
+      setBulkConfirming(null);
+      return;
+    }
+    const sectionId = visibleConfirm.scope === 'section' ? visibleConfirm.sectionId : undefined;
     await bulkJob.start(action, {
-      ...(documentIds?.length ? { documentIds } : {}),
+      documentIds,
       ...(sectionId ? { sectionId } : {}),
     });
     setBulkConfirming(null);
@@ -460,7 +481,7 @@ export function DocumentsCard<Set extends DocumentSet>({
       )}
       {confirmTargetSummary && (
         <BulkConfirmDialog
-          action={activeConfirm?.action ?? null}
+          action={visibleConfirm?.action ?? null}
           set={set}
           summary={confirmTargetSummary}
           sectionTitle={confirmSectionTitle}

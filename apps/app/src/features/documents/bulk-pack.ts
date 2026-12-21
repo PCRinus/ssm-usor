@@ -83,7 +83,10 @@ export function analyzeRowsBulk(
 
   const issueRows = docRows.filter((row) => row.status === 'draft');
   const hasOtherFireDraft =
-    set === 'fire_safety' && issueRows.some((row) => row.document.typeKey !== 'fire_annual_report');
+    set === 'fire_safety' &&
+    allDocRows.some(
+      (row) => row.status === 'draft' && row.document.typeKey !== 'fire_annual_report'
+    );
   const deferredAnnualReport = hasOtherFireDraft
     ? (issueRows.find((row) => row.document.typeKey === 'fire_annual_report') ?? null)
     : null;
