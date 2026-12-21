@@ -1532,14 +1532,12 @@ function fireContext(
   if (scope.include('fire.substances')) {
     if (scope.include('fire.substances.entries')) {
       result.substances = fireSubstances(facts.fireSafety.substances);
-    } else if (
-      facts.fireSafety.substances.state === 'listed' &&
-      facts.fireSafety.substances.entries.length > 0
-    ) {
+    } else {
+      const listed = facts.fireSafety.substances.state === 'listed';
       result.substances = {
-        state: 'listed',
-        none: false,
-        listed: true,
+        state: listed ? 'listed' : 'none',
+        none: !listed,
+        listed,
       } as FireContext['substances'];
     }
   }

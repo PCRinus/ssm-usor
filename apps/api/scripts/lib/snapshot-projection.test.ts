@@ -168,6 +168,72 @@ describe('projected snapshots across all 59 real SSM and SU templates', () => {
     expect(projectedBytes).toBeLessThan(fullBytes * 0.4);
   }, 30_000);
 
+  it('produces zero staleness through rulesOf().printedData across fact variants (including substances: none and mobile_site)', () => {
+    const variants: [string, DocumentFacts][] = [
+      ['base fixture', baseFacts],
+      [
+        'substances none and smoking forbidden',
+        {
+          ...baseFacts,
+          fireSafety: {
+            ...baseFacts.fireSafety,
+            card: {
+              ...baseFacts.fireSafety.card!,
+              smokingPolicy: 'forbidden_everywhere',
+              smokingPlace: null,
+            },
+            substances: { state: 'none', entries: [] },
+          },
+        },
+      ],
+      [
+        'mobile site',
+        {
+          ...baseFacts,
+          workplaces: baseFacts.workplaces.map((workplace) =>
+            workplace.id === workshopId
+              ? { ...workplace, kind: 'mobile_site', floorAreaM2: null, extinguisherNorm: null }
+              : workplace
+          ),
+        },
+      ],
+    ];
+
+    for (const [label, variant] of variants) {
+      const ssmContext = buildDocumentContext(variant);
+      for (const entry of ssmEntries) {
+        if (entry.typeKey === 'decision_workers_representative') continue;
+        const decisionNumber = decisionNumberOf(ssmContext, entry.typeKey);
+        const merged = mergeSetDocument('ssm', entry.typeKey, entry.path, variant, true);
+        const roundTripped = JSON.parse(JSON.stringify(merged.snapshot)) as Record<string, unknown>;
+        const rebuilt = rulesOf(
+          { ...variant, set: 'occupational_safety', clientArchived: false },
+          { issueDate: variant.issueDate, firstDecisionNumber: 1, period: null }
+        ).printedData(entry.typeKey, decisionNumber, snapshotPaths(roundTripped));
+        expect(printedDataChanged(roundTripped, rebuilt), `${label} / ${entry.typeKey}`).toBe(
+          false
+        );
+      }
+
+      for (const entry of fireEntries) {
+        const dated = datedFor(entry.typeKey, variant);
+        const merged = mergeSetDocument('fire', entry.typeKey, entry.path, variant, true);
+        const roundTripped = JSON.parse(JSON.stringify(merged.snapshot)) as Record<string, unknown>;
+        const rebuilt = rulesOf(
+          { ...dated, set: 'fire_safety', clientArchived: false },
+          {
+            issueDate: variant.issueDate,
+            firstDecisionNumber: variant.firstDecisionNumber,
+            period: dated.period,
+          }
+        ).printedData(entry.typeKey, null, snapshotPaths(roundTripped));
+        expect(printedDataChanged(roundTripped, rebuilt), `${label} / ${entry.typeKey}`).toBe(
+          false
+        );
+      }
+    }
+  }, 60_000);
+
   describe('targeted domain mutations mark only documents that print or retain the changed fact', () => {
     const mutations: {
       name: string;
@@ -784,6 +850,62 @@ describe('projected snapshots across all 59 real SSM and SU templates', () => {
         client: { ...baseFacts.client, trainingDayTo: null },
       };
       expect(await staleIn('ssm', cleared)).toEqual(['decision_training']);
+    });
+
+    it('clearing workerTrainingIntervalMonths leaves own_instructions, training_themes and ssm_duties clean when every execution post has its own override', async () => {
+      const cleared: DocumentFacts = {
+        ...baseFacts,
+        client: { ...baseFacts.client, workerTrainingIntervalMonths: null },
+      };
+      const stale = await staleIn('ssm', cleared);
+      expect(stale).toEqual(['decision_training']);
+    });
+
+    it('unchanged substances state none leaves every SU draft clean via presentDocuments', async () => {
+      const noneSubstances: DocumentFacts = {
+        ...baseFacts,
+        fireSafety: { ...baseFacts.fireSafety, substances: { state: 'none', entries: [] } },
+      };
+      const rows: DocumentRow[] = fireEntries.map((entry) => {
+        const merged = mergeSetDocument('fire', entry.typeKey, entry.path, noneSubstances, true);
+        return {
+          id: `doc-none-${entry.typeKey}`,
+          client_id: 'client-1',
+          type_key: entry.typeKey,
+          title: entry.typeKey,
+          decision_number: null,
+          period: isDatedDocumentType(entry.typeKey) ? 20262 : null,
+          document_group: documentSetGroups.fire_safety,
+          document_revisions: [
+            {
+              id: `rev-none-${entry.typeKey}`,
+              revision: 1,
+              status: 'draft',
+              docx_path: `${entry.typeKey}.docx`,
+              pdf_path: null,
+              generation_id: 'gen-1',
+              data_snapshot: JSON.parse(JSON.stringify(merged.snapshot)) as Json,
+              edited_at: null,
+              issued_at: null,
+              created_at: '2026-01-19T00:00:00Z',
+              document_generations: {
+                issue_date: baseFacts.issueDate,
+                first_decision_number: baseFacts.firstDecisionNumber,
+              },
+              document_template_versions: null,
+              document_signed_copies: null,
+            },
+          ],
+        };
+      });
+      const presented = await presentDocuments(emptyAnnexDb as never, rows, {
+        ...noneSubstances,
+        set: 'fire_safety',
+        clientArchived: false,
+      });
+      expect(presented.filter((doc) => doc.draft?.dataChanged).map((doc) => doc.typeKey)).toEqual(
+        []
+      );
     });
 
     it('clearing trainingDayTo in SU marks only fire_decision_training and fire_training_schedule', async () => {

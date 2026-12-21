@@ -639,9 +639,16 @@ function missingDocumentPaths(facts: SsmSetFacts, code: MissingDocumentData): re
       if (withPosts.includes('execution')) paths.push('training.workerMonths');
       paths.push('themes');
     }
+    const inheritsMissingInterval = facts.jobPositions.some(
+      (position) =>
+        position.trainingIntervalMonths === null &&
+        categoryInterval(facts.client, position.staffCategory) === null
+    );
     if (adminMissing || workerMissing) {
+      paths.push('training.intervalPhrase');
+    }
+    if (inheritsMissingInterval) {
       paths.push(
-        'training.intervalPhrase',
         'positions[].intervalLabel',
         'equippedPositions[].intervalLabel',
         'dutyAnnexes',
