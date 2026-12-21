@@ -31,19 +31,19 @@ describe('sanitizeFolderName', () => {
     const first = sanitizeFolderName(longA, { parentPath });
     expect(`${parentPath}/${first}`.length).toBeLessThanOrEqual(200);
 
-    const used = new Set([first]);
+    const used = new Set([first.toLowerCase()]);
     const second = sanitizeFolderName(longB, { parentPath, used });
     expect(second.endsWith(' (2)')).toBe(true);
     expect(`${parentPath}/${second}`.length).toBeLessThanOrEqual(200);
 
-    used.add(second);
+    used.add(second.toLowerCase());
     const third = sanitizeFolderName(longB, { parentPath, used });
     expect(third.endsWith(' (3)')).toBe(true);
     expect(`${parentPath}/${third}`.length).toBeLessThanOrEqual(200);
   });
 
   it('matches already-used names case-insensitively', () => {
-    const used = new Set(['Prevent S.R.L']);
+    const used = new Set(['prevent s.r.l']);
     expect(sanitizeFolderName('prevent s.r.l.', { used })).toBe('prevent s.r.l (2)');
   });
 });
@@ -58,9 +58,9 @@ describe('sanitizeFileName', () => {
 
     const used = new Set<string>();
     const first = sanitizeFileName('Fișă.pdf', { used });
-    used.add(first);
+    used.add(first.toLowerCase());
     const second = sanitizeFileName('fișă.pdf', { used });
-    used.add(second);
+    used.add(second.toLowerCase());
     const third = sanitizeFileName('FIȘĂ.PDF', { used });
 
     expect(first).toBe('Fișă.pdf');
@@ -76,7 +76,7 @@ describe('sanitizeFileName', () => {
     expect(first.endsWith('.docx')).toBe(true);
     expect(`${parentPath}/${first}`.length).toBeLessThanOrEqual(100);
 
-    const used = new Set([first]);
+    const used = new Set([first.toLowerCase()]);
     const second = sanitizeFileName(raw, { parentPath, maxPathLength: 100, used });
     expect(second.endsWith(' (2).docx')).toBe(true);
     expect(`${parentPath}/${second}`.length).toBeLessThanOrEqual(100);
@@ -84,7 +84,7 @@ describe('sanitizeFileName', () => {
   });
 
   it('handles extensionless files and numbered titles without confusing dots for extensions', () => {
-    const used = new Set(['1. Raport anual']);
+    const used = new Set(['1. raport anual']);
     expect(sanitizeFileName('1. Raport anual', { used })).toBe('1. Raport anual (2)');
     expect(sanitizeFileName('???')).toBe('fisier');
   });

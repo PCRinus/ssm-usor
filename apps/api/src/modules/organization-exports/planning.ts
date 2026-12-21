@@ -85,7 +85,7 @@ export function planClientFolderNames(clients: readonly ExportClientRow[]): Map<
         });
       }
 
-      used.add(candidate);
+      used.add(candidate.toLowerCase());
       result.set(client.id, `${group.root}/${candidate}`);
     }
   }

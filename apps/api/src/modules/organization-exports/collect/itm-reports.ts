@@ -1,0 +1,216 @@
+import {
+  defaultItmReportFormat,
+  type ItmReportDocument,
+  itmReportFormatRules,
+  type ItmReportSemester,
+  itmReportSignerSlots,
+} from '@ssm-usor/contracts';
+
+import type { Database } from '../../../database.types';
+import { everyRow, fromDatabaseError } from '../../../lib/db';
+import { pdfConverterFor } from '../../../lib/pdf';
+import { computeItmReport, countyOf, toItmReportDocument } from '../../itm-reports/compute';
+import { loadItmReportSources } from '../../itm-reports/load';
+import { itmReportServicesFor, renderItmReport } from '../../itm-reports/render';
+import { frozenReport, type StoredReportRow, toStored } from '../../itm-reports/store';
+import { formatExportDate } from '../archive/dates';
+import { buildItmReportSignatureEvidenceCsv } from '../archive/signature-evidence';
+import type { OrganizationExportQueueDeps } from '../queue';
+import type { ArchiveFileSource, SliceExport, SliceListing } from '../slice-source';
+import { csvBytesFile, csvFile, dateOf, documentsBucketMaxBytes, type PathRegistry } from './paths';
+
+type Tables = Database['public']['Tables'];
+
+type ReportRow = StoredReportRow & {
+  id: string;
+  year: number;
+  half: number;
+};
+
+type SigningRow = Pick<
+  Tables['itm_report_signings']['Row'],
+  'id' | 'year' | 'half' | 'round' | 'storage_path' | 'updated_at'
+>;
+
+type SignatureRow = Tables['itm_report_signatures']['Row'];
+
+const reportSummaryHeaders = [
+  'An',
+  'Semestru',
+  'Model',
+  'Număr raport',
+  'Data raport',
+  'Stare',
+  'Trimis la',
+  'Număr înregistrare ITM',
+] as const;
+
+const semesterKey = (year: number, half: number) => `${year}-${half}`;
+
+export async function collectItmReports(
+  deps: OrganizationExportQueueDeps,
+  paths: PathRegistry,
+  exportRow: SliceExport
+): Promise<SliceListing> {
+  const organizationId = exportRow.organizationId;
+
+  const reports = await everyRow(
+    (from, to) =>
+      deps.db
+        .from('itm_reports')
+        .select(
+          'id, year, half, format, report_number, report_date, overrides, frozen, frozen_at, sent_on, itm_registration_number, updated_at'
+        )
+        .eq('organization_id', organizationId)
+        .order('year')
+        .order('half')
+        .order('id')
+        .range(from, to)
+        .returns<ReportRow[]>(),
+    'list ITM reports for export'
+  );
+
+  if (reports.length === 0) return { files: [], omissions: [] };
+
+  const [orgResult, signings, signatures] = await Promise.all([
+    deps.db.from('organizations').select('county_code').eq('id', organizationId).single(),
+    everyRow(
+      (from, to) =>
+        deps.db
+          .from('itm_report_signings')
+          .select('id, year, half, round, storage_path, updated_at')
+          .eq('organization_id', organizationId)
+          .is('voided_at', null)
+          .order('year')
+          .order('half')
+          .order('round', { ascending: false })
+          .order('id')
+          .range(from, to)
+          .returns<SigningRow[]>(),
+      'list ITM report signings for export'
+    ),
+    everyRow(
+      (from, to) =>
+        deps.db
+          .from('itm_report_signatures')
+          .select('*')
+          .eq('organization_id', organizationId)
+          .order('signed_at')
+          .order('created_at')
+          .order('id')
+          .range(from, to)
+          .returns<SignatureRow[]>(),
+      'list ITM report signatures for export'
+    ),
+  ]);
+  if (orgResult.error) throw fromDatabaseError(orgResult.error, 'read organization for ITM export');
+
+  const defaultFormat = defaultItmReportFormat(countyOf(orgResult.data.county_code));
+
+  const signingBySemester = new Map<string, SigningRow>();
+  for (const signing of signings) {
+    const key = semesterKey(signing.year, signing.half);
+    if (!signingBySemester.has(key)) signingBySemester.set(key, signing);
+  }
+
+  const signaturesBySigning = new Map<string, SignatureRow[]>();
+  for (const sig of signatures) {
+    const list = signaturesBySigning.get(sig.itm_report_signing_id) ?? [];
+    list.push(sig);
+    signaturesBySigning.set(sig.itm_report_signing_id, list);
+  }
+
+  const files: ArchiveFileSource[] = [];
+
+  const summaryRows = reports.map((row) => {
+    const signing = signingBySemester.get(semesterKey(row.year, row.half));
+    const frozen = row.sent_on || signing ? frozenReport(row) : null;
+    const format = frozen?.format ?? row.format ?? defaultFormat;
+    return [
+      row.year,
+      `S${row.half}`,
+      format,
+      row.report_number,
+      formatExportDate(row.report_date),
+      row.sent_on ? 'Trimis' : 'Ciornă',
+      formatExportDate(row.sent_on),
+      row.itm_registration_number,
+    ];
+  });
+
+  files.push(
+    csvFile(
+      paths.file('Rapoarte ITM', 'Rapoarte ITM.csv'),
+      reportSummaryHeaders,
+      summaryRows,
+      exportRow.requestedAt
+    )
+  );
+
+  for (const row of reports) {
+    const semester: ItmReportSemester = { year: row.year, half: row.half === 1 ? 1 : 2 };
+    const signing = signingBySemester.get(semesterKey(semester.year, semester.half));
+    const signingSignatures = signing ? (signaturesBySigning.get(signing.id) ?? []) : [];
+    const signedSlots = new Set(signingSignatures.map((sig) => sig.slot));
+    const allSlotsSigned =
+      signing !== undefined && itmReportSignerSlots.every((slot) => signedSlots.has(slot));
+    const frozen = row.sent_on || signing ? frozenReport(row) : null;
+    const format = frozen?.format ?? row.format ?? defaultFormat;
+    const extension = itmReportFormatRules[format].file;
+    const reportDir = paths.folder('Rapoarte ITM', `S${semester.half} ${semester.year}`, 24);
+    const baseName = `raport-semestrial-itm-S${semester.half}-${semester.year}`;
+    const reportModifiedAt = dateOf(row.updated_at, exportRow.requestedAt);
+
+    let cachedDocument: Promise<ItmReportDocument> | null = null;
+    const loadDocument = () => {
+      if (!cachedDocument) {
+        cachedDocument = (async () => {
+          if (frozen) return toItmReportDocument(frozen);
+          const sources = await loadItmReportSources(deps.db, semester, organizationId);
+          return toItmReportDocument(computeItmReport(sources, toStored(row)));
+        })();
+      }
+      return cachedDocument;
+    };
+
+    files.push({
+      path: paths.file(reportDir, `${baseName}.${extension}`),
+      size: null,
+      modifiedAt: reportModifiedAt,
+      read: async () => {
+        const services = itmReportServicesFor(deps.db, deps.files, null);
+        return (await renderItmReport(await loadDocument(), 'file', services)).bytes;
+      },
+    });
+
+    if (allSlotsSigned) {
+      const storagePath = signing.storage_path;
+      files.push({
+        path: paths.file(reportDir, `${baseName}-semnat.pdf`),
+        size: null,
+        maxBytes: documentsBucketMaxBytes,
+        modifiedAt: dateOf(signing.updated_at, reportModifiedAt),
+        read: () => deps.files.readDocument(storagePath, documentsBucketMaxBytes),
+      });
+      files.push(
+        csvBytesFile(
+          paths.file(reportDir, `${baseName}-dovezi-semnaturi.csv`),
+          () => buildItmReportSignatureEvidenceCsv(signingSignatures),
+          dateOf(signing.updated_at, reportModifiedAt)
+        )
+      );
+    } else {
+      files.push({
+        path: paths.file(reportDir, `${baseName}.pdf`),
+        size: null,
+        modifiedAt: reportModifiedAt,
+        read: async () => {
+          const services = itmReportServicesFor(deps.db, deps.files, pdfConverterFor(deps.env));
+          return (await renderItmReport(await loadDocument(), 'pdf', services)).bytes;
+        },
+      });
+    }
+  }
+
+  return { files, omissions: [] };
+}

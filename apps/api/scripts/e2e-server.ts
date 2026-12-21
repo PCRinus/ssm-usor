@@ -21,11 +21,21 @@ import { createServer } from 'node:http';
 import type { MailService, SmsService } from '@ssm-usor/contracts';
 
 import { createApp } from '../src/app';
-import type { ApiEnv, RegenerationQueue } from '../src/lib/env';
+import type {
+  ApiEnv,
+  OrganizationExportMessage,
+  OrganizationExportQueue,
+  RegenerationQueue,
+} from '../src/lib/env';
 import {
   consumeRegenerationBatch,
   lastDelivery,
 } from '../src/modules/documents/regeneration-queue';
+import {
+  consumeOrganizationExportBatch,
+  consumeOrganizationExportDeadLetters,
+  lastDelivery as exportLastDelivery,
+} from '../src/modules/organization-exports/queue';
 
 const supabaseUrl = process.env.SUPABASE_URL ?? '';
 if (!/^http:\/\/(127\.0\.0\.1|localhost)[:/]/.test(supabaseUrl)) {
@@ -107,6 +117,92 @@ const regenerationQueue: RegenerationQueue = {
   },
 };
 
+let exportMessageSeq = 0;
+let activeExportDeliveries = 0;
+const maxExportConcurrency = 2;
+const readyExportDeliveries: (() => void)[] = [];
+
+function runExportDelivery(task: () => Promise<void>) {
+  const start = () => {
+    activeExportDeliveries += 1;
+    void task().finally(() => {
+      activeExportDeliveries -= 1;
+      const next = readyExportDeliveries.shift();
+      if (next) next();
+    });
+  };
+  if (activeExportDeliveries < maxExportConcurrency) {
+    start();
+  } else {
+    readyExportDeliveries.push(start);
+  }
+}
+
+function scheduleExportMessage(
+  body: OrganizationExportMessage,
+  attempts: number,
+  delayMs: number,
+  id = `e2e-export-${++exportMessageSeq}`
+) {
+  setTimeout(() => {
+    runExportDelivery(async () => {
+      let acked = false;
+      let retryRequested: { delaySeconds?: number } | null = null;
+      const message = {
+        id,
+        body,
+        attempts,
+        ack() {
+          acked = true;
+        },
+        retry(options?: { delaySeconds?: number }) {
+          retryRequested = options ?? {};
+        },
+      };
+      try {
+        await consumeOrganizationExportBatch({ messages: [message] }, env);
+      } catch (error) {
+        console.error('In-process organization export consumer threw:', error);
+        if (!acked && !retryRequested) retryRequested = {};
+      }
+      if (acked) return;
+      if (retryRequested && attempts < exportLastDelivery) {
+        const retryDelayMs = Math.max(50, (retryRequested.delaySeconds ?? 1) * 1000);
+        scheduleExportMessage(body, attempts + 1, retryDelayMs, id);
+        return;
+      }
+      await consumeOrganizationExportDeadLetters(
+        {
+          messages: [
+            {
+              id,
+              body,
+              attempts: exportLastDelivery,
+              ack() {},
+              retry() {},
+            },
+          ],
+        },
+        env
+      );
+    });
+  }, delayMs);
+}
+
+const exportQueue: OrganizationExportQueue = {
+  send(body, options) {
+    const delayMs = options?.delaySeconds ? options.delaySeconds * 1000 : 50;
+    scheduleExportMessage(body, 1, delayMs);
+    return Promise.resolve();
+  },
+  sendBatch(messages) {
+    for (const entry of messages) {
+      scheduleExportMessage(entry.body, 1, 50);
+    }
+    return Promise.resolve();
+  },
+};
+
 const port = Number(process.env.PORT ?? 8797);
 const stubStatementIdModel = process.env.E2E_STUB_STATEMENT_ID_MODEL === '1';
 
@@ -131,6 +227,7 @@ const env: ApiEnv['Bindings'] = {
   MAIL: mail,
   SMS: sms,
   REGENERATION_QUEUE: regenerationQueue,
+  EXPORT_QUEUE: exportQueue,
 };
 
 const app = createApp();

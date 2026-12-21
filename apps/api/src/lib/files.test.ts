@@ -59,3 +59,132 @@ describe('signed download links', () => {
     }
   );
 });
+
+function streamOf(chunks: Uint8Array[], onCancel?: () => void): ReadableStream<Uint8Array> {
+  let index = 0;
+  return new ReadableStream<Uint8Array>(
+    {
+      pull(controller) {
+        if (index >= chunks.length) {
+          controller.close();
+          return;
+        }
+        controller.enqueue(chunks[index++]!);
+      },
+      cancel() {
+        onCancel?.();
+      },
+    },
+    { highWaterMark: 0 }
+  );
+}
+
+function storeFor(responseFactory: () => Response) {
+  routeUpstream({
+    'POST /storage/v1/object/sign/*': (call) => {
+      const rest = call.url.pathname.slice('/storage/v1/object/sign/'.length);
+      return { signedURL: `/object/sign/${rest}?token=tok` };
+    },
+    'GET /storage/v1/object/sign/*': responseFactory,
+  });
+  return adminFileStore(testEnv({ SUPABASE_SECRET_KEY: testSecretKey }));
+}
+
+describe('fileStore bounded read', () => {
+  it('rejects up front when Content-Length exceeds maxBytes without reading the stream', async () => {
+    let pulled = false;
+    let cancelled = false;
+    const store = storeFor(
+      () =>
+        new Response(
+          new ReadableStream<Uint8Array>(
+            {
+              pull(controller) {
+                pulled = true;
+                controller.enqueue(new Uint8Array(1024));
+                controller.close();
+              },
+              cancel() {
+                cancelled = true;
+              },
+            },
+            { highWaterMark: 0 }
+          ),
+          { status: 200, headers: { 'content-length': '200' } }
+        )
+    );
+
+    await expect(store.readClientFile('org/c/big.pdf', 100)).rejects.toMatchObject({
+      reason: 'dossier_too_large',
+    });
+    expect(pulled).toBe(false);
+    expect(cancelled).toBe(true);
+  });
+
+  it('reads into one preallocated buffer when Content-Length is within maxBytes', async () => {
+    const store = storeFor(
+      () =>
+        new Response(streamOf([new Uint8Array([1, 2, 3]), new Uint8Array([4, 5])]), {
+          status: 200,
+          headers: { 'content-length': '5' },
+        })
+    );
+
+    const bytes = await store.readClientFile('org/c/exact.bin', 10);
+    expect(bytes).toEqual(new Uint8Array([1, 2, 3, 4, 5]));
+    expect(bytes.buffer.byteLength).toBe(5);
+  });
+
+  it('trims when the body ends before Content-Length and rejects when it exceeds maxBytes', async () => {
+    const shortStore = storeFor(
+      () =>
+        new Response(streamOf([new Uint8Array([10, 20])]), {
+          status: 200,
+          headers: { 'content-length': '5' },
+        })
+    );
+    expect(await shortStore.readClientFile('org/c/short.bin', 10)).toEqual(
+      new Uint8Array([10, 20])
+    );
+
+    let cancelled = false;
+    const lyingStore = storeFor(
+      () =>
+        new Response(
+          streamOf([new Uint8Array(4), new Uint8Array(8), new Uint8Array(8)], () => {
+            cancelled = true;
+          }),
+          {
+            status: 200,
+            headers: { 'content-length': '4' },
+          }
+        )
+    );
+    await expect(lyingStore.readClientFile('org/c/lying.bin', 10)).rejects.toMatchObject({
+      reason: 'dossier_too_large',
+    });
+    expect(cancelled).toBe(true);
+  });
+
+  it('uses the chunked path and enforces maxBytes when Content-Length is absent', async () => {
+    const okStore = storeFor(
+      () => new Response(streamOf([new Uint8Array([7, 8]), new Uint8Array([9])]), { status: 200 })
+    );
+    expect(await okStore.readClientFile('org/c/chunked.bin', 5)).toEqual(new Uint8Array([7, 8, 9]));
+
+    let cancelled = false;
+    const overStore = storeFor(
+      () =>
+        new Response(
+          streamOf([new Uint8Array(4), new Uint8Array(4), new Uint8Array(4)], () => {
+            cancelled = true;
+          }),
+          { status: 200 }
+        )
+    );
+    await expect(overStore.readClientFile('org/c/over.bin', 6)).rejects.toMatchObject({
+      reason: 'dossier_too_large',
+    });
+    expect(cancelled).toBe(true);
+  });
+});

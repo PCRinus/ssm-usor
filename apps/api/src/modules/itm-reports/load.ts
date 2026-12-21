@@ -24,7 +24,12 @@ const countedTypeKeys = [
 
 const earliestFirst = { ascending: true } as const;
 
-function clientsWithFirstWork(db: DataClient, lastDay: string, before: string) {
+function clientsWithFirstWork(
+  db: DataClient,
+  lastDay: string,
+  before: string,
+  organizationId: string
+) {
   return db
     .from('clients')
     .select(
@@ -35,6 +40,7 @@ function clientsWithFirstWork(db: DataClient, lastDay: string, before: string) {
       work_accident_cases(occurred_at),
       client_documents!client_documents_client_id_fkey(work_accident_cases(deleting_at), document_revisions!inner(issued_at))`
     )
+    .eq('organization_id', organizationId)
     .eq('stage', 'client')
     .eq('trainings.domain', 'ssm')
     .lte('trainings.held_on', lastDay)
@@ -104,10 +110,28 @@ export async function loadItmReportOrganization(db: DataClient): Promise<ReportO
   return data;
 }
 
-/** Row-level security scopes every read to the caller's organization. */
+async function loadMembers(db: DataClient, organizationId: string) {
+  const { data: rows, error } = await db
+    .from('organization_members')
+    .select('user_id')
+    .eq('organization_id', organizationId);
+  if (error) throw fromDatabaseError(error, 'itm report: members');
+  const ids = rows.map((row) => row.user_id);
+  if (ids.length === 0) return [];
+  const { data: profiles, error: profileError } = await db
+    .from('profiles')
+    .select('user_id, full_name')
+    .in('user_id', ids);
+  if (profileError) throw fromDatabaseError(profileError, 'itm report: member profiles');
+  return profiles.flatMap((profile) =>
+    profile.full_name ? [{ userId: profile.user_id, fullName: profile.full_name }] : []
+  );
+}
+
 export async function loadItmReportSources(
   db: DataClient,
-  semester: ItmReportSemester
+  semester: ItmReportSemester,
+  organizationId: string
 ): Promise<ItmReportSources> {
   const { firstDay, lastDay } = semesterDays(semester);
   const { from, to } = semesterInstants(semester);
@@ -124,10 +148,10 @@ export async function loadItmReportSources(
     steps,
     cases,
   ] = await Promise.all([
-    db.from('organizations').select(organizationColumns).single(),
-    db.rpc('organization_member_list'),
+    db.from('organizations').select(organizationColumns).eq('id', organizationId).single(),
+    loadMembers(db, organizationId),
     everyRow(
-      (start, end) => clientsWithFirstWork(db, lastDay, to).range(start, end),
+      (start, end) => clientsWithFirstWork(db, lastDay, to, organizationId).range(start, end),
       'itm report: clients'
     ),
     everyRow(
@@ -135,6 +159,7 @@ export async function loadItmReportSources(
         db
           .from('employees')
           .select('id, client_id, hired_at, terminated_at, archived_at')
+          .eq('organization_id', organizationId)
           // Archived rows whatever their dates: col. 5 leaves them out of the participants.
           .or(
             `archived_at.not.is.null,and(hired_at.lte.${lastDay},or(terminated_at.is.null,terminated_at.gte.${firstDay}))`
@@ -150,6 +175,7 @@ export async function loadItmReportSources(
           .select(
             'id, client_id, held_on, duration_minutes, trainer_name, training_records(employee_id, training_signatures(signer_account_id))'
           )
+          .eq('organization_id', organizationId)
           .eq('domain', 'ssm')
           .gte('held_on', firstDay)
           .lte('held_on', lastDay)
@@ -164,6 +190,7 @@ export async function loadItmReportSources(
         db
           .from('test_results')
           .select('id, client_id, employee_id, taken_on')
+          .eq('organization_id', organizationId)
           .eq('domain', 'ssm')
           .gte('taken_on', firstDay)
           .lte('taken_on', lastDay)
@@ -178,6 +205,7 @@ export async function loadItmReportSources(
           .select(
             'id, client_id, type_key, work_accident_case_id, work_accident_cases(deleting_at), document_revisions!inner(issued_at, issued_by)'
           )
+          .eq('organization_id', organizationId)
           .in('type_key', countedTypeKeys)
           // Whatever the revision's status now: one issued in the semester and superseded since
           // was still issued then.
@@ -192,6 +220,7 @@ export async function loadItmReportSources(
         db
           .from('employee_duty_acknowledgements')
           .select('id, client_id, signed_at')
+          .eq('organization_id', organizationId)
           .gte('signed_at', from)
           .lt('signed_at', to)
           .order('id')
@@ -203,6 +232,7 @@ export async function loadItmReportSources(
         db
           .from('work_accident_steps')
           .select('id, client_id, completed_at, work_accident_cases!inner(deleting_at)')
+          .eq('organization_id', organizationId)
           .is('work_accident_cases.deleting_at', null)
           .gte('completed_at', from)
           .lt('completed_at', to)
@@ -217,6 +247,7 @@ export async function loadItmReportSources(
           .select(
             'id, client_id, occurred_at, kind, ending, work_accident_victims(consequence, registering_employer_name, fiam_answers)'
           )
+          .eq('organization_id', organizationId)
           .is('deleting_at', null)
           .gte('occurred_at', from)
           .lt('occurred_at', to)
@@ -226,14 +257,11 @@ export async function loadItmReportSources(
     ),
   ]);
   if (organization.error) throw fromDatabaseError(organization.error, 'itm report: organization');
-  if (members.error) throw fromDatabaseError(members.error, 'itm report: members');
 
   return {
     semester,
     organization: organization.data,
-    members: members.data.flatMap((member) =>
-      member.full_name ? [{ userId: member.user_id, fullName: member.full_name }] : []
-    ),
+    members,
     clients: clients.map(toReportClient),
     employees,
     trainings: trainings.map((training) => ({

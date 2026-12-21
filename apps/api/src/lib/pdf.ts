@@ -78,9 +78,9 @@ async function convertAt(url: string, files: Uint8Array[], conversion: Conversio
   return response.arrayBuffer();
 }
 
-export function createPdfConverter(c: Context<ApiEnv>): PdfConverter | null {
-  const { GOTENBERG_URL } = c.env;
-  const PDF = c.env.PDF_CONVERSION === 'service' ? c.env.PDF : undefined;
+export function pdfConverterFor(env: ApiEnv['Bindings']): PdfConverter | null {
+  const { GOTENBERG_URL } = env;
+  const PDF = env.PDF_CONVERSION === 'service' ? env.PDF : undefined;
   if (!PDF && !GOTENBERG_URL) return null;
   async function convert(given: Uint8Array[], conversion: Conversion = 'archival') {
     try {
@@ -113,6 +113,10 @@ export function createPdfConverter(c: Context<ApiEnv>): PdfConverter | null {
     mergePdfs: (files) => convert(files, 'merge'),
     convertXlsx: (xlsx) => convert([xlsx], 'workbook'),
   };
+}
+
+export function createPdfConverter(c: Context<ApiEnv>): PdfConverter | null {
+  return pdfConverterFor(c.env);
 }
 
 export function requirePdfConverter(c: Context<ApiEnv>): PdfConverter {

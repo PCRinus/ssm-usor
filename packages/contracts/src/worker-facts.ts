@@ -2,6 +2,14 @@ import { z } from 'zod';
 
 export const maritalStatuses = ['married', 'single', 'divorced', 'widowed'] as const;
 export const maritalStatusSchema = z.enum(maritalStatuses);
+export type MaritalStatus = z.infer<typeof maritalStatusSchema>;
+
+export const maritalStatusLabels: Record<MaritalStatus, string> = {
+  married: 'Căsătorit(ă)',
+  single: 'Necăsătorit(ă)',
+  divorced: 'Divorțat(ă)',
+  widowed: 'Văduv(ă)',
+};
 
 export const workerFactsSchema = z
   .object({

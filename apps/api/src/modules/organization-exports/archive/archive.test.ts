@@ -345,15 +345,12 @@ describe('ZIP64 central directory', () => {
     const advanceLength = archiveTotalLength(layoutInput);
     const joinData = buildArchiveJoinData(layoutInput);
 
+    const part0Start = joinData.manifestPrefix.byteLength;
+    const part1Start = part0Start + hugePartSize;
+    const centralDirectoryOffset = part1Start + 4096;
+
     expect(joinData.totalLength).toBe(advanceLength);
-    expect(joinData.partStartOffsets[0]).toBe(joinData.manifestPrefix.byteLength);
-    expect(joinData.partStartOffsets[1]).toBe(joinData.manifestPrefix.byteLength + hugePartSize);
-    expect(joinData.centralDirectoryOffset).toBe(
-      joinData.manifestPrefix.byteLength + hugePartSize + 4096
-    );
-    expect(joinData.centralDirectoryOffset + joinData.centralDirectory.byteLength).toBe(
-      advanceLength
-    );
+    expect(centralDirectoryOffset + joinData.centralDirectory.byteLength).toBe(advanceLength);
 
     const parsed = parseCentralDirectory(joinData.centralDirectory);
     expect(parsed.entries).toHaveLength(3);
@@ -365,10 +362,10 @@ describe('ZIP64 central directory', () => {
 
     expect(parsed.entries[1]!.name).toBe(part0Entry.name);
     expect(parsed.entries[1]!.versionNeeded).toBe(VERSION_STANDARD);
-    expect(parsed.entries[1]!.headerOffsetField).toBe(joinData.partStartOffsets[0]);
+    expect(parsed.entries[1]!.headerOffsetField).toBe(part0Start);
     expect(parsed.entries[1]!.zip64RelativeOffset).toBeNull();
 
-    const expectedPart1AbsoluteOffset = BigInt(joinData.partStartOffsets[1]! + part1Entry.offset);
+    const expectedPart1AbsoluteOffset = BigInt(part1Start + part1Entry.offset);
     expect(parsed.entries[2]!.name).toBe(part1Entry.name);
     expect(parsed.entries[2]!.versionMadeBy).toBe(VERSION_ZIP64);
     expect(parsed.entries[2]!.versionNeeded).toBe(VERSION_ZIP64);
@@ -389,11 +386,11 @@ describe('ZIP64 central directory', () => {
       entriesOnDisk: 3n,
       totalEntries: 3n,
       centralDirectorySize: BigInt(expectedCdHeadersSize),
-      centralDirectoryOffset: BigInt(joinData.centralDirectoryOffset),
+      centralDirectoryOffset: BigInt(centralDirectoryOffset),
     });
     expect(parsed.zip64Locator).toEqual({
       diskWithZip64Eocd: 0,
-      zip64EocdOffset: BigInt(joinData.centralDirectoryOffset + expectedCdHeadersSize),
+      zip64EocdOffset: BigInt(centralDirectoryOffset + expectedCdHeadersSize),
       totalDisks: 1,
     });
     expect(parsed.eocd).toEqual({
@@ -462,19 +459,24 @@ describe('ZIP64 archive read by an independent reader', () => {
       ],
     });
 
+    const part0Start = join.manifestPrefix.byteLength;
+    const part1Start = part0Start + gapPartSize;
+    const secondPartSize = second.header.byteLength + second.bytes.byteLength;
+    const centralDirectoryOffset = part1Start + secondPartSize;
+
     const dir = mkdtempSync(join_(tmpdir(), 'zip64-'));
     const zipPath = join_(dir, 'arhivă.zip');
     const fd = openSync(zipPath, 'w');
     try {
       writeSync(fd, join.manifestPrefix, 0, join.manifestPrefix.byteLength, 0);
-      writeSync(fd, concat([first.header, first.bytes]), 0, undefined, join.partStartOffsets[0]!);
-      writeSync(fd, concat([second.header, second.bytes]), 0, undefined, join.partStartOffsets[1]!);
+      writeSync(fd, concat([first.header, first.bytes]), 0, undefined, part0Start);
+      writeSync(fd, concat([second.header, second.bytes]), 0, undefined, part1Start);
       writeSync(
         fd,
         join.centralDirectory,
         0,
         join.centralDirectory.byteLength,
-        join.centralDirectoryOffset
+        centralDirectoryOffset
       );
       ftruncateSync(fd, join.totalLength);
       closeSync(fd);

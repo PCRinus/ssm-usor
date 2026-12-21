@@ -97,9 +97,34 @@ function makeDeps(routes: UpstreamRoutes) {
 }
 
 describe('organization export main queue consumer', () => {
-  it('acks and logs not built yet with the default stub handler', async () => {
-    const logged = vi.spyOn(console, 'log').mockImplementation(() => {});
-    const { env, deps } = makeDeps({});
+  it('acks and drops deliveries for a non-preparing export with the default dispatcher', async () => {
+    const { env, deps } = makeDeps({
+      'GET /rest/v1/organization_exports': () => [
+        {
+          id: exportId,
+          organization_id: testOrganizationId,
+          kinds: ['library'],
+          include_archived: false,
+          requested_by: testUser.id,
+          requested_at: '2026-12-20T10:00:00Z',
+          state: 'failed',
+          last_progressed_at: '2026-12-20T10:00:00Z',
+        },
+      ],
+      'GET /rest/v1/organization_export_parts': () => [
+        {
+          id: partId,
+          export_id: exportId,
+          organization_id: testOrganizationId,
+          slice_kind: 'library',
+          client_id: null,
+          folder_name: null,
+          part_order: 0,
+          state: 'pending',
+        },
+      ],
+      'PATCH /rest/v1/organization_exports': () => [],
+    });
     const slice = queueMessage({ type: 'slice', exportId, partId });
     const join = queueMessage({ type: 'join', exportId });
 
@@ -107,8 +132,6 @@ describe('organization export main queue consumer', () => {
 
     expect(slice.acked).toBe(true);
     expect(join.acked).toBe(true);
-    expect(logged).toHaveBeenCalledWith(expect.stringContaining('not built yet'));
-    logged.mockRestore();
   });
 
   it('retries failed deliveries before lastDelivery', async () => {
@@ -125,6 +148,21 @@ describe('organization export main queue consumer', () => {
     expect(sentAlerts).toEqual([]);
     expect(sentEmails).toEqual([]);
     errored.mockRestore();
+  });
+
+  it('calls message.retry with the requested delay when the dispatcher asks to retry', async () => {
+    const { env, deps, sentAlerts, sentEmails } = makeDeps({});
+    const message = queueMessage({ type: 'join', exportId }, 1);
+
+    await consumeOrganizationExportBatch({ messages: [message] }, env, deps, async () => ({
+      action: 'retry',
+      delaySeconds: 150,
+    }));
+
+    expect(message.acked).toBe(false);
+    expect(message.retried).toEqual([{ delaySeconds: 150 }]);
+    expect(sentAlerts).toEqual([]);
+    expect(sentEmails).toEqual([]);
   });
 
   it('fails the export on the last delivery of a pending slice via fail_organization_export, removing parts and archives', async () => {

@@ -6,7 +6,9 @@ import { fromDatabaseError } from '../../lib/db';
 import type { ApiEnv, OrganizationExportMessage, OrganizationExportQueue } from '../../lib/env';
 import { errorMessage } from '../../lib/errors';
 import { adminFileStore } from '../../lib/files';
+import { runOrganizationExportJoin } from './join';
 import { type ExportFailureDeps, failOrganizationExport } from './notifications';
+import { runOrganizationExportSlice } from './slice';
 
 export type { OrganizationExportMessage };
 
@@ -59,17 +61,23 @@ export async function sendExportMessages(
   }
 }
 
+export type OrganizationExportDispatchOutcome = void | { action: 'retry'; delaySeconds: number };
+
 export type OrganizationExportDispatcher = (
   deps: OrganizationExportQueueDeps,
   message: OrganizationExportMessage,
   context: { messageId: string; attempts: number }
-) => Promise<void>;
+) => Promise<OrganizationExportDispatchOutcome>;
 
 export const dispatchOrganizationExportMessage: OrganizationExportDispatcher = async (
-  _deps,
+  deps,
   message
 ) => {
-  console.log(`Organization export ${message.type} for ${message.exportId}: not built yet`);
+  if (message.type === 'slice') {
+    await runOrganizationExportSlice(deps, message);
+    return;
+  }
+  return runOrganizationExportJoin(deps, message);
 };
 
 async function handleTerminalExportMessage(
@@ -116,8 +124,15 @@ export async function consumeOrganizationExportBatch(
     }
     const body = parsed.data;
     try {
-      await dispatch(deps, body, { messageId: message.id, attempts: message.attempts });
-      message.ack();
+      const outcome = await dispatch(deps, body, {
+        messageId: message.id,
+        attempts: message.attempts,
+      });
+      if (outcome?.action === 'retry') {
+        message.retry({ delaySeconds: outcome.delaySeconds });
+      } else {
+        message.ack();
+      }
     } catch (error) {
       console.error(
         `Organization export ${body.type} for ${body.exportId} failed on delivery ${message.attempts}: ${errorMessage(error)}`

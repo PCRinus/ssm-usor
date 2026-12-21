@@ -75,7 +75,7 @@ async function currentReport(db: DataClient, organizationId: string, semester: I
     : { signing: null, voidedSigning: null };
   const frozen = row && (row.sent_on || signings.signing) ? frozenReport(row) : null;
   if (frozen) return { row, report: { ...frozen, ...signings } };
-  const sources = await loadItmReportSources(db, semester);
+  const sources = await loadItmReportSources(db, semester, organizationId);
   return { row, report: { ...computeItmReport(sources, toStored(row)), ...signings }, sources };
 }
 
@@ -157,7 +157,7 @@ export const updateItmReport: RouteHandler<typeof updateItmReportRoute, ApiEnv> 
   const organizationId = organizationOf(c);
   const row = await readStoredReport(db, semester);
   if (row?.sent_on) throw frozenError();
-  const sources = await loadItmReportSources(db, semester);
+  const sources = await loadItmReportSources(db, semester, organizationId);
   const stored = toStored(row);
   const report = computeItmReport(sources, stored);
   const signing = row?.frozen ? await readItmReportSigning(db, organizationId, semester) : null;
@@ -375,7 +375,7 @@ export const startItmReportSigningHandler: RouteHandler<
         ...(await currentReport(db, organizationId, semester)).report,
         header: itmReportHeader(await loadItmReportOrganization(db)),
       }
-    : computeItmReport(await loadItmReportSources(db, semester), toStored(row));
+    : computeItmReport(await loadItmReportSources(db, semester, organizationId), toStored(row));
   await startItmReportSigning(
     {
       db,
