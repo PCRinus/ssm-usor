@@ -20,6 +20,7 @@ export function parseReleaseBody(body: string): ReleaseBodyResult {
 
   for (const line of region) {
     const { token } = line;
+    checkEditorialMarker(line, errors);
     if (token.kind === 'heading' && token.level === 1) {
       if (headline !== null) {
         errors.push({ line: line.number, message: 'A second # headline; a release has one.' });
@@ -155,6 +156,7 @@ export function parsePullRequestBlock(prBody: string): PullRequestBlockResult {
       collector.open(section, line.number);
       continue;
     }
+    checkEditorialMarker(line, errors);
     const isReleaseText =
       (token.kind === 'heading' && token.level === 1) ||
       (!collector.started && token.kind !== 'blank');
@@ -185,6 +187,15 @@ export function parsePullRequestBlock(prBody: string): PullRequestBlockResult {
   }
   if (errors.length > 0) return invalid(errors);
   return { kind: 'block', sections: collector.sections };
+}
+
+function checkEditorialMarker(line: Line, errors: ParseError[]) {
+  if (/\(propus\)\s*$/i.test(line.raw)) {
+    errors.push({
+      line: line.number,
+      message: 'Remove the editorial marker "(propus)" from the update.',
+    });
+  }
 }
 
 function isBlockHeading(line: Line): boolean {

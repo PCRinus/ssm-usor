@@ -1,4 +1,3 @@
-import { sectionTitles } from '../src/dialect.js';
 import {
   assembleReleaseBody,
   countItems,
@@ -69,9 +68,9 @@ export function assembleRelease(
   const body =
     draft.kind === 'drafted'
       ? assembleReleaseBody({
-          headline: draft.update?.headline,
-          lead: draft.update?.lead,
-          blocks: draft.update === null ? [] : [draft.update],
+          headline: draft.update.headline,
+          lead: draft.update.lead,
+          blocks: [draft.update],
           trailer,
         })
       : assembleReleaseBody({
@@ -100,30 +99,18 @@ function summarize(
   }
   if (parsed.kind === 'silent') {
     lines.push(
-      `Silent: none of the ${all.length} pull requests carries a \`## Actualizări\` block.`,
-      '',
-      draft.kind === 'drafted'
-        ? `No lines proposed by ${draft.model}.`
-        : `No lines proposed (no model: ${draft.reason}).`
+      `Silent: none of the ${all.length} pull requests carries a \`## Actualizări\` block.`
     );
   } else {
+    if (draft.kind === 'silent') throw new Error('A silent draft cannot contain an update.');
     lines.push(
       `Headline: ${parsed.update.headline}`,
       '',
-      draft.kind === 'drafted'
-        ? `Headline and lead drafted by ${draft.model}.`
-        : `Headline from the first item (no model: ${draft.reason}).`,
+      draft.kind === 'fallback'
+        ? `Headline from the first item (no model: ${draft.reason}).`
+        : `Headline and lead drafted by ${draft.model}.`,
       '',
       `${describeCounts(countItems(parsed.update))}.`
-    );
-  }
-  if (draft.kind === 'drafted' && draft.proposed.length > 0) {
-    lines.push(
-      '',
-      'Proposed by the model for pull requests without a block, to check or delete before approving:',
-      ...draft.proposed.map(
-        (line) => `- #${line.pullRequest}, ${sectionTitles[line.section]}: ${line.text}`
-      )
     );
   }
   if (contributions.length > 0) {

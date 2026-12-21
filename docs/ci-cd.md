@@ -317,9 +317,9 @@ merged since the newest release in the commit's history, in merge order (a stack
 is one merge commit that GitHub attributes to the bottom pull request, so the other members are
 read through the stack), takes the
 `## Actualizări` block of each one's description (`AGENTS.md` says what goes in it), and joins
-them into one update. Claude Sonnet 5.5 at high effort drafts the headline and lead, combines
-items that describe the same change and proposes lines marked "(propus)" for pull requests
-that look user-facing but carry no block.
+them into one update. Claude Sonnet 5.5 at high effort drafts the headline and lead and combines
+items that describe the same change. The input contains only numbered items from those blocks.
+A pull request without a block contributes nothing to the member update.
 
 The job calls Anthropic Messages directly with the repository secret `ANTHROPIC_API_KEY`
 ([deployment guide](deployment.md#anthropic-for-the-update-draft)). If the key is missing,
@@ -329,9 +329,9 @@ The summary explains why. An invalid pull request block stops the run and identi
 request and line to fix. Edit the description and run again.
 
 The release body is the update, a horizontal rule, and GitHub's generated list of pull requests
-for developers; with no block and no proposed line, it is the list alone and the release is
-**silent**. The run's summary names the pull requests that contributed and those skipped, lists
-the proposed lines, and shows the whole body. The release is created as a **draft**: visible to
+for developers. Without any blocks, the job skips the model call and the list alone makes up
+a **silent** release. The run's summary names the pull requests that contributed and those
+skipped and shows the whole body. The release is created as a **draft**, visible to
 the repository's writers only, with no tag yet, so nothing a member or a rollback could see
 exists.
 

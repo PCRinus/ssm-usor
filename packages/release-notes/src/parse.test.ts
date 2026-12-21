@@ -49,6 +49,17 @@ function errorsOf(result: { kind: string; errors?: unknown }) {
 }
 
 describe('parseReleaseBody', () => {
+  it('rejects a proposal suffix only inside member updates', () => {
+    const sections = text('## Îmbunătățiri', '- Verifici textul propus. (propus)');
+    expect(errorsOf(parseReleaseBody(text('# Titlu', sections)))[0]?.line).toBe(3);
+    expect(errorsOf(parsePullRequestBlock(text('## Actualizări', sections)))[0]?.line).toBe(3);
+    const clean = text('## Îmbunătățiri', '- Verifici textul propus.');
+    expect(parseReleaseBody(text('# Titlu', clean, '---', 'Note (propus)')).kind).toBe('update');
+    expect(
+      parsePullRequestBlock(text('## Actualizări', clean, '## Evidence', 'Note (propus)')).kind
+    ).toBe('block');
+  });
+
   it('reads the example of ADR 026', () => {
     const result = parseReleaseBody(adrBody);
     expect(result).toEqual({

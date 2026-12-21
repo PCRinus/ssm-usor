@@ -24,11 +24,8 @@ if (collected.kind === 'invalid') {
     'Fix the ## Actualizări block in the description of each pull request named above, then run Deploy production again.',
   ]);
 }
-const draft = await draftUpdate(
-  { pullRequests, contributions: collected.contributions },
-  { apiKey: process.env.ANTHROPIC_API_KEY }
-);
-if (draft.kind === 'fallback' && pullRequests.length > 0) {
+const draft = await draftUpdate(collected.contributions, { apiKey: process.env.ANTHROPIC_API_KEY });
+if (draft.kind === 'fallback') {
   warn(`No model draft, using the original pull request items: ${draft.reason}.`);
 }
 const result = assembleRelease(pullRequests, collected, trailer, draft);
