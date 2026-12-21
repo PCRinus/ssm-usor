@@ -35,6 +35,7 @@ import type { ListFilterValues } from '@/components/list-filters/types';
 import { listFilterSearch } from '@/components/list-filters/url';
 import { useListSearch } from '@/components/list-filters/use-list-search';
 import { LoadFailed } from '@/components/load-failed';
+import { Masked } from '@/components/replay';
 import { SearchInput } from '@/components/search-input';
 
 import type { MapPoint } from './map/map-geometry';
@@ -338,9 +339,14 @@ export function RadarPage() {
                 </Button>
               }
             >
-              {filtered
-                ? 'Nicio organizație nu se potrivește filtrelor alese. Zona ta rămâne aceeași; schimbă sau șterge filtrele.'
-                : `Nicio organizație nu se potrivește căutării „${q}”. Caută după nume sau CUI.`}
+              {filtered ? (
+                'Nicio organizație nu se potrivește filtrelor alese. Zona ta rămâne aceeași; schimbă sau șterge filtrele.'
+              ) : (
+                <>
+                  Nicio organizație nu se potrivește căutării „<Masked>{q}</Masked>”. Caută după
+                  nume sau CUI.
+                </>
+              )}
             </EmptyState>
           ) : ignored ? (
             <EmptyState icon={Archive} title="Nicio organizație ignorată" data-testid="radar-empty">

@@ -183,6 +183,8 @@ export function PosterPreviewSvg({ page, className }: PosterPreviewSvgProps) {
       xmlns="http://www.w3.org/2000/svg"
       viewBox={`0 0 ${page.widthMm} ${page.heightMm}`}
       className={className}
+      // The plan prints who approved it.
+      data-replay-mask=""
       role="img"
       aria-label={
         page.postingPointLabel

@@ -848,6 +848,9 @@ describe('signing the report in the app', () => {
 
     await user.click(await screen.findByTestId('itm-report-start-open'));
     const dialog = await screen.findByTestId('itm-report-start-signing');
+    expect(
+      (await within(dialog).findByText('Adrian Mureșan')).hasAttribute('data-replay-mask')
+    ).toBe(true);
     const holderRow = await waitFor(() => proposalRow(dialog, 'legal_representative'));
     expect(holderRow.textContent).toContain('Titularul certificatului');
     expect(holderRow.textContent).toContain('Adrian Mureșan');

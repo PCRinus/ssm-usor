@@ -2409,7 +2409,9 @@ describe('the persistent import review bar', () => {
     await userEvent.click(link);
     const note = await screen.findByTestId('import-section-advisories');
     expect(note.textContent).toContain('nu împiedică confirmarea');
-    await userEvent.click(within(note).getByRole('button', { name: /Popescu Ioana/ }));
+    const hint = within(note).getByRole('button', { name: /Popescu Ioana/ });
+    expect(hint.hasAttribute('data-replay-mask')).toBe(true);
+    await userEvent.click(hint);
     const item = document.getElementById('review-employees-employee-legal')!;
     await waitFor(() => expect(document.activeElement).toBe(item));
     expect(within(item).getByRole('switch').getAttribute('aria-checked')).toBe('false');

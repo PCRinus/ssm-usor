@@ -26,6 +26,7 @@ import { useApi } from '@/api/use-api';
 import { useHoldOpen } from '@/components/close-guard';
 import { FormDialog } from '@/components/form-dialog';
 import { HelpLink } from '@/components/help-link';
+import { Masked } from '@/components/replay';
 import { wordingRefusalHere } from '@/features/impersonation/refusal';
 import {
   signingSessionFailure,
@@ -142,7 +143,9 @@ function FileFlow({
       ) : (
         <>
           <DialogHeader>
-            <DialogTitle>Declarație: {statement.declarantName}</DialogTitle>
+            <DialogTitle>
+              Declarație: <Masked>{statement.declarantName}</Masked>
+            </DialogTitle>
             <DialogDescription>
               {declarantLine(statement)}
               {onPaper

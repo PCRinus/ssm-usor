@@ -10,6 +10,7 @@ import { Notice } from '@ssm-usor/ui/components/notice';
 import { Link } from '@tanstack/react-router';
 import { PenLine } from 'lucide-react';
 
+import { Masked } from '@/components/replay';
 import { useAuth } from '@/features/auth/auth-context';
 
 import { dayAndTime, signerName, type SigningStage, voidedSummary } from './signing-state';
@@ -19,7 +20,8 @@ export function VoidedNotice({ voided }: { voided: ItmReportVoidedSigning }) {
   return (
     <Notice variant="warning" title="Semnăturile au fost anulate" data-testid="itm-report-voided">
       Raportul a fost modificat pe {dayAndTime(voided.voidedAt)}, în timpul semnării, așa că{' '}
-      {summary ?? 'semnarea a fost anulată'}. Pornește din nou semnarea când raportul e gata.
+      {summary ? <Masked>{summary}</Masked> : 'semnarea a fost anulată'}. Pornește din nou semnarea
+      când raportul e gata.
     </Notice>
   );
 }
@@ -74,7 +76,7 @@ function SignerRow({
     >
       <div className="grid gap-0.5">
         <span className="font-medium">
-          {name ?? 'Fără nume'}
+          {name ? <Masked>{name}</Masked> : 'Fără nume'}
           {mine && ' (tu)'}
         </span>
         <span className="text-muted-foreground">{itmReportSignerSlotLabels[slot.slot]}</span>

@@ -53,8 +53,11 @@ turning on live: they start when PostHog's code first loads with analytics on, a
 cannot be removed, so after analytics was off, or on a page that loaded with the recording alone,
 they wait for the next page load. The client fetches none of PostHog's optional scripts
 (`disable_external_dependency_loading`), so a product switched on in the project's settings, console
-logs for one, does not start by itself. The replay masks text, input values, and element attributes; network recording
-includes the route, method, status, and timing but excludes headers and bodies.
+logs for one, does not start by itself. The replay masks input
+values, element attributes and the text inside `Masked`, `maskPeople` or `replayMask`. Other text
+stays readable except for CNPs, emails and phone numbers, so a person's name, or anything typed that
+a screen repeats, needs one of the three. Network recording includes the route, method, status, and
+timing but excludes headers and bodies.
 
 **Raportează o problemă** opens the Support chat whatever the choices. The chat runs on a PostHog
 client of its own (`src/app/observability/support.ts`), loaded on the first report, or at start
@@ -67,8 +70,9 @@ also carries the full address of the page it was written on. Sign-out closes the
 the device.
 
 In each EU PostHog project, enable Error Tracking, Session Replay, and Support, and turn on
-"Discard client IP data": PostHog's servers add the IP address and its location to every event, the
-SDK has no option against it. Enable the Support
+"Discard client IP data": PostHog's servers add the IP address to every event, the SDK has no option
+against it. The setting does not stop the location PostHog looks up from the address; each event
+asks for that itself (`$geoip_disable`). Enable the Support
 widget for the app domain and set its greeting, button text, and new-ticket email notification in
 the dashboard. Configure replay sampling to 100% for the pilot, and review product retention and
 deletion settings before external users join. The floating PostHog launcher is hidden because the

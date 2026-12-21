@@ -415,9 +415,14 @@ export function SignatureListPage() {
                   </Button>
                 }
               >
-                {filtered
-                  ? `Niciun rând nu se potrivește filtrelor alese${q ? ' și căutării' : ''}. Scoate unul dintre filtrele de mai sus sau pornește din nou de la tot ce ai de semnat.`
-                  : `Niciun lucrător nu se potrivește căutării „${q}”. Caută după numele unui lucrător.`}
+                {filtered ? (
+                  `Niciun rând nu se potrivește filtrelor alese${q ? ' și căutării' : ''}. Scoate unul dintre filtrele de mai sus sau pornește din nou de la tot ce ai de semnat.`
+                ) : (
+                  <>
+                    Niciun lucrător nu se potrivește căutării „<Masked>{q}</Masked>”. Caută după
+                    numele unui lucrător.
+                  </>
+                )}
               </EmptyState>
             ) : (
               <EmptyState

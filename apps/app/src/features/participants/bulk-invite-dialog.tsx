@@ -348,7 +348,7 @@ function BulkInviteForm({
                   <IdCard className="mt-0.5 size-4" aria-hidden="true" />
                   <span data-testid="bulk-invite-saved-note">
                     Adresele scrise aici se salvează în datele lucrătorilor.
-                    {formers.length > 0 && ` ${formerEmployeesSentence(formers)}`}
+                    {formers.length > 0 && <> {formerEmployeesSentence(formers)}</>}
                   </span>
                 </p>
                 <p

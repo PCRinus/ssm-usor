@@ -100,6 +100,7 @@ import {
   itemStates,
   meansTaken,
   nameSpellings,
+  personalLists,
   roleLabel,
   sameValue,
   secondRegisteredOfficeNote,
@@ -355,8 +356,6 @@ function NameChoice({ state, context }: { state: ItemState; context: ItemsContex
     </div>
   );
 }
-
-const personalLists = new Set<ItemList>(['responsiblePersons', 'employees']);
 
 const switchIdOf = (state: ItemState) => `include-${state.list}-${state.item.id}`;
 
@@ -622,7 +621,14 @@ function OptionalBox({
               >
                 {(toggle) => (
                   <SwitchRow
-                    title={<span className="text-sm font-medium wrap-anywhere">{name}</span>}
+                    title={
+                      <span
+                        className="text-sm font-medium wrap-anywhere"
+                        {...(personalLists.has(state.list) && replayMask)}
+                      >
+                        {name}
+                      </span>
+                    }
                     toggle={toggle}
                     details={
                       line && (

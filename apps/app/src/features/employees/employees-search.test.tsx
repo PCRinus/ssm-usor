@@ -118,11 +118,10 @@ describe("searching a client's employees", () => {
     const runtime = mountApp(authFixture(makeSession()).client, `${employeesPage}?q=zzz`);
     const user = userEvent.setup();
     expect(await screen.findByText('Niciun lucrător nu se potrivește')).toBeTruthy();
-    expect(
-      screen.getByText(
-        'Niciun lucrător actual nu se potrivește căutării „zzz”. Caută după nume sau marcă.'
-      )
-    ).toBeTruthy();
+    expect(screen.getByTestId('employees-empty-filtered').textContent).toContain(
+      'Niciun lucrător actual nu se potrivește căutării „zzz”. Caută după nume sau marcă.'
+    );
+    expect(screen.getByText('zzz').hasAttribute('data-replay-mask')).toBe(true);
     expect(screen.queryByTestId('employees-start-ways')).toBeNull();
     expect(screen.getByTestId('employees-count').textContent).toBe('0 din 1 lucrător');
     await user.click(screen.getByTestId('employees-empty-filtered-clear'));

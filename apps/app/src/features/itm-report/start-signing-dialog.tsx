@@ -23,6 +23,8 @@ import { useState } from 'react';
 import { useHoldOpen } from '@/components/close-guard';
 import { FormDialog } from '@/components/form-dialog';
 import { LoadFailed } from '@/components/load-failed';
+import { maskPeople } from '@/components/mask-people';
+import { Masked } from '@/components/replay';
 import { Segmented } from '@/components/segmented';
 
 import { useItmReportSigningProposals, useStartItmReportSigning } from './api';
@@ -140,8 +142,8 @@ function StartSigningForm({
             {inApp.length > 0 && lostSignatures.length > 0 && (
               <Notice variant="warning" data-testid="itm-report-start-loses-signatures">
                 {lostSignatures.length === 1 ? 'Semnătura dată' : 'Semnăturile date'} în aplicație
-                de {joined(lostSignatures)} se anulează. Cine semnează în aplicație primește o
-                cerere nouă și semnează din nou.
+                de <Masked>{joined(lostSignatures)}</Masked> se anulează. Cine semnează în aplicație
+                primește o cerere nouă și semnează din nou.
               </Notice>
             )}
             {inApp.length > 0 ? (
@@ -221,7 +223,9 @@ function ProposalRow({
     >
       <div className="grid min-w-0 gap-0.5">
         <span className="text-section-tab-foreground">{itmReportSignerSlotLabels[slot]}</span>
-        <span className="font-medium break-words">{name ?? 'Fără nume'}</span>
+        <span className="font-medium break-words">
+          {name ? <Masked>{name}</Masked> : 'Fără nume'}
+        </span>
         {signer ? (
           signer.email && <span className="break-words text-muted-foreground">{signer.email}</span>
         ) : (
@@ -281,8 +285,8 @@ function Unmatched({
   return (
     <>
       {proposal.unmatched === 'several_members'
-        ? `În echipă sunt mai mulți membri cu numele ${name} și nu știm care dintre ei e titularul, așa că va semna pe hârtie.`
-        : `Niciun membru al echipei nu se numește ${name}, așa că va semna pe hârtie.`}{' '}
+        ? maskPeople`În echipă sunt mai mulți membri cu numele ${name} și nu știm care dintre ei e titularul, așa că va semna pe hârtie.`
+        : maskPeople`Niciun membru al echipei nu se numește ${name}, așa că va semna pe hârtie.`}{' '}
       <Link
         to="/organizatie/date-firma"
         search={{ focus: 'representative-name' }}

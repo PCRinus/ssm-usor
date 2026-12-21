@@ -15,6 +15,7 @@ import { type FormEvent, useState } from 'react';
 
 import { apiErrorReason } from '@/api/http';
 import { LoadFailed } from '@/components/load-failed';
+import { maskPeople } from '@/components/mask-people';
 import { SectionCard } from '@/components/section-card';
 import { leaveFor } from '@/features/subscription/leave';
 
@@ -41,7 +42,7 @@ function preparingMessage(
       : 'Durează câteva minute. Îți scriem pe email când e gata, așa că poți închide pagina.';
   }
   return requestedByName
-    ? `Durează câteva minute. Trimitem un email către ${requestedByName} când e gata, așa că poți închide pagina.`
+    ? maskPeople`Durează câteva minute. Trimitem un email către ${requestedByName} când e gata, așa că poți închide pagina.`
     : 'Durează câteva minute. Trimitem un email persoanei care a cerut arhiva când e gata, așa că poți închide pagina.';
 }
 
@@ -146,7 +147,10 @@ export function OrganizationExportPage({ userEmail }: { userEmail: string | null
         <div data-testid="organization-export-ready" className="grid gap-4">
           <div className="grid gap-1.5">
             <p data-testid="organization-export-meta" className="text-sm text-foreground">
-              {formatRequestedLine(archive.requestedByName, archive.requestedAt, archive.sizeBytes)}
+              {archive.requestedByName
+                ? maskPeople`Cerută de ${archive.requestedByName}`
+                : 'Cerută'}{' '}
+              {formatRequestedLine(archive.requestedAt, archive.sizeBytes)}
             </p>
             <p
               data-testid="organization-export-expiry"

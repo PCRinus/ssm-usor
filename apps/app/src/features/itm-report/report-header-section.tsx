@@ -7,6 +7,7 @@ import {
 import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 
+import { Masked } from '@/components/replay';
 import { EditAction, Fact, FactList, SectionCard } from '@/components/section-card';
 import type { AuthorizationsFocus, OrganizationCompanyFocus } from '@/features/missing-data/focus';
 
@@ -197,13 +198,20 @@ export function ReportHeaderSection({
           'Titularul certificatului',
           'itm-report-header-holder',
           ['legalRepresentativeName', 'legalRepresentativeRole'],
-          joined([header.legalRepresentativeName, header.legalRepresentativeRole], ', ')
+          header.legalRepresentativeName ? (
+            <>
+              <Masked>{header.legalRepresentativeName}</Masked>
+              {header.legalRepresentativeRole && `, ${header.legalRepresentativeRole}`}
+            </>
+          ) : (
+            header.legalRepresentativeRole
+          )
         )}
         {fact(
           'Conducătorul serviciului extern',
           'itm-report-header-head',
           ['headOfServiceName'],
-          header.headOfServiceName
+          header.headOfServiceName && <Masked>{header.headOfServiceName}</Masked>
         )}
       </FactList>
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-row-rule pt-4 text-sm">

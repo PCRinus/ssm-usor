@@ -39,6 +39,7 @@ import type { ListFilterFacet, ListFilterValues } from '@/components/list-filter
 import { listFilterSearch } from '@/components/list-filters/url';
 import { useListSearch } from '@/components/list-filters/use-list-search';
 import { LoadFailed } from '@/components/load-failed';
+import { Masked } from '@/components/replay';
 import { SearchInput } from '@/components/search-input';
 import { isEmptyOrLoading } from '@/lib/list-state';
 
@@ -294,9 +295,14 @@ export function InstructionLibrary({
                 </Button>
               }
             >
-              {filtered
-                ? `Nicio instrucțiune ${label} ${state} nu se potrivește ${q ? 'căutării și filtrelor alese' : 'filtrelor alese'}. Scoate unul dintre filtrele de mai sus sau șterge-le pe toate.`
-                : `Nicio instrucțiune ${label} ${state} nu are „${q}” în titlu. Verifică scrierea sau caută după o parte din titlu.`}
+              {filtered ? (
+                `Nicio instrucțiune ${label} ${state} nu se potrivește ${q ? 'căutării și filtrelor alese' : 'filtrelor alese'}. Scoate unul dintre filtrele de mai sus sau șterge-le pe toate.`
+              ) : (
+                <>
+                  Nicio instrucțiune {label} {state} nu are „<Masked>{q}</Masked>” în titlu.
+                  Verifică scrierea sau caută după o parte din titlu.
+                </>
+              )}
             </EmptyState>
           ) : archived ? (
             <EmptyState

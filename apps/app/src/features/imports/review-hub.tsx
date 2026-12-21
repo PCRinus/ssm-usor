@@ -6,6 +6,7 @@ import { FileText } from 'lucide-react';
 import { useState } from 'react';
 
 import type { ImportDetail } from '@/api/generated/api';
+import { replayMask } from '@/app/observability/replay-masking';
 import { openedHere } from '@/app/opener';
 import { TitleWithBack } from '@/components/back-link';
 
@@ -17,7 +18,7 @@ import { filesLabel, uploadSummary, usageLine } from './import-format';
 import { ImportReviewIssues } from './import-review-issues';
 import { LibraryGroup, RisksGroup } from './library/library-group';
 import { ReportImportButton } from './report-import-button';
-import { anchorOf, sectionIds, sectionLabels, sectionOf } from './review-model';
+import { anchorOf, namesPerson, sectionIds, sectionLabels, sectionOf } from './review-model';
 import { SectionHeader, StatusTag } from './review-parts';
 import {
   blockerHeading,
@@ -102,6 +103,7 @@ export function ReviewHub({ detail }: { detail: ImportDetail }) {
                   hash={link.anchor}
                   className="font-medium underline underline-offset-4"
                   data-testid="import-blocker-link"
+                  {...(namesPerson(link) && replayMask)}
                 >
                   {link.text}
                 </Link>{' '}

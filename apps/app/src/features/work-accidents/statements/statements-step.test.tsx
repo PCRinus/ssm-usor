@@ -481,6 +481,7 @@ describe('the statements step', () => {
       .getAllByTestId('request-statements-candidate')
       .map((row) => row.textContent);
     expect(offered.some((text) => text?.includes('Cosmin Vlad'))).toBe(false);
+    expect(within(dialog).getByText('Florin Stan').hasAttribute('data-replay-mask')).toBe(true);
     await user.click(within(dialog).getByLabelText(/Andrei Mihăilescu/));
     await user.click(within(dialog).getByLabelText(/Florin Stan/));
     await user.click(within(dialog).getByTestId('request-statements-send'));

@@ -722,7 +722,8 @@ describe('the files of an employee', () => {
     await user.upload(within(dialog).getByTestId('client-files-input'), pdf('fisa 2019.pdf'));
     await user.click(within(dialog).getByTestId('client-files-upload-submit'));
 
-    expect(await screen.findByText('„fisa 2019” a fost încărcat.')).toBeTruthy();
+    const uploaded = await screen.findByText('fisa 2019', { selector: '[data-replay-mask]' });
+    expect(uploaded.parentElement!.textContent).toBe('„fisa 2019” a fost încărcat.');
     expect(uploads.map((sent) => Object.fromEntries(sent.url.searchParams))).toEqual([
       { fileName: 'fisa 2019.pdf', ownersOnly: 'false', employeeId: employee.id },
     ]);

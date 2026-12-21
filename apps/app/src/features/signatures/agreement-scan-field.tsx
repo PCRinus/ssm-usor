@@ -5,6 +5,7 @@ import { cn } from '@ssm-usor/ui/lib/utils';
 import { File as FileIcon, Upload, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
+import { replayMask } from '@/app/observability/replay-masking';
 import { Masked } from '@/components/replay';
 import {
   chosenFileKind,
@@ -168,7 +169,7 @@ export function AgreementScanField({
             >
               <NativeSelectOption value="">Fără fișier atașat</NativeSelectOption>
               {items.map((file) => (
-                <NativeSelectOption key={file.id} value={file.id}>
+                <NativeSelectOption key={file.id} value={file.id} {...replayMask}>
                   {file.name}
                 </NativeSelectOption>
               ))}

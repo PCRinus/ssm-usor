@@ -1120,6 +1120,12 @@ function durationBlockerLink(code: Blocker['code'], values: Record<string, unkno
 
 export const anchorOf = (path: string) => `review-${path.replace(/[^A-Za-z0-9]+/g, '-')}`;
 
+export const personalLists = new Set<ItemList>(['responsiblePersons', 'employees']);
+
+// The line a hint or a blocker shows for such an item opens with, or quotes, the person's name.
+export const namesPerson = ({ anchor }: { anchor: string }) =>
+  [...personalLists].some((list) => anchor.startsWith(`${anchorOf(list)}-`));
+
 export function blockerLink(proposal: Proposal, changes: Changes, blocker: Blocker): BlockerLink {
   const section = sectionOf(blocker.path);
   const parts = blocker.path.split('.');

@@ -23,6 +23,8 @@ import { useHoldOpen } from '@/components/close-guard';
 import { FormDialog } from '@/components/form-dialog';
 import { Field } from '@/components/form-field';
 import { HelpLink } from '@/components/help-link';
+import { maskPeople } from '@/components/mask-people';
+import { Masked } from '@/components/replay';
 
 import { useUpdateItmReport } from './api';
 import { reportFailure } from './failures';
@@ -136,7 +138,14 @@ function CellForm({
           {hasComputed && (
             <div className="grid gap-1 text-sm" data-testid="itm-report-cell-computed">
               <p className="font-medium">
-                Calculat de aplicație: {computed ?? <span className="font-normal">gol</span>}
+                Calculat de aplicație:{' '}
+                {computed === null ? (
+                  <span className="font-normal">gol</span>
+                ) : column === 'people' ? (
+                  <Masked>{computed}</Masked>
+                ) : (
+                  computed
+                )}
               </p>
               {cell.source && <p className="text-muted-foreground">{cell.source}</p>}
             </div>
@@ -219,7 +228,13 @@ function CellForm({
               onClick={() => void send({ action: 'reset', clientId: row.clientId, column })}
             >
               <RotateCcw aria-hidden="true" />
-              {hasComputed ? `Revino la ${computed ?? 'gol'}` : 'Revino la gol'}
+              {computed !== null && column === 'people' ? (
+                <span>{maskPeople`Revino la ${computed}`}</span>
+              ) : hasComputed ? (
+                `Revino la ${computed ?? 'gol'}`
+              ) : (
+                'Revino la gol'
+              )}
             </Button>
           ) : (
             <span />

@@ -32,15 +32,10 @@ export function formatArchiveSize(bytes: number) {
   return formatFileSize(bytes);
 }
 
-export function formatRequestedLine(
-  requestedByName: string | null,
-  requestedAt: string,
-  sizeBytes: number
-) {
+export function formatRequestedLine(requestedAt: string, sizeBytes: number) {
   const requested = new Date(requestedAt);
   const when = `pe ${bucharestDayMonthFormat.format(requested)}, la ${bucharestTimeFormat.format(requested)}`;
-  const who = requestedByName ? `Cerută de ${requestedByName}` : 'Cerută';
-  return `${who} ${when} · ${formatArchiveSize(sizeBytes)}`;
+  return `${when} · ${formatArchiveSize(sizeBytes)}`;
 }
 
 export function formatExpiryLine(expiresAt: string, now = new Date()) {

@@ -32,6 +32,7 @@ import type { ListFilterFacet, ListFilterValues } from '@/components/list-filter
 import { listFilterSearch } from '@/components/list-filters/url';
 import { useListSearch } from '@/components/list-filters/use-list-search';
 import { LoadFailed } from '@/components/load-failed';
+import { Masked } from '@/components/replay';
 import { SearchInput } from '@/components/search-input';
 import { isEmptyOrLoading } from '@/lib/list-state';
 
@@ -269,9 +270,14 @@ export function LeadsPage() {
                   </Button>
                 }
               >
-                {filtered
-                  ? `Nicio ofertă ${archived ? 'arhivată' : 'activă'} nu se potrivește filtrelor alese${q ? ' și căutării' : ''}. Scoate unul dintre filtrele de mai sus sau șterge-le pe toate.`
-                  : `Nicio ofertă ${archived ? 'arhivată' : 'activă'} nu se potrivește căutării „${q}”. Caută după nume, CUI sau localitate.`}
+                {filtered ? (
+                  `Nicio ofertă ${archived ? 'arhivată' : 'activă'} nu se potrivește filtrelor alese${q ? ' și căutării' : ''}. Scoate unul dintre filtrele de mai sus sau șterge-le pe toate.`
+                ) : (
+                  <>
+                    Nicio ofertă {archived ? 'arhivată' : 'activă'} nu se potrivește căutării „
+                    <Masked>{q}</Masked>”. Caută după nume, CUI sau localitate.
+                  </>
+                )}
               </EmptyState>
             ) : archived ? (
               <EmptyState icon={Archive} title="Nicio ofertă arhivată" data-testid="leads-empty">
