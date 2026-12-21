@@ -785,7 +785,7 @@ export const featurePages: FeaturePageData[] = [
     name: 'Radar',
     seoTitle: 'Firme nou înființate pe județe | SSM Ușor',
     seoDescription:
-      'Alegi județele în care lucrezi și vezi în Radar firmele înființate în ultimele 90 de zile. Poți pregăti o ofertă de servicii SSM și SU fără să copiezi datele firmei.',
+      'Alegi județele în care lucrezi și vezi în Radar firmele înființate în ultimele 90 de zile. Pregătești oferta SSM și SU fără să copiezi datele firmei.',
     h1: 'Găsești clienți în zona ta.',
     lede: 'Radar îți arată firmele nou înființate și pe cele care angajează în apropiere. Pregătești oferta de servicii SSM și SU fără să copiezi datele firmei.',
     stage: {

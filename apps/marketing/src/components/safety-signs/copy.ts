@@ -7,7 +7,7 @@ export const safetySignsPath = '/indicatoare-de-securitate/';
 export const safetySignsPage = {
   seoTitle: 'Generator indicatoare de securitate (H.G. 971/2006 / ISO 7010) | SSM Ușor',
   seoDescription:
-    'Alegi indicatorul din catalogul actualizat după H.G. 971/2006 (H.G. 359/2015) și ISO 7010, adaugi textul tău în română sau bilingv și descarci PDF gata de tipărit pe A4, A5 sau A6. Gratuit, fără cont.',
+    'Alegi indicatorul după H.G. 971/2006 și ISO 7010, adaugi textul tău în română sau bilingv și descarci PDF-ul gata de tipărit. Gratuit, fără cont.',
   appName: 'Generator de indicatoare de securitate SSM Ușor',
   llmsLabel: 'Generator gratuit de indicatoare de securitate (H.G. 971/2006 / ISO 7010)',
 };

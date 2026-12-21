@@ -5,7 +5,7 @@ export const riskCalculatorPath = '/calculator-risc-incdpm/';
 export const riskCalculatorPage = {
   seoTitle: 'Calculator nivel de risc global (Metoda INCDPM) + grafice | SSM Ușor',
   seoDescription:
-    'Calculează gratuit nivelul de risc global după metoda I.N.C.D.P.M. București, verifică grila 7×6, descarcă graficele PNG și SVG pentru raport și copiază tabelul în Word sau Excel. Direct în browser, fără cont.',
+    'Calculează gratuit nivelul de risc global după metoda INCDPM, descarcă graficele pentru raport și copiază tabelul în Word sau Excel. Fără cont.',
   appName: 'Calculator nivel de risc global (Metoda INCDPM) SSM Ușor',
   llmsLabel: 'Calculator nivel de risc global (Metoda INCDPM)',
 };

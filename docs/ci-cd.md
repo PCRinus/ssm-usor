@@ -160,6 +160,9 @@ compares the changed files with every help article's `sources` and warns, in the
 and on the article, about each article whose source changed while it did not. That step never
 fails the job.
 
+The marketing site's build fails when an indexed page has no meta description, more than one, or
+one outside 25 to 160 characters, the lengths Bing Webmaster Tools accepts.
+
 In a deployment, one build job runs alongside validation and builds every selected
 application with a single Turbo invocation, which keeps the builds off the critical path. Every
 deployment job needs validation, the tests and the build, so nothing built is deployed unless
