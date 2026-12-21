@@ -6,7 +6,7 @@ import { z } from 'zod';
 
 import { clean, foldKey, type SectionKey } from '../src/dialect.js';
 import { parseReleaseBody, renderUpdate, type Update, type UpdateFeature } from '../src/index.js';
-import type { Contribution, PullRequest } from './release.js';
+import type { Contribution } from './release.js';
 
 export const draftModel = 'claude-sonnet-5-5';
 
@@ -18,8 +18,6 @@ export const limits = {
   line: 300,
 };
 
-const proposedSuffix = ' (propus)';
-
 const sourceIds = z.array(z.string()).min(1);
 
 export const draftSchema = z.object({
@@ -28,14 +26,6 @@ export const draftSchema = z.object({
   features: z.array(z.object({ sources: sourceIds, title: z.string(), text: z.string() })),
   improvements: z.array(z.object({ sources: sourceIds, text: z.string() })),
   fixes: z.array(z.object({ sources: sourceIds, text: z.string() })),
-  proposed: z.array(
-    z.object({
-      pull_request: z.number().int(),
-      section: z.enum(['features', 'improvements', 'fixes']),
-      title: z.string().nullable(),
-      text: z.string(),
-    })
-  ),
 });
 
 export type ModelDraft = z.infer<typeof draftSchema>;
@@ -47,20 +37,10 @@ export interface DraftPrompt {
 
 export type DraftCall = (prompt: DraftPrompt) => Promise<unknown>;
 
-export interface ProposedLine {
-  pullRequest: number;
-  section: SectionKey;
-  text: string;
-}
-
 export type DraftOutcome =
-  | { kind: 'drafted'; model: string; update: Update | null; proposed: ProposedLine[] }
+  | { kind: 'silent' }
+  | { kind: 'drafted'; model: string; update: Update }
   | { kind: 'fallback'; reason: string };
-
-export interface DraftSource {
-  pullRequests: PullRequest[];
-  contributions: Contribution[];
-}
 
 export interface DraftOptions {
   apiKey: string | undefined;
@@ -68,23 +48,23 @@ export interface DraftOptions {
 }
 
 export async function draftUpdate(
-  source: DraftSource,
+  contributions: Contribution[],
   options: DraftOptions
 ): Promise<DraftOutcome> {
-  if (source.pullRequests.length === 0) return fallback('nothing was merged');
+  if (contributions.length === 0) return { kind: 'silent' };
   const apiKey = options.apiKey?.trim();
   if (!apiKey) return fallback('ANTHROPIC_API_KEY is not set');
 
   let answer: unknown;
   try {
     const call = options.call ?? (await import('./claude.js')).claudeCall(apiKey);
-    answer = await call(draftPrompt(source));
+    answer = await call(draftPrompt(contributions));
   } catch (error) {
     return fallback(`the call failed: ${error instanceof Error ? error.message : String(error)}`);
   }
-  const result = validateDraft(answer, source);
+  const result = validateDraft(answer, contributions);
   if (!result.ok) return fallback(`the draft was rejected: ${result.reason}`);
-  return { kind: 'drafted', model: draftModel, update: result.update, proposed: result.proposed };
+  return { kind: 'drafted', model: draftModel, update: result.update };
 }
 
 function fallback(reason: string): DraftOutcome {
@@ -93,7 +73,6 @@ function fallback(reason: string): DraftOutcome {
 
 interface SourceItem {
   id: string;
-  pullRequest: number;
   section: SectionKey;
   feature: UpdateFeature | null;
   line: string | null;
@@ -101,27 +80,24 @@ interface SourceItem {
 
 const idPrefixes: Record<SectionKey, string> = { features: 'F', improvements: 'I', fixes: 'R' };
 
-export function sourceItems(contributions: Contribution[]): SourceItem[] {
+function sourceItems(contributions: Contribution[]): SourceItem[] {
   const counters: Record<SectionKey, number> = { features: 0, improvements: 0, fixes: 0 };
   const next = (section: SectionKey) => `${idPrefixes[section]}${++counters[section]}`;
-  return contributions.flatMap(({ pullRequest, sections }) => [
+  return contributions.flatMap(({ sections }) => [
     ...sections.features.map((feature) => ({
       id: next('features'),
-      pullRequest: pullRequest.number,
       section: 'features' as const,
       feature,
       line: null,
     })),
     ...sections.improvements.map((line) => ({
       id: next('improvements'),
-      pullRequest: pullRequest.number,
       section: 'improvements' as const,
       feature: null,
       line,
     })),
     ...sections.fixes.map((line) => ({
       id: next('fixes'),
-      pullRequest: pullRequest.number,
       section: 'fixes' as const,
       feature: null,
       line,
@@ -129,10 +105,9 @@ export function sourceItems(contributions: Contribution[]): SourceItem[] {
   ]);
 }
 
-export type DraftValidation =
-  { ok: true; update: Update | null; proposed: ProposedLine[] } | { ok: false; reason: string };
+export type DraftValidation = { ok: true; update: Update } | { ok: false; reason: string };
 
-export function validateDraft(answer: unknown, source: DraftSource): DraftValidation {
+export function validateDraft(answer: unknown, contributions: Contribution[]): DraftValidation {
   const parsed = draftSchema.safeParse(answer);
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
@@ -142,7 +117,7 @@ export function validateDraft(answer: unknown, source: DraftSource): DraftValida
   }
   const draft = parsed.data;
   try {
-    const items = new Map(sourceItems(source.contributions).map((item) => [item.id, item]));
+    const items = new Map(sourceItems(contributions).map((item) => [item.id, item]));
     const used = new Set<string>();
     const take = (ids: string[], section: SectionKey): SourceItem[] =>
       ids.map((id) => {
@@ -175,47 +150,13 @@ export function validateDraft(answer: unknown, source: DraftSource): DraftValida
 
     const dropped = [...items.keys()].filter((id) => !used.has(id));
     if (dropped.length > 0) throw new DraftError(`it drops ${dropped.join(', ')}`);
-    const counted = countSections(source.contributions);
+    const counted = countSections(contributions);
     if (
       features.length > counted.features ||
       improvements.length > counted.improvements ||
       fixes.length > counted.fixes
     ) {
       throw new DraftError('it has more items than the pull requests wrote');
-    }
-
-    const withoutBlock = new Set(
-      source.pullRequests
-        .map((pullRequest) => pullRequest.number)
-        .filter((number) => !source.contributions.some((c) => c.pullRequest.number === number))
-    );
-    const proposed: ProposedLine[] = [];
-    for (const line of draft.proposed) {
-      if (!withoutBlock.has(line.pull_request)) {
-        throw new DraftError(
-          `it proposes a line for #${line.pull_request}, which is not a merged pull request without a block`
-        );
-      }
-      if (line.section === 'features') {
-        const feature: UpdateFeature = {
-          title: proposedLine(written(line.title ?? '', limits.title, 'a proposed feature title')),
-          text: written(line.text, limits.text, 'a proposed feature text'),
-          where: null,
-          icon: null,
-        };
-        features.push(feature);
-        proposed.push({ pullRequest: line.pull_request, section: 'features', text: feature.title });
-      } else {
-        const text = proposedLine(
-          written(line.text, limits.line, `a proposed line under ${line.section}`)
-        );
-        (line.section === 'improvements' ? improvements : fixes).push(text);
-        proposed.push({ pullRequest: line.pull_request, section: line.section, text });
-      }
-    }
-
-    if (features.length + improvements.length + fixes.length === 0) {
-      return { ok: true, update: null, proposed };
     }
 
     const headline = written(draft.headline, limits.headline, 'the headline');
@@ -232,7 +173,7 @@ export function validateDraft(answer: unknown, source: DraftSource): DraftValida
     if (reparsed.kind !== 'update' || !isDeepStrictEqual(reparsed.update, update)) {
       throw new DraftError('its text does not survive rendering and parsing back unchanged');
     }
-    return { ok: true, update, proposed };
+    return { ok: true, update };
   } catch (error) {
     if (error instanceof DraftError) return reject(error.message);
     throw error;
@@ -252,11 +193,6 @@ function written(text: string, limit: number, what: string): string {
     throw new DraftError(`${what} is ${value.length} characters, over ${limit}`);
   }
   return value;
-}
-
-// The model is asked for the suffix too; adding it here keeps every unreviewed line marked.
-function proposedLine(text: string): string {
-  return `${text.replace(/\s*\(propus\)$/i, '')}${proposedSuffix}`;
 }
 
 function countSections(contributions: Contribution[]) {
@@ -281,21 +217,14 @@ export const systemPrompt = readFileSync(promptPath, 'utf8')
   .replaceAll('{{line_limit}}', String(limits.line))
   .trim();
 
-export function draftPrompt({ pullRequests, contributions }: DraftSource): DraftPrompt {
-  const withBlock = new Set(contributions.map(({ pullRequest }) => pullRequest.number));
-  const requests = pullRequests
-    .map(
-      (pullRequest) =>
-        `<pull_request number="${pullRequest.number}" has_items="${withBlock.has(pullRequest.number)}">\n<title>${pullRequest.title}</title>\n<description>\n${pullRequest.body ?? ''}\n</description>\n</pull_request>`
-    )
-    .join('\n\n');
-  const items = sourceItems(contributions).map(({ id, pullRequest, section, feature, line }) =>
+export function draftPrompt(contributions: Contribution[]): DraftPrompt {
+  const items = sourceItems(contributions).map(({ id, section, feature, line }) =>
     feature === null
-      ? { id, pull_request: pullRequest, section, text: line }
-      : { id, pull_request: pullRequest, section, title: feature.title, text: feature.text }
+      ? { id, section, text: line }
+      : { id, section, title: feature.title, text: feature.text }
   );
   return {
     system: systemPrompt,
-    user: `<pull_requests>\n${requests}\n</pull_requests>\n\n<items>\n${JSON.stringify(items, null, 2)}\n</items>`,
+    user: JSON.stringify(items, null, 2),
   };
 }

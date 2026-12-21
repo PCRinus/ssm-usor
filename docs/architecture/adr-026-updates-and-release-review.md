@@ -36,9 +36,11 @@ A release pull request was rejected: a bot keeping `releases/next.md` open on `m
 
 ### The headline and the lead are drafted by a model, with a plain fallback
 
-Pull requests supply the items. The release needs one headline, one lead and a way to combine overlapping items. In **Choose the release**, Claude Sonnet 5.5 receives the collected blocks and the titles and bodies of the merged pull requests. The job calls Anthropic Messages at high effort directly with the repository secret `ANTHROPIC_API_KEY`. The prompt takes its character limits from the validator.
+Pull requests supply the items. The release needs one headline, one lead and a way to combine overlapping items. In **Choose the release**, Claude Sonnet 5.5 receives only the numbered items from the collected blocks. The job calls Anthropic Messages at high effort directly with the repository secret `ANTHROPIC_API_KEY`. The prompt takes its character limits from the validator.
 
-The model drafts the headline and lead, combines overlapping items and may propose lines for user-facing pull requests without a block. Each proposal ends with "(propus)" for the reviewer to check or delete. Every original item must be accounted for exactly once in its own section.
+The model drafts the headline and lead and combines overlapping items. Every original item must be accounted for exactly once in its own section. A pull request without a block contributes nothing, even when its description mentions a visible change. If no pull request has a block, the job skips the model call.
+
+Earlier drafts included suggested items for pull requests without blocks. Their editorial suffix "(propus)" reached members when a draft was approved unchanged. The update block now determines inclusion, and the parser rejects that suffix in member copy. A model draft containing it falls back to the original items.
 
 A missing key, a failed call or a rejected answer all leave the reviewer with the original items and no lead. The first feature title, improvement or fix supplies the headline, in that order. If a bullet exceeds 160 characters, the headline uses its first sentence if it fits, otherwise it ends at a word boundary with an ellipsis. If even the first word is too long, the section name serves as the headline. Publication still requires approval.
 

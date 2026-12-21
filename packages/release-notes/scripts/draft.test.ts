@@ -4,7 +4,6 @@ import { parseReleaseBody } from '../src/parse';
 import {
   draftModel,
   draftPrompt,
-  type DraftSource,
   draftUpdate,
   limits,
   type ModelDraft,
@@ -72,10 +71,10 @@ const pullRequests = [
   noBlockFix,
 ];
 
-function sourceOf(requests: PullRequest[]): DraftSource {
+function sourceOf(requests: PullRequest[]) {
   const collected = collectBlocks(requests);
   if (collected.kind !== 'collected') throw new Error(collected.kind);
-  return { pullRequests: requests, contributions: collected.contributions };
+  return collected.contributions;
 }
 
 const source = sourceOf(pullRequests);
@@ -95,19 +94,11 @@ function goodDraft(): ModelDraft {
       },
     ],
     fixes: [{ sources: ['R1'], text: 'Data de pe PDF nu mai iese cu o zi în urmă.' }],
-    proposed: [
-      {
-        pull_request: 570,
-        section: 'fixes',
-        title: null,
-        text: 'Lista de clienți își păstrează ordinea când te întorci la ea.',
-      },
-    ],
   };
 }
 
 describe('validateDraft', () => {
-  it('accepts a good draft, keeps unmerged items verbatim and marks the proposed line', () => {
+  it('accepts a good draft and keeps unmerged items verbatim', () => {
     const result = validateDraft(goodDraft(), source);
 
     expect(result).toEqual({
@@ -132,18 +123,8 @@ describe('validateDraft', () => {
         improvements: [
           'Lista de angajați arată cine e la zi cu instruirile și are un filtru „La zi”.',
         ],
-        fixes: [
-          'Data de pe PDF nu mai iese cu o zi în urmă după miezul nopții.',
-          'Lista de clienți își păstrează ordinea când te întorci la ea. (propus)',
-        ],
+        fixes: ['Data de pe PDF nu mai iese cu o zi în urmă după miezul nopții.'],
       },
-      proposed: [
-        {
-          pullRequest: 570,
-          section: 'fixes',
-          text: 'Lista de clienți își păstrează ordinea când te întorci la ea. (propus)',
-        },
-      ],
     });
   });
 
@@ -197,11 +178,10 @@ describe('validateDraft', () => {
     expect(validateDraft(draft, source)).toEqual({ ok: false, reason: 'it drops R1' });
   });
 
-  it('rejects a proposed line for a pull request that carries a block', () => {
+  it('rejects editorial markers in model wording', () => {
     const draft = goodDraft();
-    draft.proposed[0]!.pull_request = 548;
-
-    expect(validateDraft(draft, source)).toMatchObject({ ok: false });
+    draft.improvements[0]!.text += ' (propus)';
+    expect(validateDraft(draft, source).ok).toBe(false);
   });
 
   it('rejects a merged feature with no text, and an answer missing a field', () => {
@@ -250,20 +230,6 @@ describe('validateDraft', () => {
       reason: 'its text does not survive rendering and parsing back unchanged',
     });
   });
-
-  it('is silent when nobody wrote a block and the model proposes nothing', () => {
-    const silent = sourceOf([dependencyBump]);
-    const draft: ModelDraft = {
-      headline: '',
-      lead: null,
-      features: [],
-      improvements: [],
-      fixes: [],
-      proposed: [],
-    };
-
-    expect(validateDraft(draft, silent)).toEqual({ ok: true, update: null, proposed: [] });
-  });
 });
 
 const apiKey = 'test-key';
@@ -279,7 +245,19 @@ describe('draftUpdate', () => {
     expect(call).not.toHaveBeenCalled();
   });
 
-  it('sends the pull requests and the numbered items, and returns the accepted draft', async () => {
+  it('skips the model when even a user-facing fix has no update block', async () => {
+    const call = vi.fn();
+    const requests = [dependencyBump, noBlockFix];
+    const collected = collectBlocks(requests);
+    if (collected.kind !== 'collected') throw new Error(collected.kind);
+    const draft = await draftUpdate(collected.contributions, { apiKey, call });
+    expect(call).not.toHaveBeenCalled();
+    const result = assembleRelease(requests, collected, 'Developer notes', draft);
+    expect(result.body).toBe('---\n\nDeveloper notes');
+    expect(result.summary).toContain('Silent:');
+  });
+
+  it('sends only numbered update items to the model', async () => {
     const call = vi.fn().mockResolvedValue(goodDraft());
 
     const outcome = await draftUpdate(source, { apiKey, call });
@@ -287,7 +265,10 @@ describe('draftUpdate', () => {
     expect(outcome).toMatchObject({ kind: 'drafted', model: draftModel });
     const prompt = call.mock.calls[0]![0];
     expect(prompt).toEqual(draftPrompt(source));
-    expect(prompt.user).toContain('<pull_request number="570" has_items="false">');
+    expect(prompt.user).not.toContain(noBlockFix.title);
+    expect(prompt.user).not.toContain(noBlockFix.body);
+    expect(prompt.user).not.toContain(testBuilder.title);
+    expect(JSON.parse(prompt.user)).toHaveLength(5);
     expect(prompt.user).toContain('"id": "F2"');
   });
 
@@ -317,19 +298,15 @@ describe('assembleRelease with a draft', () => {
     ];
     const collected = collectBlocks(requests);
     if (collected.kind !== 'collected') throw new Error(collected.kind);
-    const draft = await draftUpdate(
-      { pullRequests: requests, contributions: collected.contributions },
-      {
-        apiKey,
-        call: async () => ({
-          ...goodDraft(),
-          features: [],
-          fixes: [],
-          proposed: [],
-          improvements: [{ sources: ['I1', 'I2'], text: long }],
-        }),
-      }
-    );
+    const draft = await draftUpdate(collected.contributions, {
+      apiKey,
+      call: async () => ({
+        ...goodDraft(),
+        features: [],
+        fixes: [],
+        improvements: [{ sources: ['I1', 'I2'], text: long }],
+      }),
+    });
     expect(draft).toEqual({
       kind: 'fallback',
       reason:
@@ -342,7 +319,7 @@ describe('assembleRelease with a draft', () => {
     });
   });
 
-  it('writes the drafted update and lists the proposed lines in the summary', async () => {
+  it('keeps PRs without an update block in the skipped list only', async () => {
     const collected = collectBlocks(pullRequests);
     if (collected.kind !== 'collected') throw new Error(collected.kind);
     const draft = await draftUpdate(source, {
@@ -356,10 +333,10 @@ describe('assembleRelease with a draft', () => {
     if (parsed.kind !== 'update') throw new Error(parsed.kind);
     expect(parsed.update.headline).toBe('Teste de verificare, direct pe telefonul angajaților');
     expect(result.summary).toContain(`Headline and lead drafted by ${draftModel}.`);
-    expect(result.summary).toContain('2 new features, 1 improvement, 2 fixes');
-    expect(result.summary).toContain(
-      '- #570, Remedieri: Lista de clienți își păstrează ordinea când te întorci la ea. (propus)'
-    );
+    expect(result.summary).toContain('2 new features, 1 improvement, 1 fix');
+    expect(result.summary).toContain('[#570]');
+    expect(parsed.update.fixes).toHaveLength(1);
+    expect(result.body).not.toContain('(propus)');
   });
 });
 
