@@ -169,9 +169,10 @@ page, the features, the prices and the free tools, the day the page last changed
 of its title, description, main text and links. After a change to one of them, also one that comes
 from another package, such as a price, run `pnpm --filter @ssm-usor/marketing update:page-dates`
 and commit the file: only the changed pages get today's date. For a conflict in that file, take
-`main`'s copy with `git checkout origin/main -- apps/marketing/src/lib/pageDates.json`, then run it
-again. The header, the footer, the styling, the structured data and the waitlist form do
-not count. Posts take their own `updated` or `published` date, the blog's lists the date of their
+`main`'s copy with `git restore --source=origin/main -- apps/marketing/src/lib/pageDates.json`, run
+it again and `git add` the file; `git checkout` would stage `main`'s copy, and the merge could go
+on with it. The header, the footer, the styling, the structured data and the waitlist form do not
+count. Posts take their own `updated` or `published` date, the blog's lists the date of their
 newest post, and the legal pages the date they show, set in `src/components/site/legal.ts`.
 
 In a deployment, one build job runs alongside validation and builds every selected

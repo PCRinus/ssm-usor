@@ -48,9 +48,11 @@ test('every contracts module the marketing site imports builds it and holds back
     globSync('**/*.{astro,ts}', { cwd: site })
       .filter((file) => !file.endsWith('.test.ts'))
       .flatMap((file) => [
-        ...readFileSync(join(site, file), 'utf8').matchAll(/'@ssm-usor\/contracts\/([\w-]+)'/g),
+        ...readFileSync(join(site, file), 'utf8').matchAll(
+          /['"]@ssm-usor\/contracts(?:\/([\w-]+))?['"]/g
+        ),
       ])
-      .map(([, module]) => `packages/contracts/src/${module}.ts`)
+      .map(([, module = 'index']) => `packages/contracts/src/${module}.ts`)
   );
   assert.ok(modules.has('packages/contracts/src/plan-copy.ts'));
 
