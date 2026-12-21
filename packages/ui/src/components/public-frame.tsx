@@ -30,8 +30,8 @@ export function PublicFrame({
         <img
           src="/brand/logo.png"
           alt="SSM Ușor"
-          width={2172}
-          height={724}
+          width={480}
+          height={160}
           className="h-auto w-48"
         />
         <Card className="w-full gap-7 py-8">

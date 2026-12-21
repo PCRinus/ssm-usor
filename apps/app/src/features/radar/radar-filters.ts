@@ -11,8 +11,6 @@ import type { ListFilterFacet, ListFilterValues } from '@/components/list-filter
 import { radarDistanceOptions } from './radar-distance';
 import { radarKindLabels } from './radar-signal';
 
-export { radarDistanceOptions };
-
 export const radarFilterKeys = ['kinds', 'km'] as const;
 
 export type RadarFilterKey = (typeof radarFilterKeys)[number];
