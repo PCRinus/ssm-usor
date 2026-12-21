@@ -1,5 +1,34 @@
 import { act, screen, waitFor } from '@testing-library/react';
+import type { Root } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+
+const mountedRoots: Root[] = [];
+const createdRuntimes: Array<{ dispose: () => void }> = [];
+
+vi.mock('react-dom/client', async () => {
+  const actual = await vi.importActual<typeof import('react-dom/client')>('react-dom/client');
+  return {
+    ...actual,
+    createRoot: (...args: Parameters<typeof actual.createRoot>) => {
+      const root = actual.createRoot(...args);
+      mountedRoots.push(root);
+      return root;
+    },
+  };
+});
+
+vi.mock('@/app/portal-runtime', async () => {
+  const actual =
+    await vi.importActual<typeof import('@/app/portal-runtime')>('@/app/portal-runtime');
+  return {
+    ...actual,
+    createPortalRuntime: (...args: Parameters<typeof actual.createPortalRuntime>) => {
+      const runtime = actual.createPortalRuntime(...args);
+      createdRuntimes.push(runtime);
+      return runtime;
+    },
+  };
+});
 
 vi.mock('@/locales/en/messages', () => {
   throw new Error('Chunk load failed');
@@ -10,6 +39,12 @@ vi.mock('@/lib/supabase', () => ({
 }));
 
 afterEach(async () => {
+  for (const root of mountedRoots.splice(0)) {
+    act(() => root.unmount());
+  }
+  for (const runtime of createdRuntimes.splice(0)) {
+    runtime.dispose();
+  }
   const { resetReloadStore } = await import('@/features/reload/reload-store');
   act(() => resetReloadStore());
   document.body.innerHTML = '';
