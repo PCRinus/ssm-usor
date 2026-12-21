@@ -34,25 +34,20 @@ create table public.organization_exports (
     char_length(btrim(join_lease_holder)) between 1 and 100
   ),
   join_lease_heartbeat_at timestamptz,
-  cuprins_bytes bytea,
-  cuprins_modified_at timestamptz,
+  cuprins text,
   upload_url text,
   ready_at timestamptz,
   expires_at timestamptz,
   size_bytes bigint constraint organization_exports_size_bytes_nonnegative check (size_bytes >= 0),
   storage_path text,
   failed_at timestamptz,
-  first_slice_taken_at timestamptz,
-  last_progressed_at timestamptz,
+  last_progressed_at timestamptz not null default now(),
   watchdog_resent_at timestamptz,
   file_deleted_at timestamptz,
-  parts_cleaned_at timestamptz,
+  swept_at timestamptz,
   unique (id, organization_id),
   constraint organization_exports_join_lease_pair check (
     (join_lease_holder is null) = (join_lease_heartbeat_at is null)
-  ),
-  constraint organization_exports_cuprins_pair check (
-    (cuprins_bytes is null) = (cuprins_modified_at is null)
   ),
   constraint organization_exports_ready_fields check (
     state <> 'ready'
@@ -82,9 +77,9 @@ create index organization_exports_ready_expires_idx
   on public.organization_exports (expires_at, id)
   where state = 'ready';
 
-create index organization_exports_uncleaned_parts_idx
+create index organization_exports_unswept_idx
   on public.organization_exports (requested_at, id)
-  where state <> 'preparing' and parts_cleaned_at is null;
+  where state <> 'preparing' and swept_at is null;
 
 create index organization_exports_unremoved_files_idx
   on public.organization_exports (requested_at, id)
@@ -99,24 +94,20 @@ create table public.organization_export_parts (
   client_id uuid,
   folder_name text,
   part_order integer not null constraint organization_export_parts_order_nonnegative check (part_order >= 0),
-  continuation integer not null default 0 constraint organization_export_parts_continuation_nonnegative check (continuation >= 0),
-  cursor jsonb,
-  taken_at timestamptz,
   state public.organization_export_part_state not null default 'pending',
   attempt_id text,
   chunks jsonb not null default '[]' constraint organization_export_parts_chunks_array check (jsonb_typeof(chunks) = 'array'),
   entries jsonb not null default '[]' constraint organization_export_parts_entries_array check (jsonb_typeof(entries) = 'array'),
   omissions jsonb not null default '[]' constraint organization_export_parts_omissions_array check (jsonb_typeof(omissions) = 'array'),
-  completed_at timestamptz,
   created_at timestamptz not null default now(),
   constraint organization_export_parts_export foreign key (export_id, organization_id)
     references public.organization_exports (id, organization_id) on delete cascade,
   constraint organization_export_parts_client_slice check ((slice_kind = 'client') = (client_id is not null)),
-  unique (export_id, part_order, continuation)
+  unique (export_id, part_order)
 );
 
 create index organization_export_parts_export_state_idx
-  on public.organization_export_parts (export_id, state, part_order, continuation);
+  on public.organization_export_parts (export_id, state, part_order);
 
 alter table public.organization_exports enable row level security;
 revoke all on table public.organization_exports from public, anon, authenticated;
@@ -197,7 +188,8 @@ begin
     include_archived,
     requested_by,
     state,
-    join_started_at
+    join_started_at,
+    last_progressed_at
   )
   values (
     p_organization_id,
@@ -205,7 +197,8 @@ begin
     p_include_archived,
     p_requested_by,
     'preparing',
-    case when v_empty then v_now else null end
+    case when v_empty then v_now else null end,
+    v_now
   )
   returning id, organization_exports.requested_at into v_export_id, v_requested_at;
 
@@ -330,12 +323,10 @@ create function public.complete_organization_export_part(
   p_chunks jsonb,
   p_entries jsonb,
   p_omissions jsonb default '[]'::jsonb,
-  p_next_cursor jsonb default null,
   p_attempt_id text default null
 )
 returns table (
   recorded boolean,
-  next_part_id uuid,
   start_join boolean,
   export_id uuid
 )
@@ -346,7 +337,6 @@ declare
   v_export_id uuid;
   v_export public.organization_exports;
   v_part public.organization_export_parts;
-  v_next_part_id uuid;
   v_start_join boolean := false;
   v_now timestamptz := now();
 begin
@@ -364,7 +354,7 @@ begin
   from public.organization_export_parts p
   where p.id = p_part_id;
   if not found then
-    return query select false, null::uuid, false, null::uuid;
+    return query select false, false, null::uuid;
     return;
   end if;
 
@@ -373,7 +363,7 @@ begin
   where e.id = v_export_id
   for update;
   if not found then
-    return query select false, null::uuid, false, v_export_id;
+    return query select false, false, v_export_id;
     return;
   end if;
 
@@ -382,12 +372,12 @@ begin
   where p.id = p_part_id
   for update;
   if not found then
-    return query select false, null::uuid, false, v_export_id;
+    return query select false, false, v_export_id;
     return;
   end if;
 
   if v_export.state is distinct from 'preparing' or v_part.state is distinct from 'pending' then
-    return query select false, null::uuid, false, v_export.id;
+    return query select false, false, v_export.id;
     return;
   end if;
 
@@ -396,27 +386,14 @@ begin
       chunks = p_chunks,
       entries = p_entries,
       omissions = coalesce(p_omissions, '[]'::jsonb),
-      attempt_id = coalesce(p_attempt_id, attempt_id),
-      taken_at = coalesce(taken_at, v_now),
-      completed_at = v_now
+      attempt_id = coalesce(p_attempt_id, attempt_id)
   where id = p_part_id;
 
   update public.organization_exports
-  set first_slice_taken_at = coalesce(first_slice_taken_at, v_now),
-      last_progressed_at = v_now
+  set last_progressed_at = v_now
   where id = v_export.id;
 
-  if p_next_cursor is not null then
-    insert into public.organization_export_parts (
-      export_id, organization_id, slice_kind, client_id, folder_name,
-      part_order, continuation, cursor
-    )
-    values (
-      v_part.export_id, v_part.organization_id, v_part.slice_kind, v_part.client_id, v_part.folder_name,
-      v_part.part_order, v_part.continuation + 1, p_next_cursor
-    )
-    returning id into v_next_part_id;
-  elsif v_export.join_started_at is null and not exists (
+  if v_export.join_started_at is null and not exists (
     select 1
     from public.organization_export_parts p
     where p.export_id = v_export.id and p.state = 'pending'
@@ -428,11 +405,63 @@ begin
     v_start_join := true;
   end if;
 
-  return query select true, v_next_part_id, v_start_join, v_export.id;
+  return query select true, v_start_join, v_export.id;
 end;
 $$;
 
-revoke all on function public.complete_organization_export_part(uuid, jsonb, jsonb, jsonb, jsonb, text)
+revoke all on function public.complete_organization_export_part(uuid, jsonb, jsonb, jsonb, text)
   from public, anon, authenticated;
-grant execute on function public.complete_organization_export_part(uuid, jsonb, jsonb, jsonb, jsonb, text)
+grant execute on function public.complete_organization_export_part(uuid, jsonb, jsonb, jsonb, text)
+  to service_role;
+
+-- Guards the preparing -> failed transition in one statement so a stale dead-letter or watchdog
+-- failure cannot overrule a slice or join that progressed meanwhile.
+create function public.fail_organization_export(
+  p_export_id uuid,
+  p_pending_part_id uuid default null,
+  p_expected_lease_holder text default null,
+  p_max_last_progressed_at timestamptz default null
+)
+returns boolean
+language plpgsql
+set search_path = ''
+as $$
+declare
+  v_now timestamptz := now();
+  v_updated uuid;
+begin
+  update public.organization_exports e
+  set state = 'failed',
+      failed_at = v_now
+  where e.id = p_export_id
+    and e.state = 'preparing'
+    and (
+      p_pending_part_id is null
+      or exists (
+        select 1
+        from public.organization_export_parts p
+        where p.id = p_pending_part_id
+          and p.export_id = e.id
+          and p.state = 'pending'
+      )
+    )
+    and (
+      p_expected_lease_holder is null
+      or e.join_lease_holder is null
+      or e.join_lease_holder = p_expected_lease_holder
+      or e.join_lease_heartbeat_at <= v_now - interval '2 minutes'
+    )
+    and (
+      p_max_last_progressed_at is null
+      or e.last_progressed_at <= p_max_last_progressed_at
+    )
+  returning e.id into v_updated;
+
+  return v_updated is not null;
+end;
+$$;
+
+revoke all on function public.fail_organization_export(uuid, uuid, text, timestamptz)
+  from public, anon, authenticated;
+grant execute on function public.fail_organization_export(uuid, uuid, text, timestamptz)
   to service_role;

@@ -10,11 +10,13 @@ import {
 
 import type { Database } from '../../database.types';
 import { createAdminClient, createLastingAdminClient } from '../../lib/admin-db';
-import { createDataClient, type DataClient, fromDatabaseError } from '../../lib/db';
+import { createDataClient, fromDatabaseError } from '../../lib/db';
 import type { ApiEnv } from '../../lib/env';
 import { ApiError, errorMessage } from '../../lib/errors';
 import { adminFileStore } from '../../lib/files';
-import { deletionDateOf, effectiveExpiresAt, isExpiredAt } from './expiry';
+import { deletesAtOf } from '../billing/rules';
+import { effectiveExpiresAt, isExpiredAt } from './expiry';
+import { requesterName } from './notifications';
 import { archiveFileName, planExportPartsForOrganization } from './planning';
 import { sendExportMessages } from './queue';
 import type {
@@ -39,20 +41,6 @@ type ExportSummaryRow = Pick<
   | 'expires_at'
   | 'size_bytes'
 >;
-
-async function requesterName(db: DataClient, userId: string | null) {
-  if (!userId) return null;
-  const { data, error } = await db
-    .from('profiles')
-    .select('full_name')
-    .eq('user_id', userId)
-    .maybeSingle();
-  if (error) {
-    console.error(`Profile lookup for export requester failed: ${error.code}`);
-    return null;
-  }
-  return data?.full_name?.trim() || null;
-}
 
 function presentExport(
   row: ExportSummaryRow,
@@ -126,7 +114,7 @@ export const getCurrentOrganizationExport: RouteHandler<
     throw fromDatabaseError(subscription.error, 'subscription for organization export');
   }
 
-  const deletesAt = deletionDateOf(subscription.data?.access_until ?? null, membership.access);
+  const deletesAt = deletesAtOf(subscription.data?.access_until ?? null, membership.access);
   const now = new Date();
   const preparing = active.data.find((row) => row.state === 'preparing');
   const ready = active.data.find((row) => row.state === 'ready');
@@ -282,7 +270,7 @@ export const getOrganizationExportDownload: RouteHandler<
     );
   }
 
-  const deletesAt = deletionDateOf(subscription.data?.access_until ?? null, membership.access);
+  const deletesAt = deletesAtOf(subscription.data?.access_until ?? null, membership.access);
   const expiresAt = effectiveExpiresAt(archive.data.expires_at, deletesAt);
   if (isExpiredAt(expiresAt, new Date())) {
     throw ApiError.conflict(organizationExportErrorReasons.expired, 'The archive has expired.');

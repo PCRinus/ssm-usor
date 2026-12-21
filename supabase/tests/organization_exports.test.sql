@@ -1,5 +1,5 @@
 begin;
-select plan(49);
+select plan(51);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
 select v.id::uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', v.email, '', now(), '{"provider":"email"}'::jsonb, '{}', now(), now()
@@ -93,7 +93,7 @@ select is_empty(
        and (
          has_function_privilege(
            r.oid,
-           'public.complete_organization_export_part(uuid, jsonb, jsonb, jsonb, jsonb, text)',
+           'public.complete_organization_export_part(uuid, jsonb, jsonb, jsonb, text)',
            'execute'
          )
          or has_function_privilege(
@@ -104,6 +104,11 @@ select is_empty(
          or has_function_privilege(
            r.oid,
            'public.finalize_organization_export(uuid, text, text, bigint, timestamptz, timestamptz)',
+           'execute'
+         )
+         or has_function_privilege(
+           r.oid,
+           'public.fail_organization_export(uuid, uuid, text, timestamptz)',
            'execute'
          )
        ) $$,
@@ -198,8 +203,8 @@ select throws_ok(
   '42501', null, 'owner cannot read join_lease_holder'
 );
 select throws_ok(
-  $$ select cuprins_bytes from public.organization_exports $$,
-  '42501', null, 'owner cannot read cuprins_bytes'
+  $$ select cuprins from public.organization_exports $$,
+  '42501', null, 'owner cannot read cuprins'
 );
 select throws_ok(
   $$ insert into public.organization_exports (organization_id, kinds) values ('11111111-0000-4000-8000-000000000001', array['library']) $$,
@@ -253,70 +258,38 @@ create temp table audit_before as select pg_temp.export_audit_count() as n;
 
 select pg_temp.act_as_secret_key();
 select results_eq(
-  $$ select recorded, next_part_id, start_join, export_id
+  $$ select recorded, start_join, export_id
      from public.complete_organization_export_part(
        '99999999-0000-4000-8000-000000000009',
        '[]'::jsonb,
        '[]'::jsonb
      ) $$,
-  $$ values (false, null::uuid, false, null::uuid) $$,
+  $$ values (false, false, null::uuid) $$,
   'completing a missing part returns recorded = false without falling through'
 );
 
-create temp table first_done as
-select * from public.complete_organization_export_part(
-  'f0000001-0000-4000-8000-000000000001',
-  '[{"path":"parts/e1/f1/a1/0","sizeBytes":512}]'::jsonb,
-  '[{"name":"Clienți/Client One/a.pdf","size":512}]'::jsonb,
-  '[]'::jsonb,
-  '{"stage":"employees","afterId":"e1"}'::jsonb,
-  'attempt-1'
-);
-select pg_temp.act_as_postgres();
-
-select ok(
-  (select recorded and next_part_id is not null and not start_join and export_id = 'e0000001-0000-4000-8000-000000000001' from first_done),
-  'completing a slice with a cursor creates a follow-on part and does not start join'
-);
-
 select results_eq(
-  $$ select slice_kind, client_id, folder_name, part_order, continuation, cursor, state
-     from public.organization_export_parts
-     where id = (select next_part_id from first_done) $$,
-  $$ values (
-       'client'::public.organization_export_slice_kind,
-       'c1c1c1c1-0000-4000-8000-000000000001'::uuid,
-       'Clienți/Client One',
-       0,
-       1,
-       '{"stage":"employees","afterId":"e1"}'::jsonb,
-       'pending'::public.organization_export_part_state
+  $$ select recorded, start_join, export_id
+     from public.complete_organization_export_part(
+       'f0000001-0000-4000-8000-000000000001',
+       '[{"path":"parts/e1/f1/a1/0","sizeBytes":512}]'::jsonb,
+       '[{"name":"Clienți/Client One/a.pdf","size":512}]'::jsonb,
+       '[]'::jsonb,
+       'attempt-1'
      ) $$,
-  'the follow-on part keeps slice metadata, increments continuation and carries the cursor'
+  $$ values (true, false, 'e0000001-0000-4000-8000-000000000001'::uuid) $$,
+  'completing a slice while another is pending records it and does not start join'
 );
 
-select pg_temp.act_as_secret_key();
 select results_eq(
-  $$ select recorded, next_part_id, start_join
+  $$ select recorded, start_join
      from public.complete_organization_export_part(
        'f0000001-0000-4000-8000-000000000001',
        '[{"path":"parts/e1/f1/a2/0","sizeBytes":999}]'::jsonb,
        '[]'::jsonb
      ) $$,
-  $$ values (false, null::uuid, false) $$,
+  $$ values (false, false) $$,
   'a duplicate completion of an already-done slice is ignored'
-);
-
-select results_eq(
-  $$ select recorded, next_part_id, start_join
-     from public.complete_organization_export_part(
-       'f0000002-0000-4000-8000-000000000002',
-       '[{"path":"parts/e1/f2/a1/0","sizeBytes":128}]'::jsonb,
-       '[{"name":"Biblioteca/x.docx","size":128}]'::jsonb,
-       '["Factură fără PDF"]'::jsonb
-     ) $$,
-  $$ values (true, null::uuid, false) $$,
-  'completing a slice while the follow-on is still pending does not start join'
 );
 select pg_temp.act_as_postgres();
 
@@ -328,45 +301,39 @@ select is(
 
 select pg_temp.act_as_secret_key();
 select results_eq(
-  $$ select recorded, next_part_id, start_join
+  $$ select recorded, start_join
      from public.complete_organization_export_part(
-       (select next_part_id from first_done),
-       '[{"path":"parts/e1/f3/a1/0","sizeBytes":256}]'::jsonb,
-       '[{"name":"Clienți/Client One/b.pdf","size":256}]'::jsonb
+       'f0000002-0000-4000-8000-000000000002',
+       '[{"path":"parts/e1/f2/a1/0","sizeBytes":128}]'::jsonb,
+       '[{"name":"Biblioteca/x.docx","size":128}]'::jsonb,
+       '["Factură fără PDF"]'::jsonb
      ) $$,
-  $$ values (true, null::uuid, true) $$,
+  $$ values (true, true) $$,
   'completing the last pending slice returns start_join = true'
 );
 
 select results_eq(
-  $$ select recorded, next_part_id, start_join
+  $$ select recorded, start_join
      from public.complete_organization_export_part(
-       (select next_part_id from first_done),
+       'f0000002-0000-4000-8000-000000000002',
        '[]'::jsonb,
        '[]'::jsonb
      ) $$,
-  $$ values (false, null::uuid, false) $$,
+  $$ values (false, false) $$,
   'a second call on the last slice does not start join again'
 );
 select pg_temp.act_as_postgres();
 
 select ok(
-  (select join_started_at is not null and first_slice_taken_at is not null and last_progressed_at is not null
+  (select join_started_at is not null and last_progressed_at is not null
    from public.organization_exports where id = 'e0000001-0000-4000-8000-000000000001'),
-  'completing the last slice stamps join_started_at, first_slice_taken_at and last_progressed_at'
+  'completing the last slice stamps join_started_at and last_progressed_at'
 );
 
 select is(
   (select chunks from public.organization_export_parts where id = 'f0000001-0000-4000-8000-000000000001'),
   '[{"path":"parts/e1/f1/a1/0","sizeBytes":512}]'::jsonb,
   'the winning attempt''s chunks were preserved against the duplicate delivery'
-);
-
-select throws_ok(
-  $$ update public.organization_exports set cuprins_bytes = '\x6869'::bytea where id = 'e0000001-0000-4000-8000-000000000001' $$,
-  '23514',
-  null,
-  'cuprins_bytes requires cuprins_modified_at'
 );
 
 update public.organization_exports set state = 'ready', ready_at = now(), expires_at = now() + interval '7 days', size_bytes = 512, storage_path = 'archives/e1/a.zip'
@@ -384,13 +351,13 @@ values ('f0000009-0000-4000-8000-000000000009', 'e0000002-0000-4000-8000-0000000
 
 select pg_temp.act_as_secret_key();
 select results_eq(
-  $$ select recorded, next_part_id, start_join
+  $$ select recorded, start_join
      from public.complete_organization_export_part(
        'f0000009-0000-4000-8000-000000000009',
        '[]'::jsonb,
        '[]'::jsonb
      ) $$,
-  $$ values (false, null::uuid, false) $$,
+  $$ values (false, false) $$,
   'completing a part of a failed export is refused'
 );
 select pg_temp.act_as_postgres();
@@ -495,14 +462,14 @@ select ok(
   (select e_old.state = 'expired'
      and e_new.state = 'ready'
      and e_new.storage_path = 'archives/new/a.zip'
-     and e_new.parts_cleaned_at is null
+     and e_new.swept_at is null
      and e_new.join_lease_holder is null
      and e_new.join_lease_heartbeat_at is null
    from public.organization_exports e_old,
         public.organization_exports e_new
    where e_old.id = 'e0000001-0000-4000-8000-000000000001'
      and e_new.id = (select export_id from rpc_created)),
-  'finalize_organization_export expires the old ready row, clears the lease and leaves parts_cleaned_at null'
+  'finalize_organization_export expires the old ready row, clears the lease and leaves swept_at null'
 );
 
 select pg_temp.act_as_secret_key();
@@ -557,10 +524,68 @@ select pg_temp.act_as_postgres();
 select ok(
   (select cardinality(r.part_ids) = 0
      and e.join_started_at is not null
-     and e.last_progressed_at is null
+     and e.last_progressed_at is not null
    from rpc_empty r join public.organization_exports e on e.id = r.export_id),
-  'create_organization_export starts join immediately without stamping last_progressed_at when given zero parts'
+  'create_organization_export starts join immediately and sets last_progressed_at when given zero parts'
 );
+
+insert into public.organization_export_parts (id, export_id, organization_id, slice_kind, part_order, state)
+values ('f0000010-0000-4000-8000-000000000010', (select export_id from rpc_empty), '11111111-0000-4000-8000-000000000001', 'library', 0, 'done');
+
+update public.organization_exports
+set join_lease_holder = 'live-holder', join_lease_heartbeat_at = now()
+where id = (select export_id from rpc_empty);
+
+select pg_temp.act_as_secret_key();
+select is(
+  public.fail_organization_export(
+    (select export_id from rpc_empty),
+    p_pending_part_id => 'f0000010-0000-4000-8000-000000000010'
+  ),
+  false,
+  'fail_organization_export refuses when p_pending_part_id is already done'
+);
+
+select is(
+  public.fail_organization_export(
+    (select export_id from rpc_empty),
+    p_expected_lease_holder => 'other-holder'
+  ),
+  false,
+  'fail_organization_export refuses when another holder holds a live lease'
+);
+
+select is(
+  public.fail_organization_export(
+    (select export_id from rpc_empty),
+    p_max_last_progressed_at => now() - interval '1 second'
+  ),
+  false,
+  'fail_organization_export refuses when last_progressed_at advanced past p_max_last_progressed_at'
+);
+select pg_temp.act_as_postgres();
+
+update public.organization_exports
+set join_lease_heartbeat_at = now() - interval '3 minutes'
+where id = (select export_id from rpc_empty);
+
+select pg_temp.act_as_secret_key();
+select is(
+  public.fail_organization_export(
+    (select export_id from rpc_empty),
+    p_expected_lease_holder => 'other-holder',
+    p_max_last_progressed_at => now()
+  ),
+  true,
+  'fail_organization_export transitions preparing to failed when lease is stale and progress matches'
+);
+
+select is(
+  public.fail_organization_export((select export_id from rpc_empty)),
+  false,
+  'fail_organization_export returns false when the export is already failed'
+);
+select pg_temp.act_as_postgres();
 
 select * from finish();
 rollback;

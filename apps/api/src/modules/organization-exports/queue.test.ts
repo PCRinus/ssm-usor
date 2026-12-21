@@ -31,7 +31,6 @@ afterEach(() => {
 
 const exportId = '11111111-1111-4111-8111-111111111111';
 const partId = '22222222-2222-4222-8222-222222222222';
-const successorPartId = '33333333-3333-4333-8333-333333333333';
 
 function queueMessage(
   body: unknown,
@@ -128,25 +127,19 @@ describe('organization export main queue consumer', () => {
     errored.mockRestore();
   });
 
-  it('fails the export on the last delivery of a pending slice, sets failed_at, removes parts and archives without stamping parts_cleaned_at', async () => {
+  it('fails the export on the last delivery of a pending slice via fail_organization_export, removing parts and archives', async () => {
     const errored = vi.spyOn(console, 'error').mockImplementation(() => {});
     const removed: string[][] = [];
+    let rpcArgs: unknown;
     const { env, deps, sentAlerts, sentEmails } = makeDeps({
-      'GET /rest/v1/organization_export_parts': () => [
-        { id: partId, state: 'pending', part_order: 0, continuation: 0 },
-      ],
-      'PATCH /rest/v1/organization_exports': (call) => {
-        const body = call.body as { state?: string; failed_at?: string; parts_cleaned_at?: string };
-        expect(body.parts_cleaned_at).toBeUndefined();
-        expect(body.failed_at).toEqual(expect.any(String));
-        return [
-          {
-            id: exportId,
-            organization_id: testOrganizationId,
-            requested_by: testUser.id,
-          },
-        ];
+      'GET /rest/v1/organization_export_parts': () => [{ id: partId, state: 'pending' }],
+      'POST /rest/v1/rpc/fail_organization_export': (call) => {
+        rpcArgs = call.body;
+        return true;
       },
+      'GET /rest/v1/organization_exports': () => [
+        { id: exportId, organization_id: testOrganizationId, requested_by: testUser.id },
+      ],
       'POST /storage/v1/object/list/organization-exports': (call) => {
         const prefix = (call.body as { prefix?: string }).prefix;
         if (prefix === `parts/${exportId}`) {
@@ -174,7 +167,7 @@ describe('organization export main queue consumer', () => {
     });
 
     expect(message.acked).toBe(true);
-    expect(callsTo('/rest/v1/organization_exports', 'PATCH')).toHaveLength(1);
+    expect(rpcArgs).toEqual({ p_export_id: exportId, p_pending_part_id: partId });
     expect(removed).toEqual([[`parts/${exportId}/0`], [`archives/${exportId}/partial.zip`]]);
     expect(sentEmails).toEqual([
       {
@@ -199,17 +192,17 @@ describe('organization export main queue consumer', () => {
     errored.mockRestore();
   });
 
-  it('re-sends the next message instead of failing on the last delivery when the slice is already done', async () => {
+  it('re-sends the join message instead of failing on the last delivery when the slice is already done', async () => {
     const errored = vi.spyOn(console, 'error').mockImplementation(() => {});
     const { env, deps, sentQueue, sentAlerts, sentEmails } = makeDeps({
-      'GET /rest/v1/organization_export_parts': (call) => {
-        if (call.url.searchParams.get('id') === `eq.${partId}`) {
-          return [{ id: partId, state: 'done', part_order: 1, continuation: 0 }];
-        }
-        return [{ id: successorPartId, state: 'pending', taken_at: null }];
-      },
+      'GET /rest/v1/organization_export_parts': () => [{ id: partId, state: 'done' }],
       'GET /rest/v1/organization_exports': () => [
-        { id: exportId, state: 'preparing', join_started_at: null, join_lease_holder: null },
+        {
+          id: exportId,
+          state: 'preparing',
+          join_started_at: '2026-12-20T12:00:00Z',
+          join_lease_holder: null,
+        },
       ],
     });
 
@@ -219,27 +212,49 @@ describe('organization export main queue consumer', () => {
     });
 
     expect(message.acked).toBe(true);
-    expect(sentQueue).toEqual([{ type: 'slice', exportId, partId: successorPartId }]);
+    expect(sentQueue).toEqual([{ type: 'join', exportId }]);
     expect(sentAlerts).toEqual([]);
     expect(sentEmails).toEqual([]);
-    expect(callsTo('/rest/v1/organization_exports', 'PATCH')).toHaveLength(0);
+    expect(callsTo('/rest/v1/rpc/fail_organization_export', 'POST')).toHaveLength(0);
+    errored.mockRestore();
+  });
+
+  it('does not clean storage or notify when fail_organization_export returns false', async () => {
+    const errored = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { env, deps, sentAlerts, sentEmails } = makeDeps({
+      'GET /rest/v1/organization_export_parts': () => [{ id: partId, state: 'pending' }],
+      'POST /rest/v1/rpc/fail_organization_export': () => false,
+    });
+
+    const message = queueMessage({ type: 'slice', exportId, partId }, lastDelivery);
+    await consumeOrganizationExportBatch({ messages: [message] }, env, deps, async () => {
+      throw new Error('raced with another delivery');
+    });
+
+    expect(message.acked).toBe(true);
+    expect(callsTo('/storage/v1/object/list/organization-exports', 'POST')).toHaveLength(0);
+    expect(sentAlerts).toEqual([]);
+    expect(sentEmails).toEqual([]);
     errored.mockRestore();
   });
 
   it('does not email when the requester is no longer an owner', async () => {
     const errored = vi.spyOn(console, 'error').mockImplementation(() => {});
     const { env, deps, sentAlerts, sentEmails } = makeDeps({
-      'GET /rest/v1/organization_exports': () => [
-        {
-          id: exportId,
-          state: 'preparing',
-          join_lease_holder: null,
-          join_lease_heartbeat_at: null,
-        },
-      ],
-      'PATCH /rest/v1/organization_exports': () => [
-        { id: exportId, organization_id: testOrganizationId, requested_by: testUser.id },
-      ],
+      'GET /rest/v1/organization_exports': (call) => {
+        if (call.url.searchParams.get('select')?.includes('join_lease_holder')) {
+          return [
+            {
+              id: exportId,
+              state: 'preparing',
+              join_lease_holder: null,
+              join_lease_heartbeat_at: null,
+            },
+          ];
+        }
+        return [{ id: exportId, organization_id: testOrganizationId, requested_by: testUser.id }];
+      },
+      'POST /rest/v1/rpc/fail_organization_export': () => true,
       'POST /storage/v1/object/list/organization-exports': () => [],
       'GET /rest/v1/organization_members': () => [],
       'GET /rest/v1/organizations': () => [{ name: 'Prevenire Plus SRL' }],
@@ -258,38 +273,9 @@ describe('organization export main queue consumer', () => {
 });
 
 describe('organization export dead-letter consumer', () => {
-  it('re-sends the follow-on slice when a dead-letter slice is already done', async () => {
-    const { env, deps, sentQueue, sentAlerts, sentEmails } = makeDeps({
-      'GET /rest/v1/organization_export_parts': (call) => {
-        if (call.url.searchParams.get('id') === `eq.${partId}`) {
-          return [{ id: partId, state: 'done', part_order: 2, continuation: 0 }];
-        }
-        expect(call.url.searchParams.get('part_order')).toBe('eq.2');
-        expect(call.url.searchParams.get('continuation')).toBe('eq.1');
-        return [{ id: successorPartId, state: 'pending', taken_at: null }];
-      },
-      'GET /rest/v1/organization_exports': () => [
-        { id: exportId, state: 'preparing', join_started_at: null, join_lease_holder: null },
-      ],
-    });
-
-    const message = queueMessage({ type: 'slice', exportId, partId }, 1);
-    await consumeOrganizationExportDeadLetters({ messages: [message] }, env, deps);
-
-    expect(message.acked).toBe(true);
-    expect(sentQueue).toEqual([{ type: 'slice', exportId, partId: successorPartId }]);
-    expect(sentAlerts).toEqual([]);
-    expect(sentEmails).toEqual([]);
-  });
-
   it('re-sends the join message when a dead-letter slice is already done and join was started untaken', async () => {
     const { env, deps, sentQueue, sentAlerts } = makeDeps({
-      'GET /rest/v1/organization_export_parts': (call) => {
-        if (call.url.searchParams.get('id') === `eq.${partId}`) {
-          return [{ id: partId, state: 'done', part_order: 2, continuation: 0 }];
-        }
-        return [];
-      },
+      'GET /rest/v1/organization_export_parts': () => [{ id: partId, state: 'done' }],
       'GET /rest/v1/organization_exports': () => [
         {
           id: exportId,
@@ -308,12 +294,15 @@ describe('organization export dead-letter consumer', () => {
     expect(sentAlerts).toEqual([]);
   });
 
-  it('fails the export when a dead-letter slice is still pending', async () => {
+  it('fails the export with p_pending_part_id when a dead-letter slice is still pending', async () => {
+    let rpcArgs: unknown;
     const { env, deps, sentAlerts, sentEmails } = makeDeps({
-      'GET /rest/v1/organization_export_parts': () => [
-        { id: partId, state: 'pending', part_order: 0, continuation: 0 },
-      ],
-      'PATCH /rest/v1/organization_exports': () => [
+      'GET /rest/v1/organization_export_parts': () => [{ id: partId, state: 'pending' }],
+      'POST /rest/v1/rpc/fail_organization_export': (call) => {
+        rpcArgs = call.body;
+        return true;
+      },
+      'GET /rest/v1/organization_exports': () => [
         { id: exportId, organization_id: testOrganizationId, requested_by: testUser.id },
       ],
       'POST /storage/v1/object/list/organization-exports': () => [],
@@ -328,6 +317,7 @@ describe('organization export dead-letter consumer', () => {
     await consumeOrganizationExportDeadLetters({ messages: [message] }, env, deps);
 
     expect(message.acked).toBe(true);
+    expect(rpcArgs).toEqual({ p_export_id: exportId, p_pending_part_id: partId });
     expect(sentEmails).toHaveLength(1);
     expect(sentAlerts[0]?.lines).toContain('Reason: dead_letter_slice');
   });
@@ -348,12 +338,12 @@ describe('organization export dead-letter consumer', () => {
     await consumeOrganizationExportDeadLetters({ messages: [message] }, env, deps);
 
     expect(message.acked).toBe(true);
-    expect(callsTo('/rest/v1/organization_exports', 'PATCH')).toHaveLength(0);
+    expect(callsTo('/rest/v1/rpc/fail_organization_export', 'POST')).toHaveLength(0);
     expect(sentAlerts).toEqual([]);
     expect(sentEmails).toEqual([]);
   });
 
-  it('acks and drops a dead-letter join when another holder holds a live lease', async () => {
+  it('acks and drops a dead-letter join when a live lease is held', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-12-20T12:01:30.000Z'));
 
@@ -368,37 +358,42 @@ describe('organization export dead-letter consumer', () => {
       ],
     });
 
-    const superseded = queueMessage({ type: 'join', exportId, leaseHolder: 'holder-1' }, 1);
-    const initial = queueMessage({ type: 'join', exportId }, 1);
-    await consumeOrganizationExportDeadLetters({ messages: [superseded, initial] }, env, deps);
+    const message = queueMessage({ type: 'join', exportId }, 1);
+    await consumeOrganizationExportDeadLetters({ messages: [message] }, env, deps);
 
-    expect(superseded.acked).toBe(true);
-    expect(initial.acked).toBe(true);
-    expect(callsTo('/rest/v1/organization_exports', 'PATCH')).toHaveLength(0);
+    expect(message.acked).toBe(true);
+    expect(callsTo('/rest/v1/rpc/fail_organization_export', 'POST')).toHaveLength(0);
     expect(sentAlerts).toEqual([]);
     expect(sentEmails).toEqual([]);
   });
 
-  it('fails the export on a dead-letter join when the lease belongs to the same holder or is stale', async () => {
+  it('fails the export on a dead-letter join with p_expected_lease_holder when the lease is stale or null', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-12-20T12:05:00.000Z'));
 
-    for (const [leaseHolder, heartbeatAt] of [
-      ['holder-1', '2026-12-20T12:04:30.000Z'],
-      ['holder-2', '2026-12-20T12:02:59.000Z'],
+    for (const [leaseHolder, heartbeatAt, expectedArg] of [
+      ['holder-2', '2026-12-20T12:02:59.000Z', 'holder-2'],
+      [null, null, ''],
     ] as const) {
+      let rpcArgs: unknown;
       const { env, deps, sentAlerts, sentEmails } = makeDeps({
-        'GET /rest/v1/organization_exports': () => [
-          {
-            id: exportId,
-            state: 'preparing',
-            join_lease_holder: leaseHolder,
-            join_lease_heartbeat_at: heartbeatAt,
-          },
-        ],
-        'PATCH /rest/v1/organization_exports': () => [
-          { id: exportId, organization_id: testOrganizationId, requested_by: testUser.id },
-        ],
+        'GET /rest/v1/organization_exports': (call) => {
+          if (call.url.searchParams.get('select')?.includes('join_lease_holder')) {
+            return [
+              {
+                id: exportId,
+                state: 'preparing',
+                join_lease_holder: leaseHolder,
+                join_lease_heartbeat_at: heartbeatAt,
+              },
+            ];
+          }
+          return [{ id: exportId, organization_id: testOrganizationId, requested_by: testUser.id }];
+        },
+        'POST /rest/v1/rpc/fail_organization_export': (call) => {
+          rpcArgs = call.body;
+          return true;
+        },
         'POST /storage/v1/object/list/organization-exports': () => [],
         'GET /rest/v1/organization_members': () => [{ user_id: testUser.id }],
         'GET /rest/v1/organizations': () => [{ name: 'Prevenire Plus SRL' }],
@@ -407,10 +402,14 @@ describe('organization export dead-letter consumer', () => {
         }),
       });
 
-      const message = queueMessage({ type: 'join', exportId, leaseHolder: 'holder-1' }, 1);
+      const message = queueMessage({ type: 'join', exportId }, 1);
       await consumeOrganizationExportDeadLetters({ messages: [message] }, env, deps);
 
       expect(message.acked).toBe(true);
+      expect(rpcArgs).toEqual({
+        p_export_id: exportId,
+        p_expected_lease_holder: expectedArg,
+      });
       expect(sentEmails).toHaveLength(1);
       expect(sentAlerts[0]?.lines).toContain('Reason: dead_letter_join');
     }

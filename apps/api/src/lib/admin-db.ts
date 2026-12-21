@@ -7,7 +7,7 @@ import { supabaseConfigOf, timedFetch } from './db';
 import type { ApiEnv } from './env';
 import { ApiError } from './errors';
 
-const secretKeySchema = z.string().startsWith('sb_secret_').min(16);
+export const secretKeySchema = z.string().startsWith('sb_secret_').min(16);
 
 // A client holding the secret key, which bypasses row-level security. It exists for
 // work done on behalf of nobody signed in, for the signing flow's evidence and for the portal's

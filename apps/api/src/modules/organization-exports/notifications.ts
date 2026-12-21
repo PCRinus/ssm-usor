@@ -2,12 +2,13 @@ import type { MailService, OrganizationExportKind } from '@ssm-usor/contracts';
 
 import type { AdminClient } from '../../lib/admin-db';
 import type { AlertSender } from '../../lib/alerts';
-import { fromDatabaseError } from '../../lib/db';
+import { type DataClient, fromDatabaseError } from '../../lib/db';
 import { type ApiEnv, organizationExportsUrl } from '../../lib/env';
 import { errorMessage } from '../../lib/errors';
 import type { adminFileStore } from '../../lib/files';
 import { romanianDay } from '../../lib/romanian';
-import { accessAt, deletionDateOf, effectiveExpiresAt } from './expiry';
+import { deletesAtOf } from '../billing/rules';
+import { accessAt, effectiveExpiresAt } from './expiry';
 
 export type ExportFailureDeps = {
   env: ApiEnv['Bindings'];
@@ -18,6 +19,23 @@ export type ExportFailureDeps = {
 };
 
 export type ExportRecipient = { to: string; organizationName: string };
+
+export async function requesterName(
+  db: DataClient | AdminClient,
+  userId: string | null
+): Promise<string | null> {
+  if (!userId) return null;
+  const { data, error } = await db
+    .from('profiles')
+    .select('full_name')
+    .eq('user_id', userId)
+    .maybeSingle();
+  if (error) {
+    console.error(`Profile lookup for export requester failed: ${error.code}`);
+    return null;
+  }
+  return data?.full_name?.trim() || null;
+}
 
 export async function requesterOwnerRecipient(
   db: AdminClient,
@@ -81,7 +99,7 @@ export async function sendExportReadyEmail(
     if (!recipient) return false;
 
     const accessUntil = subscription.data?.access_until ?? null;
-    const deletesAt = deletionDateOf(accessUntil, accessAt(accessUntil, now));
+    const deletesAt = deletesAtOf(accessUntil, accessAt(accessUntil, now));
     const expiresAt = effectiveExpiresAt(archive.expires_at, deletesAt);
 
     await env.MAIL.sendOrganizationExportNotice({
@@ -145,29 +163,40 @@ export async function alertExportFailed(
   });
 }
 
-// Only transitions preparing -> failed, so concurrent failures notify and alert at most once.
-// Leaves `parts_cleaned_at` null so the nightly sweep catches late chunks uploaded by in-flight
+// Only transitions preparing -> failed while the caller's preconditions still hold, so concurrent
+// failures notify and alert at most once and never overrule work that progressed meanwhile.
+// Leaves `swept_at` null so the nightly sweep catches late objects uploaded by in-flight
 // invocations after failure.
 export async function failOrganizationExport(
   deps: ExportFailureDeps,
   exportId: string,
   reason: string,
-  options: { partId?: string; now?: Date; maxLastProgressedAt?: string | null } = {}
+  options: {
+    partId?: string;
+    pendingPartId?: string;
+    expectedLeaseHolder?: string;
+    maxLastProgressedAt?: string;
+  } = {}
 ) {
-  const now = options.now ?? new Date();
-  let query = deps.db
-    .from('organization_exports')
-    .update({ state: 'failed', failed_at: now.toISOString() })
-    .eq('id', exportId)
-    .eq('state', 'preparing');
-  if (options.maxLastProgressedAt === null) {
-    query = query.is('last_progressed_at', null);
-  } else if (options.maxLastProgressedAt !== undefined) {
-    query = query.lte('last_progressed_at', options.maxLastProgressedAt);
-  }
-  const { data, error } = await query.select('id, organization_id, requested_by').maybeSingle();
+  const { data: failed, error } = await deps.db.rpc('fail_organization_export', {
+    p_export_id: exportId,
+    ...(options.pendingPartId !== undefined ? { p_pending_part_id: options.pendingPartId } : {}),
+    ...(options.expectedLeaseHolder !== undefined
+      ? { p_expected_lease_holder: options.expectedLeaseHolder }
+      : {}),
+    ...(options.maxLastProgressedAt !== undefined
+      ? { p_max_last_progressed_at: options.maxLastProgressedAt }
+      : {}),
+  });
   if (error) throw fromDatabaseError(error, 'fail organization export');
-  if (!data) return false;
+  if (!failed) return false;
+
+  const { data: row, error: readError } = await deps.db
+    .from('organization_exports')
+    .select('id, organization_id, requested_by')
+    .eq('id', exportId)
+    .maybeSingle();
+  if (readError) throw fromDatabaseError(readError, 'read failed organization export');
 
   await Promise.allSettled([
     deps.files.removeOrganizationExportFolder(`parts/${exportId}`).catch((cleanupError) => {
@@ -180,13 +209,17 @@ export async function failOrganizationExport(
         `Archive folder of failed export ${exportId} was left for nightly clean-up: ${errorMessage(cleanupError)}`
       );
     }),
-    sendExportFailedEmail({ ...deps.env, MAIL: deps.mail }, deps.db, data),
-    alertExportFailed(deps.alerts, {
-      exportId: data.id,
-      organizationId: data.organization_id,
-      reason,
-      partId: options.partId,
-    }),
+    ...(row
+      ? [
+          sendExportFailedEmail({ ...deps.env, MAIL: deps.mail }, deps.db, row),
+          alertExportFailed(deps.alerts, {
+            exportId: row.id,
+            organizationId: row.organization_id,
+            reason,
+            partId: options.partId,
+          }),
+        ]
+      : []),
   ]);
 
   return true;

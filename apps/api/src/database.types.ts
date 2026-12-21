@@ -5320,10 +5320,7 @@ export type Database = {
           attempt_id: string | null;
           chunks: NonNullable<Json>;
           client_id: string | null;
-          completed_at: string | null;
-          continuation: number;
           created_at: string;
-          cursor: Json | null;
           entries: NonNullable<Json>;
           export_id: string;
           folder_name: string | null;
@@ -5333,17 +5330,13 @@ export type Database = {
           part_order: number;
           slice_kind: Database['public']['Enums']['organization_export_slice_kind'];
           state: Database['public']['Enums']['organization_export_part_state'];
-          taken_at: string | null;
         };
         ComputedFields: never;
         Insert: {
           attempt_id?: string | null;
           chunks?: NonNullable<Json>;
           client_id?: string | null;
-          completed_at?: string | null;
-          continuation?: number;
           created_at?: string;
-          cursor?: Json | null;
           entries?: NonNullable<Json>;
           export_id: string;
           folder_name?: string | null;
@@ -5353,16 +5346,12 @@ export type Database = {
           part_order: number;
           slice_kind: Database['public']['Enums']['organization_export_slice_kind'];
           state?: Database['public']['Enums']['organization_export_part_state'];
-          taken_at?: string | null;
         };
         Update: {
           attempt_id?: string | null;
           chunks?: NonNullable<Json>;
           client_id?: string | null;
-          completed_at?: string | null;
-          continuation?: number;
           created_at?: string;
-          cursor?: Json | null;
           entries?: NonNullable<Json>;
           export_id?: string;
           folder_name?: string | null;
@@ -5372,7 +5361,6 @@ export type Database = {
           part_order?: number;
           slice_kind?: Database['public']['Enums']['organization_export_slice_kind'];
           state?: Database['public']['Enums']['organization_export_part_state'];
-          taken_at?: string | null;
         };
         Relationships: [
           {
@@ -5386,78 +5374,72 @@ export type Database = {
       };
       organization_exports: {
         Row: {
-          cuprins_bytes: string | null;
-          cuprins_modified_at: string | null;
+          cuprins: string | null;
           expires_at: string | null;
           failed_at: string | null;
           file_deleted_at: string | null;
-          first_slice_taken_at: string | null;
           id: string;
           include_archived: boolean;
           join_lease_heartbeat_at: string | null;
           join_lease_holder: string | null;
           join_started_at: string | null;
           kinds: string[];
-          last_progressed_at: string | null;
+          last_progressed_at: string;
           organization_id: string;
-          parts_cleaned_at: string | null;
           ready_at: string | null;
           requested_at: string;
           requested_by: string | null;
           size_bytes: number | null;
           state: Database['public']['Enums']['organization_export_state'];
           storage_path: string | null;
+          swept_at: string | null;
           upload_url: string | null;
           watchdog_resent_at: string | null;
         };
         ComputedFields: never;
         Insert: {
-          cuprins_bytes?: string | null;
-          cuprins_modified_at?: string | null;
+          cuprins?: string | null;
           expires_at?: string | null;
           failed_at?: string | null;
           file_deleted_at?: string | null;
-          first_slice_taken_at?: string | null;
           id?: string;
           include_archived?: boolean;
           join_lease_heartbeat_at?: string | null;
           join_lease_holder?: string | null;
           join_started_at?: string | null;
           kinds: string[];
-          last_progressed_at?: string | null;
+          last_progressed_at?: string;
           organization_id: string;
-          parts_cleaned_at?: string | null;
           ready_at?: string | null;
           requested_at?: string;
           requested_by?: string | null;
           size_bytes?: number | null;
           state?: Database['public']['Enums']['organization_export_state'];
           storage_path?: string | null;
+          swept_at?: string | null;
           upload_url?: string | null;
           watchdog_resent_at?: string | null;
         };
         Update: {
-          cuprins_bytes?: string | null;
-          cuprins_modified_at?: string | null;
+          cuprins?: string | null;
           expires_at?: string | null;
           failed_at?: string | null;
           file_deleted_at?: string | null;
-          first_slice_taken_at?: string | null;
           id?: string;
           include_archived?: boolean;
           join_lease_heartbeat_at?: string | null;
           join_lease_holder?: string | null;
           join_started_at?: string | null;
           kinds?: string[];
-          last_progressed_at?: string | null;
+          last_progressed_at?: string;
           organization_id?: string;
-          parts_cleaned_at?: string | null;
           ready_at?: string | null;
           requested_at?: string;
           requested_by?: string | null;
           size_bytes?: number | null;
           state?: Database['public']['Enums']['organization_export_state'];
           storage_path?: string | null;
+          swept_at?: string | null;
           upload_url?: string | null;
           watchdog_resent_at?: string | null;
         };
@@ -11595,13 +11577,11 @@ export type Database = {
           p_attempt_id?: string;
           p_chunks: Json;
           p_entries: Json;
-          p_next_cursor?: Json;
           p_omissions?: Json;
           p_part_id: string;
         };
         Returns: {
           export_id: string;
-          next_part_id: string;
           recorded: boolean;
           start_join: boolean;
         }[];
@@ -11957,6 +11937,15 @@ export type Database = {
           started: boolean;
           trial_ends_at: string;
         }[];
+      };
+      fail_organization_export: {
+        Args: {
+          p_expected_lease_holder?: string;
+          p_export_id: string;
+          p_max_last_progressed_at?: string;
+          p_pending_part_id?: string;
+        };
+        Returns: boolean;
       };
       fail_stalled_imports: {
         Args: { p_left_reason: string; p_stalled_reason: string };

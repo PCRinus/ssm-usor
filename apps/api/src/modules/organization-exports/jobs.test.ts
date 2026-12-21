@@ -26,8 +26,8 @@ const export2Id = '11111111-1111-4111-8111-111111111112';
 const readOnlyExpiredId = '11111111-1111-4111-8111-111111111114';
 const failedExportId = '11111111-1111-4111-8111-111111111113';
 const replacedExpiredId = '11111111-1111-4111-8111-111111111115';
-const readyUncleanedId = '11111111-1111-4111-8111-111111111116';
-const expiredUncleanedId = '11111111-1111-4111-8111-111111111117';
+const readyToSweepId = '11111111-1111-4111-8111-111111111116';
+const expiredToSweepId = '11111111-1111-4111-8111-111111111117';
 const readOnlyOrgId = '44444444-0000-4000-8000-000000000004';
 const part1Id = '22222222-2222-4222-8222-222222222221';
 const part2Id = '22222222-2222-4222-8222-222222222222';
@@ -74,58 +74,74 @@ function makeDeps(routes: UpstreamRoutes) {
 }
 
 describe('nightly organization export clean-up', () => {
-  it('pages expired archives ordered by expires_at, expires read-only organizations past deletion, cleans parts of ready/expired rows without touching archives/, and sweeps failed exports older than 15 minutes', async () => {
+  it('expires ready archives past retention and read-only deletion by deleting the whole archives/<id>/ prefix, and sweeps terminal rows older than 1 day while keeping a ready row’s storage_path', async () => {
     const now = new Date('2026-12-20T02:41:00.000Z');
     const removed: string[][] = [];
-    const listedPrefixes: string[] = [];
-    const retentionPages = [
-      [{ id: exportId, storage_path: `archives/${exportId}/archive.zip` }],
-      [{ id: export2Id, storage_path: `archives/${export2Id}/archive.zip` }],
-      [],
-    ];
-    const uncleanedCompletedPages = [[{ id: readyUncleanedId }], [{ id: expiredUncleanedId }], []];
-    let retentionPage = 0;
-    let subscriptionPage = 0;
-    let readOnlyReadyPage = 0;
-    let uncleanedCompletedPage = 0;
-    let failedPage = 0;
+    const readyArchivePath = `archives/${readyToSweepId}/final.zip`;
 
     const { deps } = makeDeps({
       'GET /rest/v1/organization_exports': (call) => {
         const state = call.url.searchParams.get('state');
         if (state === 'eq.ready' && call.url.searchParams.get('expires_at')?.startsWith('lte.')) {
           expect(call.url.searchParams.get('order')).toBe('expires_at.asc,id.asc');
-          return retentionPages[retentionPage++] ?? [];
+          return [{ id: exportId }, { id: export2Id }];
         }
         if (state === 'eq.ready' && call.url.searchParams.get('organization_id')) {
           expect(call.url.searchParams.get('order')).toBe('expires_at.asc,id.asc');
-          return readOnlyReadyPage++ === 0
-            ? [{ id: readOnlyExpiredId, storage_path: `archives/${readOnlyExpiredId}/archive.zip` }]
-            : [];
+          return [{ id: readOnlyExpiredId }];
         }
         if (state === 'eq.expired') return [];
         if (state === 'in.(ready,expired)') {
-          expect(call.url.searchParams.get('parts_cleaned_at')).toBe('is.null');
-          return uncleanedCompletedPages[uncleanedCompletedPage++] ?? [];
+          expect(call.url.searchParams.get('swept_at')).toBe('is.null');
+          expect(call.url.searchParams.get('ready_at')).toBe('lte.2026-12-19T02:41:00.000Z');
+          return [
+            { id: readyToSweepId, state: 'ready', storage_path: readyArchivePath },
+            {
+              id: expiredToSweepId,
+              state: 'expired',
+              storage_path: `archives/${expiredToSweepId}/old.zip`,
+            },
+          ];
         }
         if (state === 'eq.failed') {
-          expect(call.url.searchParams.get('failed_at')).toBe('lte.2026-12-20T02:26:00.000Z');
-          return failedPage++ === 0 ? [{ id: failedExportId }] : [];
+          expect(call.url.searchParams.get('swept_at')).toBe('is.null');
+          expect(call.url.searchParams.get('failed_at')).toBe('lte.2026-12-19T02:41:00.000Z');
+          return [{ id: failedExportId, state: 'failed', storage_path: null }];
         }
         return [];
       },
       'GET /rest/v1/subscriptions': (call) => {
         expect(call.url.searchParams.get('access_until')).toBe('lte.2026-11-20T02:41:00.000Z');
-        return subscriptionPage++ === 0 ? [{ organization_id: readOnlyOrgId }] : [];
+        return [{ organization_id: readOnlyOrgId }];
       },
       'POST /storage/v1/object/list/organization-exports': (call) => {
         const prefix = (call.body as { prefix?: string }).prefix ?? '';
-        listedPrefixes.push(prefix);
-        if (prefix === `parts/${readyUncleanedId}`) {
-          return [{ name: 'ready-chunk-0', id: 'obj-r1', metadata: { size: 50 } }];
+        if (prefix === `archives/${exportId}`) {
+          return [
+            { name: 'archive.zip', id: 'obj-a1', metadata: { size: 100 } },
+            { name: 'orphaned-attempt.zip', id: 'obj-a2', metadata: { size: 100 } },
+          ];
         }
-        if (prefix === `parts/${expiredUncleanedId}`) {
+        if (prefix === `archives/${export2Id}`) {
+          return [{ name: 'archive.zip', id: 'obj-a3', metadata: { size: 100 } }];
+        }
+        if (prefix === `archives/${readOnlyExpiredId}`) {
+          return [{ name: 'archive.zip', id: 'obj-a4', metadata: { size: 100 } }];
+        }
+        if (prefix === `parts/${readyToSweepId}`) {
+          return [{ name: 'late-chunk-0', id: 'obj-r1', metadata: { size: 50 } }];
+        }
+        if (prefix === `archives/${readyToSweepId}`) {
+          return [
+            { name: 'final.zip', id: 'obj-r2', metadata: { size: 500 } },
+            { name: 'lost-finalize.zip', id: 'obj-r3', metadata: { size: 500 } },
+          ];
+        }
+        if (prefix === `parts/${expiredToSweepId}`) {
           return [{ name: 'expired-chunk-0', id: 'obj-e1', metadata: { size: 50 } }];
+        }
+        if (prefix === `archives/${expiredToSweepId}`) {
+          return [{ name: 'old.zip', id: 'obj-e2', metadata: { size: 500 } }];
         }
         if (prefix === `parts/${failedExportId}`) {
           return [{ name: 'chunk-0', id: 'obj-1', metadata: { size: 100 } }];
@@ -142,45 +158,54 @@ describe('nightly organization export clean-up', () => {
       'PATCH /rest/v1/organization_exports': () => [],
     });
 
-    const result = await cleanUpOrganizationExports(deps, now, { pageSize: 1 });
+    const result = await cleanUpOrganizationExports(deps, now);
 
-    expect(result).toEqual({ expired: 3, filesRemoved: 0, partsCleaned: 3, errors: 0 });
-    expect(listedPrefixes).not.toContain(`archives/${readyUncleanedId}`);
-    expect(listedPrefixes).not.toContain(`archives/${expiredUncleanedId}`);
+    expect(result).toEqual({ expired: 3, filesRemoved: 0, swept: 3, errors: 0 });
     expect(removed).toEqual([
-      [`archives/${exportId}/archive.zip`],
+      [`archives/${exportId}/archive.zip`, `archives/${exportId}/orphaned-attempt.zip`],
       [`archives/${export2Id}/archive.zip`],
       [`archives/${readOnlyExpiredId}/archive.zip`],
-      [`parts/${readyUncleanedId}/ready-chunk-0`],
-      [`parts/${expiredUncleanedId}/expired-chunk-0`],
+      [`parts/${readyToSweepId}/late-chunk-0`],
+      [`archives/${readyToSweepId}/lost-finalize.zip`],
+      [`parts/${expiredToSweepId}/expired-chunk-0`],
+      [`archives/${expiredToSweepId}/old.zip`],
       [`parts/${failedExportId}/chunk-0`],
       [`archives/${failedExportId}/unfinished.zip`],
     ]);
+    expect(removed.flat()).not.toContain(readyArchivePath);
 
     const patches = callsTo('/rest/v1/organization_exports', 'PATCH');
     expect(patches).toHaveLength(6);
     expect(patches[0]?.body).toEqual({ state: 'expired', file_deleted_at: now.toISOString() });
     expect(patches[1]?.body).toEqual({ state: 'expired', file_deleted_at: now.toISOString() });
     expect(patches[2]?.body).toEqual({ state: 'expired', file_deleted_at: now.toISOString() });
-    expect(patches[3]?.body).toEqual({ parts_cleaned_at: now.toISOString() });
-    expect(patches[4]?.body).toEqual({ parts_cleaned_at: now.toISOString() });
-    expect(patches[5]?.body).toEqual({ parts_cleaned_at: now.toISOString() });
+    expect(patches[3]?.body).toEqual({ swept_at: now.toISOString() });
+    expect(patches[4]?.body).toEqual({ swept_at: now.toISOString() });
+    expect(patches[5]?.body).toEqual({ swept_at: now.toISOString() });
   });
 
-  it('removes the unremoved file of a replaced expired archive and stamps file_deleted_at', async () => {
+  it('removes the whole archives/<id>/ prefix of a replaced expired archive and stamps file_deleted_at', async () => {
     const now = new Date('2026-12-20T02:41:00.000Z');
     const removed: string[][] = [];
-    const replacedPath = `archives/${replacedExpiredId}/archive.zip`;
 
     const { deps } = makeDeps({
       'GET /rest/v1/organization_exports': (call) => {
         if (call.url.searchParams.get('state') === 'eq.expired') {
           expect(call.url.searchParams.get('file_deleted_at')).toBe('is.null');
-          return [{ id: replacedExpiredId, storage_path: replacedPath }];
+          return [{ id: replacedExpiredId }];
         }
         return [];
       },
       'GET /rest/v1/subscriptions': () => [],
+      'POST /storage/v1/object/list/organization-exports': (call) => {
+        if ((call.body as { prefix?: string }).prefix === `archives/${replacedExpiredId}`) {
+          return [
+            { name: 'archive.zip', id: 'obj-1', metadata: { size: 100 } },
+            { name: 'retry.zip', id: 'obj-2', metadata: { size: 100 } },
+          ];
+        }
+        return [];
+      },
       'DELETE /storage/v1/object/organization-exports': (call) => {
         removed.push((call.body as { prefixes: string[] }).prefixes);
         return [];
@@ -190,8 +215,10 @@ describe('nightly organization export clean-up', () => {
 
     const result = await cleanUpOrganizationExports(deps, now);
 
-    expect(result).toEqual({ expired: 0, filesRemoved: 1, partsCleaned: 0, errors: 0 });
-    expect(removed).toEqual([[replacedPath]]);
+    expect(result).toEqual({ expired: 0, filesRemoved: 1, swept: 0, errors: 0 });
+    expect(removed).toEqual([
+      [`archives/${replacedExpiredId}/archive.zip`, `archives/${replacedExpiredId}/retry.zip`],
+    ]);
     const patches = callsTo('/rest/v1/organization_exports', 'PATCH');
     expect(patches).toHaveLength(1);
     expect(patches[0]?.url.searchParams.get('id')).toBe(`eq.${replacedExpiredId}`);
@@ -200,21 +227,14 @@ describe('nightly organization export clean-up', () => {
 });
 
 describe('hourly organization export watchdog', () => {
-  it('re-sends pending slice messages after 2 hours of no progress since first slice was taken', async () => {
+  it('re-sends pending slice messages after 2 hours without progress and stamps watchdog_resent_at', async () => {
     const now = new Date('2026-12-20T14:17:00.000Z');
     const { deps, sentQueue, sentAlerts, sentEmails } = makeDeps({
       'GET /rest/v1/organization_exports': () => [
         {
           id: exportId,
-          organization_id: testOrganizationId,
-          kinds: ['client_documentation', 'library'],
-          include_archived: false,
-          requested_at: '2026-12-20T12:00:00Z',
-          first_slice_taken_at: '2026-12-20T12:05:00Z',
-          last_progressed_at: '2026-12-20T12:10:00Z',
+          last_progressed_at: '2026-12-20T12:10:00.123456+00:00',
           join_started_at: null,
-          join_lease_holder: null,
-          join_lease_heartbeat_at: null,
           watchdog_resent_at: null,
         },
       ],
@@ -233,26 +253,47 @@ describe('hourly organization export watchdog', () => {
     expect(sentEmails).toEqual([]);
   });
 
-  it('fails the stalled export on the next check when there is still no progress after resending', async () => {
-    const now = new Date('2026-12-20T15:17:00.000Z');
-    const { deps, sentQueue, sentAlerts, sentEmails } = makeDeps({
+  it('ignores a preparing export whose last_progressed_at is less than 2 hours old', async () => {
+    const now = new Date('2026-12-20T13:59:00.000Z');
+    const { deps, sentQueue, sentAlerts } = makeDeps({
       'GET /rest/v1/organization_exports': () => [
         {
           id: exportId,
-          requested_at: '2026-12-20T12:00:00Z',
-          first_slice_taken_at: '2026-12-20T12:05:00Z',
-          last_progressed_at: '2026-12-20T12:10:00.123456+00:00',
+          last_progressed_at: '2026-12-20T12:00:00+00:00',
           join_started_at: null,
-          join_lease_holder: null,
-          join_lease_heartbeat_at: null,
-          watchdog_resent_at: '2026-12-20T14:17:00Z',
+          watchdog_resent_at: null,
         },
       ],
-      'PATCH /rest/v1/organization_exports': (call) => {
-        expect(call.url.searchParams.get('last_progressed_at')).toBe(
-          'lte.2026-12-20T12:10:00.123456+00:00'
-        );
+    });
+
+    const result = await runOrganizationExportWatchdog(deps, now);
+
+    expect(result).toEqual({ resent: 0, failed: 0, errors: 0 });
+    expect(sentQueue).toEqual([]);
+    expect(sentAlerts).toEqual([]);
+  });
+
+  it('fails the stalled export on the next check via fail_organization_export with the raw last_progressed_at string', async () => {
+    const now = new Date('2026-12-20T15:17:00.000Z');
+    const rawProgress = '2026-12-20T12:10:00.123456+00:00';
+    let rpcArgs: unknown;
+    const { deps, sentQueue, sentAlerts, sentEmails } = makeDeps({
+      'GET /rest/v1/organization_exports': (call) => {
+        if (call.url.searchParams.get('state') === 'eq.preparing') {
+          return [
+            {
+              id: exportId,
+              last_progressed_at: rawProgress,
+              join_started_at: null,
+              watchdog_resent_at: '2026-12-20T14:17:00Z',
+            },
+          ];
+        }
         return [{ id: exportId, organization_id: testOrganizationId, requested_by: testUser.id }];
+      },
+      'POST /rest/v1/rpc/fail_organization_export': (call) => {
+        rpcArgs = call.body;
+        return true;
       },
       'POST /storage/v1/object/list/organization-exports': () => [],
       'GET /rest/v1/organization_members': () => [{ user_id: testUser.id }],
@@ -265,32 +306,27 @@ describe('hourly organization export watchdog', () => {
     const result = await runOrganizationExportWatchdog(deps, now);
 
     expect(result).toEqual({ resent: 0, failed: 1, errors: 0 });
+    expect(rpcArgs).toEqual({
+      p_export_id: exportId,
+      p_max_last_progressed_at: rawProgress,
+    });
     expect(sentQueue).toEqual([]);
     expect(sentEmails).toHaveLength(1);
     expect(sentAlerts[0]?.lines).toContain('Reason: watchdog_stalled');
   });
 
-  it('does not fail a stalled export when progress was recorded after the watchdog read it', async () => {
+  it('does not fail a stalled export when fail_organization_export rejects due to newer progress', async () => {
     const now = new Date('2026-12-20T15:17:00.000Z');
     const { deps, sentAlerts, sentEmails } = makeDeps({
       'GET /rest/v1/organization_exports': () => [
         {
           id: exportId,
-          requested_at: '2026-12-20T12:00:00Z',
-          first_slice_taken_at: '2026-12-20T12:05:00Z',
-          last_progressed_at: '2026-12-20T12:10:00.123456+00:00',
+          last_progressed_at: '2026-12-20T12:10:00+00:00',
           join_started_at: null,
-          join_lease_holder: null,
-          join_lease_heartbeat_at: null,
           watchdog_resent_at: '2026-12-20T14:17:00Z',
         },
       ],
-      'PATCH /rest/v1/organization_exports': (call) => {
-        expect(call.url.searchParams.get('last_progressed_at')).toBe(
-          'lte.2026-12-20T12:10:00.123456+00:00'
-        );
-        return [];
-      },
+      'POST /rest/v1/rpc/fail_organization_export': () => false,
     });
 
     const result = await runOrganizationExportWatchdog(deps, now);
@@ -300,87 +336,14 @@ describe('hourly organization export watchdog', () => {
     expect(sentEmails).toEqual([]);
   });
 
-  it('re-sends an untaken export after 2 hours without failing it before 24 hours', async () => {
-    const now = new Date('2026-12-20T15:00:00.000Z');
-    const { deps, sentQueue, sentAlerts } = makeDeps({
-      'GET /rest/v1/organization_exports': () => [
-        {
-          id: exportId,
-          organization_id: testOrganizationId,
-          kinds: ['library'],
-          include_archived: false,
-          requested_at: '2026-12-20T10:00:00Z',
-          first_slice_taken_at: null,
-          last_progressed_at: null,
-          join_started_at: null,
-          join_lease_holder: null,
-          join_lease_heartbeat_at: null,
-          watchdog_resent_at: null,
-        },
-      ],
-      'GET /rest/v1/organization_export_parts': () => [{ id: part1Id }],
-      'PATCH /rest/v1/organization_exports': () => [],
-    });
-
-    const result = await runOrganizationExportWatchdog(deps, now);
-
-    expect(result).toEqual({ resent: 1, failed: 0, errors: 0 });
-    expect(sentQueue).toEqual([{ type: 'slice', exportId, partId: part1Id }]);
-    expect(sentAlerts).toEqual([]);
-  });
-
-  it('fails an export whose first slice is never taken after 24 hours', async () => {
-    const now = new Date('2026-12-21T10:01:00.000Z');
-    const { deps, sentAlerts, sentEmails } = makeDeps({
-      'GET /rest/v1/organization_exports': () => [
-        {
-          id: exportId,
-          organization_id: testOrganizationId,
-          kinds: ['library'],
-          include_archived: false,
-          requested_at: '2026-12-20T10:00:00Z',
-          first_slice_taken_at: null,
-          last_progressed_at: null,
-          join_started_at: null,
-          join_lease_holder: null,
-          join_lease_heartbeat_at: null,
-          watchdog_resent_at: '2026-12-20T14:00:00Z',
-        },
-      ],
-      'PATCH /rest/v1/organization_exports': (call) => {
-        expect(call.url.searchParams.get('last_progressed_at')).toBe('is.null');
-        return [{ id: exportId, organization_id: testOrganizationId, requested_by: testUser.id }];
-      },
-      'POST /storage/v1/object/list/organization-exports': () => [],
-      'GET /rest/v1/organization_members': () => [{ user_id: testUser.id }],
-      'GET /rest/v1/organizations': () => [{ name: 'Prevenire Plus SRL' }],
-      [`GET /auth/v1/admin/users/${testUser.id}`]: () => ({
-        user: { id: testUser.id, email: 'owner@exemplu.ro' },
-      }),
-    });
-
-    const result = await runOrganizationExportWatchdog(deps, now);
-
-    expect(result).toEqual({ resent: 0, failed: 1, errors: 0 });
-    expect(sentEmails).toHaveLength(1);
-    expect(sentAlerts[0]?.lines).toContain('Reason: watchdog_untaken_24h');
-  });
-
   it('re-sends the join message when stalled during join', async () => {
     const now = new Date('2026-12-20T15:00:00.000Z');
     const { deps, sentQueue } = makeDeps({
       'GET /rest/v1/organization_exports': () => [
         {
           id: exportId,
-          organization_id: testOrganizationId,
-          kinds: ['library'],
-          include_archived: false,
-          requested_at: '2026-12-20T10:00:00Z',
-          first_slice_taken_at: '2026-12-20T10:05:00Z',
-          last_progressed_at: '2026-12-20T12:00:00Z',
-          join_started_at: '2026-12-20T12:00:00Z',
-          join_lease_holder: 'holder-1',
-          join_lease_heartbeat_at: '2026-12-20T12:15:00Z',
+          last_progressed_at: '2026-12-20T12:00:00+00:00',
+          join_started_at: '2026-12-20T12:00:00+00:00',
           watchdog_resent_at: null,
         },
       ],
@@ -390,59 +353,7 @@ describe('hourly organization export watchdog', () => {
     const result = await runOrganizationExportWatchdog(deps, now);
 
     expect(result).toEqual({ resent: 1, failed: 0, errors: 0 });
-    expect(sentQueue).toEqual([{ type: 'join', exportId, leaseHolder: 'holder-1' }]);
-  });
-
-  it('gives an export created with no slices the 24-hour untaken window until its join takes a lease', async () => {
-    const afterResend = new Date('2026-12-20T15:00:00.000Z');
-    const emptyRow = {
-      id: exportId,
-      requested_at: '2026-12-20T10:00:00Z',
-      first_slice_taken_at: null,
-      last_progressed_at: null,
-      join_started_at: '2026-12-20T10:00:00Z',
-      join_lease_holder: null,
-      join_lease_heartbeat_at: null,
-      watchdog_resent_at: '2026-12-20T12:30:00Z',
-    };
-
-    const {
-      deps: resendDeps,
-      sentQueue,
-      sentAlerts,
-    } = makeDeps({
-      'GET /rest/v1/organization_exports': () => [emptyRow],
-      'PATCH /rest/v1/organization_exports': () => [],
-    });
-
-    const resendResult = await runOrganizationExportWatchdog(resendDeps, afterResend);
-    expect(resendResult).toEqual({ resent: 1, failed: 0, errors: 0 });
     expect(sentQueue).toEqual([{ type: 'join', exportId }]);
-    expect(sentAlerts).toEqual([]);
-
-    const after24h = new Date('2026-12-21T10:01:00.000Z');
-    const {
-      deps: failDeps,
-      sentAlerts: failAlerts,
-      sentEmails,
-    } = makeDeps({
-      'GET /rest/v1/organization_exports': () => [emptyRow],
-      'PATCH /rest/v1/organization_exports': (call) => {
-        expect(call.url.searchParams.get('last_progressed_at')).toBe('is.null');
-        return [{ id: exportId, organization_id: testOrganizationId, requested_by: testUser.id }];
-      },
-      'POST /storage/v1/object/list/organization-exports': () => [],
-      'GET /rest/v1/organization_members': () => [{ user_id: testUser.id }],
-      'GET /rest/v1/organizations': () => [{ name: 'Prevenire Plus SRL' }],
-      [`GET /auth/v1/admin/users/${testUser.id}`]: () => ({
-        user: { id: testUser.id, email: 'owner@exemplu.ro' },
-      }),
-    });
-
-    const failResult = await runOrganizationExportWatchdog(failDeps, after24h);
-    expect(failResult).toEqual({ resent: 0, failed: 1, errors: 0 });
-    expect(sentEmails).toHaveLength(1);
-    expect(failAlerts[0]?.lines).toContain('Reason: watchdog_untaken_24h');
   });
 });
 

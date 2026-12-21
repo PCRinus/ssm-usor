@@ -25,7 +25,6 @@ export const organizationExportMessageSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('join'),
     exportId: z.uuid(),
-    leaseHolder: z.string().min(1).max(100).optional(),
   }),
 ]);
 
@@ -83,40 +82,43 @@ async function handleTerminalExportMessage(
   if (body.type === 'slice') {
     const { data: part, error } = await deps.db
       .from('organization_export_parts')
-      .select('id, state, part_order, continuation')
+      .select('id, state')
       .eq('id', body.partId)
       .eq('export_id', body.exportId)
       .maybeSingle();
     if (error) throw fromDatabaseError(error, 'read terminal export part');
     if (part?.state === 'done') {
-      await resendNextForDonePart(deps, body.exportId, part);
+      await resendNextForDonePart(deps, body.exportId);
       return;
     }
-  } else {
-    const { data: exportRow, error } = await deps.db
-      .from('organization_exports')
-      .select('id, state, join_lease_holder, join_lease_heartbeat_at')
-      .eq('id', body.exportId)
-      .maybeSingle();
-    if (error) throw fromDatabaseError(error, 'read terminal export for join');
-    if (!exportRow || exportRow.state !== 'preparing') return;
-    const heartbeatMs = exportRow.join_lease_heartbeat_at
-      ? Date.parse(exportRow.join_lease_heartbeat_at)
-      : Number.NaN;
-    const leaseLive =
-      exportRow.join_lease_holder !== null &&
-      Number.isFinite(heartbeatMs) &&
-      now.getTime() - heartbeatMs < joinLeaseStaleMs;
-    if (leaseLive && exportRow.join_lease_holder !== body.leaseHolder) {
-      return;
-    }
+    await failOrganizationExport(deps, body.exportId, reason, {
+      partId: body.partId,
+      pendingPartId: body.partId,
+    });
+    return;
   }
-  await failOrganizationExport(
-    deps,
-    body.exportId,
-    reason,
-    body.type === 'slice' ? { partId: body.partId, now } : { now }
-  );
+
+  const { data: exportRow, error } = await deps.db
+    .from('organization_exports')
+    .select('id, state, join_lease_holder, join_lease_heartbeat_at')
+    .eq('id', body.exportId)
+    .maybeSingle();
+  if (error) throw fromDatabaseError(error, 'read terminal export for join');
+  if (!exportRow || exportRow.state !== 'preparing') return;
+  const heartbeatMs = exportRow.join_lease_heartbeat_at
+    ? Date.parse(exportRow.join_lease_heartbeat_at)
+    : Number.NaN;
+  const leaseLive =
+    exportRow.join_lease_holder !== null &&
+    Number.isFinite(heartbeatMs) &&
+    now.getTime() - heartbeatMs < joinLeaseStaleMs;
+  if (leaseLive) return;
+
+  // Empty string cannot match any real holder (length check >= 1), so the RPC still blocks
+  // failing if another worker takes a live lease between this read and the update.
+  await failOrganizationExport(deps, body.exportId, reason, {
+    expectedLeaseHolder: exportRow.join_lease_holder ?? '',
+  });
 }
 
 export async function consumeOrganizationExportBatch(
@@ -159,9 +161,8 @@ export async function consumeOrganizationExportBatch(
 
 export async function resendNextForDonePart(
   deps: OrganizationExportQueueDeps,
-  exportId: string,
-  part: { part_order: number; continuation: number }
-): Promise<'resent_slice' | 'resent_join' | 'ignored'> {
+  exportId: string
+): Promise<'resent_join' | 'ignored'> {
   const { data: exportRow, error: exportError } = await deps.db
     .from('organization_exports')
     .select('id, state, join_started_at, join_lease_holder')
@@ -169,21 +170,6 @@ export async function resendNextForDonePart(
     .maybeSingle();
   if (exportError) throw fromDatabaseError(exportError, 'read export for done part');
   if (!exportRow || exportRow.state !== 'preparing') return 'ignored';
-
-  const { data: successor, error: successorError } = await deps.db
-    .from('organization_export_parts')
-    .select('id, state, taken_at')
-    .eq('export_id', exportId)
-    .eq('part_order', part.part_order)
-    .eq('continuation', part.continuation + 1)
-    .maybeSingle();
-  if (successorError) throw fromDatabaseError(successorError, 'read successor export part');
-
-  if (successor && successor.state === 'pending' && successor.taken_at === null) {
-    if (!deps.queue) throw new Error('EXPORT_QUEUE is not configured');
-    await deps.queue.send({ type: 'slice', exportId, partId: successor.id });
-    return 'resent_slice';
-  }
 
   if (exportRow.join_started_at !== null && exportRow.join_lease_holder === null) {
     if (!deps.queue) throw new Error('EXPORT_QUEUE is not configured');

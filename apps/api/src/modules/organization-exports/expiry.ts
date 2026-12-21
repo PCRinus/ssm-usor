@@ -1,16 +1,10 @@
 import { type AccessLevel, organizationExportRetentionDays } from '@ssm-usor/contracts';
 
-import { deletesAtOf } from '../billing/rules';
-
 const dayMs = 86_400_000;
 
 export function accessAt(accessUntil: string | null, now: Date): AccessLevel {
   if (!accessUntil || now.getTime() < Date.parse(accessUntil)) return 'full';
   return 'read_only';
-}
-
-export function deletionDateOf(accessUntil: string | null, access: AccessLevel) {
-  return deletesAtOf(accessUntil, access);
 }
 
 export function retentionExpiresAt(readyAt: string) {

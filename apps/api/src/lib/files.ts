@@ -1,9 +1,9 @@
 import { workAccidentStatementsBucket } from '@ssm-usor/contracts';
 import { createClient } from '@supabase/supabase-js';
 import type { Context } from 'hono';
-import { z } from 'zod';
 
 import type { Database } from '../database.types';
+import { secretKeySchema } from './admin-db';
 import { supabaseConfigOf, timedFetch } from './db';
 import type { ApiEnv } from './env';
 import { ApiError } from './errors';
@@ -30,8 +30,6 @@ export function createFileStore(c: Context<ApiEnv>, options?: { detached?: boole
     `Bearer ${c.get('accessToken')}`
   );
 }
-
-const secretKeySchema = z.string().startsWith('sb_secret_').min(16);
 
 // The policies do not apply to the secret key: for the return link, where nobody is signed
 // in, and where every path comes from the token's own send; for the queue consumer, where
@@ -400,17 +398,14 @@ function fileStore(
       await removeObjects(organizationExportsBucket, paths, 'remove organization export objects');
     },
 
-    async removeOrganizationExportFolder(folder: string) {
+    async removeOrganizationExportFolder(folder: string, options?: { keep?: string }) {
       const objects = await listAll(
         organizationExportsBucket,
         folder,
         'list organization export objects to delete'
       );
-      await removeObjects(
-        organizationExportsBucket,
-        objects.map(({ path }) => path),
-        'remove organization export objects'
-      );
+      const paths = objects.map(({ path }) => path).filter((path) => path !== options?.keep);
+      await removeObjects(organizationExportsBucket, paths, 'remove organization export objects');
     },
   };
 }

@@ -60,8 +60,7 @@ export type ImportQueue = {
 };
 
 export type OrganizationExportMessage =
-  | { type: 'slice'; exportId: string; partId: string }
-  | { type: 'join'; exportId: string; leaseHolder?: string };
+  { type: 'slice'; exportId: string; partId: string } | { type: 'join'; exportId: string };
 
 export type OrganizationExportQueue = {
   send(body: OrganizationExportMessage, options?: { delaySeconds?: number }): Promise<unknown>;
