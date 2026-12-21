@@ -314,11 +314,6 @@ export const paymentFacts = {
   },
 };
 
-export const comingSoon = {
-  title: 'În curând',
-  items: ['Semnătură electronică calificată, plătită doar când o folosești'],
-};
-
 /** `true` is included, `false` is not, a string is shown as written. */
 export type Cell = boolean | string;
 
