@@ -575,7 +575,7 @@ Mircea asked whether it should get a Worker of its own. It does not:
   - 128 MB per isolate, shared by the invocations it runs at once.
 - The code that finds the version in force, adds the Word annexes, names the files and checks the plan lives in the API. A separate Worker would first need all of it moved into packages.
 
-The consumer takes one message at a time, with at most two running at once, for all organizations together: exports are rare, and measuring for #1655 says whether that is enough. The isolate may also be serving API requests, or running the import's consumer, so a slice holds at most 32 MB: under 80 MB for two. If measuring shows pressure, the consumer moves to a Worker of its own then.
+The consumer takes one message at a time, with at most two running at once, for all organizations together: exports are rare, and measuring for #1655 says whether that is enough. The isolate may also be serving API requests, or running the import's consumer, so a slice holds about 24 MB, and 41 MB at most, while it reads the largest upload: about 82 MB for two. If measuring shows pressure, the consumer moves to a Worker of its own then.
 
 The API Worker's CPU limit is raised to 5 minutes (`limits.cpu_ms`), for all its invocations. The Worker has no `nodejs_compat`, so checksums are computed in JavaScript, and the join copies and re-cuts hundreds of megabytes.
 
@@ -588,7 +588,7 @@ A client's slice is built in one invocation. A slice that cuts itself and contin
 
 Each slice:
 
-- reads up to six files ahead, as the per-client download does. A file enters the read-ahead only if its size, from Storage's listing or the response's length, fits in what is left of the slice's 32 MB, which the chunk being written shares. When nothing else is held, the next file is always admitted. Each file is read whole, since its header carries its checksum before its bytes; an uploaded file is at most 25 MB (every bucket that takes uploads has that limit, below);
+- reads at most two files at a time, within 16 MB shared with the chunk being filled; the chunk being uploaded is 8 MB more. A file counts as its known size, or as its bucket's limit when the size is unknown. When nothing else is held, the next file is always admitted. The files the slice generates itself, such as a register of employees, have no size limit. Each file is read whole, since its header carries its checksum before its bytes; an uploaded file is at most 25 MB (every bucket that takes uploads has that limit, below);
 - stores files without compressing them, since PDF and Word files are compressed already and CSV files are small;
 - writes, for each file, a zip local header, then its bytes. No central directory: the part is a run of entries, not a zip. fflate's streaming writer always ends with a central directory, so this small writer is our own. Every header sets the UTF-8 name flag (bit 11), so Windows shows the diacritics, and carries the DOS time the central directory repeats;
 - uploads the run as numbered chunk objects of at most 8 MB, each an ordinary upload of known length, under a path of its own attempt: `parts/<export>/<slice>/<attempt>/<n>`, where the attempt is a fresh id for each invocation, since two deliveries can carry the same attempt count. No object is ever overwritten, so neither an upsert nor Storage's cache can mix two attempts;
