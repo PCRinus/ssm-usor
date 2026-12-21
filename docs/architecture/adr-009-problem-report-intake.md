@@ -21,7 +21,7 @@ Record all eligible app sessions initially, with client, employee, and document 
 
 Update the public terms and privacy notice to describe the PostHog processing. Registration, owner onboarding, and invitation acceptance keep their current UI and continue linking to those pages; the recorded terms version changes when the revised terms take effect.
 
-Retain session replays for 30 days, analytics events and error data for 12 months, and resolved Support conversations for 12 months after resolution. Confirm that the selected PostHog plan and project settings can enforce these periods before publishing them in the privacy notice. Prioritize reports by their impact. If the widget cannot open, offer `contact@ssmusor.ro` as the fallback on the app error page. A conversation finishes when the maintainer marks it resolved in PostHog Support.
+Retain session replays for 30 days, analytics events and error data for 12 months ([ADR 056](adr-056-analytics-and-session-replay.md) raised this to 24), and resolved Support conversations for 12 months after resolution. Confirm that the selected PostHog plan and project settings can enforce these periods before publishing them in the privacy notice. Prioritize reports by their impact. If the widget cannot open, offer `contact@ssmusor.ro` as the fallback on the app error page. A conversation finishes when the maintainer marks it resolved in PostHog Support.
 
 ## Consequences
 

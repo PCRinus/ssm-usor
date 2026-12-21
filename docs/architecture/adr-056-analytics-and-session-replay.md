@@ -3,7 +3,8 @@
 - Status: accepted
 - Date: 2026-12-17
 - Amended 2026-12-21, [below](#amendment-2026-12-21-everyone-answers-before-they-enter): both choices are off until answered, and a screen asks for both answers. It ends the default of the 2026-12-17 amendment.
-- Amends [ADR 009](adr-009-problem-report-intake.md) on PostHog startup, identity, URLs and Support, and [ADR 022](adr-022-participants-and-the-portal.md) on the scope of the portal notice.
+- Amended 2026-12-21 also on [how long events are kept](#amendment-2026-12-21-events-are-kept-24-months).
+- Amends [ADR 009](adr-009-problem-report-intake.md) on PostHog startup, identity, URLs, Support and event retention, and [ADR 022](adr-022-participants-and-the-portal.md) on the scope of the portal notice.
 - Related: [#179](https://github.com/PCRinus/ssm-usor/issues/179) for external members and [#1544](https://github.com/PCRinus/ssm-usor/issues/1544) for marketing cookies.
 
 ## Context
@@ -168,3 +169,9 @@ A question that can be passed over is mostly passed over, and then neither side 
 - A person can change either answer at any time, in **Setări → Confidențialitate** or, in the portal, in **Contul meu**.
 - An admin acting as a member is not asked: the answers belong to the person.
 - A refusal is never asked about again. A grant given under an earlier notice version no longer counts, so its question comes back.
+
+## Amendment 2026-12-21: events are kept 24 months
+
+Analytics events and errors stay in PostHog for 24 months instead of the 12 of ADR 009 and release check 3. Set the period on both projects; without one PostHog keeps events for 84 months. PostHog deletes whole months, once a month, so an event can stay about a month longer.
+
+Our customers' work follows the calendar year, so what matters is one year against the one before, which 12 months never hold. A period longer than 24 months would need a purpose we do not have. Recordings stay at 30 days, and resolved Support conversations at 12 months.
