@@ -64,18 +64,37 @@ const arrayIndexPattern = /^(0|[1-9]\d*)$/;
 function lookupWithPath(
   scope: unknown,
   keys: readonly string[]
-): { value: unknown; segments: PathSegment[]; arrayLength?: true } {
+): {
+  value: unknown;
+  segments: PathSegment[];
+  arrayLength?: true;
+  blocked?: { segments: PathSegment[]; kind: 'value' | 'array' };
+} {
   let value = scope;
   const segments: PathSegment[] = [];
   for (let index = 0; index < keys.length; index++) {
     const key = keys[index]!;
-    if (value === null || typeof value !== 'object') return { value: undefined, segments: [] };
+    if (value === null) {
+      return {
+        value: undefined,
+        segments: [],
+        blocked: segments.length > 0 ? { segments, kind: 'value' } : undefined,
+      };
+    }
+    if (typeof value !== 'object') return { value: undefined, segments: [] };
     if (Array.isArray(value)) {
       if (key === 'length' && index === keys.length - 1) {
         return { value: value.length, segments, arrayLength: true };
       }
       if (!arrayIndexPattern.test(key)) return { value: undefined, segments: [] };
       const numeric = Number(key);
+      if (numeric >= value.length) {
+        return {
+          value: undefined,
+          segments: [],
+          blocked: segments.length > 0 ? { segments, kind: 'array' } : undefined,
+        };
+      }
       value = value[numeric];
       segments.push(numeric);
     } else {
@@ -181,7 +200,7 @@ const parserRecording = (
         if (path === '$last')
           return (context.scopePathItem.at(-1) ?? 0) + 1 === (context.scopePathLength.at(-1) ?? 1);
         const keys = path.split('.');
-        const { value, segments, arrayLength } = lookupWithPath(scope, keys);
+        const { value, segments, arrayLength, blocked } = lookupWithPath(scope, keys);
         if (value !== undefined) {
           const fullPath = [...scopePathAt(context, context.num), ...segments];
           if (arrayLength) {
@@ -189,6 +208,11 @@ const parserRecording = (
           } else {
             record(fullPath, value, section);
           }
+        } else if (blocked) {
+          recordRead({
+            path: [...scopePathAt(context, context.num), ...blocked.segments],
+            kind: blocked.kind,
+          });
         }
         // The nullGetter cannot tell null, an empty value, from a name no scope has.
         if (

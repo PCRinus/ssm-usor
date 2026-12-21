@@ -265,8 +265,7 @@ type FireWorkplaceContext = {
 
 /**
  * Who gives one kind of training. The template names the technician from `provider` and
- * `fireSafetyTechnician`: printed inside `fire`, they would leave it out with their own gaps,
- * and mark every draft that prints it when the technician changes.
+ * `fireSafetyTechnician`: kept outside `fire` so their own gaps do not drop `fire`.
  */
 type FireTrainers = {
   /** "Ion POP și Ana RUS – conducătorii locurilor de muncă"; null where the technician alone trains. */
@@ -459,8 +458,8 @@ export type FireContext = {
   /** The site sheet 7.1 (ADR 020): every row of OMAI 89/2013 annex 4, filled or a gap. */
   siteSheet: SiteSheetContext;
   /**
-   * The evaluation report 7.2 for its half-year (ADR 020), only in a dated document's data: it reads
-   * the set's documents, which would otherwise mark every draft changed when one is issued.
+   * The evaluation report 7.2 for its half-year (ADR 020), built only for a dated document
+   * because it reads the set's documents and period records.
    */
   annualReport?: AnnualReportContext;
   /** The list 5.3: the declaration with `none`, a block per entry with `listed`. */

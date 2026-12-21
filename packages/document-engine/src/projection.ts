@@ -100,6 +100,16 @@ function applyRead(
       `Cannot project read path ${JSON.stringify(read.path)}: container shape mismatch.`
     );
   }
+  if (read.kind === 'object' && !isPlainObject(sourceValue)) {
+    throw new Error(
+      `Cannot project object read at ${JSON.stringify(read.path)}: value is not a plain object.`
+    );
+  }
+  if (read.kind === 'array' && !Array.isArray(sourceValue)) {
+    throw new Error(
+      `Cannot project array read at ${JSON.stringify(read.path)}: value is not an array.`
+    );
+  }
   const leaf = read.path[read.path.length - 1]!;
   if (typeof leaf === 'number') {
     if (!Array.isArray(container)) {
@@ -111,8 +121,8 @@ function applyRead(
       container[leaf] = cloneValue(sourceValue);
     } else if (read.kind === 'object') {
       if (!isPlainObject(container[leaf])) container[leaf] = {};
-    } else if (!Array.isArray(container[leaf]) && Array.isArray(sourceValue)) {
-      container[leaf] = sourceValue.map(initArraySlot);
+    } else if (!Array.isArray(container[leaf])) {
+      container[leaf] = (sourceValue as unknown[]).map(initArraySlot);
     }
     return;
   }
@@ -123,8 +133,8 @@ function applyRead(
     container[leaf] = cloneValue(sourceValue);
   } else if (read.kind === 'object') {
     if (!isPlainObject(container[leaf])) container[leaf] = {};
-  } else if (!Array.isArray(container[leaf]) && Array.isArray(sourceValue)) {
-    container[leaf] = sourceValue.map(initArraySlot);
+  } else if (!Array.isArray(container[leaf])) {
+    container[leaf] = (sourceValue as unknown[]).map(initArraySlot);
   }
 }
 

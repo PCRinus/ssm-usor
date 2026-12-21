@@ -86,8 +86,8 @@ import {
 } from './themes';
 import { resolveTrainer } from './trainer';
 
-// Pure: reading the database and merging happen elsewhere. The result is also what a revision
-// keeps as its data snapshot.
+// Pure: reading the database and merging happen elsewhere. Each revision's data snapshot
+// projects only the paths its template actually reads (plus retained downstream paths).
 
 export type DocumentFacts = {
   /** ISO date, "2026-01-19". */

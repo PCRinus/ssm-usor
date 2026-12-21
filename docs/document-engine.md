@@ -1372,7 +1372,8 @@ The API builds the data once per generation and merges every template with it
   label line (`Ion POP, Șef atelier; Ana RUS, Șef sală`). A count is worded as Romanian counts:
   `de` from 20 on (`24 de luni`). The decisions are numbered from the first decision number in
   the order training, evaluation team, first aid, imminent danger, workers' representatives; `documentData(context, typeKey)` gives
-  one template its number. The context is what a revision keeps as its data snapshot.
+  one template its number. A set revision's data snapshot projects only the paths its template
+  actually reads from that context (plus explicitly retained downstream paths).
 - `documentApplies(facts, typeKey)` says whether a document belongs in the client's set:
   decision 1.5 only from 10 current employees, and so the fire-safety decisions 8 and 9, the
   installation register and the site sheet 7.1 (`fireSafetyTypeKeysFromTenEmployees`, ADR 020); the evaluation report 7.2 is for every client since the amendment of 2026-12-06; the installation register also below ten once a listed workplace has an installation of `fireInstallationKindsWithRegister` (ADR 020, note of 2026-12-03). Generating leaves

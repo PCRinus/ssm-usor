@@ -279,9 +279,33 @@ describe('renderTemplate reads and projectReadData', () => {
     });
   });
 
+  it('records blocking intermediate nulls and empty arrays when dotted lookups fall back to outer scopes', () => {
+    const template = docx(paragraph('{{#items}}{{lead.name}}/{{cells.0}};{{/items}}'));
+    const data = {
+      lead: { name: 'Outer', extra: 1 },
+      cells: ['Fallback'],
+      items: [{ lead: null, cells: [], extra: 2 }],
+    };
+
+    const { reads, document } = renderTemplate(template, data);
+
+    expect(documentText(document)).toBe('Outer/Fallback;');
+    expect(projectReadData(data, reads)).toEqual({
+      lead: { name: 'Outer' },
+      cells: ['Fallback'],
+      items: [{ lead: null, cells: [] }],
+    });
+  });
+
   it('throws when a recorded read path cannot be applied to the source data', () => {
     expect(() =>
       projectReadData({ rows: ['a'] }, [{ path: ['rows', '0'], kind: 'value' }])
     ).toThrow(/Cannot project read path/);
+    expect(() => projectReadData({ rows: null }, [{ path: ['rows'], kind: 'array' }])).toThrow(
+      /not an array/
+    );
+    expect(() => projectReadData({ item: 'text' }, [{ path: ['item'], kind: 'object' }])).toThrow(
+      /not a plain object/
+    );
   });
 });
