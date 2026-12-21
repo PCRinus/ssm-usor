@@ -37,6 +37,7 @@ export const createClientRequestSchema = z.object({
   locality: optionalText(1, 120),
   addressLine: optionalText(1, 240),
   legalRepresentativeName: optionalText(2, 160),
+  legalRepresentativeRole: optionalText(2, 80),
   declaredEmployeeCount: z.int().min(0).max(1_000_000).nullish(),
   contactName: optionalText(2, 160),
   contactEmail: z.email().max(254).nullish(),
@@ -46,12 +47,12 @@ export const createClientRequestSchema = z.object({
 
 export type CreateClientRequest = z.infer<typeof createClientRequestSchema>;
 
-// Without the representative's name: the document details edit it with the role, and a
-// second route writing the same column would overwrite it from a form that never showed it.
+// Only document details can change the representative after creation.
 // Without the stage: promotion is the only way from one to the other. A contact field left
 // out stays as it is, so that a form without the contact does not erase it; null clears it.
 export const updateClientRequestSchema = createClientRequestSchema.omit({
   legalRepresentativeName: true,
+  legalRepresentativeRole: true,
   stage: true,
 });
 

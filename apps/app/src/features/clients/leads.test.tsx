@@ -461,6 +461,7 @@ describe('leads', () => {
     await user.type(screen.getByTestId('client-legal-name'), 'Velocita Urbana SRL');
     await user.type(screen.getByTestId('client-contact-name'), 'Andrei Pop');
     await user.type(screen.getByTestId('client-employees'), '25');
+    await user.type(screen.getByTestId('client-representative-role'), '  Administrator  ');
     await user.type(screen.getByTestId('client-contact-email'), 'andrei');
     await user.click(screen.getByTestId('client-submit'));
     expect((await screen.findByTestId('contactEmail-error')).textContent).toContain(
@@ -473,6 +474,7 @@ describe('leads', () => {
     expect(runtime.router.state.location.pathname).toBe(`/oferte/${leadId}`);
     expect(JSON.parse(String(requestsTo('/clients', 'POST')[0]![1]?.body))).toMatchObject({
       stage: 'lead',
+      legalRepresentativeRole: 'Administrator',
       cui: '41760933',
       contactName: 'Andrei Pop',
       contactEmail: 'andrei@velocita.example',

@@ -168,6 +168,7 @@ export async function insertClient(c: Context<ApiEnv>, body: CreateClientRequest
       locality: body.locality ?? null,
       address_line: body.addressLine ?? null,
       legal_representative_name: body.legalRepresentativeName ?? null,
+      legal_representative_role: body.legalRepresentativeRole ?? null,
       declared_employee_count: body.declaredEmployeeCount ?? null,
       contact_name: body.contactName ?? null,
       contact_email: body.contactEmail ?? null,

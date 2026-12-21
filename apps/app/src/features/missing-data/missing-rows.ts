@@ -132,7 +132,13 @@ const to = {
 
 export type MissingTarget = ReturnType<(typeof to)[keyof typeof to]>;
 
-export type MissingAction = 'declare_no_sensitive_groups';
+export type MissingAction =
+  | 'declare_no_sensitive_groups'
+  | 'declare_no_risk_zones'
+  | 'declare_no_fire_substances'
+  | 'declare_smoking_forbidden'
+  | 'fill_client_representative_name'
+  | 'fill_client_representative_role';
 
 export type MissingRow = {
   key: string;
@@ -563,6 +569,7 @@ export function documentMissingGroups({
   undecidedJobPositions,
   incompleteRiskEvaluations = [],
   incompleteFireSubstances = [],
+  readinessLoaded = false,
   workplacesWithoutExtinguisher = [],
   unansweredRiskSheets = noUnansweredRiskSheets,
   currentEmployeeCount,
@@ -575,6 +582,7 @@ export function documentMissingGroups({
   currentEmployeeCount?: number;
   undecidedJobPositions: readonly UndecidedJobPosition[];
   incompleteRiskEvaluations?: readonly IncompleteRiskEvaluation[];
+  readinessLoaded?: boolean;
   incompleteFireSubstances?: readonly IncompleteFireSubstance[];
   workplacesWithoutExtinguisher?: readonly { name: string }[];
   unansweredRiskSheets?: UnansweredRiskSheets;
@@ -590,10 +598,19 @@ export function documentMissingGroups({
     workplacesWithoutExtinguisher,
     unansweredRiskSheets,
   };
+  const actions: Partial<Record<MissingDocumentData, MissingAction>> = {
+    'risk_zones.decided': 'declare_no_risk_zones',
+    'client.representativeName': 'fill_client_representative_name',
+    'client.representativeRole': 'fill_client_representative_role',
+    'fire.smokingPolicy': 'declare_smoking_forbidden',
+    ...(readinessLoaded &&
+      incompleteFireSubstances.length === 0 && { 'fire.substances': 'declare_no_fire_substances' }),
+  };
   const rowOf = (code: MissingDocumentData): MissingRow => {
     const entry = documentMissingData[code];
     return {
       key: code,
+      action: actions[code],
       label: entry.label,
       detail: typeof entry.detail === 'function' ? entry.detail(context) : entry.detail,
       target: entry.place === 'organization' && !canEditOrganization ? null : entry.target(context),

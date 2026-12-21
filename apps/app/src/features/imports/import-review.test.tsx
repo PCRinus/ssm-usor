@@ -390,6 +390,25 @@ describe('a section of the review', () => {
     expect(many!.textContent).toContain('b.pdf și încă 20 de fișiere');
   });
 
+  it('validates the representative role as a client field and saves its import path', async () => {
+    mockReview(readyDetail());
+    mount('/identity');
+    await screen.findAllByTestId('review-group');
+    const row = document.getElementById('review-client-legalRepresentativeRole')!;
+    await userEvent.click(within(row).getByTestId('review-edit'));
+    const input = screen.getByTestId('review-input-legalRepresentativeRole');
+    await userEvent.clear(input);
+    await userEvent.type(input, 'D');
+    await userEvent.click(screen.getByTestId('review-group-save'));
+    await screen.findByText('Funcția are cel puțin 2 caractere.');
+    await userEvent.type(input, 'irector');
+    await userEvent.click(screen.getByTestId('review-group-save'));
+    await waitFor(() => expect(saves).toBe(1));
+    expect(savedChanges(0).changes.fields).toEqual({
+      'client.legalRepresentativeRole': { value: 'Director' },
+    });
+  });
+
   it('opens only the field changed, marked as the one open, and marks the value changed', async () => {
     mockReview(readyDetail());
     mount('/identity');

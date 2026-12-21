@@ -62,7 +62,10 @@ export function MissingDataList({
               {group.rows.map((row) => {
                 const action = row.action && renderAction?.(row.action, row);
                 return (
-                  <li key={row.key} className={action ? 'sm:flex sm:items-center' : undefined}>
+                  <li
+                    key={row.key}
+                    className={action ? 'bg-card sm:flex sm:items-center' : undefined}
+                  >
                     {row.target ? (
                       <Link
                         {...row.target}
@@ -85,7 +88,7 @@ export function MissingDataList({
                     {action && (
                       <div
                         data-testid={`${testId}-row-action`}
-                        className="flex justify-end px-4 pb-3 sm:py-0 sm:pl-0"
+                        className="flex justify-end px-4 pb-3 sm:max-w-[55%] sm:py-2 sm:pl-0"
                       >
                         {action}
                       </div>

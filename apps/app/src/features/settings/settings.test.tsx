@@ -6,10 +6,11 @@ import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import type { MeResponse } from '@/api/generated/api';
 import { meQueryKey } from '@/features/account/use-me';
+import { endWayBack, startWayBack } from '@/features/missing-data/way-back';
 import { installFetchMock, mockApi } from '@/test/api';
 import { authFixture, makeSession, withFactor } from '@/test/auth-fixture';
 import { mountApp } from '@/test/mount';
-import { meRecord } from '@/test/records';
+import { clientId, meRecord } from '@/test/records';
 
 import { onlySettingsChange, settingsLink } from './settings-search';
 
@@ -84,6 +85,21 @@ describe('on a desktop', () => {
     await waitFor(() => expect(href()).toBe('/actualizari?luna=2026-11'));
     expect(screen.queryByTestId('settings-window')).toBeNull();
     expect(runtime.router.history.location.state.__TSR_index).toBe(0);
+  });
+
+  it('keeps a single return bar in the window when a blocked return is cancelled', async () => {
+    startWayBack({ userId: 'user-one', clientId, to: 'documents' });
+    onTestFinished(endWayBack);
+    const { user, href } = mount('/actualizari?setari=profil');
+    const dialog = await screen.findByTestId('settings-window');
+    await user.type(await screen.findByTestId('profile-full-name'), ' Ana');
+    const back = within(dialog).getByRole('button', { name: 'Înapoi la generare' });
+    expect(screen.getAllByTestId('way-back-bar')).toHaveLength(1);
+    await user.click(back);
+    await user.click(await screen.findByRole('button', { name: 'Rămâi în setări' }));
+    await waitFor(() => expect(screen.queryByTestId('settings-unsaved-dialog')).toBeNull());
+    expect(href()).toBe('/actualizari?setari=profil');
+    expect(within(dialog).getByRole('button', { name: 'Înapoi la generare' })).toBe(back);
   });
 
   it('asks before a typed password is thrown away', async () => {

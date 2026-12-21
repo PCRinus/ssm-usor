@@ -1,11 +1,13 @@
 import {
+  decisionOrdinal,
   type DocumentSet,
   documentSetGroups,
   documentSetTypeKeys,
+  existingFirstDecisionNumber,
   fireDecisionNumber,
   type GenerateDocumentsRequest,
   isDatedDocumentType,
-  maxFirstFireDecisionNumber,
+  maxFirstDecisionNumber,
   periodOfDay,
   type RegenerateDocumentRequest,
   serviceContractTitle,
@@ -65,32 +67,31 @@ export async function generateClientDocuments(
   set: DocumentSet = 'occupational_safety'
 ) {
   const fire = set === 'fire_safety';
-  if (
-    fire &&
-    (request.firstDecisionNumber === undefined ||
-      request.firstDecisionNumber > maxFirstFireDecisionNumber)
-  ) {
-    throw new ApiError('validation_error', 'Say which number the first decision takes.', [
-      {
-        path: 'firstDecisionNumber',
-        message: `Required for the fire-safety set, from 1 to ${maxFirstFireDecisionNumber}.`,
-      },
+  const max = maxFirstDecisionNumber[set];
+  const invalidNumber = () =>
+    new ApiError('validation_error', 'Say which number the first decision takes.', [
+      { path: 'firstDecisionNumber', message: `Expected a number from 1 to ${max}.` },
     ]);
-  }
+  if (
+    request.firstDecisionNumber !== undefined &&
+    (request.firstDecisionNumber < 1 || request.firstDecisionNumber > max)
+  )
+    throw invalidNumber();
   const facts = await loadDocumentFacts(db, clientId, actor, set);
   if (facts.clientArchived) throw archivedClientError();
-  const asked = {
-    issueDate: request.issueDate,
-    firstDecisionNumber: request.firstDecisionNumber ?? 1,
-  };
   const period = request.period ?? periodOfDay(romanianDay(new Date()));
   const periodOf = (typeKey: string) => (isDatedDocumentType(typeKey) ? period : null);
-  const missing = rulesOf(facts, { ...asked, period: null }).missing();
+  const missing = rulesOf(facts, {
+    issueDate: request.issueDate,
+    firstDecisionNumber: 1,
+    period: null,
+  }).missing();
   if (missing.length > 0) throw missingDocumentDataError(missing);
 
-  const [templates, existing] = await Promise.all([
+  const [templates, existing, previous] = await Promise.all([
     builtInTemplates(db, documentSetTypeKeys[set]),
     readDocuments(db, clientId, set),
+    lastGeneration(db, clientId, set),
   ]);
   if (templates.length === 0) {
     console.error('No built-in templates are registered: run pnpm templates:register.');
@@ -114,6 +115,24 @@ export async function generateClientDocuments(
       !waiting.has(template.typeKey)
   );
   if (wanted.length === 0) return { created: [], skipped: [...complete] };
+  if (previous.error) throw fromDatabaseError(previous.error, 'last document generation');
+  const existingFirst = existingFirstDecisionNumber(
+    set,
+    existing
+      .filter((document) => document.document_revisions.length > 0)
+      .map((document) => ({ typeKey: document.type_key, decisionNumber: document.decision_number }))
+  );
+  const wantedHasDecision = wanted.some(
+    (template) => decisionOrdinal(set, template.typeKey) !== null
+  );
+  const prior = existingFirst ?? previous.data?.first_decision_number;
+  const firstDecisionNumber = !wantedHasDecision
+    ? (prior ?? request.firstDecisionNumber ?? 1)
+    : fire
+      ? (existingFirst ?? request.firstDecisionNumber)
+      : (request.firstDecisionNumber ?? prior ?? 1);
+  if (firstDecisionNumber === undefined) throw invalidNumber();
+  const asked = { issueDate: request.issueDate, firstDecisionNumber };
   if (
     facts.set === 'occupational_safety' &&
     wanted.some(({ typeKey }) => typeKey === 'event_registers')
@@ -286,6 +305,12 @@ async function createDocument(
       .single();
     if (document.error) throw fromDatabaseError(document.error, 'create client document');
     documentId = document.data.id;
+  } else {
+    const updated = await db
+      .from('client_documents')
+      .update({ decision_number: decisionNumber })
+      .eq('id', documentId);
+    if (updated.error) throw fromDatabaseError(updated.error, 'update retried document number');
   }
 
   // Generation only fills a document that has no revision yet.

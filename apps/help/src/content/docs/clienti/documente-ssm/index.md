@@ -2,6 +2,8 @@
 title: Documentația SSM
 description: Dosarele documentației SSM a unui client, numerele documentelor, stările lor și ce faci cu fiecare, generarea și descărcarea întregii documentații.
 sources:
+  - apps/app/src/features/missing-data/document-missing-action.tsx
+  - apps/app/src/features/missing-data/way-back-bar.tsx
   - docs/architecture/adr-005-document-generation.md
   - docs/architecture/adr-010-conditional-documents.md
   - docs/architecture/adr-012-own-instructions.md
@@ -177,7 +179,11 @@ Ambele operațiuni rulează pe server: poți părăsi pagina și reveni mai târ
 
 Cât timp documentația nu are niciun document, pagina arată un panou verde, „Documentația SSM nu este generată încă”, cu butonul **Generează documentația**, iar dedesubt aceleași dosare, toate negenerate: arată ce va cuprinde documentația înainte să o generezi. Poți deschide un dosar ca să vezi documentele lui.
 
-Fereastra de generare îți cere data documentelor, de obicei data de început a contractului de prestări servicii cu clientul, și numărul primei decizii. Dacă lipsesc date pe care documentele le tipăresc, fereastra le arată pe rânduri, fiecare ducând la câmpul lui; documentele nu lasă niciun câmp gol.
+Alege data documentelor, de obicei data de început a contractului de prestări servicii cu clientul. **Numărul primei decizii** apare numai când generezi și decizii. Dacă generezi mai târziu decizia 1.5, aplicația îți propune numărul de la care au pornit deciziile existente. Îl poți modifica pentru această generare.
+
+Dacă lipsesc date, alege **Completează aici** pentru numele sau funcția reprezentantului legal și apoi **Salvează**. Dacă este cazul, poți declara direct în listă că nu există grupuri sensibile sau zone cu risc ridicat. Lista se actualizează după fiecare salvare.
+
+Poți și să deschizi pagina corespunzătoare din fiecare rând. După ce salvezi, folosește **Înapoi la generare** din bara de sus. Dacă ai plecat de la un singur document, alege **Înapoi la document**.
 
 Evidența zonelor cu risc ridicat și specific, documentul 9.2, nu oprește restul documentației. Cât timp clientul nu are zone adăugate și nici declarația că nu are, fereastra o arată deoparte, cu ce așteaptă, iar celelalte documente se generează fără ea. O generezi apoi cu **Generează documentele lipsă**. Ce cere este în [Evaluări de risc](/evaluari-de-risc/#ce-cer-documentele-91-92-și-10).
 

@@ -8,7 +8,6 @@ import { z } from 'zod';
 // are not under the client, still have to know which client to go back to.
 const storageKey = 'ssm-usor:way-back';
 
-// Nothing dismisses it by hand, so an old trip must not offer a way back to a form long closed.
 export const wayBackLifetime = 60 * 60 * 1000;
 
 // `document` goes back to one document of the client, the one generating again was refused for;
@@ -57,7 +56,7 @@ function write(value: string | null) {
     if (value === null) sessionStorage.removeItem(storageKey);
     else sessionStorage.setItem(storageKey, value);
   } catch {
-    // Without storage no toast offers the way back; the rows still lead to their fields.
+    // Without storage there is no way back; the rows still lead to their fields.
   }
   listeners.forEach((listener) => listener());
 }
@@ -96,6 +95,23 @@ function parse(raw: string | null, userId: string | undefined) {
 }
 
 export const currentWayBack = (userId: string | undefined) => parse(read(), userId);
+
+export function useActiveWayBack(userId: string | undefined) {
+  const raw = useSyncExternalStore(subscribe, read, () => null);
+  const wayBack = parse(raw, userId);
+  const startedAt = wayBack?.startedAt;
+  useEffect(() => {
+    if (startedAt === undefined) return;
+    const timer = setTimeout(
+      () => {
+        if (read() === raw) endWayBack();
+      },
+      wayBackLifetime - (Date.now() - startedAt)
+    );
+    return () => clearTimeout(timer);
+  }, [raw, startedAt]);
+  return wayBack;
+}
 
 export function useEndWayBackOutside(companyId: string, userId: string | undefined) {
   const raw = useSyncExternalStore(subscribe, read, () => null);

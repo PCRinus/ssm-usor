@@ -136,7 +136,7 @@ export const updateClientRoute = createRoute({
   operationId: 'updateClient',
   summary: 'Replace what was entered about a client',
   description:
-    "The same fields and rules as creating one, without the legal representative's name, which the document details own, and without the stage, which only promotion changes. A contact field that is left out stays as it is; `null` clears it. An archived client is not edited.",
+    "The same fields and rules as creating one, without the legal representative's name and role, which the document details own, and without the stage, which only promotion changes. A contact field that is left out stays as it is; `null` clears it. An archived client is not edited.",
   security: bearerSecurity,
   middleware: [requireAuth, requireMembership] as const,
   request: {

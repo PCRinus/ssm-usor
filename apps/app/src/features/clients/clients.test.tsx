@@ -1222,6 +1222,7 @@ describe('client creation', () => {
       'Sector 1 Mun. București'
     );
     await user.type(screen.getByTestId('client-representative'), 'Ion Popescu');
+    await user.type(screen.getByTestId('client-representative-role'), '  Director general  ');
     await user.type(screen.getByTestId('client-contact-name'), 'Ana Contact');
     await user.click(screen.getByTestId('client-submit'));
     await screen.findByTestId('clients-page');
@@ -1239,6 +1240,7 @@ describe('client creation', () => {
       locality: 'Sector 1 Mun. București',
       addressLine: 'Str. Coralilor, nr. 22',
       legalRepresentativeName: 'Ion Popescu',
+      legalRepresentativeRole: 'Director general',
       contactName: 'Ana Contact',
       contactEmail: null,
       contactPhone: null,

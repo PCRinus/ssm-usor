@@ -412,6 +412,37 @@ export function fireDecisionNumber(typeKey: string, firstDecisionNumber: number)
   return decision === undefined ? null : firstDecisionNumber + fireDecisionOrdinals[decision] - 1;
 }
 
+export const maxFirstDecisionNumber: Record<DocumentSet, number> = {
+  occupational_safety: 9995,
+  fire_safety: maxFirstFireDecisionNumber,
+};
+
+export function decisionOrdinal(set: DocumentSet, typeKey: string) {
+  if (set === 'fire_safety') return fireDecisionNumber(typeKey, 1);
+  const index = decisionTypeKeys.findIndex((key) => key === typeKey);
+  return index < 0 ? null : index + 1;
+}
+
+export function existingFirstDecisionNumber(
+  set: DocumentSet,
+  complete: readonly { typeKey: string; decisionNumber: number | null }[]
+) {
+  let first: number | null = null;
+  for (const { typeKey, decisionNumber } of complete) {
+    const ordinal = decisionOrdinal(set, typeKey);
+    if (ordinal === null || decisionNumber === null) continue;
+    const candidate = decisionNumber - ordinal + 1;
+    if (
+      candidate < 1 ||
+      candidate > maxFirstDecisionNumber[set] ||
+      (first !== null && first !== candidate)
+    )
+      return null;
+    first = candidate;
+  }
+  return first;
+}
+
 /**
  * What a client's documentation cannot be generated without, by where it is filled in: the
  * organization's legal details, the specialist's profile, the client's document details, and
@@ -723,8 +754,6 @@ export type ClientDocumentListResponse = z.infer<typeof clientDocumentListRespon
 export const generateDocumentsRequestSchema = z.object({
   // The date the documents carry, usually the start of the contract.
   issueDate: z.iso.date(),
-  // Decisions are numbered from here: "Decizia nr. 1 SSM". Left out, the occupational safety
-  // set starts from 1; the fire-safety set requires it, at most `maxFirstFireDecisionNumber`.
   firstDecisionNumber: z.int().min(1).max(9995).optional(),
   // The half-year the set's dated documents report on (ADR 020); left out, the current one.
   // Another half-year makes another document of each dated type, the documents of other types

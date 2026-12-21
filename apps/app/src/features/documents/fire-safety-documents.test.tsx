@@ -1,3 +1,4 @@
+import { fireSafetyDocumentTypeKeys } from '@ssm-usor/contracts';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -112,6 +113,7 @@ function mockApi({
   planItems = [] as unknown[],
   sites = [] as unknown[],
   fireItems = [] as unknown[],
+  lastGeneration = null as { issueDate: string; firstDecisionNumber: number } | null,
   ssmItems = [] as unknown[],
   readiness = { ready: true, missing: [] as string[] },
   notApplicable = [] as string[],
@@ -140,7 +142,7 @@ function mockApi({
       if (pathname === `/clients/${clientId}/documents`) {
         return Response.json(
           fireSafety
-            ? { items: fireItems, lastGeneration: null, notApplicable, currentEmployeeCount }
+            ? { items: fireItems, lastGeneration, notApplicable, currentEmployeeCount }
             : {
                 items: ssmItems,
                 lastGeneration: null,
@@ -162,6 +164,11 @@ function mockApi({
           ...readiness,
         });
       }
+      if (
+        pathname === `/clients/${clientId}/fire-safety` ||
+        pathname === `/clients/${clientId}/fire-substances/state`
+      )
+        return Response.json({});
       if (pathname === `/clients/${clientId}/document-details`) {
         return Response.json({ documentDetails });
       }
@@ -652,7 +659,7 @@ describe('client fire-safety documents', () => {
     expect(asked!.url.searchParams.get('set')).toBe('fire_safety');
   });
 
-  it('comes back to the SU form from the toast of a save made from one of its rows', async () => {
+  it('comes back to the SU form using the bar after a save', async () => {
     mockApi({
       role: 'specialist',
       readiness: { ready: false, missing: ['client.representativeRole'] },
@@ -670,6 +677,102 @@ describe('client fire-safety documents', () => {
 
     expect(await screen.findByTestId('generate-documents-dialog')).toBeTruthy();
     await waitFor(() => expect(runtime.router.state.location.pathname).toBe(firePath));
+  });
+
+  it('omits numbering for another half-year alone', async () => {
+    mockApi({
+      fireItems: [report2026],
+      notApplicable: fireSafetyDocumentTypeKeys.filter((key) => key !== 'fire_annual_report'),
+    });
+    mount();
+    const user = userEvent.setup();
+    await user.click(await screen.findByTestId('documents-generate'));
+    await screen.findByTestId('generate-period');
+    expect(screen.queryByText('Numărul primei decizii SU')).toBeNull();
+    await user.click(screen.getByTestId('generate-submit'));
+    await waitFor(() => expect(requests('/documents/generate', 'POST')).toHaveLength(1));
+    expect(
+      JSON.parse(String(requests('/documents/generate', 'POST')[0]!.init?.body))
+    ).not.toHaveProperty('firstDecisionNumber');
+  });
+
+  it('shows the sequence of a numbered decision read-only for later SU decisions', async () => {
+    mockApi({
+      fireItems: [{ ...permit, typeKey: 'fire_decision_waste', decisionNumber: 18 }],
+      lastGeneration: { issueDate: '2026-01-19', firstDecisionNumber: 1 },
+    });
+    mount();
+    await userEvent.click(await screen.findByTestId('documents-generate'));
+    expect((await screen.findByTestId('generate-locked-number')).textContent).toBe('12');
+    expect(screen.queryByTestId('generate-first-number')).toBeNull();
+  });
+
+  it('keeps the previous number editable after only a report and a failed decision', async () => {
+    mockApi({
+      fireItems: [
+        report2026,
+        { ...permit, typeKey: 'fire_decision_training', decisionNumber: 18, draft: null },
+      ],
+      lastGeneration: { issueDate: '2026-01-19', firstDecisionNumber: 7 },
+      notApplicable: fireSafetyDocumentTypeKeys.filter(
+        (key) => key !== 'fire_decision_training' && key !== 'fire_annual_report'
+      ),
+    });
+    mount();
+    await userEvent.click(await screen.findByTestId('documents-generate'));
+    expect((await screen.findByTestId<HTMLInputElement>('generate-first-number')).value).toBe('7');
+  });
+
+  it('refreshes readiness on a substances conflict and retires the shortcut', async () => {
+    mockApi({ readiness: { ready: false, missing: ['fire.substances'] } });
+    const answer = fetchMock.getMockImplementation()!;
+    let listed = false;
+    fetchMock.mockImplementation(async (input, init) => {
+      if (String(input).endsWith('/fire-substances/state')) {
+        listed = true;
+        return Response.json(
+          { error: 'conflict', message: 'listed', reason: 'substances_listed' },
+          { status: 409 }
+        );
+      }
+      if (listed && new URL(String(input)).pathname.endsWith('/documents/readiness')) {
+        return Response.json({
+          ready: false,
+          missing: ['fire.substances'],
+          currentEmployeeCount: 12,
+          hints: [],
+          undecidedJobPositions: [],
+          incompleteFireSubstances: [{ id: 'one', name: 'Diluant', missing: ['quantity'] }],
+        });
+      }
+      return answer(input, init);
+    });
+    mount();
+    await userEvent.click(await screen.findByTestId('documents-generate'));
+    await userEvent.click(await screen.findByText('Nu se utilizează substanțe periculoase'));
+    await screen.findByText('Clientul are deja substanțe periculoase în listă.');
+    await screen.findByText(/Diluant/);
+    expect(screen.queryByText('Nu se utilizează substanțe periculoase')).toBeNull();
+  });
+
+  it('saves the smoking rule and absence of dangerous substances separately', async () => {
+    mockApi({ readiness: { ready: false, missing: ['fire.smokingPolicy', 'fire.substances'] } });
+    mount();
+    const user = userEvent.setup();
+    await user.click(await screen.findByTestId('documents-generate'));
+    await user.click(await screen.findByText('Interzis în toată unitatea'));
+    expect(JSON.parse(String(requests('/fire-safety', 'PATCH')[0]!.init?.body))).toEqual({
+      smokingPolicy: 'forbidden_everywhere',
+      smokingPlace: null,
+    });
+    const none = screen.getByRole<HTMLButtonElement>('button', {
+      name: 'Nu se utilizează substanțe periculoase',
+    });
+    await waitFor(() => expect(none.disabled).toBe(false));
+    await user.click(none);
+    expect(JSON.parse(String(requests('/fire-substances/state', 'PUT')[0]!.init?.body))).toEqual({
+      state: 'none',
+    });
   });
 
   it('generates with the issue date and the number of the first SU decision', async () => {

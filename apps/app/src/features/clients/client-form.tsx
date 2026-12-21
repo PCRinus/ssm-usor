@@ -107,22 +107,40 @@ export function ClientForm({ lead, newStage }: { lead?: Client; newStage?: Clien
 
           <FormSection title="Alte informații">
             {!lead && (
-              <Field
-                id="legalRepresentativeName"
-                label="Reprezentant legal"
-                mark="optional"
-                help="detalii.nume-reprezentant"
-                error={errors.legalRepresentativeName}
-              >
-                <Input
+              <div className="grid gap-5 sm:grid-cols-2">
+                <Field
                   id="legalRepresentativeName"
-                  data-testid="client-representative"
-                  className="h-11"
-                  {...register('legalRepresentativeName')}
-                  autoComplete="off"
-                  {...input('legalRepresentativeName')}
-                />
-              </Field>
+                  label="Reprezentant legal"
+                  mark="optional"
+                  help="detalii.nume-reprezentant"
+                  error={errors.legalRepresentativeName}
+                >
+                  <Input
+                    id="legalRepresentativeName"
+                    data-testid="client-representative"
+                    className="h-11"
+                    {...register('legalRepresentativeName')}
+                    autoComplete="off"
+                    {...input('legalRepresentativeName')}
+                  />
+                </Field>
+                <Field
+                  id="legalRepresentativeRole"
+                  label="Funcția reprezentantului legal"
+                  mark="optional"
+                  help="detalii.functia-reprezentantului"
+                  error={errors.legalRepresentativeRole}
+                >
+                  <Input
+                    id="legalRepresentativeRole"
+                    data-testid="client-representative-role"
+                    className="h-11"
+                    {...register('legalRepresentativeRole')}
+                    autoComplete="off"
+                    {...input('legalRepresentativeRole')}
+                  />
+                </Field>
+              </div>
             )}
             {stage === 'lead' && (
               <Field

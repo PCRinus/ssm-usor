@@ -79,6 +79,7 @@ import { MyImportsProvider } from '@/features/imports/my-imports';
 import { useMyImports } from '@/features/imports/use-my-imports';
 import { RegenerationsProvider } from '@/features/legislation/regenerations';
 import { behindCountOf, useBehindSummary } from '@/features/legislation/use-behind-summary';
+import { WayBackBar } from '@/features/missing-data/way-back-bar';
 import { captureSearchOpened } from '@/features/search/analytics';
 import { SearchBox } from '@/features/search/search-box';
 import { useSearchShortcut } from '@/features/search/search-shortcut';
@@ -675,6 +676,7 @@ export function AppShell() {
                     canAct={me.data.membership?.role === 'owner' && !me.data.impersonation}
                   />
                 )}
+                {!editorPage && (!settingsSection || phone) && <WayBackBar />}
                 <main
                   id="main-content"
                   tabIndex={-1}

@@ -893,8 +893,7 @@ their tab bars read.
   deplasare" and "Punctul de lucru" under "Datele angajatului", each leading to the employee's
   edit form with `?focus=commute-route` or `?focus=workplace`, where the form focuses and points
   at the field (the workplace picker once its list has loaded). Following a row starts the way
-  back with `to: 'training-sheet'`, the employee and the domain; the save's toast on the edit
-  form then offers "Înapoi la fișă", which opens that training tab. Saving the employee also
+  back with `to: 'training-sheet'`, the employee and the domain; the bar on the edit form offers "Înapoi la fișă", which opens that training tab. Saving the employee also
   reloads the sheets' readiness.
 - `/clienti/:clientId/instruire`: the "Instruire și responsabili" section of a client, what its
   generated documentation prints beyond the registration data (ADR 005), with the
@@ -1060,8 +1059,10 @@ their tab bars read.
   PSI" card (`#fire-instructions`) of every position undecided for `su`, and "Evaluarea riscurilor",
   a row per evaluation and per thing it lacks, to the factors of its page, or to the
   positions page's client-level evaluations while the sensitive groups are not started; a
-  specialist is told that the owner fills in the organization's details). When ready it asks for the date and the first
-  decision number, filled in from the last generation. A row's menu groups its downloads and
+  specialist is told that the owner fills in the organization's details). The date defaults to the last generation. Only a batch with decisions asks for a starting number.
+  SSM proposes the sequence of numbered decisions with revisions, then the last generation's number,
+  then 1. It stays editable for a later 1.5. The missing rows let the member supply either
+  representative field separately or declare no sensitive groups or risk zones, including while 9.2 waits. A row's menu groups its downloads and
   printing under a label for each revision ("Ciorna · rev. N", "Documentul emis · rev. N", each
   the group's accessible name, since both hold a "Descarcă Word"; for a revision with annexes it
   saves `GET …/word`, the common part with the annexes appended, and an annex row's own
@@ -1093,8 +1094,10 @@ their tab bars read.
   the same rows as in the form and the rest of the readiness list none; regenerating the PSI
   themes 3.1 without a generated IPSU names `documents.fire_own_instructions`, a row under
   "Documentația PSI" to the IPSU's section of the PSI tab). Following a row starts
-  the way back with `to: 'document'` and the type key, and the toast of the save offers
-  "Înapoi la document", which opens that document's row, pointed at.
+  the way back with `to: 'document'` and the type key, and `WayBackBar` offers
+  "Înapoi la document", which opens that document's row, pointed at. The bar sits above the page
+  or inside desktop Settings. It survives saves and cancelled navigation, and goes away on return,
+  dismissal, a change of company or after one hour. The tab stores the trip for the signed-in user.
   The section on show is the `section` search param, set by the contents' links, so the
   browser's back and forward move between sections. `focus` takes `generate` (open the dialog)
   or a type key of the set, the way the missing-data rows lead to a field
@@ -1165,13 +1168,14 @@ their tab bars read.
   so section 7 holds the report alone. Its dialog states the headcount and what it means for
   those four documents (`fireSafetyHeadcountRule`: generated from ten, not generated under ten,
   kept once they exist; under ten, whether the register is generated, from `notApplicable`), as
-  the SSM dialog does for decision 1.5, and asks the date, "Numărul primei decizii PSI" (1 to
-  9991, the other decisions numbered by their places in the binder), "Semestrul de referință"
+  the SSM dialog does for decision 1.5, and asks the date, "Semestrul de referință"
   and "Anul", the half-year the report is made for, the current one proposed and sent as
   `period`. Once nothing else is missing the card keeps a "Generează pentru alt semestru"
   button, since another half-year is always one more document;
-  every missing code leads to its field as in the SSM dialog, and the toast of a save leads back
-  to this tab's form. A `503` says that
+  the report alone needs no decision number. A batch with SU decisions asks for "Numărul primei decizii SU"
+  (1 to 9991) until numbered decisions with revisions establish the sequence, then shows it read-only.
+  The missing rows also offer the smoking ban and, after checking the list, the absence of hazardous
+  substances. The bar leads back to this tab's form. A `503` says that
   the PSI templates are not available yet. The archive dialog counts the drafts of both sets;
   the clients list's "Documentație PSI" counts this set, apart from "Documentație SSM".
 

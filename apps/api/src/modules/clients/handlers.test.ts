@@ -721,6 +721,7 @@ describe('POST /clients', () => {
       locality: 'București',
       address_line: 'Str. Coralilor, nr. 22',
       legal_representative_name: null,
+      legal_representative_role: null,
       declared_employee_count: 120,
       contact_name: null,
       contact_email: null,
@@ -738,6 +739,28 @@ describe('POST /clients', () => {
     contactEmail: 'andrei@velocita.example',
     contactPhone: '0720 533 637',
   };
+
+  it.each(['lead', 'client'])(
+    'trims and validates the representative role for a %s',
+    async (stage) => {
+      mockUpstream({ clients: () => Response.json(clientRow, { status: 201 }) });
+      for (const length of [1, 2, 80, 81]) {
+        const role = 'a'.repeat(length);
+        const response = await postClient({
+          ...validBody,
+          stage,
+          legalRepresentativeRole: `  ${role}  `,
+        });
+        if (length === 1 || length === 81) expect(response.status).toBe(400);
+        else {
+          expect(response.status).toBe(201);
+          expect(callsTo('/rest/v1/clients').at(-1)?.body).toMatchObject({
+            legal_representative_role: role,
+          });
+        }
+      }
+    }
+  );
 
   it('creates a lead with its contact for an owner', async () => {
     mockUpstream({
@@ -859,7 +882,11 @@ describe('PUT /clients/{clientId}', () => {
 
   it('replaces the entered fields of an active client and leaves the representative alone', async () => {
     mockUpstream({ clients: () => Response.json([clientRow]) });
-    const response = await putClient({ ...validBody, legalRepresentativeName: 'Ion Pop' });
+    const response = await putClient({
+      ...validBody,
+      legalRepresentativeName: 'Ion Pop',
+      legalRepresentativeRole: 'Director',
+    });
     expect(response.status).toBe(200);
     expect(clientResponseSchema.parse(await response.json()).client.id).toBe(clientRow.id);
     const { url: input, init } = callsTo('/rest/v1/clients')[0]!;

@@ -940,6 +940,10 @@ describe('per-client bulk document actions (Proposal B)', () => {
     await waitFor(() => {
       expect(screen.queryByTestId('pack-bulk-confirm-dialog')).toBeNull();
     });
+    currentItems = [doc1, doc4ReadyDraft];
+    await queryClient.invalidateQueries();
+    await screen.findByTestId('section-bulk-update');
+    expect(screen.queryByTestId('pack-bulk-confirm-dialog')).toBeNull();
     expect(startedBodies).toEqual([]);
   });
 });

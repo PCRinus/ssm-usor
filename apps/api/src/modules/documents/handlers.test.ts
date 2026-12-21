@@ -1380,6 +1380,17 @@ describe('POST /clients/{clientId}/documents/generate', () => {
     });
   });
 
+  it('updates the stored decision number when retrying a row without a revision', async () => {
+    mockUpstream({
+      documents: (init) =>
+        init?.method === 'POST'
+          ? Response.json({ id: revisionId })
+          : Response.json([{ ...documentRow, document_revisions: [] }]),
+    });
+    expect((await generate({ issueDate: '2026-01-19', firstDecisionNumber: 40 })).status).toBe(201);
+    expect(sentBody('/rest/v1/client_documents', 0, 'PATCH')).toEqual({ decision_number: 42 });
+  });
+
   it('creates what the client lacks from the newest template versions', async () => {
     let listed = 0;
     mockUpstream({
@@ -3782,7 +3793,7 @@ describe('the fire-safety set', () => {
     expect(sentBody('/rest/v1/document_generations')).toMatchObject({
       document_group: 'fire_safety_set',
       issue_date: '2026-10-01',
-      first_decision_number: 4,
+      first_decision_number: 3,
     });
     const documents = [0, 1].map((index) => sentBody('/rest/v1/client_documents', index));
     expect(documents.map((document) => document.type_key).sort()).toEqual([
@@ -3865,12 +3876,12 @@ describe('the fire-safety set', () => {
     }
     expect(sentBody('/rest/v1/document_generations')).toMatchObject({
       document_group: 'documentation_set',
-      first_decision_number: 1,
+      first_decision_number: 3,
     });
   });
 
   it('is refused without the first decision number, which numbers its decisions', async () => {
-    mockUpstream();
+    mockUpstream({ templates: () => Response.json([wasteTemplateRow]) });
     for (const body of [
       { issueDate: '2026-10-01' },
       { issueDate: '2026-10-01', firstDecisionNumber: 9992 },
@@ -3882,6 +3893,18 @@ describe('the fire-safety set', () => {
         issues: [{ path: 'firstDecisionNumber' }],
       });
     }
+    expect(calls('/rest/v1/document_generations', 'POST')).toHaveLength(0);
+  });
+
+  it('checks a supplied number even when all SU templates are complete', async () => {
+    mockUpstream({
+      templates: () => Response.json([wasteTemplateRow]),
+      documents: () => Response.json([wasteDecisionRow]),
+    });
+    expect(
+      (await generate('fire_safety', { issueDate: '2026-10-01', firstDecisionNumber: 9992 })).status
+    ).toBe(400);
+    expect((await generate('fire_safety', { issueDate: '2026-10-01' })).status).toBe(201);
     expect(calls('/rest/v1/document_generations', 'POST')).toHaveLength(0);
   });
 
@@ -4139,7 +4162,7 @@ describe('the fire-safety set', () => {
       document_revisions: [{ ...fireDocumentRow.document_revisions[0]! }],
     };
     mockUpstream({
-      templates: () => Response.json(fireTemplateRows),
+      templates: () => Response.json([wasteTemplateRow]),
       documents: (init) =>
         init?.method === 'POST' ? Response.json({ id: fireDocumentId }) : Response.json([]),
     });
@@ -4670,7 +4693,7 @@ describe('the fire-safety set', () => {
         versionIds: [hotWorkVersion.id],
       });
       expect(fireThemes.categories[0]!.sessions[0]!.content).toBe(
-        'IPSU art.\u00a01–73; I.P.S.U. Lucrul cu foc deschis, art.\u00a01–7; instrucțiunile afișate la locul de muncă (Decizia nr.\u00a09 SU); organizarea apărării împotriva incendiilor la locul de muncă'
+        'IPSU art.\u00a01–73; I.P.S.U. Lucrul cu foc deschis, art.\u00a01–7; instrucțiunile afișate la locul de muncă (Decizia nr.\u00a08 SU); organizarea apărării împotriva incendiilor la locul de muncă'
       );
     });
 
@@ -4902,8 +4925,37 @@ describe('the fire-safety set', () => {
       ]);
     });
 
+    it.each([undefined, 99])(
+      'continues existing SU decisions for 1.8 and 1.9 with request number %s',
+      async (firstDecisionNumber) => {
+        mockUpstream({
+          employees: tenEmployees,
+          templates: () =>
+            Response.json(
+              ['fire_decision_seasons', 'fire_decision_control'].map((type_key) => ({
+                ...wasteTemplateRow,
+                type_key,
+              }))
+            ),
+          documents: (init) =>
+            init?.method === 'POST'
+              ? Response.json({ id: fireDocumentId })
+              : Response.json([wasteDecisionRow]),
+        });
+        expect(
+          (await generate('fire_safety', { issueDate: '2026-10-01', firstDecisionNumber })).status
+        ).toBe(201);
+        expect(sentBody('/rest/v1/document_generations').first_decision_number).toBe(5);
+        expect(
+          createdDocuments()
+            .map((d) => d.decision_number)
+            .sort()
+        ).toEqual([12, 13]);
+      }
+    );
+
     it('makes another document for another half-year and leaves the one of its half-year', async () => {
-      const existing = [fireDocumentRow, reportRow(20262)];
+      const existing = [fireDocumentRow, reportRow(20262), wasteDecisionRow];
       const generated = async (period: number) => {
         fetchMock.mockClear();
         mockUpstream({
@@ -4916,7 +4968,6 @@ describe('the fire-safety set', () => {
         });
         const response = await generate('fire_safety', {
           issueDate: '2026-10-01',
-          firstDecisionNumber: 4,
           period,
         });
         expect(response.status).toBe(201);
@@ -4927,11 +4978,13 @@ describe('the fire-safety set', () => {
       };
       expect(await generated(20261)).toEqual({
         created: [['fire_annual_report', 20261]],
-        skipped: ['fire_cover_registers'],
+        skipped: ['fire_cover_registers', 'fire_decision_waste'],
       });
+      expect(sentBody('/rest/v1/document_generations').first_decision_number).toBe(5);
+      expect(snapshots()[0]?.fire).toMatchObject({ decisionNumbers: { organization: '5 SU' } });
       expect(await generated(20262)).toEqual({
         created: [],
-        skipped: ['fire_cover_registers', 'fire_annual_report'],
+        skipped: ['fire_cover_registers', 'fire_annual_report', 'fire_decision_waste'],
       });
     });
 

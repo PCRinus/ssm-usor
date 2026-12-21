@@ -3,6 +3,8 @@ import { cn } from '@ssm-usor/ui/lib/utils';
 import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 
+import { WayBackBar } from '@/features/missing-data/way-back-bar';
+
 import { type SettingsSection, settingsSectionLink } from './settings-search';
 import { settingsGroups, settingsSectionCopy } from './settings-sections';
 
@@ -81,7 +83,10 @@ export function SettingsWindow({
             ))}
           </nav>
         </div>
-        <div className="min-w-0 overflow-y-auto px-8 pt-6 pb-8">{children}</div>
+        <div className="flex min-h-0 min-w-0 flex-col">
+          <WayBackBar inWindow />
+          <div className="overflow-y-auto px-8 pt-6 pb-8">{children}</div>
+        </div>
       </DialogContent>
     </Dialog>
   );

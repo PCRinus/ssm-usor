@@ -4,6 +4,7 @@ import {
   documentNumberOf,
   type DocumentSet,
   documentSetTypeKeys,
+  existingFirstDecisionNumber,
   isDatedDocumentType,
   numberedTitle,
 } from '@ssm-usor/contracts';
@@ -19,7 +20,7 @@ import { Skeleton } from '@ssm-usor/ui/components/skeleton';
 import { TableCell, TableRow } from '@ssm-usor/ui/components/table';
 import { cn } from '@ssm-usor/ui/lib/utils';
 import { ChevronDown, ChevronRight, Download, Sparkles } from 'lucide-react';
-import { Fragment, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 
 import {
   getListClientDocumentsQueryKey,
@@ -105,8 +106,9 @@ export function DocumentsCard<Set extends DocumentSet>({
     )
   );
   const today = todayIso();
+  const complete = items.filter((item) => item.draft || item.issued);
   const existing = new Set(
-    items.filter((item) => madeForNow(item, today)).map((item) => item.typeKey)
+    complete.filter((item) => madeForNow(item, today)).map((item) => item.typeKey)
   );
   const notApplicable = new Set<string>(documents.data?.notApplicable);
   const typeKeys: readonly BuiltInDocumentTypeKey[] = documentSetTypeKeys[set];
@@ -309,10 +311,8 @@ export function DocumentsCard<Set extends DocumentSet>({
     ) : (
       error && (
         <div data-testid="documents-refused" className="grid gap-4">
-          <Notice variant="destructive" data-testid="documents-error">
-            {`Nu am putut genera din nou „${numberedTitle(error.document.typeKey, error.document.title)}”. Completează mai întâi:`}
-          </Notice>
           <DocumentMissingRows
+            title={numberedTitle(error.document.typeKey, error.document.title)}
             clientId={clientId}
             userId={userId}
             typeKey={error.document.typeKey as BuiltInDocumentTypeKey}
@@ -387,6 +387,15 @@ export function DocumentsCard<Set extends DocumentSet>({
         ).map((row) => row.document.id)
       : [];
   const visibleConfirm = activeConfirm && confirmTargetIds.length > 0 ? activeConfirm : null;
+  const targetsLoaded =
+    documents.isSuccess && (bulkConfirming?.action === 'issue' || behind.isSuccess);
+  useEffect(() => {
+    if (targetsLoaded && bulkConfirming !== null && visibleConfirm === null) {
+      queueMicrotask(() =>
+        setBulkConfirming((current) => (current === bulkConfirming ? null : current))
+      );
+    }
+  }, [bulkConfirming, targetsLoaded, visibleConfirm]);
   const confirmSectionTitle =
     visibleConfirm?.scope === 'section' ? openedSection?.title : undefined;
 
@@ -464,9 +473,8 @@ export function DocumentsCard<Set extends DocumentSet>({
         userId={userId}
         open={generating}
         lastGeneration={documents.data?.lastGeneration ?? null}
-        generatedTypeKeys={items
-          .filter((item) => item.draft || item.issued)
-          .map((item) => item.typeKey)}
+        existingFirst={existingFirstDecisionNumber(set, complete)}
+        generatedTypeKeys={complete.map((item) => item.typeKey)}
         lackingTypeKeys={lackingTypeKeys}
         notApplicable={documents.data?.notApplicable ?? []}
         onClose={() => setGenerating(false)}

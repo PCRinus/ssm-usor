@@ -12,7 +12,7 @@ import {
 } from '@tanstack/react-router';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
 import { keepOpener, openedHere } from '@/app/opener';
@@ -21,7 +21,14 @@ import type { AuthStore } from '@/features/auth/auth-store';
 import { makeSession } from '@/test/auth-fixture';
 
 import { useSavedToast } from './saved-toast';
-import { currentWayBack, endWayBack, useStartWayBack } from './way-back';
+import {
+  currentWayBack,
+  endWayBack,
+  startWayBack,
+  useStartWayBack,
+  wayBackLifetime,
+} from './way-back';
+import { WayBackBar } from './way-back-bar';
 
 const clientId = 'a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d';
 const documentsPage = `/clienti/${clientId}/documente-ssm`;
@@ -36,7 +43,14 @@ type OpenState = (current: ParsedLocation['state']) => HistoryState;
 
 // The routes here are not the app's, which the router's types are registered for.
 function renderTrip(opening: OpenState, returning = false) {
-  const root = createRootRoute({ component: Outlet });
+  const root = createRootRoute({
+    component: () => (
+      <>
+        <WayBackBar />
+        <Outlet />
+      </>
+    ),
+  });
   const documents = createRoute({
     getParentRoute: () => root,
     path: '/clienti/$clientId/documente-ssm',
@@ -88,7 +102,35 @@ function renderTrip(opening: OpenState, returning = false) {
 
 afterEach(() => endWayBack());
 
-describe('the way back offered after a save', () => {
+describe('the persistent way back', () => {
+  it('can dismiss the bar before saving and never shows another user’s trip', async () => {
+    renderTrip(keepOpener);
+    await userEvent.click(await screen.findByText('Completează'));
+    await userEvent.click(await screen.findByRole('button', { name: 'Închide' }));
+    expect(currentWayBack('user-one')).toBeNull();
+    act(() => startWayBack({ userId: 'other', clientId, to: 'documents' }));
+    expect(screen.queryByTestId('way-back-bar')).toBeNull();
+  });
+
+  it('expires a visible bar without another save or navigation', async () => {
+    renderTrip(keepOpener);
+    await userEvent.click(await screen.findByText('Completează'));
+    await screen.findByTestId('way-back-bar');
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+    try {
+      act(() => {
+        vi.advanceTimersByTime(1);
+        startWayBack({ userId: 'user-one', clientId, to: 'documents' });
+      });
+      act(() => vi.advanceTimersByTime(wayBackLifetime - 1));
+      expect(screen.getByTestId('way-back-bar')).toBeTruthy();
+      act(() => vi.advanceTimersByTime(1));
+      expect(screen.queryByTestId('way-back-bar')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('goes back to the page the fix was opened from, instead of adding it again', async () => {
     const router = renderTrip(openedHere);
     const user = userEvent.setup();

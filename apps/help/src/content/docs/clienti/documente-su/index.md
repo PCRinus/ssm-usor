@@ -2,6 +2,8 @@
 title: Documentația SU
 description: Dosarele documentației SU a unui client, numerele documentelor, documentele cerute de la 10 lucrători, registrul instalațiilor, graficele, formularele pe care le primește orice client și raportul de evaluare pe semestre.
 sources:
+  - apps/app/src/features/documents/generate-documents-dialog.tsx
+  - apps/app/src/features/missing-data/document-missing-action.tsx
   - docs/architecture/adr-054-evacuation-plans.md
   - apps/app/src/features/evacuation-plan/plans-page.tsx
   - apps/app/src/features/evacuation-plan/plan-wizard.tsx
@@ -56,6 +58,10 @@ Planul se salvează automat. **Descarcă PDF** îți dă câte o pagină pentru 
 Dacă ai început schița în editorul gratuit, deschide-l în același browser după ce te-ai autentificat. Apasă **Salvează la un client** și alege clientul și punctul de lucru. Fotografia folosită ca fundal rămâne în sesiunea de desenare.
 
 ## Secțiunile și numerele
+
+Când generezi primele decizii, alegi **Numărul primei decizii SU** între 1 și 9991. Fiecare decizie primește numărul care îi revine după locul din dosar. Dacă generezi ulterior deciziile 1.8 și 1.9, vezi numărul de pornire și aplicația păstrează numerotarea. Dacă generezi doar raportul pentru alt semestru, câmpul nu apare.
+
+Din lista datelor lipsă poți completa numele sau funcția reprezentantului legal. Dacă regula clientului interzice fumatul peste tot, alege **Interzis în toată unitatea**. Dacă firma nu folosește substanțe periculoase, poți declara acest lucru direct în listă. Când există substanțe cu date lipsă, deschide rândul și completează datele fiecăreia.
 
 Fiecare secțiune este un dosar, iar fiecare document are numărul lui din dosarul tipărit, scris înaintea titlului. Coperta unei secțiuni are numărul **X.0**.
 

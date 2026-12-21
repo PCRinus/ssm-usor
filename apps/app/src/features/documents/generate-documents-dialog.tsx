@@ -1,6 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
   countOf,
+  decisionOrdinal,
   type DocumentSet,
   documentSetTypeKeys,
   isDatedDocumentType,
@@ -39,6 +40,7 @@ import { Field } from '@/components/form-field';
 import { LoadFailed } from '@/components/load-failed';
 import { useRevealErrors } from '@/components/use-reveal-errors';
 import { useMe } from '@/features/account/use-me';
+import { useDocumentMissingActions } from '@/features/missing-data/document-missing-action';
 import { MissingDataList } from '@/features/missing-data/missing-data-list';
 import {
   countRows,
@@ -46,7 +48,6 @@ import {
   missingCountLabel,
 } from '@/features/missing-data/missing-rows';
 import { useStartWayBack } from '@/features/missing-data/way-back';
-import { SensitiveGroupsNoneButton } from '@/features/risk-evaluations/sensitive-groups-none-button';
 import { commonFailure } from '@/lib/api-errors';
 import { todayIso } from '@/lib/dates';
 
@@ -72,6 +73,7 @@ export function GenerateDocumentsDialog({
   userId,
   open,
   lastGeneration,
+  existingFirst,
   generatedTypeKeys,
   lackingTypeKeys,
   notApplicable,
@@ -81,6 +83,7 @@ export function GenerateDocumentsDialog({
   clientId: string;
   userId: string;
   open: boolean;
+  existingFirst: number | null;
   lastGeneration: ClientDocumentListResponse['lastGeneration'];
   generatedTypeKeys: readonly string[];
   /** The set's documents that apply to the client and that it does not have. */
@@ -96,6 +99,7 @@ export function GenerateDocumentsDialog({
           clientId={clientId}
           userId={userId}
           lastGeneration={lastGeneration}
+          existingFirst={existingFirst}
           generatedTypeKeys={generatedTypeKeys}
           lackingTypeKeys={lackingTypeKeys}
           notApplicable={notApplicable}
@@ -111,6 +115,7 @@ function GenerateDocumentsForm({
   clientId,
   userId,
   lastGeneration,
+  existingFirst,
   generatedTypeKeys,
   lackingTypeKeys,
   notApplicable,
@@ -119,6 +124,7 @@ function GenerateDocumentsForm({
   set: DocumentSet;
   clientId: string;
   userId: string;
+  existingFirst: number | null;
   lastGeneration: ClientDocumentListResponse['lastGeneration'];
   generatedTypeKeys: readonly string[];
   lackingTypeKeys: readonly string[];
@@ -140,21 +146,10 @@ function GenerateDocumentsForm({
   // Only an owner can fill in the organization's details; a specialist is told whom to ask.
   const isOwner = useMe().data?.membership?.role === 'owner';
   const startWayBack = useStartWayBack();
-  const form = useForm<GenerateDocumentsFormValues>({
-    resolver: zodResolver(generateDocumentsFormSchema(set)),
-    defaultValues: {
-      issueDate: lastGeneration?.issueDate ?? todayIso(),
-      firstDecisionNumber: String(lastGeneration?.firstDecisionNumber ?? 1),
-      ...currentHalfYear(),
-    },
-  });
-  const formRef = useRevealErrors(form);
-  const { errors } = form.formState;
-  const busy = generate.isPending;
-  useHoldOpen(busy);
   const missing = readiness.data
     ? documentMissingGroups({
         missing: readiness.data.missing,
+        readinessLoaded: readiness.isSuccess,
         clientId,
         clash: readiness.data.workersRepresentativeClash,
         currentEmployeeCount: readiness.data.currentEmployeeCount,
@@ -188,7 +183,7 @@ function GenerateDocumentsForm({
     !checking && !readiness.isError && occupationalSafety && readiness.data
       ? fromFiftyWorkersGap(readiness.data.currentEmployeeCount)
       : null;
-  const ready = !checking && readiness.data?.ready === true;
+  const ready = !checking && readiness.isSuccess && readiness.data.ready;
   const evaluatorHint = readiness.data?.hints.includes('provider.riskEvaluator') === true;
   const ionizingHint =
     readiness.data?.hints.includes('risk_factor_sheets.ionizing_radiation') === true;
@@ -198,18 +193,35 @@ function GenerateDocumentsForm({
         .filter((typeKey) => appliesAt(typeKey, readiness.data.currentEmployeeCount))
     : [];
   const asksPeriod = datedTypeKeys.length > 0;
-  // Generating would make nothing: every document the client lacks waits for data of its own.
-  const onlyWaiting =
-    !asksPeriod &&
-    lackingTypeKeys.length > 0 &&
-    lackingTypeKeys.every((typeKey) => waiting.some((each) => each.typeKey === typeKey));
+  const batchTypeKeys = [
+    ...lackingTypeKeys.filter((key) => !waiting.some((each) => each.typeKey === key)),
+    ...datedTypeKeys,
+  ];
+  const onlyWaiting = lackingTypeKeys.length > 0 && batchTypeKeys.length === 0;
+  const batchHasDecision = batchTypeKeys.some((key) => decisionOrdinal(set, key) !== null);
+  const lockedFirst = batchHasDecision && !occupationalSafety ? existingFirst : null;
+  const asksNumber = batchHasDecision && lockedFirst === null;
   const canGenerate = ready && !onlyWaiting;
+  const form = useForm<GenerateDocumentsFormValues>({
+    resolver: zodResolver(generateDocumentsFormSchema(set, asksNumber)),
+    defaultValues: {
+      issueDate: lastGeneration?.issueDate ?? todayIso(),
+      firstDecisionNumber: String(existingFirst ?? lastGeneration?.firstDecisionNumber ?? 1),
+      ...currentHalfYear(),
+    },
+  });
+  const formRef = useRevealErrors(form);
+  const { errors } = form.formState;
+  const { renderAction, pending } = useDocumentMissingActions(clientId, generate.isPending);
+  const busy = generate.isPending || pending;
+  useHoldOpen(busy);
 
   const onSubmit = form.handleSubmit(async (values) => {
+    if (busy || !canGenerate) return;
     try {
       const result = await generate.mutateAsync({
         clientId,
-        data: toGenerateDocumentsRequest(values, asksPeriod),
+        data: toGenerateDocumentsRequest(values, asksPeriod, asksNumber),
         params: setParams(set),
       });
       await queryClient.invalidateQueries({ queryKey: getListClientDocumentsQueryKey(clientId) });
@@ -309,7 +321,7 @@ function GenerateDocumentsForm({
               lucrătorului, înainte de semnare.
             </Notice>
           )}
-          {checking || !readiness.data || (onlyWaiting && ready) ? null : !ready ? (
+          {checking || !readiness.isSuccess || (onlyWaiting && ready) ? null : !ready ? (
             <div data-testid="generate-missing" className="grid gap-4">
               <p className="text-sm">
                 <strong data-testid="generate-missing-count" className="font-semibold">
@@ -330,7 +342,7 @@ function GenerateDocumentsForm({
                   });
                   onClose();
                 }}
-                renderAction={() => <SensitiveGroupsNoneButton clientId={clientId} />}
+                renderAction={renderAction}
               />
             </div>
           ) : (
@@ -362,33 +374,46 @@ function GenerateDocumentsForm({
                   )}
                 />
               </Field>
-              <Field
-                id="generate-first-number"
-                label={occupationalSafety ? 'Numărul primei decizii' : 'Numărul primei decizii SU'}
-                mark="required"
-                hint={
-                  occupationalSafety
-                    ? 'Deciziile primesc numere consecutive.'
-                    : 'Celelalte decizii primesc numere după locul lor în biblioraft.'
-                }
-                error={errors.firstDecisionNumber}
-              >
-                <Input
+              {lockedFirst !== null && (
+                <div className="grid content-start gap-2 text-sm">
+                  <p>Numărul primei decizii SU</p>
+                  <strong data-testid="generate-locked-number">{lockedFirst}</strong>
+                  <p className="text-muted-foreground">
+                    Se păstrează numerotarea deciziilor SU existente.
+                  </p>
+                </div>
+              )}
+              {asksNumber && (
+                <Field
                   id="generate-first-number"
-                  data-testid="generate-first-number"
-                  {...replayShow}
-                  inputMode="numeric"
-                  autoComplete="off"
-                  disabled={busy}
-                  aria-invalid={Boolean(errors.firstDecisionNumber)}
-                  aria-describedby={
-                    errors.firstDecisionNumber
-                      ? 'generate-first-number-error'
-                      : 'generate-first-number-hint'
+                  label={
+                    occupationalSafety ? 'Numărul primei decizii' : 'Numărul primei decizii SU'
                   }
-                  {...form.register('firstDecisionNumber')}
-                />
-              </Field>
+                  mark="required"
+                  hint={
+                    occupationalSafety
+                      ? 'Deciziile primesc numere consecutive.'
+                      : 'Celelalte decizii primesc numere după locul lor în biblioraft.'
+                  }
+                  error={errors.firstDecisionNumber}
+                >
+                  <Input
+                    id="generate-first-number"
+                    data-testid="generate-first-number"
+                    {...replayShow}
+                    inputMode="numeric"
+                    autoComplete="off"
+                    disabled={busy}
+                    aria-invalid={Boolean(errors.firstDecisionNumber)}
+                    aria-describedby={
+                      errors.firstDecisionNumber
+                        ? 'generate-first-number-error'
+                        : 'generate-first-number-hint'
+                    }
+                    {...form.register('firstDecisionNumber')}
+                  />
+                </Field>
+              )}
               {asksPeriod && (
                 <>
                   <Field
@@ -447,6 +472,7 @@ function GenerateDocumentsForm({
                 </p>
                 <MissingDataList
                   groups={each.groups}
+                  renderAction={renderAction}
                   testId="generate-waiting"
                   onFollow={() => {
                     startWayBack({
@@ -471,7 +497,7 @@ function GenerateDocumentsForm({
           </Button>
           {canGenerate && (
             <Button type="submit" data-testid="generate-submit" disabled={busy}>
-              {busy ? 'Se generează…' : 'Generează'}
+              {generate.isPending ? 'Se generează…' : 'Generează'}
             </Button>
           )}
         </DialogFooter>

@@ -132,10 +132,12 @@ describe('the rows of the generation form', () => {
         id: string;
         name: string;
         missing: readonly ('classification' | 'quantity')[];
-      }[]
+      }[],
+      readinessLoaded = true
     ) =>
       documentMissingGroups({
         missing: ['fire.substances'],
+        readinessLoaded,
         clientId,
         clash: null,
         undecidedJobPositions: [],
@@ -143,6 +145,9 @@ describe('the rows of the generation form', () => {
         canEditOrganization: true,
         set: 'fire_safety',
       })[0]!.rows[0]!;
+    expect(rowWith([], false).action).toBeUndefined();
+    expect(rowWith([]).action).toBe('declare_no_fire_substances');
+    expect(rowWith([{ id: 's1', name: 'Diluant', missing: both }]).action).toBeUndefined();
     expect(rowWith([]).detail).toMatch(/^Dacă clientul utilizează substanțe periculoase/);
     expect(rowWith([{ id: 's1', name: 'Diluant', missing: both }]).detail).toBe(
       'Clasificarea și cantitatea substanței „Diluant”.'

@@ -393,6 +393,63 @@ describe('client documents', () => {
     expect(screen.queryByTestId('generate-evaluator-hint')).toBeNull();
   });
 
+  it('holds generation while resolving the waiting risk zones row', async () => {
+    const waitingDocuments = [{ typeKey: 'risk_zones_record', missing: ['risk_zones.decided'] }];
+    mockApi({ readiness: { ready: true, missing: [], waitingDocuments } });
+    const answer = fetchMock.getMockImplementation()!;
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    fetchMock.mockImplementation(async (input, init) => {
+      if (String(input).endsWith('/risk-zones-state')) {
+        await held;
+        waitingDocuments.length = 0;
+        return Response.json({});
+      }
+      return answer(input, init);
+    });
+    mount();
+    const user = userEvent.setup();
+    await user.click(await screen.findByTestId('documents-generate'));
+    await user.click(await screen.findByText('Nu există zone cu risc ridicat'));
+    expect(screen.getByTestId<HTMLButtonElement>('generate-submit').disabled).toBe(true);
+    release();
+    await waitFor(() => expect(screen.queryByTestId('generate-waiting')).toBeNull());
+    expect(JSON.parse(String(requests('/risk-zones-state', 'PUT')[0]![1]?.body))).toEqual({
+      state: 'none',
+    });
+    await waitFor(() =>
+      expect(screen.getByTestId<HTMLButtonElement>('generate-submit').disabled).toBe(false)
+    );
+  });
+
+  it.each([
+    ['client.representativeName', 'legalRepresentativeName', 160],
+    ['client.representativeRole', 'legalRepresentativeRole', 80],
+  ] as const)('saves only %s with Enter inside the dialog', async (code, field, max) => {
+    mockApi({ readiness: { ready: false, missing: [code] } });
+    mount();
+    const user = userEvent.setup();
+    await user.click(await screen.findByTestId('documents-generate'));
+    await user.click(await screen.findByText('Completează aici'));
+    const input = screen.getByRole('textbox');
+    await user.type(input, 'a{Enter}');
+    await screen.findByText(/cel puțin 2 caractere/);
+    await user.clear(input);
+    await user.paste('x'.repeat(max + 1));
+    await user.keyboard('{Enter}');
+    await screen.findByText(/cel mult/);
+    expect(requests('/document-details', 'PATCH')).toHaveLength(0);
+    await user.clear(input);
+    await user.type(input, '  Ana  {Enter}');
+    await waitFor(() => expect(requests('/document-details', 'PATCH')).toHaveLength(1));
+    expect(JSON.parse(String(requests('/document-details', 'PATCH')[0]![1]?.body))).toEqual({
+      [field]: 'Ana',
+    });
+    expect(requests('/documents/generate', 'POST')).toHaveLength(0);
+  });
+
   it('says the record of risk zones waits for them, and generates the rest of the set', async () => {
     const waitingDocuments = [{ typeKey: 'risk_zones_record', missing: ['risk_zones.decided'] }];
     mockApi({ readiness: { ready: true, missing: [], waitingDocuments } });
@@ -756,7 +813,7 @@ describe('client documents', () => {
     );
   });
 
-  it('leads from a row to its field, and back to the form from the toast of the save', async () => {
+  it('leads from a row to its field, and back to the form from the bar', async () => {
     mockApi({
       role: 'specialist',
       readiness: { ready: false, missing: ['client.representativeRole'] },
@@ -831,16 +888,15 @@ describe('client documents', () => {
     await waitFor(() => expect(sessionStorage.getItem('ssm-usor:way-back')).toBeNull());
   });
 
-  it('offers the way back from a save while the trip is on, for longer than a plain toast', async () => {
+  it('keeps one way back alongside the ordinary save toast', async () => {
     mockApi({ role: 'specialist' });
     wayBackOf();
     const success = vi.spyOn(toast, 'success');
     await saveRepresentative(`/clienti/${clientId}/detalii`);
     expect(screen.getByRole('button', { name: 'Înapoi la generare' })).toBeTruthy();
-    expect(success).toHaveBeenCalledWith(
-      'Reprezentantul legal a fost salvat.',
-      expect.objectContaining({ duration: 10_000 })
-    );
+    expect(success).toHaveBeenCalledWith('Reprezentantul legal a fost salvat.', {
+      position: undefined,
+    });
   });
 
   it('opens the form when the address asks for it, once', async () => {
@@ -933,6 +989,46 @@ describe('client documents', () => {
     expect(screen.queryByTestId('document-row')).toBeNull();
     expect(document.querySelector('[data-pointed]')).toBeNull();
     expect(vi.mocked(Element.prototype.scrollIntoView)).not.toHaveBeenCalled();
+  });
+
+  it.each(['risk_zones_record', 'risk_factor_sheets', 'signing_regulation_annex'])(
+    'omits numbering when only %s is missing',
+    async (typeKey) => {
+      mockApi({ notApplicable: documentTypeKeys.filter((key) => key !== typeKey) });
+      mount();
+      const user = userEvent.setup();
+      await user.click(await screen.findByTestId('documents-generate'));
+      await screen.findByTestId('generate-submit');
+      expect(screen.queryByTestId('generate-first-number')).toBeNull();
+      await user.click(screen.getByTestId('generate-submit'));
+      await waitFor(() => expect(requests('/documents/generate', 'POST')).toHaveLength(1));
+      expect(
+        JSON.parse(String(requests('/documents/generate', 'POST')[0]![1]?.body))
+      ).not.toHaveProperty('firstDecisionNumber');
+    }
+  );
+
+  it('prefills the established SSM number but allows a change for a later 1.5', async () => {
+    mockApi({
+      items: [firstAid],
+      currentEmployeeCount: 12,
+      notApplicable: documentTypeKeys.filter(
+        (key) => key !== 'decision_workers_representative' && key !== firstAid.typeKey
+      ),
+      lastGeneration: { issueDate: '2026-01-19', firstDecisionNumber: 20 },
+    });
+    mount();
+    const user = userEvent.setup();
+    await user.click(await screen.findByTestId('documents-generate'));
+    const number = await screen.findByTestId<HTMLInputElement>('generate-first-number');
+    expect(number.value).toBe('3');
+    await user.clear(number);
+    await user.type(number, '10');
+    await user.click(screen.getByTestId('generate-submit'));
+    await waitFor(() => expect(requests('/documents/generate', 'POST')).toHaveLength(1));
+    expect(JSON.parse(String(requests('/documents/generate', 'POST')[0]![1]?.body))).toMatchObject({
+      firstDecisionNumber: 10,
+    });
   });
 
   it('generates with the date and the first number of the last generation', async () => {
@@ -1827,7 +1923,24 @@ describe('client documents', () => {
     await user.click(await screen.findByTestId('document-confirm'));
   };
 
-  it('lists what a refused document lacks as the rows of the form, and the toast of the save leads back to it', async () => {
+  it('drops a resolved refusal while retaining document-only gaps', async () => {
+    const missing = ['client.representativeRole'];
+    mockApi({
+      items: [firstAid],
+      readiness: { ready: false, missing },
+      action: refused([...missing, 'documents.own_instructions']),
+    });
+    const user = userEvent.setup();
+    mount();
+    await regenerateRow(user, 'primul ajutor');
+    await user.click(await screen.findByText('Completează aici'));
+    missing.length = 0;
+    await user.type(screen.getByLabelText('Funcția reprezentantului legal'), 'Director{Enter}');
+    await waitFor(() => expect(screen.queryByText('Completează aici')).toBeNull());
+    expect(screen.getAllByTestId('documents-missing-row')).toHaveLength(1);
+  });
+
+  it('lists what a refused document lacks as the rows of the form, and the bar leads back to it', async () => {
     mockApi({
       role: 'specialist',
       items: [firstAid],

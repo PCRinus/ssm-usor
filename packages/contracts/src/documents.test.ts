@@ -8,6 +8,7 @@ import {
   documentSetQuerySchema,
   documentSets,
   documentSetTypeKeys,
+  existingFirstDecisionNumber,
   fireDecisionNumber,
   fireDecisionOrdinals,
   fireDecisionTypeKeys,
@@ -26,6 +27,26 @@ import {
   periodYear,
 } from './documents';
 import { trainingSheetTypeKeys } from './training-sheets';
+
+describe('existingFirstDecisionNumber', () => {
+  it('requires consistent in-range decisions from the requested set', () => {
+    const first = { typeKey: 'fire_decision_organization', decisionNumber: 9991 };
+    const last = { typeKey: 'fire_decision_control', decisionNumber: 9999 };
+    const other = { typeKey: 'decision_workers_representative', decisionNumber: 9999 };
+    expect(existingFirstDecisionNumber('fire_safety', [first, other, last])).toBe(9991);
+    expect(existingFirstDecisionNumber('occupational_safety', [first, other, last])).toBe(9995);
+    expect(
+      existingFirstDecisionNumber('fire_safety', [first, { ...last, decisionNumber: 9998 }])
+    ).toBeNull();
+    expect(
+      existingFirstDecisionNumber('fire_safety', [{ ...first, decisionNumber: 9992 }])
+    ).toBeNull();
+    expect(existingFirstDecisionNumber('fire_safety', [{ ...last, decisionNumber: 8 }])).toBeNull();
+    expect(
+      existingFirstDecisionNumber('fire_safety', [{ ...last, decisionNumber: null }, other])
+    ).toBeNull();
+  });
+});
 
 describe('documentNumberOf', () => {
   it.each(documentSets)('numbers every built-in type of the %s set, each once', (set) => {

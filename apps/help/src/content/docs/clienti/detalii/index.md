@@ -25,6 +25,7 @@ topics:
   - id: detalii.date-lipsa
     heading: Când documentele cer date de aici
 sources:
+  - apps/app/src/features/missing-data/way-back-bar.tsx
   - docs/architecture/adr-005-document-generation.md
   - docs/architecture/adr-007-leads-and-service-contracts.md
   - docs/architecture/adr-010-conditional-documents.md
@@ -71,6 +72,8 @@ Denumirea și CUI-ul sunt în capul paginii clientului, așa că panoul nu le ma
 ## Reprezentantul legal
 
 Persoana care reprezintă legal firma, de obicei administratorul. Pe rândul **Reprezentant legal** vezi numele, iar dedesubt funcția și, când e legat de un lucrător, „și lucrător al firmei” cu numele lucrătorului, care îi deschide pagina. **Modifică** de pe rând deschide câmpurile lui; cât timp nu are nici nume, nici funcție, butonul se numește **Adaugă**.
+
+Poți completa numele și funcția când adaugi clientul sau oferta. Dacă lipsește unul dintre ele la generarea documentației SSM sau SU, alege **Completează aici** pe rândul lui și apoi **Salvează**. Legătura cu lucrătorul rămâne neschimbată.
 
 Numele și funcția lui se tipăresc în deciziile generate, în alte documente din seturile SSM și SU, cum e fișa obiectivului (7.1), și în actul adițional privind semnarea electronică.
 
@@ -139,6 +142,6 @@ Când generezi documentele, lista datelor lipsă te trimite aici pentru:
 - adresa sediului, telefonul persoanei de contact și reprezentantul legal, la fișa lucrătorului pentru examenul medical, iar codul CAEN doar când descarci și fișa de solicitare a examenului medical;
 - numărul din Registrul Comerțului, adresa sediului și reprezentantul legal, la contractul de prestări servicii.
 
-Linkul deschide pe loc câmpurile de completat, cu cursorul în câmpul care lipsește. După salvare, mesajul de confirmare îți oferă **Înapoi la generare** sau **Înapoi la contract**, ca să revii de unde ai plecat.
+Linkul deschide pe loc câmpurile de completat, cu cursorul în câmpul care lipsește. În partea de sus a paginii ai **Înapoi la generare**, **Înapoi la document** sau **Înapoi la contract**, după locul de unde ai plecat. Bara rămâne și după salvare. Dispare când revii, când o închizi, când treci la altă firmă sau după o oră.
 
 Despre sediu și punctele de lucru, vezi [Sediul și punctele de lucru](/clienti/detalii/puncte-de-lucru/).
