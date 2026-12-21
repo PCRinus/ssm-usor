@@ -44,7 +44,7 @@ participant reads it again. It links the privacy policy at `https://ssmusor.ro/c
 _Confidențialitate_ card of _Contul meu_ (`src/features/account/analytics-choices-section.tsx`):
 usage analytics and session replay, each saved at once. They belong to the account, not to one
 participation, and are separate from "Am înțeles": no page depends on them. The notice only says
-that they exist and where to turn them off.
+that they exist and where to change them.
 
 **The client administrator's Acasă** shows the employee counts, which link to _Angajați_,
 and below them the client's responsible persons: name, job title and workplace, and the roles in

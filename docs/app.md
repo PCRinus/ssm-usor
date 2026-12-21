@@ -1934,8 +1934,8 @@ employees`, adds the chosen found sheets (`POST …/found-sheets`), uploads the 
 - `?setari=confidentialitate`: the member's two choices of
   [ADR 056](architecture/adr-056-analytics-and-session-replay.md), usage analytics and session
   replay, each saved at once, also while the organization is read-only. A switch shows what
-  `choiceAllows` answers, so a choice never made follows the default and a grant under an older
-  notice shows as off. Choices that could not be read show no switches. While an admin acts as a
+  `choiceAllows` answers, so a choice never made and a grant under an older notice both show as
+  off. Choices that could not be read show no switches. While an admin acts as a
   member the section, its tab and its search entry are hidden: the choices would be the admin's own.
 - `?setari=documente`: the switch for the SSM Ușor line in generated documents, over a sample of a
   page's end. It saves at once. Owners change it; other members read the value, and on Start it
