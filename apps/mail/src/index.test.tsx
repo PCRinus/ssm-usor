@@ -6,6 +6,7 @@ import BillingPaymentNotice from './emails/billing-payment-notice';
 import CardExpiring from './emails/card-expiring';
 import EmployeesOverStepNotice from './emails/employees-over-step-notice';
 import ExtrasNotice from './emails/extras-notice';
+import OrganizationExportNotice from './emails/organization-export-notice';
 import OrganizationInvitation from './emails/organization-invitation';
 import ParticipantInvitation from './emails/participant-invitation';
 import PasswordChanged from './emails/password-changed';
@@ -451,6 +452,16 @@ const cases: { method: keyof Mail; send: (mail: Mail) => Promise<MailReceipt>; e
         to,
         subject: 'Cardul pentru abonamentul SSM Ușor expiră în 30 de zile, pe 31.01.2027',
         body: <CardExpiring {...CardExpiring.PreviewProps} />,
+      },
+    },
+    {
+      method: 'sendOrganizationExportNotice',
+      send: (mail) =>
+        mail.sendOrganizationExportNotice({ to, ...OrganizationExportNotice.PreviewProps }),
+      email: {
+        to,
+        subject: 'Arhiva organizației e gata',
+        body: <OrganizationExportNotice {...OrganizationExportNotice.PreviewProps} />,
       },
     },
     {

@@ -3,6 +3,9 @@
   "name": "ssm-usor-api",
   "main": "src/index.ts",
   "compatibility_date": "2026-08-31",
+  "limits": {
+    "cpu_ms": 300000,
+  },
   "workers_dev": false,
   "routes": [{ "pattern": "api.ssmusor.ro", "custom_domain": true }],
   // Preserve public Supabase bindings supplied by the deployment workflow.
@@ -37,6 +40,7 @@
     "producers": [
       { "binding": "REGENERATION_QUEUE", "queue": "ssm-usor-regeneration" },
       { "binding": "IMPORT_QUEUE", "queue": "ssm-usor-import" },
+      { "binding": "EXPORT_QUEUE", "queue": "ssm-usor-export" },
     ],
     "consumers": [
       {
@@ -71,6 +75,26 @@
         "max_retries": 3,
         "retry_delay": 30,
       },
+      {
+        "queue": "ssm-usor-export",
+        // Each slice buffers up to 32 MB, so capping concurrency at 2 keeps memory within the
+        // isolate's 128 MB limit alongside API requests and imports (ADR 029).
+        "max_batch_size": 1,
+        "max_batch_timeout": 1,
+        "max_concurrency": 2,
+        // modules/organization-exports/queue.ts fails the export on the last delivery:
+        // lastDelivery there is this plus one.
+        "max_retries": 3,
+        "retry_delay": 30,
+        "dead_letter_queue": "ssm-usor-export-dead-letter",
+      },
+      {
+        "queue": "ssm-usor-export-dead-letter",
+        "max_batch_size": 10,
+        "max_batch_timeout": 5,
+        "max_retries": 3,
+        "retry_delay": 30,
+      },
     ],
   },
   // Daily clean-up of imports (ADR 030), SMS/credit overage retries and employee-step notices
@@ -87,6 +111,9 @@
   // and an inherited route would move production's custom domain to this Worker.
   "env": {
     "non-prod": {
+      "limits": {
+        "cpu_ms": 300000,
+      },
       "routes": [{ "pattern": "api.non-prod.ssmusor.ro", "custom_domain": true }],
       "vars": {
         "CORS_ORIGINS": "https://app.non-prod.ssmusor.ro,https://portal.non-prod.ssmusor.ro",
@@ -108,6 +135,7 @@
         "producers": [
           { "binding": "REGENERATION_QUEUE", "queue": "ssm-usor-regeneration-non-prod" },
           { "binding": "IMPORT_QUEUE", "queue": "ssm-usor-import-non-prod" },
+          { "binding": "EXPORT_QUEUE", "queue": "ssm-usor-export-non-prod" },
         ],
         "consumers": [
           {
@@ -131,6 +159,23 @@
           },
           {
             "queue": "ssm-usor-import-dead-letter-non-prod",
+            "max_batch_size": 10,
+            "max_batch_timeout": 5,
+            "max_retries": 3,
+            "retry_delay": 30,
+          },
+          {
+            "queue": "ssm-usor-export-non-prod",
+            "max_batch_size": 1,
+            "max_batch_timeout": 1,
+            "max_concurrency": 2,
+            // As in production: lastDelivery in organization-exports/queue.ts is this plus one.
+            "max_retries": 3,
+            "retry_delay": 30,
+            "dead_letter_queue": "ssm-usor-export-dead-letter-non-prod",
+          },
+          {
+            "queue": "ssm-usor-export-dead-letter-non-prod",
             "max_batch_size": 10,
             "max_batch_timeout": 5,
             "max_retries": 3,

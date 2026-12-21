@@ -108,6 +108,24 @@ export async function removeTestOrganization(admin: StackClient, organizationId:
   const copies = await storageFolder(admin, 'import-copies', organizationId);
   await removeFiles(admin, 'import-copies', copies);
   await removeRows(admin, 'import_copies', organizationId);
+  await removeFiles(
+    admin,
+    'billing-invoices',
+    await storageFolder(admin, 'billing-invoices', organizationId)
+  );
+  const exports = await admin
+    .from('organization_exports')
+    .select('id')
+    .eq('organization_id', organizationId);
+  refused('organization_exports', exports);
+  const exportObjects: string[] = [];
+  for (const { id: exportId } of exports.data as { id: string }[]) {
+    exportObjects.push(
+      ...(await storageFolder(admin, 'organization-exports', `parts/${exportId}`)),
+      ...(await storageFolder(admin, 'organization-exports', `archives/${exportId}`))
+    );
+  }
+  await removeFiles(admin, 'organization-exports', exportObjects);
   // The hides first: deleting an own question is refused while it would leave fewer than ten.
   await removeRows(admin, 'test_question_hides', organizationId);
   await removeRows(admin, 'test_questions', organizationId);

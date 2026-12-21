@@ -31,7 +31,7 @@ export const getCurrentOrganizationExportRoute = createRoute({
   operationId: 'getCurrentOrganizationExport',
   summary: "Read the organization's current data archive",
   description:
-    'Owners only (ADR 029). Returns the latest archive when it is preparing, ready (and not yet expired), or failed; returns null when there is none or the last one has expired. `expiresAt` is the earlier of the 7-day retention window and the organization’s scheduled data deletion, computed when read.',
+    'Owners only (ADR 029). Returns the preparing archive while one is running; otherwise returns the latest archive when ready (and not yet expired) or failed, falling back to an older live ready archive with `replacementFailed: true` when the replacement failed. Returns null when there is no live archive. `expiresAt` is the earlier of the 7-day retention window and the organization’s scheduled data deletion, computed when read.',
   security: bearerSecurity,
   middleware: [requireAuth, requireMembership, requireOwner] as const,
   responses: {
@@ -51,7 +51,7 @@ export const createOrganizationExportRoute = createRoute({
   operationId: 'createOrganizationExport',
   summary: 'Request a new organization data archive',
   description:
-    'Owners only, allowed while the organization is read-only, and refused during impersonation (`impersonation_refused`). Replaces any existing ready archive. Refused with `export_in_progress` while another archive is still being prepared.',
+    'Owners only, allowed while the organization is read-only, and refused during impersonation (`impersonation_refused`). Keeps any existing ready archive until the replacement is ready. Refused with `export_in_progress` while another archive is still being prepared.',
   security: bearerSecurity,
   middleware: [
     requireAuth,

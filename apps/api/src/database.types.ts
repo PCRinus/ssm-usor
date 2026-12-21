@@ -5315,6 +5315,151 @@ export type Database = {
         };
         Relationships: [];
       };
+      organization_export_parts: {
+        Row: {
+          attempt_id: string | null;
+          chunks: NonNullable<Json>;
+          client_id: string | null;
+          created_at: string;
+          entries: NonNullable<Json>;
+          export_id: string;
+          folder_name: string | null;
+          id: string;
+          omissions: NonNullable<Json>;
+          organization_id: string;
+          part_order: number;
+          slice_kind: Database['public']['Enums']['organization_export_slice_kind'];
+          state: Database['public']['Enums']['organization_export_part_state'];
+        };
+        ComputedFields: never;
+        Insert: {
+          attempt_id?: string | null;
+          chunks?: NonNullable<Json>;
+          client_id?: string | null;
+          created_at?: string;
+          entries?: NonNullable<Json>;
+          export_id: string;
+          folder_name?: string | null;
+          id?: string;
+          omissions?: NonNullable<Json>;
+          organization_id: string;
+          part_order: number;
+          slice_kind: Database['public']['Enums']['organization_export_slice_kind'];
+          state?: Database['public']['Enums']['organization_export_part_state'];
+        };
+        Update: {
+          attempt_id?: string | null;
+          chunks?: NonNullable<Json>;
+          client_id?: string | null;
+          created_at?: string;
+          entries?: NonNullable<Json>;
+          export_id?: string;
+          folder_name?: string | null;
+          id?: string;
+          omissions?: NonNullable<Json>;
+          organization_id?: string;
+          part_order?: number;
+          slice_kind?: Database['public']['Enums']['organization_export_slice_kind'];
+          state?: Database['public']['Enums']['organization_export_part_state'];
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'organization_export_parts_export';
+            columns: ['export_id', 'organization_id'];
+            isOneToOne: false;
+            referencedRelation: 'organization_exports';
+            referencedColumns: ['id', 'organization_id'];
+          },
+        ];
+      };
+      organization_exports: {
+        Row: {
+          cuprins: string | null;
+          expires_at: string | null;
+          failed_at: string | null;
+          file_deleted_at: string | null;
+          id: string;
+          include_archived: boolean;
+          join_lease_heartbeat_at: string | null;
+          join_lease_holder: string | null;
+          join_started_at: string | null;
+          kinds: string[];
+          last_progressed_at: string;
+          organization_id: string;
+          ready_at: string | null;
+          requested_at: string;
+          requested_by: string | null;
+          size_bytes: number | null;
+          state: Database['public']['Enums']['organization_export_state'];
+          storage_path: string | null;
+          swept_at: string | null;
+          upload_url: string | null;
+          watchdog_resent_at: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          cuprins?: string | null;
+          expires_at?: string | null;
+          failed_at?: string | null;
+          file_deleted_at?: string | null;
+          id?: string;
+          include_archived?: boolean;
+          join_lease_heartbeat_at?: string | null;
+          join_lease_holder?: string | null;
+          join_started_at?: string | null;
+          kinds: string[];
+          last_progressed_at?: string;
+          organization_id: string;
+          ready_at?: string | null;
+          requested_at?: string;
+          requested_by?: string | null;
+          size_bytes?: number | null;
+          state?: Database['public']['Enums']['organization_export_state'];
+          storage_path?: string | null;
+          swept_at?: string | null;
+          upload_url?: string | null;
+          watchdog_resent_at?: string | null;
+        };
+        Update: {
+          cuprins?: string | null;
+          expires_at?: string | null;
+          failed_at?: string | null;
+          file_deleted_at?: string | null;
+          id?: string;
+          include_archived?: boolean;
+          join_lease_heartbeat_at?: string | null;
+          join_lease_holder?: string | null;
+          join_started_at?: string | null;
+          kinds?: string[];
+          last_progressed_at?: string;
+          organization_id?: string;
+          ready_at?: string | null;
+          requested_at?: string;
+          requested_by?: string | null;
+          size_bytes?: number | null;
+          state?: Database['public']['Enums']['organization_export_state'];
+          storage_path?: string | null;
+          swept_at?: string | null;
+          upload_url?: string | null;
+          watchdog_resent_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'organization_exports_organization_id_fkey';
+            columns: ['organization_id'];
+            isOneToOne: false;
+            referencedRelation: 'dashboard_summary';
+            referencedColumns: ['organization_id'];
+          },
+          {
+            foreignKeyName: 'organization_exports_organization_id_fkey';
+            columns: ['organization_id'];
+            isOneToOne: false;
+            referencedRelation: 'organizations';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       organization_invitations: {
         Row: {
           accepted_at: string | null;
@@ -11427,6 +11572,20 @@ export type Database = {
         Args: { p_import_id: string; p_part?: Database['public']['Enums']['import_library_part'] };
         Returns: string;
       };
+      complete_organization_export_part: {
+        Args: {
+          p_attempt_id?: string;
+          p_chunks: Json;
+          p_entries: Json;
+          p_omissions?: Json;
+          p_part_id: string;
+        };
+        Returns: {
+          export_id: string;
+          recorded: boolean;
+          start_join: boolean;
+        }[];
+      };
       consume_mfa_recovery_code: {
         Args: { p_code_hash: string; p_user_id: string };
         Returns: {
@@ -11484,6 +11643,20 @@ export type Database = {
           owner_full_name: string;
         };
         Returns: string;
+      };
+      create_organization_export: {
+        Args: {
+          p_include_archived: boolean;
+          p_kinds: string[];
+          p_organization_id: string;
+          p_parts: Json;
+          p_requested_by: string;
+        };
+        Returns: {
+          export_id: string;
+          part_ids: string[];
+          requested_at: string;
+        }[];
       };
       create_organization_invitation: {
         Args: {
@@ -11765,6 +11938,15 @@ export type Database = {
           trial_ends_at: string;
         }[];
       };
+      fail_organization_export: {
+        Args: {
+          p_expected_lease_holder?: string;
+          p_export_id: string;
+          p_max_last_progressed_at?: string;
+          p_pending_part_id?: string;
+        };
+        Returns: boolean;
+      };
       fail_stalled_imports: {
         Args: { p_left_reason: string; p_stalled_reason: string };
         Returns: string[];
@@ -11774,6 +11956,28 @@ export type Database = {
         Returns: {
           import_id: string;
           part: Database['public']['Enums']['import_library_part'];
+        }[];
+      };
+      finalize_organization_export: {
+        Args: {
+          p_expires_at: string;
+          p_export_id: string;
+          p_lease_holder: string;
+          p_ready_at: string;
+          p_size_bytes: number;
+          p_storage_path: string;
+        };
+        Returns: {
+          expires_at: string;
+          id: string;
+          include_archived: boolean;
+          kinds: string[];
+          organization_id: string;
+          ready_at: string;
+          replaced_export_id: string;
+          replaced_storage_path: string;
+          requested_by: string;
+          size_bytes: number;
         }[];
       };
       finalize_signature: {
@@ -13125,6 +13329,9 @@ export type Database = {
         | 'hazardous_work';
       itm_report_format: 'standard' | 'timis' | 'bihor' | 'caras_severin' | 'brasov';
       knowledge_test: 'hiring' | 'annual';
+      organization_export_part_state: 'pending' | 'done';
+      organization_export_slice_kind: 'client' | 'library' | 'itm_reports' | 'invoices' | 'offers';
+      organization_export_state: 'preparing' | 'ready' | 'failed' | 'expired';
       organization_role: 'owner' | 'specialist';
       participant_kind: 'employee' | 'client_administrator';
       prevention_measure_kind: 'technical' | 'organizational' | 'hygienic_sanitary' | 'other';
@@ -13401,6 +13608,9 @@ export const Constants = {
       ],
       itm_report_format: ['standard', 'timis', 'bihor', 'caras_severin', 'brasov'],
       knowledge_test: ['hiring', 'annual'],
+      organization_export_part_state: ['pending', 'done'],
+      organization_export_slice_kind: ['client', 'library', 'itm_reports', 'invoices', 'offers'],
+      organization_export_state: ['preparing', 'ready', 'failed', 'expired'],
       organization_role: ['owner', 'specialist'],
       participant_kind: ['employee', 'client_administrator'],
       prevention_measure_kind: ['technical', 'organizational', 'hygienic_sanitary', 'other'],

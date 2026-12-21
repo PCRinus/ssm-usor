@@ -12,6 +12,14 @@ import { consumeRegenerationBatch } from './modules/documents/regeneration-queue
 import { scheduledBlockReports } from './modules/extras/reporting';
 import { scheduledImportCleanUp } from './modules/imports/cleanup';
 import { consumeImportBatch, consumeImportDeadLetters } from './modules/imports/queue';
+import {
+  scheduledOrganizationExportCleanUp,
+  scheduledOrganizationExportWatchdog,
+} from './modules/organization-exports/jobs';
+import {
+  consumeOrganizationExportBatch,
+  consumeOrganizationExportDeadLetters,
+} from './modules/organization-exports/queue';
 import { scheduledOverageReports } from './modules/sms-usage/overage';
 import { scheduledIdPhotoDeletion } from './modules/work-accidents/id-photo-deletion';
 
@@ -19,7 +27,7 @@ const app = createApp();
 const adminApp = createAdminApp();
 
 // Matches apps/api/wrangler.jsonc (production and non-prod).
-const hourlyStripeRetryCrons = new Set(['17 * * * *', '47 * * * *']);
+const hourlyCrons = new Set(['17 * * * *', '47 * * * *']);
 const dailyCrons = new Set(['41 2 * * *', '11 3 * * *']);
 const morningCrons = new Set(['3 7 * * *', '33 7 * * *']);
 
@@ -38,17 +46,29 @@ export default {
       return consumeImportDeadLetters(batch, env);
     }
     if (batch.queue.startsWith('ssm-usor-import')) return consumeImportBatch(batch, env);
+    if (batch.queue.startsWith('ssm-usor-export-dead-letter')) {
+      return consumeOrganizationExportDeadLetters(batch, env);
+    }
+    if (batch.queue.startsWith('ssm-usor-export')) {
+      return consumeOrganizationExportBatch(batch, env);
+    }
     return consumeRegenerationBatch(batch, env);
   },
   scheduled: (controller, env, context) => {
-    if (hourlyStripeRetryCrons.has(controller.cron)) {
-      context.waitUntil(scheduledStripeEventRetries(env));
+    if (hourlyCrons.has(controller.cron)) {
+      context.waitUntil(
+        Promise.allSettled([
+          scheduledStripeEventRetries(env),
+          scheduledOrganizationExportWatchdog(env),
+        ])
+      );
       return;
     }
     if (dailyCrons.has(controller.cron)) {
       context.waitUntil(
         Promise.allSettled([
           scheduledImportCleanUp(env),
+          scheduledOrganizationExportCleanUp(env),
           scheduledOverageReports(env),
           scheduledEmployeesOverStep(env),
           scheduledBlockReports(env),

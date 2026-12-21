@@ -36,7 +36,7 @@ describe('access notice', () => {
       expect(body).toContain('Apoi datele organizației se șterg definitiv.');
       expect(body).toContain('Alege un plan');
       expect(body).toContain(base.subscriptionUrl);
-      expect(body).not.toContain('Exportă tot');
+      expect(body).not.toContain('Export date');
     }
   });
 
@@ -77,7 +77,7 @@ describe('access notice', () => {
       expect(body).toContain('După această dată, datele organizației se șterg definitiv.');
       expect(body).toContain('Alege un plan');
       expect(body).not.toContain('Reactivează abonamentul');
-      expect(body).not.toContain('Exportă tot');
+      expect(body).not.toContain('Export date');
     }
   });
 

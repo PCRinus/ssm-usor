@@ -52249,7 +52249,7 @@ export const getGetCurrentOrganizationExportUrl = () => {
 };
 
 /**
- * Owners only (ADR 029). Returns the latest archive when it is preparing, ready (and not yet expired), or failed; returns null when there is none or the last one has expired. `expiresAt` is the earlier of the 7-day retention window and the organization’s scheduled data deletion, computed when read.
+ * Owners only (ADR 029). Returns the preparing archive while one is running; otherwise returns the latest archive when ready (and not yet expired) or failed, falling back to an older live ready archive with `replacementFailed: true` when the replacement failed. Returns null when there is no live archive. `expiresAt` is the earlier of the 7-day retention window and the organization’s scheduled data deletion, computed when read.
  * @summary Read the organization's current data archive
  */
 export const getCurrentOrganizationExport = async (
@@ -52295,7 +52295,7 @@ export type GetCurrentOrganizationExportQueryResult = NonNullable<
 export type GetCurrentOrganizationExportQueryError = ErrorType<ApiErrorResponse>;
 
 /**
- * Owners only (ADR 029). Returns the latest archive when it is preparing, ready (and not yet expired), or failed; returns null when there is none or the last one has expired. `expiresAt` is the earlier of the 7-day retention window and the organization’s scheduled data deletion, computed when read.
+ * Owners only (ADR 029). Returns the preparing archive while one is running; otherwise returns the latest archive when ready (and not yet expired) or failed, falling back to an older live ready archive with `replacementFailed: true` when the replacement failed. Returns null when there is no live archive. `expiresAt` is the earlier of the 7-day retention window and the organization’s scheduled data deletion, computed when read.
  * @summary Read the organization's current data archive
  */
 export function useGetCurrentOrganizationExport<
@@ -52319,7 +52319,7 @@ export function useGetCurrentOrganizationExport<
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * Owners only (ADR 029). Returns the latest archive when it is preparing, ready (and not yet expired), or failed; returns null when there is none or the last one has expired. `expiresAt` is the earlier of the 7-day retention window and the organization’s scheduled data deletion, computed when read.
+ * Owners only (ADR 029). Returns the preparing archive while one is running; otherwise returns the latest archive when ready (and not yet expired) or failed, falling back to an older live ready archive with `replacementFailed: true` when the replacement failed. Returns null when there is no live archive. `expiresAt` is the earlier of the 7-day retention window and the organization’s scheduled data deletion, computed when read.
  * @summary Read the organization's current data archive
  */
 export function useGetCurrentOrganizationExport<
@@ -52343,7 +52343,7 @@ export function useGetCurrentOrganizationExport<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * Owners only (ADR 029). Returns the latest archive when it is preparing, ready (and not yet expired), or failed; returns null when there is none or the last one has expired. `expiresAt` is the earlier of the 7-day retention window and the organization’s scheduled data deletion, computed when read.
+ * Owners only (ADR 029). Returns the preparing archive while one is running; otherwise returns the latest archive when ready (and not yet expired) or failed, falling back to an older live ready archive with `replacementFailed: true` when the replacement failed. Returns null when there is no live archive. `expiresAt` is the earlier of the 7-day retention window and the organization’s scheduled data deletion, computed when read.
  * @summary Read the organization's current data archive
  */
 export function useGetCurrentOrganizationExport<
@@ -52359,7 +52359,7 @@ export function useGetCurrentOrganizationExport<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * Owners only (ADR 029). Returns the latest archive when it is preparing, ready (and not yet expired), or failed; returns null when there is none or the last one has expired. `expiresAt` is the earlier of the 7-day retention window and the organization’s scheduled data deletion, computed when read.
+ * Owners only (ADR 029). Returns the preparing archive while one is running; otherwise returns the latest archive when ready (and not yet expired) or failed, falling back to an older live ready archive with `replacementFailed: true` when the replacement failed. Returns null when there is no live archive. `expiresAt` is the earlier of the 7-day retention window and the organization’s scheduled data deletion, computed when read.
  * @summary Read the organization's current data archive
  */
 export function useGetCurrentOrganizationExport<
@@ -52388,7 +52388,7 @@ export const getCreateOrganizationExportUrl = () => {
 };
 
 /**
- * Owners only, allowed while the organization is read-only, and refused during impersonation (`impersonation_refused`). Replaces any existing ready archive. Refused with `export_in_progress` while another archive is still being prepared.
+ * Owners only, allowed while the organization is read-only, and refused during impersonation (`impersonation_refused`). Keeps any existing ready archive until the replacement is ready. Refused with `export_in_progress` while another archive is still being prepared.
  * @summary Request a new organization data archive
  */
 export const createOrganizationExport = async (
@@ -52449,7 +52449,7 @@ export type CreateOrganizationExportMutationError = ErrorType<ApiErrorResponse>;
 export type CreateOrganizationExportMutationVariables = { data: CreateOrganizationExportRequest };
 
 /**
- * Owners only, allowed while the organization is read-only, and refused during impersonation (`impersonation_refused`). Replaces any existing ready archive. Refused with `export_in_progress` while another archive is still being prepared.
+ * Owners only, allowed while the organization is read-only, and refused during impersonation (`impersonation_refused`). Keeps any existing ready archive until the replacement is ready. Refused with `export_in_progress` while another archive is still being prepared.
  * @summary Request a new organization data archive
  */
 export const useCreateOrganizationExport = <

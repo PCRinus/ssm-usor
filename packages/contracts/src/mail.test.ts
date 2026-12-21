@@ -4,6 +4,7 @@ import {
   accessNoticeEmailSchema,
   billingPaymentNoticeEmailSchema,
   cardExpiringEmailSchema,
+  organizationExportNoticeEmailSchema,
 } from './mail';
 
 const base = {
@@ -115,5 +116,37 @@ describe('cardExpiringEmailSchema', () => {
     expect(() =>
       cardExpiringEmailSchema.parse({ ...expiring, last4: '4242424242424242' })
     ).toThrow();
+  });
+});
+
+describe('organizationExportNoticeEmailSchema', () => {
+  const ready = {
+    to: base.to,
+    organizationName: base.organizationName,
+    exportUrl: 'https://app.ssmusor.ro/organizatie/export-date',
+    kind: 'ready',
+    kinds: ['client_documentation', 'employees', 'library'],
+    includeArchived: false,
+    sizeBytes: 15_200_000,
+    expiresOn: '2026-12-27',
+  };
+  const failed = {
+    to: base.to,
+    organizationName: base.organizationName,
+    exportUrl: 'https://app.ssmusor.ro/organizatie/export-date',
+    kind: 'failed',
+  };
+
+  it('accepts ready and failed archive notices', () => {
+    expect(organizationExportNoticeEmailSchema.parse(ready)).toEqual(ready);
+    expect(organizationExportNoticeEmailSchema.parse(failed)).toEqual(failed);
+  });
+
+  it('rejects empty kinds, duplicate kinds and negative sizes', () => {
+    expect(() => organizationExportNoticeEmailSchema.parse({ ...ready, kinds: [] })).toThrow();
+    expect(() =>
+      organizationExportNoticeEmailSchema.parse({ ...ready, kinds: ['library', 'library'] })
+    ).toThrow();
+    expect(() => organizationExportNoticeEmailSchema.parse({ ...ready, sizeBytes: -1 })).toThrow();
   });
 });

@@ -1,9 +1,9 @@
 import { workAccidentStatementsBucket } from '@ssm-usor/contracts';
 import { createClient } from '@supabase/supabase-js';
 import type { Context } from 'hono';
-import { z } from 'zod';
 
 import type { Database } from '../database.types';
+import { secretKeySchema } from './admin-db';
 import { supabaseConfigOf, timedFetch } from './db';
 import type { ApiEnv } from './env';
 import { ApiError } from './errors';
@@ -18,6 +18,7 @@ const clientFilesBucket = 'client-files';
 const billingInvoicesBucket = 'billing-invoices';
 const importsBucket = 'imports';
 const importCopiesBucket = 'import-copies';
+const organizationExportsBucket = 'organization-exports';
 const docxType = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 
 export function createFileStore(c: Context<ApiEnv>, options?: { detached?: boolean }) {
@@ -29,8 +30,6 @@ export function createFileStore(c: Context<ApiEnv>, options?: { detached?: boole
     `Bearer ${c.get('accessToken')}`
   );
 }
-
-const secretKeySchema = z.string().startsWith('sb_secret_').min(16);
 
 // The policies do not apply to the secret key: for the return link, where nobody is signed
 // in, and where every path comes from the token's own send; for the queue consumer, where
@@ -119,11 +118,27 @@ function fileStore(
     }
   }
 
-  async function removeObjects(bucket: string, paths: string[]) {
+  async function removeObjects(bucket: string, paths: string[], context = 'remove client objects') {
     for (let start = 0; start < paths.length; start += 100) {
       const { error } = await storage.from(bucket).remove(paths.slice(start, start + 100));
-      if (error) throw fileError('remove client objects', error);
+      if (error) throw fileError(context, error);
     }
+  }
+
+  // storage-js puts `download` through URLSearchParams and then runs encodeURI over the whole
+  // URL, turning `%` into `%25` so browsers save mangled file names. Sign without `download`
+  // and append it once here instead.
+  async function signedDownloadLink(
+    bucket: string,
+    path: string,
+    fileName: string,
+    expiresInSeconds: number,
+    context: string
+  ) {
+    const { data, error } = await storage.from(bucket).createSignedUrl(path, expiresInSeconds);
+    if (error || !data) throw fileError(context, error);
+    const separator = data.signedUrl.includes('?') ? '&' : '?';
+    return `${data.signedUrl}${separator}download=${encodeURIComponent(fileName)}`;
   }
 
   return {
@@ -171,11 +186,13 @@ function fileStore(
     },
 
     async clientFileDownloadLink(path: string, fileName: string, expiresInSeconds: number) {
-      const { data, error } = await storage
-        .from(clientFilesBucket)
-        .createSignedUrl(path, expiresInSeconds, { download: fileName });
-      if (error || !data) throw fileError('sign client file download', error);
-      return data.signedUrl;
+      return signedDownloadLink(
+        clientFilesBucket,
+        path,
+        fileName,
+        expiresInSeconds,
+        'sign client file download'
+      );
     },
 
     async clientFileLinks(paths: string[], expiresInSeconds: number) {
@@ -203,11 +220,13 @@ function fileStore(
     },
 
     async billingInvoiceLink(path: string, fileName: string, expiresInSeconds = 60) {
-      const { data, error } = await storage
-        .from(billingInvoicesBucket)
-        .createSignedUrl(path, expiresInSeconds, { download: fileName });
-      if (error || !data) throw fileError('sign billing invoice link', error);
-      return data.signedUrl;
+      return signedDownloadLink(
+        billingInvoicesBucket,
+        path,
+        fileName,
+        expiresInSeconds,
+        'sign billing invoice link'
+      );
     },
 
     readImportObject: (path: string) => read(importsBucket, path, 'read import object'),
@@ -344,11 +363,13 @@ function fileStore(
     },
 
     async statementObjectLink(path: string, fileName: string, expiresInSeconds: number) {
-      const { data, error } = await storage
-        .from(workAccidentStatementsBucket)
-        .createSignedUrl(path, expiresInSeconds, { download: fileName });
-      if (error || !data) throw fileError('sign accident statement link', error);
-      return data.signedUrl;
+      return signedDownloadLink(
+        workAccidentStatementsBucket,
+        path,
+        fileName,
+        expiresInSeconds,
+        'sign accident statement link'
+      );
     },
 
     async removeWorkAccidentFolder(
@@ -360,6 +381,31 @@ function fileStore(
         bucket,
         objects.map(({ path }) => path)
       );
+    },
+
+    /** The bucket has no policies: only the secret key's store reaches it. */
+    async organizationExportDownloadLink(path: string, fileName: string, expiresInSeconds = 60) {
+      return signedDownloadLink(
+        organizationExportsBucket,
+        path,
+        fileName,
+        expiresInSeconds,
+        'sign organization export download link'
+      );
+    },
+
+    async removeOrganizationExportObjects(paths: string[]) {
+      await removeObjects(organizationExportsBucket, paths, 'remove organization export objects');
+    },
+
+    async removeOrganizationExportFolder(folder: string, options?: { keep?: string }) {
+      const objects = await listAll(
+        organizationExportsBucket,
+        folder,
+        'list organization export objects to delete'
+      );
+      const paths = objects.map(({ path }) => path).filter((path) => path !== options?.keep);
+      await removeObjects(organizationExportsBucket, paths, 'remove organization export objects');
     },
   };
 }
