@@ -63,18 +63,20 @@ export function TrainingActions({
   locks,
   label,
   testId,
+  onOpenChange,
   onEdit,
   onDelete,
 }: {
   locks: ReturnType<typeof trainingLocks>;
   label: string;
   testId: string;
+  onOpenChange?: (open: boolean) => void;
   onEdit: () => void;
   onDelete: () => void;
 }) {
   const lock = locks.edit ?? locks.delete;
   return (
-    <DropdownMenu>
+    <DropdownMenu onOpenChange={onOpenChange}>
       <DropdownMenuTrigger asChild>
         <Button
           variant="ghost"

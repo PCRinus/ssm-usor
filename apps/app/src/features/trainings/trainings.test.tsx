@@ -643,6 +643,41 @@ describe("an employee's training tabs", () => {
     });
     expect(requests('POST', `${trainingsPath}/proposal`)).toHaveLength(0);
   });
+
+  it('defers per-row signature queries until a row actions menu or details panel is opened', async () => {
+    const secondAppRecord = {
+      ...periodicRecord,
+      id: '5a6b7c8d-9e0f-4a1b-8c2d-3e4f5a6b7c8d',
+      training: training({
+        id: '6b7c8d9e-0f1a-4b2c-9d3e-4f5a6b7c8d9e',
+        heldOn: '2026-08-01',
+      }),
+    };
+    mockApi({
+      [`GET ${employeePath}/training-records`]: () =>
+        Response.json({ items: [periodicRecord, secondAppRecord] }),
+    });
+    mountApp(authFixture(makeSession()).client, `${employeePage}/instruire/ssm`);
+    const user = userEvent.setup();
+    const items = await screen.findAllByTestId('training-record-item');
+    expect(items).toHaveLength(2);
+    expect(
+      requests('GET', `/clients/${clientId}/training-records/${periodicRecord.id}/signatures`)
+    ).toHaveLength(0);
+    expect(
+      requests('GET', `/clients/${clientId}/training-records/${secondAppRecord.id}/signatures`)
+    ).toHaveLength(0);
+
+    await user.click(within(items[0]!).getByTestId('training-record-row-menu'));
+    await waitFor(() =>
+      expect(
+        requests('GET', `/clients/${clientId}/training-records/${periodicRecord.id}/signatures`)
+      ).toHaveLength(1)
+    );
+    expect(
+      requests('GET', `/clients/${clientId}/training-records/${secondAppRecord.id}/signatures`)
+    ).toHaveLength(0);
+  });
   it('says in words what a paper sheet does not write, and saves the training so', async () => {
     const asWritten = training({
       source: 'paper',

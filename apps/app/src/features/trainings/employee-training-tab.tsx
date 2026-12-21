@@ -610,12 +610,18 @@ function OwnTrainingActions({
   onEdit: () => void;
   onDelete: () => void;
 }) {
-  const signatures = useRecordSignatures(clientId, record.id, record.training.source === 'app');
+  const [open, setOpen] = useState(false);
+  const signatures = useRecordSignatures(
+    clientId,
+    record.id,
+    record.training.source === 'app' && open
+  );
   return (
     <TrainingActions
       locks={trainingLocks(record, signatures.data)}
       label={trainingLabel(record.training)}
       testId="training-record"
+      onOpenChange={setOpen}
       onEdit={onEdit}
       onDelete={onDelete}
     />

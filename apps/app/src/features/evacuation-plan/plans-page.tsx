@@ -1,5 +1,4 @@
 import { countOf } from '@ssm-usor/contracts';
-import { buildPosterPages, parseEvacuationPlan, PosterPreviewSvg } from '@ssm-usor/evacuation-plan';
 import { Button } from '@ssm-usor/ui/components/button';
 import { Notice } from '@ssm-usor/ui/components/notice';
 import { Skeleton } from '@ssm-usor/ui/components/skeleton';
@@ -26,11 +25,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 
-import {
-  type EvacuationPlanListResponseItemsItem as Summary,
-  getGetEvacuationPlanQueryKey,
-  useGetEvacuationPlan,
-} from '@/api/generated/api';
+import { type EvacuationPlanListResponseItemsItem as Summary } from '@/api/generated/api';
 import { useApi } from '@/api/use-api';
 import { openedHere } from '@/app/opener';
 import { EmptyState } from '@/components/empty-state';
@@ -124,23 +119,27 @@ function planFilters(items: Summary[]) {
 }
 
 function Thumbnail({ plan }: { plan: Summary }) {
-  const { key, request } = useApi();
-  const drawing = useGetEvacuationPlan(plan.id, {
-    request,
-    query: { queryKey: key(getGetEvacuationPlanQueryKey(plan.id)), staleTime: 0, retry: false },
-  });
-  const page = useMemo(() => {
-    if (!drawing.data) return;
-    const parsed = parseEvacuationPlan(drawing.data.plan.scene);
-    if (parsed.ok) return buildPosterPages(parsed.data, { maxPostingPoints: 1 })[0];
-  }, [drawing.data]);
+  const format = plan.paperFormat.slice(0, 2);
+  const portrait = plan.paperFormat === 'A4';
   return (
-    <span aria-hidden="true" className="grid h-10 w-14 shrink-0 place-items-center sm:h-14 sm:w-20">
-      {page ? (
-        <PosterPreviewSvg page={page} className="size-full" />
-      ) : (
-        <MapIcon className="size-5 text-muted-foreground" />
-      )}
+    <span
+      aria-hidden="true"
+      data-testid="plan-thumbnail"
+      data-format={plan.paperFormat}
+      className="grid h-10 w-14 shrink-0 place-items-center sm:h-14 sm:w-20"
+    >
+      <span
+        className={
+          portrait
+            ? 'flex h-10 w-7.5 flex-col items-center justify-center gap-0.5 rounded-[4px] border border-border bg-secondary/60 text-muted-foreground sm:h-13 sm:w-9.5'
+            : 'flex h-9 w-13 flex-col items-center justify-center gap-0.5 rounded-[4px] border border-border bg-secondary/60 text-muted-foreground sm:h-12 sm:w-18'
+        }
+      >
+        <MapIcon className="size-3.5 sm:size-4" />
+        <span className="text-[9px] leading-none font-semibold tracking-wide sm:text-[10px]">
+          {format}
+        </span>
+      </span>
     </span>
   );
 }

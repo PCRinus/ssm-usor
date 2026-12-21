@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { EvacuationPlanResponsePlan, SaveEvacuationPlanRequest } from '@/api/generated/api';
 import { formatRoDate, romanianTodayIso } from '@/lib/dates';
-import { installFetchMock, mockApi } from '@/test/api';
+import { installFetchMock, mockApi, requestsTo } from '@/test/api';
 import { authFixture, makeSession } from '@/test/auth-fixture';
 import { mountApp } from '@/test/mount';
 import { clientId, clientRecord, workplaceId, workplaceListItem } from '@/test/records';
@@ -241,16 +241,37 @@ describe('evacuation plan directory', () => {
       expect(screen.getByTestId('plans-total').textContent).toContain('1 plan · 1 client')
     );
   });
-  it('fetches a fresh drawing before editing a cached thumbnail', async () => {
+  it('renders lightweight format thumbnails without per-row scene fetches on list load', async () => {
+    const other = {
+      ...plan,
+      id: crypto.randomUUID(),
+      levelTitle: 'Etaj 1',
+      paperFormat: 'A4' as const,
+    };
+    setup([plan, other]);
+    const table = within(await screen.findByRole('table'));
+    const thumbs = table.getAllByTestId('plan-thumbnail');
+    expect(thumbs.map((thumb) => thumb.dataset.format)).toEqual(['A3', 'A4']);
+    expect(requestsTo(`/evacuation-plans/${plan.id}`, 'GET')).toHaveLength(0);
+    expect(requestsTo(`/evacuation-plans/${other.id}`, 'GET')).toHaveLength(0);
+  });
+
+  it('fetches a fresh drawing before editing a cached plan', async () => {
     const user = userEvent.setup();
     const items = [plan];
     setup(items);
     const table = within(await screen.findByRole('table'));
-    await waitFor(() => expect(document.querySelector('tbody svg[viewBox] text')).toBeTruthy());
+    await user.click(table.getByRole('link', { name: 'Editează' }));
+    await screen.findByTestId('evacuation-topbar');
+    expect((screen.getByLabelText('Nivel / încăpere') as HTMLInputElement).value).toBe('PARTER');
+
     const changed = createStarterPlan('birou_parter');
     changed.meta.levelTitle = 'Etaj 4';
     items[0] = { ...plan, scene: JSON.stringify(changed), version: 2 };
-    await user.click(table.getByRole('link', { name: 'Editează' }));
+
+    await user.click(screen.getByTestId('page-back'));
+    const refreshedTable = within(await screen.findByRole('table'));
+    await user.click(refreshedTable.getByRole('link', { name: 'Editează' }));
     await screen.findByTestId('evacuation-topbar');
     expect((screen.getByLabelText('Nivel / încăpere') as HTMLInputElement).value).toBe('Etaj 4');
   });
