@@ -127,12 +127,25 @@ function isRedactedSigner(
   return row.signer_account_id !== options.redactOtherSignersForAccountId;
 }
 
+function portalOtherSignerRow(
+  headers: readonly string[],
+  row: { signer_name: string; signed_at: string }
+): CsvCellValue[] {
+  // GDPR art. 15(4): in the employee's portal download, other signers carry name and signing time only.
+  return headers.map((header) =>
+    header === 'Semnatar'
+      ? row.signer_name
+      : header === 'Semnat la'
+        ? formatExportDateTime(row.signed_at)
+        : ''
+  );
+}
+
 function technicalEvidenceCells(
   row: TechnicalSignatureEvidence,
-  isElectronic: boolean,
-  redacted: boolean
+  isElectronic: boolean
 ): CsvCellValue[] {
-  if (!isElectronic || redacted) {
+  if (!isElectronic) {
     return Array.from({ length: technicalEvidenceHeaders.length }, () => '');
   }
   return [
@@ -168,19 +181,21 @@ export function buildTrainingSignatureEvidenceCsv(
   options?: SignatureEvidenceOptions
 ): Uint8Array {
   const rows: CsvCellValue[][] = signatures.map((row) => {
+    if (isRedactedSigner(row, options)) {
+      return portalOtherSignerRow(trainingSignatureEvidenceHeaders, row);
+    }
     const record = recordsById.get(row.training_record_id);
-    const redacted = isRedactedSigner(row, options);
     return [
       record ? formatExportDate(record.heldOn) : '',
       record ? trainingPhaseLabels[record.phase] : '',
       slotLabels[row.slot] ?? row.slot,
       methodLabels[row.method] ?? row.method,
       row.signer_name,
-      redacted ? '' : (row.signer_job_title ?? ''),
+      row.signer_job_title ?? '',
       formatExportDateTime(row.signed_at),
       formatExportDateTime(row.voided_at),
-      redacted ? '' : (row.void_reason ?? ''),
-      ...technicalEvidenceCells(row, row.method === 'electronic', redacted),
+      row.void_reason ?? '',
+      ...technicalEvidenceCells(row, row.method === 'electronic'),
     ];
   });
   return encodeCsv(trainingSignatureEvidenceHeaders, rows);
@@ -200,14 +215,16 @@ export function buildTestSheetSignatureEvidenceCsv(
   options?: SignatureEvidenceOptions
 ): Uint8Array {
   const rows: CsvCellValue[][] = signatures.map((row) => {
-    const redacted = isRedactedSigner(row, options);
+    if (isRedactedSigner(row, options)) {
+      return portalOtherSignerRow(testSheetSignatureEvidenceHeaders, row);
+    }
     return [
       slotLabels[row.slot] ?? row.slot,
       methodLabels[row.method] ?? row.method,
       row.signer_name,
-      redacted ? '' : (row.signer_job_title ?? ''),
+      row.signer_job_title ?? '',
       formatExportDateTime(row.signed_at),
-      ...technicalEvidenceCells(row, row.method === 'electronic', redacted),
+      ...technicalEvidenceCells(row, row.method === 'electronic'),
     ];
   });
   return encodeCsv(testSheetSignatureEvidenceHeaders, rows);
@@ -226,13 +243,15 @@ export function buildAgreementSignatureEvidenceCsv(
   options?: SignatureEvidenceOptions
 ): Uint8Array {
   const rows: CsvCellValue[][] = signatures.map((row) => {
-    const redacted = isRedactedSigner(row, options);
+    if (isRedactedSigner(row, options)) {
+      return portalOtherSignerRow(agreementSignatureEvidenceHeaders, row);
+    }
     return [
       agreementPartyLabels[row.party] ?? row.party,
       row.text_version,
       row.signer_name,
       formatExportDateTime(row.signed_at),
-      ...technicalEvidenceCells(row, true, redacted),
+      ...technicalEvidenceCells(row, true),
     ];
   });
   return encodeCsv(agreementSignatureEvidenceHeaders, rows);
@@ -252,14 +271,16 @@ export function buildStatementSignatureEvidenceCsv(
   options?: SignatureEvidenceOptions
 ): Uint8Array {
   const rows: CsvCellValue[][] = signatures.map((row) => {
-    const redacted = isRedactedSigner(row, options);
+    if (isRedactedSigner(row, options)) {
+      return portalOtherSignerRow(statementSignatureEvidenceHeaders, row);
+    }
     return [
       statementPartyLabels[row.party] ?? row.party,
       statementDocumentLabels[row.document] ?? row.document,
       row.signer_name,
       formatExportDateTime(row.signed_at),
-      redacted ? '' : (row.attested_original_digest ?? ''),
-      ...technicalEvidenceCells(row, true, redacted),
+      row.attested_original_digest ?? '',
+      ...technicalEvidenceCells(row, true),
     ];
   });
   return encodeCsv(statementSignatureEvidenceHeaders, rows);
@@ -278,13 +299,15 @@ export function buildItmReportSignatureEvidenceCsv(
   options?: SignatureEvidenceOptions
 ): Uint8Array {
   const rows: CsvCellValue[][] = signatures.map((row) => {
-    const redacted = isRedactedSigner(row, options);
+    if (isRedactedSigner(row, options)) {
+      return portalOtherSignerRow(itmReportSignatureEvidenceHeaders, row);
+    }
     return [
       slotLabels[row.slot] ?? row.slot,
       row.signer_name,
-      redacted ? '' : (row.signer_job_title ?? ''),
+      row.signer_job_title ?? '',
       formatExportDateTime(row.signed_at),
-      ...technicalEvidenceCells(row, true, redacted),
+      ...technicalEvidenceCells(row, true),
     ];
   });
   return encodeCsv(itmReportSignatureEvidenceHeaders, rows);

@@ -74,8 +74,13 @@ export interface SignedSheetStore {
   records(employeeId: string, domain: TrainingDomain): Promise<SheetTrainingRecord[]>;
   result(resultId: string): Promise<(SheetResult & RecordOwner) | null>;
   results(employeeId: string, domain: TrainingDomain): Promise<SheetResult[]>;
-  /** In sequence order; `clientId` narrows them to one client. */
-  sheets(employeeId: string, domain: TrainingDomain, clientId?: string): Promise<StoredSheet[]>;
+  /** In sequence order; `clientId` and `organizationId` narrow them to one client/organization. */
+  sheets(
+    employeeId: string,
+    domain: TrainingDomain,
+    clientId?: string,
+    organizationId?: string
+  ): Promise<StoredSheet[]>;
   sheet(sheetId: string): Promise<StoredSheet | null>;
   rowsOf(sheetId: string): Promise<StoredRow[]>;
   liveRowOf(recordId: string): Promise<StoredRow | null>;
@@ -320,13 +325,14 @@ export function supabaseSheetStore(db: DataClient, enqueue?: EnqueueBackup): Sig
       return data && toRow(data);
     },
 
-    async sheets(employeeId, domain, clientId) {
+    async sheets(employeeId, domain, clientId, organizationId) {
       let query = db
         .from('signed_sheets')
         .select(sheetColumns)
         .eq('employee_id', employeeId)
         .eq('domain', domain);
       if (clientId) query = query.eq('client_id', clientId);
+      if (organizationId) query = query.eq('organization_id', organizationId);
       const { data, error } = await query.order('sequence');
       if (error) throw fromDatabaseError(error, 'signed sheets');
       return data.map(toSheet);

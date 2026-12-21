@@ -17,8 +17,6 @@ import {
   databaseError,
   membershipRow,
   mockUpstream,
-  routeUpstream,
-  signedInUserRoutes,
   stubFetch,
   testEnv,
   testOrganizationId,
@@ -36,13 +34,8 @@ afterEach(() => {
 const exportId = '11111111-1111-4111-8111-111111111111';
 const oldExportId = '11111111-1111-4111-8111-111111111110';
 const otherOwnerId = '22222222-2222-4222-8222-222222222222';
-const employeeParticipantId = '88888888-0000-4000-8000-000000000001';
-const administratorParticipantId = '88888888-0000-4000-8000-000000000002';
-const administratorEmployeeParticipantId = '88888888-0000-4000-8000-000000000003';
-const strangerParticipantId = '88888888-0000-4000-8000-000000000009';
 const clientId = 'c1c1c1c1-0000-4000-8000-000000000001';
 const client2Id = 'c1c1c1c1-0000-4000-8000-000000000002';
-const employeeId = 'e1e1e1e1-0000-4000-8000-000000000001';
 
 const validBody = { kinds: [...defaultOrganizationExportKinds] };
 
@@ -82,35 +75,6 @@ function mockMember(
     '/rest/v1/rpc/current_membership': () => [membershipRow({ role, access, user_id: userId })],
   });
 }
-
-function mockParticipations(rows: Record<string, unknown>[]) {
-  routeUpstream(
-    {
-      '/rest/v1/rpc/accept_participant_invitations': () => null,
-      '/rest/v1/rpc/current_participations': () => rows,
-    },
-    signedInUserRoutes
-  );
-}
-
-const participation = (
-  participantId: string,
-  kind: 'employee' | 'client_administrator',
-  linkedEmployeeId: string | null,
-  access: AccessLevel = 'full'
-) => ({
-  participant_id: participantId,
-  organization_id: testOrganizationId,
-  organization_name: 'Protect SSM',
-  client_id: clientId,
-  client_name: 'S.C. Client S.R.L.',
-  kind,
-  employee_id: linkedEmployeeId,
-  full_name: 'Popescu Ion',
-  notice_version: null,
-  language: null,
-  access,
-});
 
 function exportRowsRoute(
   rows: Array<{
@@ -851,70 +815,6 @@ describe('organization exports routes', () => {
         'Prevenire Plus S.R.L - arhivă 20.12.2026.zip'
       );
       expect(signedPayload).toEqual({ expiresIn: 60 });
-    });
-  });
-});
-
-describe('portal employee archive route', () => {
-  it('refuses an account that is not a participant with 403', async () => {
-    mockParticipations([]);
-
-    const response = await apiRequest(`/portal/participants/${employeeParticipantId}/archive`, {
-      client: 'portal',
-    });
-
-    expect(response.status).toBe(403);
-  });
-
-  it('refuses a client administrator who is not an employee with 404', async () => {
-    mockParticipations([participation(administratorParticipantId, 'client_administrator', null)]);
-
-    const response = await apiRequest(
-      `/portal/participants/${administratorParticipantId}/archive`,
-      { client: 'portal' }
-    );
-
-    expect(response.status).toBe(404);
-  });
-
-  it('refuses a participation belonging to someone else with 404', async () => {
-    mockParticipations([participation(employeeParticipantId, 'employee', employeeId)]);
-
-    const response = await apiRequest(`/portal/participants/${strangerParticipantId}/archive`, {
-      client: 'portal',
-    });
-
-    expect(response.status).toBe(404);
-  });
-
-  it('answers 501 not_implemented for an employee participant (including while read-only)', async () => {
-    mockParticipations([participation(employeeParticipantId, 'employee', employeeId, 'read_only')]);
-
-    const response = await apiRequest(`/portal/participants/${employeeParticipantId}/archive`, {
-      client: 'portal',
-    });
-
-    expect(response.status).toBe(501);
-    expect(apiErrorResponseSchema.parse(await response.json())).toMatchObject({
-      error: 'not_implemented',
-      reason: 'not_implemented',
-    });
-  });
-
-  it('answers 501 not_implemented for a client administrator who is also an employee', async () => {
-    mockParticipations([
-      participation(administratorEmployeeParticipantId, 'client_administrator', employeeId),
-    ]);
-
-    const response = await apiRequest(
-      `/portal/participants/${administratorEmployeeParticipantId}/archive`,
-      { client: 'portal' }
-    );
-
-    expect(response.status).toBe(501);
-    expect(apiErrorResponseSchema.parse(await response.json())).toMatchObject({
-      error: 'not_implemented',
-      reason: 'not_implemented',
     });
   });
 });

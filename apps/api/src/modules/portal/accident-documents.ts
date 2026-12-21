@@ -24,7 +24,7 @@ import type {
 } from './accident-document-routes';
 
 type Stored = { bucket: 'statements' | 'documents' | 'client-files'; path: string };
-type Found = {
+export type PortalOwnAccidentDocument = {
   kind: PortalAccidentDocumentKind;
   id: string;
   caseId: string;
@@ -33,6 +33,8 @@ type Found = {
   extension: string;
   statementNumber?: number;
 };
+
+type Found = PortalOwnAccidentDocument;
 
 type Revision = {
   id: string;
@@ -153,7 +155,7 @@ function soleVictimReport(accident: VictimCase): Omit<Found, 'caseId' | 'occurre
 
 // Every read filters by the participant's own employee, client and organization: this client
 // holds the secret key, so nothing else stands between the worker and other people's cases.
-async function ownAccidentDocuments(
+export async function ownAccidentDocuments(
   c: Context<ApiEnv>,
   participation: Participation
 ): Promise<Found[]> {
@@ -281,6 +283,13 @@ const fileTitles: Record<PortalAccidentDocumentKind, string> = {
   investigation_report: 'Procesul-verbal de cercetare',
 };
 
+export function accidentDocumentFileName(document: PortalOwnAccidentDocument) {
+  const day = printedDate(romanianCalendarDay(new Date(document.occurredAt)));
+  const title = fileTitles[document.kind];
+  const numberedTitle = document.statementNumber ? `${title} ${document.statementNumber}` : title;
+  return `${numberedTitle} - evenimentul din ${day}.${document.extension}`;
+}
+
 export const getPortalAccidentDocumentLink: RouteHandler<
   typeof getPortalAccidentDocumentLinkRoute,
   ApiEnv
@@ -291,10 +300,7 @@ export const getPortalAccidentDocumentLink: RouteHandler<
     ? (await ownAccidentDocuments(c, participation)).find(({ id }) => id === documentId)
     : undefined;
   if (!document) throw new ApiError('not_found', 'This document is not yours to download.');
-  const day = printedDate(romanianCalendarDay(new Date(document.occurredAt)));
-  const title = fileTitles[document.kind];
-  const numberedTitle = document.statementNumber ? `${title} ${document.statementNumber}` : title;
-  const fileName = `${numberedTitle} - evenimentul din ${day}.${document.extension}`;
+  const fileName = accidentDocumentFileName(document);
   const expiresInSeconds = 600;
   const files = createAdminFileStore(c);
   const { bucket, path } = document.file;

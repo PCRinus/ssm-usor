@@ -79,13 +79,26 @@ describe('shared signature evidence CSV builders', () => {
         redactOtherSignersForAccountId: 'acc-employee',
       })
     );
-    expect(redactedCsv).toContain('1.2.3.4;Safari;sess-1');
-    expect(redactedCsv).toContain(
-      '2026-06-10;Periodică;Instructor;Electronică;Mureșan Andreea;;2026-06-10 11:06:00;2026-06-11 12:00:00;;;;;;;;;;;'
-    );
-    expect(redactedCsv).not.toContain('andreea@exemplu.ro');
-    expect(redactedCsv).not.toContain('5.6.7.8');
-    expect(redactedCsv).not.toContain('Corectare cu Ion Ionescu');
+    const [headersLine, employeeLine, trainerLine] = redactedCsv.trimEnd().split('\r\n');
+    const headers = headersLine!.split(';');
+    const trainerCells = trainerLine!.split(';');
+    expect(employeeLine).toContain('1.2.3.4;Safari;sess-1');
+    expect(
+      Object.fromEntries(
+        headers.flatMap((header, index) =>
+          trainerCells[index] ? [[header, trainerCells[index]]] : []
+        )
+      )
+    ).toEqual({
+      Semnatar: 'Mureșan Andreea',
+      'Semnat la': '2026-06-10 11:06:00',
+    });
+    expect(trainerLine).not.toContain('andreea@exemplu.ro');
+    expect(trainerLine).not.toContain('5.6.7.8');
+    expect(trainerLine).not.toContain('Corectare cu Ion Ionescu');
+    expect(trainerLine).not.toContain('Instructor');
+    expect(trainerLine).not.toContain('Electronică');
+    expect(trainerLine).not.toContain('2026-06-11');
   });
 
   it('builds Romanian CSVs for test sheets, agreements, statements and ITM reports', () => {
@@ -188,5 +201,75 @@ describe('shared signature evidence CSV builders', () => {
     );
     expect(itmCsv).toContain('Rubrică;Semnatar;Funcție semnatar;Semnat la;Canal;Adresă');
     expect(itmCsv).toContain('Reprezentant legal;Olga Popescu;Administrator;2026-07-05 14:52:00');
+  });
+
+  it('fills only signer name and signing time for other signers on redacted test sheet and agreement CSVs', () => {
+    const filledColumns = (csv: string, rowIndex: number) => {
+      const lines = csv.trimEnd().split('\r\n');
+      const headers = lines[0]!.split(';');
+      const cells = lines[rowIndex]!.split(';');
+      return Object.fromEntries(
+        headers.flatMap((header, index) => (cells[index] ? [[header, cells[index]]] : []))
+      );
+    };
+
+    const testCsv = decode(
+      buildTestSheetSignatureEvidenceCsv(
+        [
+          {
+            slot: 'examiner',
+            method: 'electronic',
+            signer_account_id: 'acc-examiner',
+            signer_name: 'Specialist SSM',
+            signer_job_title: 'Specialist',
+            channel: 'email',
+            address: 'specialist@exemplu.ro',
+            code_sent_at: '2026-01-15T10:00:00Z',
+            code_verified_at: '2026-01-15T10:01:00Z',
+            signed_at: '2026-01-15T10:02:00Z',
+            digest_before: 'd1',
+            digest_after: 'd2',
+            certificate_serial: 'C1',
+            client_ip: '10.0.0.1',
+            user_agent: 'Firefox',
+            signing_session_id: 's1',
+          },
+        ],
+        { redactOtherSignersForAccountId: 'acc-employee' }
+      )
+    );
+    expect(filledColumns(testCsv, 1)).toEqual({
+      Semnatar: 'Specialist SSM',
+      'Semnat la': '2026-01-15 12:02:00',
+    });
+
+    const agreementCsv = decode(
+      buildAgreementSignatureEvidenceCsv(
+        [
+          {
+            party: 'employer',
+            text_version: 2,
+            signer_account_id: 'acc-employer',
+            signer_name: 'Director Firma',
+            channel: 'email',
+            address: 'director@exemplu.ro',
+            code_sent_at: '2026-01-15T10:00:00Z',
+            code_verified_at: '2026-01-15T10:01:00Z',
+            signed_at: '2026-01-15T10:02:00Z',
+            digest_before: 'd1',
+            digest_after: 'd2',
+            certificate_serial: 'C2',
+            client_ip: '10.0.0.2',
+            user_agent: 'Safari',
+            signing_session_id: 's2',
+          },
+        ],
+        { redactOtherSignersForAccountId: 'acc-employee' }
+      )
+    );
+    expect(filledColumns(agreementCsv, 1)).toEqual({
+      Semnatar: 'Director Firma',
+      'Semnat la': '2026-01-15 12:02:00',
+    });
   });
 });

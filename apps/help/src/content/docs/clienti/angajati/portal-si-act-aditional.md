@@ -238,7 +238,7 @@ Pentru un lucrător care semnează de mână: **Descarcă actul pentru semnare p
 
 - **Data semnării** e ziua în care l-au semnat; din start e azi și nu poate fi în viitor. Poate fi și dinaintea angajării, ca un act semnat odată cu contractul.
 - **Actul acoperă și declarațiile date în cercetarea unui eveniment (versiunea 2)** e bifat din start, pentru că actul pe care îl descarci acum e versiunea 2. Scoate bifa doar pentru un act vechi, care acoperă numai instruirile.
-- **Scanul actului** e opțional. Îl tragi în dialog sau îl alegi cu **Alege fișierul**, ca PDF sau imagine; la înregistrare se salvează în **Documente**, la lucrător. Dacă l-ai încărcat deja acolo, îl alegi din lista de dedesubt.
+- **Scanul actului** e opțional. Îl tragi în dialog sau îl alegi cu **Alege fișierul**, ca PDF sau imagine; la înregistrare se salvează în **Documente**, la lucrător. Dacă l-ai încărcat deja acolo, îl alegi din lista de dedesubt. Scanul trebuie să fie al acestui lucrător: fișierul altui lucrător sau o pagină păstrată dintr-un import nu se poate folosi.
 
 După înregistrare, rândul **Scan** deschide scanul.
 

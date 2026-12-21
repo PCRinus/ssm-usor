@@ -16,7 +16,7 @@ export const getPortalEmployeeArchiveRoute = createRoute({
   tags,
   summary: "Download all of the employee's own portal documents and data as a zip archive",
   description:
-    'Employees only, for the client the portal has open (ADR 029, GDPR art. 15(3)). Built on demand and returned as `application/zip`, working in read-only access too. Answers `503` when the PDF Worker is unavailable (`pdf_unavailable`).',
+    'Employees only, for the client the portal has open (ADR 029, GDPR art. 15(3)). Built on demand and returned as `application/zip`, working in read-only access too. Answers `409` when the archive exceeds its size limit (`archive_too_large`), and `503` when the PDF Worker is unavailable (`pdf_unavailable`).',
   security: bearerSecurity,
   middleware: [requireAuth, requireParticipant] as const,
   request: { params: participantParams },
@@ -33,6 +33,10 @@ export const getPortalEmployeeArchiveRoute = createRoute({
     404: {
       description:
         "The participation is not the account's, or it is a client administrator's who is not an employee",
+      content: errorContent,
+    },
+    409: {
+      description: 'The archive exceeds its size limit (reason `archive_too_large`)',
       content: errorContent,
     },
     503: {

@@ -1376,6 +1376,15 @@ describe('the signing agreement state', () => {
       '/rest/v1/clients': () => [
         { legal_representative_name: 'Maria IONESCU', legal_representative_role: 'Administrator' },
       ],
+      '/rest/v1/client_files': () => [
+        {
+          id: fileId,
+          employee_id: employeeId,
+          import_id: null,
+          import_file_id: null,
+          import_page: null,
+        },
+      ],
       'GET /rest/v1/employee_signing_agreements': () => [
         {
           state: 'generated',
@@ -1540,6 +1549,15 @@ describe('the signing agreement state', () => {
       ],
       '/rest/v1/clients': () => [
         { legal_representative_name: 'Maria IONESCU', legal_representative_role: 'Administrator' },
+      ],
+      '/rest/v1/client_files': () => [
+        {
+          id: requestFileId,
+          employee_id: employeeId,
+          import_id: null,
+          import_file_id: null,
+          import_page: null,
+        },
       ],
       'GET /rest/v1/employee_signing_agreements': () => [row],
       'PATCH /rest/v1/employee_signing_agreements': ({ body }: { body: unknown }) => [
@@ -1718,11 +1736,56 @@ describe('the signing agreement state', () => {
       expect(callsTo('/rest/v1/employee_signing_agreements', 'PATCH')).toHaveLength(0);
     });
 
+    it('refuses a scan of another employee or an imported page when recording an agreement or withdrawal', async () => {
+      const foreignFile = {
+        id: requestFileId,
+        employee_id: 'e9e9e9e9-0000-4000-8000-000000000009',
+        import_id: null,
+        import_file_id: null,
+        import_page: null,
+      };
+      const importedFile = {
+        id: requestFileId,
+        employee_id: employeeId,
+        import_id: '11111111-0000-4000-8000-000000000001',
+        import_file_id: '11111111-0000-4000-8000-000000000002',
+        import_page: 1,
+      };
+
+      mockUpstream({ ...agreementUpstream(), '/rest/v1/client_files': () => [foreignFile] });
+      const foreignPaper = await request(statePath, {
+        method: 'PUT',
+        body: { state: 'signed_on_paper', clientFileId: requestFileId },
+      });
+      expect(foreignPaper.status).toBe(409);
+      expect(await foreignPaper.json()).toMatchObject({ reason: 'client_file_not_of_employee' });
+
+      mockUpstream({ ...agreementUpstream(), '/rest/v1/client_files': () => [importedFile] });
+      const importedPaper = await request(statePath, {
+        method: 'PUT',
+        body: { state: 'signed_on_paper', clientFileId: requestFileId },
+      });
+      expect(importedPaper.status).toBe(409);
+      expect(await importedPaper.json()).toMatchObject({
+        reason: 'client_file_imported_not_allowed',
+      });
+
+      mockUpstream({ ...agreementUpstream(), '/rest/v1/client_files': () => [importedFile] });
+      const importedWithdrawal = await request(statePath, {
+        method: 'PUT',
+        body: { state: 'withdrawn', requestFileId },
+      });
+      expect(importedWithdrawal.status).toBe(409);
+      expect(await importedWithdrawal.json()).toMatchObject({
+        reason: 'client_file_imported_not_allowed',
+      });
+      expect(callsTo('/rest/v1/employee_signing_agreements', 'PATCH')).toHaveLength(0);
+    });
+
     it('answers 409 for a scan that is not a file of the client', async () => {
       mockUpstream({
         ...agreementUpstream(),
-        'PATCH /rest/v1/employee_signing_agreements': () =>
-          databaseError('23503', 'violates foreign key constraint'),
+        '/rest/v1/client_files': () => [],
       });
 
       const response = await request(statePath, {
@@ -1731,6 +1794,7 @@ describe('the signing agreement state', () => {
       });
 
       expect(response.status).toBe(409);
+      expect(await response.json()).toMatchObject({ reason: 'client_file_not_of_employee' });
     });
 
     it('clears the request when the agreement moves on to another state', async () => {

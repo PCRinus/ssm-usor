@@ -284,7 +284,7 @@ Când se schimbă textul atribuțiilor SSM din documentul 13 după ce l-ai emis,
 Deocamdată fișa se semnează de mână, chiar și de un lucrător care semnează electronic instruirile, pentru că actul adițional privind semnarea electronică acoperă doar fișele de instruire. Alege **Descarcă fișa pentru semnare pe hârtie** și dă-o lucrătorului s-o semneze. Apoi alege **Înregistrează fișa semnată pe hârtie…** și completează:
 
 - **Data semnării**, care nu poate fi în viitor și nici înaintea zilei în care a fost emis documentul 13;
-- **Scanul fișei**, opțional: îl încarci sau îl alegi dintre fișierele lucrătorului. Un scan nou se salvează în tabul **Documente** al lucrătorului.
+- **Scanul fișei**, opțional: îl încarci sau îl alegi dintre fișierele lucrătorului. Un scan nou se salvează în tabul **Documente** al lucrătorului. Fișierul altui lucrător sau o pagină păstrată dintr-un import nu se poate folosi.
 
 Dacă între timp documentul 13 a fost emis din nou sau lucrătorul a trecut pe alt post, înregistrarea nu se face: descarcă fișa nouă și dă-o la semnat. O fișă înregistrată din greșeală, chiar și una care trebuie semnată din nou, o ștergi cu **Șterge înregistrarea…**; scanul ei rămâne în **Documente**.
 

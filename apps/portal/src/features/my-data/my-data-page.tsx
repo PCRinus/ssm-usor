@@ -11,6 +11,7 @@ import { useParticipation } from '@/features/participation/participation-context
 import { useFormatDate } from '@/lib/format';
 import { useApiRequest } from '@/lib/request';
 
+import { EmployeeArchiveCard } from './employee-archive-card';
 import { ProviderBox } from './provider-box';
 
 export function MyDataPage() {
@@ -106,6 +107,10 @@ function MyData({ participantId }: { participantId: string }) {
         </DataCard>
       </div>
       <aside className="grid gap-4 lg:sticky lg:top-22 lg:col-span-4">
+        <EmployeeArchiveCard
+          participantId={participantId}
+          employeeName={`${employee.lastName} ${employee.firstName}`}
+        />
         <ProviderBox
           testId="my-data-correction"
           provider={provider}

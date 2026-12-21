@@ -128,4 +128,6 @@ export const clientFileErrorReasons = {
   empty: 'client_file_empty',
   tooLarge: 'client_file_too_large',
   leadOwnersOnly: 'client_file_lead_owners_only',
+  notOfEmployee: 'client_file_not_of_employee',
+  importedNotAllowed: 'client_file_imported_not_allowed',
 } as const;

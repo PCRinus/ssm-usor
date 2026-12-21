@@ -10,7 +10,6 @@ import { romanianDay } from '../../lib/romanian';
 import { apiRequest } from '../../test/request';
 import {
   callsTo,
-  databaseError,
   mockUpstream,
   stubFetch,
   testEnv,
@@ -128,6 +127,15 @@ function upstream(overrides: UpstreamRoutes = {}): UpstreamRoutes {
   return {
     '/rest/v1/employees': () => [employeeRow],
     '/rest/v1/employee_duty_acknowledgement_states': () => [stateRow],
+    '/rest/v1/client_files': () => [
+      {
+        id: fileId,
+        employee_id: employeeId,
+        import_id: null,
+        import_file_id: null,
+        import_page: null,
+      },
+    ],
     'GET /rest/v1/employee_duty_acknowledgements': () => [],
     '/rest/v1/profiles': () => [{ user_id: testUser.id, full_name: 'Ana Specialist' }],
     ...overrides,
@@ -342,17 +350,73 @@ describe('POST …/duties-acknowledgement/records', () => {
     );
   });
 
+  it('refuses a scan that belongs to another employee or is an imported page', async () => {
+    mockUpstream(
+      upstream({
+        '/rest/v1/client_files': () => [
+          {
+            id: fileId,
+            employee_id: 'e9e9e9e9-0000-4000-8000-000000000009',
+            import_id: null,
+            import_file_id: null,
+            import_page: null,
+          },
+        ],
+      })
+    );
+    const foreign = await record({
+      revisionId,
+      positionId,
+      signedOn: '2026-11-25',
+      clientFileId: fileId,
+    });
+    expect(foreign.status).toBe(409);
+    expect(apiErrorResponseSchema.parse(await foreign.json()).reason).toBe(
+      'client_file_not_of_employee'
+    );
+
+    mockUpstream(
+      upstream({
+        '/rest/v1/client_files': () => [
+          {
+            id: fileId,
+            employee_id: employeeId,
+            import_id: '11111111-0000-4000-8000-000000000001',
+            import_file_id: '11111111-0000-4000-8000-000000000002',
+            import_page: 1,
+          },
+        ],
+      })
+    );
+    const imported = await record({
+      revisionId,
+      positionId,
+      signedOn: '2026-11-25',
+      clientFileId: fileId,
+    });
+    expect(imported.status).toBe(409);
+    expect(apiErrorResponseSchema.parse(await imported.json()).reason).toBe(
+      'client_file_imported_not_allowed'
+    );
+    expect(callsTo('/rest/v1/employee_duty_acknowledgements', 'POST')).toHaveLength(0);
+  });
+
   it('refuses a scan that is not a file of the client', async () => {
     mockUpstream(
       upstream({
-        'POST /rest/v1/employee_duty_acknowledgements': () =>
-          databaseError('23503', 'violates foreign key constraint', 409),
+        '/rest/v1/client_files': () => [],
       })
     );
-    expect(
-      (await record({ revisionId, positionId, signedOn: '2026-11-25', clientFileId: fileId }))
-        .status
-    ).toBe(409);
+    const response = await record({
+      revisionId,
+      positionId,
+      signedOn: '2026-11-25',
+      clientFileId: fileId,
+    });
+    expect(response.status).toBe(409);
+    expect(apiErrorResponseSchema.parse(await response.json()).reason).toBe(
+      'client_file_not_of_employee'
+    );
   });
 });
 

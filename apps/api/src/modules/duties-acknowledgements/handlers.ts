@@ -27,6 +27,7 @@ import { printedNames } from '../../lib/printed-names';
 import { romanianDay, romanianNoon } from '../../lib/romanian';
 import { mergeBuiltIn } from '../../lib/templates';
 import { toIso } from '../../lib/timestamps';
+import { requireEmployeeScanFile } from '../client-files/employee-scan';
 import { type DutyAnnexContext, ssmDutiesFingerprints } from '../documents/ssm-duties';
 import type {
   deleteDutiesAcknowledgementRecordRoute,
@@ -240,6 +241,13 @@ export const recordDutiesAcknowledgement: RouteHandler<
   }
   if (body.signedOn < state.issue_date!) {
     throw invalid('signedOn', 'The sheet cannot be signed before document 13 was issued.');
+  }
+  if (body.clientFileId) {
+    await requireEmployeeScanFile(db, {
+      clientId: ids.clientId,
+      employeeId: employee.id,
+      fileId: body.clientFileId,
+    });
   }
   const saved = await db.from('employee_duty_acknowledgements').insert({
     organization_id: c.get('membership').organizationId,
