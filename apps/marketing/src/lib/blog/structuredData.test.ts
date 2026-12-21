@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { homeStructuredData, websiteId } from '../../components/site/structuredData';
-import { blogStructuredData, postStructuredData } from './structuredData';
+import { founderPerson, homeStructuredData, websiteId } from '../../components/site/structuredData';
+import { blogStructuredData, postStructuredData, topicStructuredData } from './structuredData';
 
 const site = new URL('https://ssmusor.ro');
 const post = {
@@ -12,6 +12,14 @@ const post = {
     topic: 'servicii-externe' as const,
     published: new Date('2026-12-03T00:00:00Z'),
     updated: new Date('2027-01-15T00:00:00Z'),
+    sources: [
+      { act: 'hg-1425-2006', portalId: 76359, articles: ['art. 35', 'art. 36'] },
+      {
+        url: 'https://www.inspectiamuncii.ro/',
+        title: 'Inspecția Muncii',
+        date: new Date('2026-11-01T00:00:00Z'),
+      },
+    ],
   },
 };
 
@@ -23,10 +31,11 @@ function node(type: string) {
 }
 
 describe('blog structured data', () => {
-  it('links the blog to the website and emits breadcrumbs', () => {
+  it('links the blog to the website and emits dateModified and breadcrumbs', () => {
     const graph = blogStructuredData(site, [post])['@graph'];
     const blog = graph.find((item) => item['@type'] === 'Blog') as Record<string, unknown>;
     expect(blog.isPartOf).toEqual({ '@id': websiteId(site) });
+    expect(blog.dateModified).toBe('2027-01-15');
 
     const breadcrumb = graph.find((item) => item['@type'] === 'BreadcrumbList') as {
       itemListElement: { name: string; item: string }[];
@@ -36,25 +45,49 @@ describe('blog structured data', () => {
       'https://ssmusor.ro/blog/',
     ]);
   });
+
+  it('emits dateModified on topic collection pages', () => {
+    const graph = topicStructuredData(site, 'servicii-externe', [post])['@graph'];
+    const collection = graph.find((item) => item['@type'] === 'CollectionPage') as Record<
+      string,
+      unknown
+    >;
+    expect(collection.dateModified).toBe('2027-01-15');
+  });
 });
 
 describe('post structured data', () => {
-  it('credits the organization the home page describes, never a person', () => {
+  it('credits the organization the home page describes as author and the founder as reviewer', () => {
     const home = homeStructuredData(site)['@graph'].find(
       (item) => item['@type'] === 'Organization'
     ) as { '@id': string };
     expect(node('BlogPosting').author).toEqual({ '@id': home['@id'] });
+    expect(node('BlogPosting').reviewedBy).toEqual(founderPerson(site));
     expect(node('BlogPosting').publisher).toEqual({ '@id': home['@id'] });
     expect(node('Organization')['@id']).toBe(home['@id']);
   });
 
-  it('gives the true dates, the language and the social preview', () => {
+  it('gives the true dates, the language, citations, and the social preview', () => {
     expect(node('BlogPosting')).toMatchObject({
       datePublished: '2026-12-03',
       dateModified: '2027-01-15',
       inLanguage: 'ro-RO',
       image: { url: 'https://ssmusor.ro/blog/abilitarea-serviciului-extern-ssm/og.png' },
       mainEntityOfPage: { '@id': 'https://ssmusor.ro/blog/abilitarea-serviciului-extern-ssm/' },
+      citation: [
+        {
+          '@type': 'Legislation',
+          name: 'H.G. nr. 1425/2006, art. 35, art. 36',
+          url: 'https://legislatie.just.ro/Public/DetaliiDocument/76359',
+          legislationJurisdiction: { '@type': 'Country', name: 'Romania' },
+        },
+        {
+          '@type': 'CreativeWork',
+          name: 'Inspecția Muncii',
+          url: 'https://www.inspectiamuncii.ro/',
+          datePublished: '2026-11-01',
+        },
+      ],
     });
   });
 

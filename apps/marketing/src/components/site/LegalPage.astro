@@ -1,6 +1,7 @@
 ---
 import FluxLayout from '../../layouts/FluxLayout.astro';
 import { formatDate } from '../../lib/blog/dates';
+import { jsonForScript, legalStructuredData } from './structuredData';
 
 interface Props {
   title: string;
@@ -10,9 +11,18 @@ interface Props {
 }
 
 const { title, description, updated } = Astro.props;
+const structuredData = jsonForScript(
+  legalStructuredData(Astro.site ?? Astro.url, {
+    path: Astro.url.pathname,
+    title,
+    description,
+    updated,
+  })
+);
 ---
 
 <FluxLayout title={`${title} — SSM Ușor`} description={description}>
+  <script slot="head" type="application/ld+json" set:html={structuredData} />
   <article class="legal wrap">
     <header>
       <h1>{title}</h1>

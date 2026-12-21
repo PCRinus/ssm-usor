@@ -4,6 +4,11 @@ export const extinguisherPage = {
   seoDescription:
     'Estimează necesarul de stingătoare pentru birouri și magazine. Verifică termenele unui stingător și descarcă rezultatul în PDF. Gratuit, fără cont.',
   appName: 'Calculator stingătoare PSI',
+  features: [
+    'Estimare necesar de stingătoare pentru birouri și magazine',
+    'Verificare termene de control și reîncărcare',
+    'Export rezultat în PDF și tipărire',
+  ],
 };
 export const extinguisherFaq = [
   {

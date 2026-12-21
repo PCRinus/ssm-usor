@@ -11,6 +11,12 @@ export type SocialNetwork = 'linkedin' | 'instagram' | 'facebook';
 
 const appUrl = import.meta.env.PUBLIC_APP_URL || 'https://app.ssmusor.ro';
 
+export const founder = {
+  name: 'Mircea Casapu',
+  role: 'fondator SSM Ușor',
+  linkedin: 'https://www.linkedin.com/in/mircea-casapu/',
+};
+
 export const links = {
   login: `${appUrl}/autentificare`,
   evacuationPlanEditor: `${appUrl}/plan-de-evacuare`,

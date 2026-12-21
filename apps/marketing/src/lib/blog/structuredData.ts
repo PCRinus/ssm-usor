@@ -1,22 +1,62 @@
 import {
   breadcrumbList,
+  founderPerson,
   organization,
   organizationId,
+  siteLanguage,
   websiteId,
 } from '../../components/site/structuredData';
+import { actName, actUrl } from './acts';
 import { blogCopy } from './copy';
 import { isoDay } from './dates';
 import { blogPath, cardPngPath, postPath, topicName, topicPath } from './routes';
 import type { Topic } from './topics';
 
+export type PostSource =
+  | { act: string; portalId: number; articles: string[] }
+  | { url: string; title: string; date?: Date };
+
 export interface PostSummary {
   id: string;
-  data: { title: string; description: string; topic: Topic; published: Date; updated?: Date };
+  data: {
+    title: string;
+    description: string;
+    topic: Topic;
+    published: Date;
+    updated?: Date;
+    sources?: PostSource[];
+  };
 }
 
-const language = 'ro-RO';
+const romania = { '@type': 'Country', name: 'Romania' } as const;
 
 const blogId = (site: URL) => `${new URL(blogPath, site).href}#blog`;
+
+function latestModified(posts: PostSummary[]): string | undefined {
+  let latest: string | undefined;
+  for (const post of posts) {
+    const day = isoDay(post.data.updated ?? post.data.published);
+    if (!latest || day > latest) latest = day;
+  }
+  return latest;
+}
+
+function citation(source: PostSource) {
+  if ('act' in source) {
+    return {
+      '@type': 'Legislation',
+      name: `${actName(source.act)}, ${source.articles.join(', ')}`,
+      url: actUrl(source.portalId),
+      legislationJurisdiction: romania,
+    };
+  }
+  return {
+    '@type': 'CreativeWork',
+    name: source.title,
+    url: source.url,
+    ...(source.date && { datePublished: isoDay(source.date) }),
+  };
+}
 
 function postingSummary(site: URL, post: PostSummary) {
   const url = new URL(postPath(post.id), site).href;
@@ -32,6 +72,7 @@ function postingSummary(site: URL, post: PostSummary) {
 
 export function blogStructuredData(site: URL, posts: PostSummary[]) {
   const url = new URL(blogPath, site).href;
+  const dateModified = latestModified(posts);
   return {
     '@context': 'https://schema.org',
     '@graph': [
@@ -42,7 +83,8 @@ export function blogStructuredData(site: URL, posts: PostSummary[]) {
         url,
         name: blogCopy.name,
         description: blogCopy.description,
-        inLanguage: language,
+        inLanguage: siteLanguage,
+        ...(dateModified && { dateModified }),
         isPartOf: { '@id': websiteId(site) },
         publisher: { '@id': organizationId(site) },
         blogPost: posts.map((post) => postingSummary(site, post)),
@@ -54,6 +96,7 @@ export function blogStructuredData(site: URL, posts: PostSummary[]) {
 
 export function topicStructuredData(site: URL, topic: Topic, posts: PostSummary[]) {
   const url = new URL(topicPath(topic), site).href;
+  const dateModified = latestModified(posts);
   return {
     '@context': 'https://schema.org',
     '@graph': [
@@ -63,7 +106,8 @@ export function topicStructuredData(site: URL, topic: Topic, posts: PostSummary[
         '@id': url,
         url,
         name: topicName(topic),
-        inLanguage: language,
+        inLanguage: siteLanguage,
+        ...(dateModified && { dateModified }),
         isPartOf: { '@id': blogId(site) },
         hasPart: posts.map((post) => postingSummary(site, post)),
         breadcrumb: breadcrumbList(site, [
@@ -77,6 +121,7 @@ export function topicStructuredData(site: URL, topic: Topic, posts: PostSummary[
 
 export function postStructuredData(site: URL, post: PostSummary) {
   const url = new URL(postPath(post.id), site).href;
+  const citations = post.data.sources?.map(citation);
   return {
     '@context': 'https://schema.org',
     '@graph': [
@@ -90,12 +135,14 @@ export function postStructuredData(site: URL, post: PostSummary) {
           width: 1200,
           height: 630,
         },
-        inLanguage: language,
+        inLanguage: siteLanguage,
         articleSection: topicName(post.data.topic),
         mainEntityOfPage: { '@type': 'WebPage', '@id': url },
         author: { '@id': organizationId(site) },
+        reviewedBy: founderPerson(site),
         publisher: { '@id': organizationId(site) },
         isPartOf: { '@id': blogId(site) },
+        ...(citations?.length && { citation: citations }),
       },
       breadcrumbList(site, [
         { name: blogCopy.name, path: blogPath },
