@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { homeStructuredData } from '../../components/site/structuredData';
-import { postStructuredData } from './structuredData';
+import { homeStructuredData, websiteId } from '../../components/site/structuredData';
+import { blogStructuredData, postStructuredData } from './structuredData';
 
 const site = new URL('https://ssmusor.ro');
 const post = {
@@ -21,6 +21,22 @@ function node(type: string) {
     unknown
   >;
 }
+
+describe('blog structured data', () => {
+  it('links the blog to the website and emits breadcrumbs', () => {
+    const graph = blogStructuredData(site, [post])['@graph'];
+    const blog = graph.find((item) => item['@type'] === 'Blog') as Record<string, unknown>;
+    expect(blog.isPartOf).toEqual({ '@id': websiteId(site) });
+
+    const breadcrumb = graph.find((item) => item['@type'] === 'BreadcrumbList') as {
+      itemListElement: { name: string; item: string }[];
+    };
+    expect(breadcrumb.itemListElement.map((step) => step.item)).toEqual([
+      'https://ssmusor.ro/',
+      'https://ssmusor.ro/blog/',
+    ]);
+  });
+});
 
 describe('post structured data', () => {
   it('credits the organization the home page describes, never a person', () => {

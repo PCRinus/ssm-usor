@@ -1,4 +1,9 @@
-import { organization, organizationId } from '../../components/site/structuredData';
+import {
+  breadcrumbList,
+  organization,
+  organizationId,
+  websiteId,
+} from '../../components/site/structuredData';
 import { blogCopy } from './copy';
 import { isoDay } from './dates';
 import { blogPath, cardPngPath, postPath, topicName, topicPath } from './routes';
@@ -10,18 +15,6 @@ export interface PostSummary {
 }
 
 const language = 'ro-RO';
-
-function crumbs(site: URL, trail: { name: string; path: string }[]) {
-  return {
-    '@type': 'BreadcrumbList',
-    itemListElement: [{ name: blogCopy.home, path: '/' }, ...trail].map((step, index) => ({
-      '@type': 'ListItem',
-      position: index + 1,
-      name: step.name,
-      item: new URL(step.path, site).href,
-    })),
-  };
-}
 
 const blogId = (site: URL) => `${new URL(blogPath, site).href}#blog`;
 
@@ -50,9 +43,11 @@ export function blogStructuredData(site: URL, posts: PostSummary[]) {
         name: blogCopy.name,
         description: blogCopy.description,
         inLanguage: language,
+        isPartOf: { '@id': websiteId(site) },
         publisher: { '@id': organizationId(site) },
         blogPost: posts.map((post) => postingSummary(site, post)),
       },
+      breadcrumbList(site, [{ name: blogCopy.name, path: blogPath }]),
     ],
   };
 }
@@ -71,7 +66,7 @@ export function topicStructuredData(site: URL, topic: Topic, posts: PostSummary[
         inLanguage: language,
         isPartOf: { '@id': blogId(site) },
         hasPart: posts.map((post) => postingSummary(site, post)),
-        breadcrumb: crumbs(site, [
+        breadcrumb: breadcrumbList(site, [
           { name: blogCopy.name, path: blogPath },
           { name: topicName(topic), path: topicPath(topic) },
         ]),
@@ -102,7 +97,7 @@ export function postStructuredData(site: URL, post: PostSummary) {
         publisher: { '@id': organizationId(site) },
         isPartOf: { '@id': blogId(site) },
       },
-      crumbs(site, [
+      breadcrumbList(site, [
         { name: blogCopy.name, path: blogPath },
         { name: topicName(post.data.topic), path: topicPath(post.data.topic) },
         { name: post.data.title, path: postPath(post.id) },

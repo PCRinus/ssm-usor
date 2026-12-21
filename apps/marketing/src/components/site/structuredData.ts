@@ -1,10 +1,17 @@
 import { evacuationFaq, evacuationPlanPage, evacuationPlanPath } from '../evacuation-plan/copy';
 import { calculatorFaq, riskCalculatorPage, riskCalculatorPath } from '../risk-calculator/copy';
 import { safetySignsFaq, safetySignsPage, safetySignsPath } from '../safety-signs/copy';
-import { type Faq, faq, links, page } from './copy';
+import { type Faq, faq, freeTools, links, page } from './copy';
 import type { FeaturePageData } from './features';
 import { legalEntity } from './legal';
-import { monthlyAt, paidYearly, pricingLinks, pricingPage, steppedPlans } from './pricing';
+import {
+  calculator,
+  monthlyAt,
+  paidYearly,
+  pricingLinks,
+  pricingPage,
+  steppedPlans,
+} from './pricing';
 
 function offers(site: URL) {
   const url = new URL(pricingLinks.page, site).href;
@@ -60,8 +67,29 @@ function faqPage(id: string, url: string, items: Faq[]) {
   };
 }
 
+function toolName(path: string, fallback: string): string {
+  if (freeTools.flagship.href === path) return freeTools.flagship.title;
+  return freeTools.companions.find((item) => item.href === path)?.title ?? fallback;
+}
+
 export function organizationId(site: URL): string {
   return `${new URL('/', site).href}#organization`;
+}
+
+export function websiteId(site: URL): string {
+  return `${new URL('/', site).href}#website`;
+}
+
+export function breadcrumbList(site: URL, trail: { name: string; path: string }[]) {
+  return {
+    '@type': 'BreadcrumbList',
+    itemListElement: [{ name: 'Acasă', path: '/' }, ...trail].map((step, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      name: step.name,
+      item: new URL(step.path, site).href,
+    })),
+  };
 }
 
 export function organization(site: URL) {
@@ -101,8 +129,9 @@ export function homeStructuredData(site: URL) {
       organization(site),
       {
         '@type': 'WebSite',
-        '@id': `${home}#website`,
+        '@id': websiteId(site),
         name: page.siteName,
+        alternateName: page.alternateNames,
         url: home,
         inLanguage: 'ro',
         publisher: { '@id': organizationId(site) },
@@ -126,10 +155,37 @@ export function pricingStructuredData(site: URL) {
         name: pricingPage.title,
         description: pricingPage.description,
         inLanguage: 'ro',
+        isPartOf: { '@id': websiteId(site) },
         about: { '@id': `${new URL('/', site).href}#software` },
+        breadcrumb: breadcrumbList(site, [{ name: pricingPage.eyebrow, path: pricingLinks.page }]),
       },
       software(site),
       faqPage(`${url}#intrebari`, url, pricingPage.faq),
+    ],
+  };
+}
+
+export function pricingCalculatorStructuredData(site: URL) {
+  const url = new URL(pricingLinks.calculator, site).href;
+
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'WebPage',
+        '@id': url,
+        url,
+        name: calculator.title,
+        description: calculator.description,
+        inLanguage: 'ro',
+        isPartOf: { '@id': websiteId(site) },
+        about: { '@id': `${new URL('/', site).href}#software` },
+        breadcrumb: breadcrumbList(site, [
+          { name: pricingPage.eyebrow, path: pricingLinks.page },
+          { name: 'Calculator de preț', path: pricingLinks.calculator },
+        ]),
+      },
+      software(site),
     ],
   };
 }
@@ -147,7 +203,9 @@ export function featureStructuredData(site: URL, feature: FeaturePageData) {
         name: feature.seoTitle,
         description: feature.seoDescription,
         inLanguage: 'ro',
+        isPartOf: { '@id': websiteId(site) },
         about: { '@id': `${new URL('/', site).href}#software` },
+        breadcrumb: breadcrumbList(site, [{ name: feature.name, path: feature.href }]),
       },
       software(site),
       faqPage(`${url}#intrebari`, url, feature.faq),
@@ -169,7 +227,11 @@ export function evacuationPlanStructuredData(site: URL) {
         name: evacuationPlanPage.seoTitle,
         description: evacuationPlanPage.seoDescription,
         inLanguage: 'ro',
+        isPartOf: { '@id': websiteId(site) },
         about: { '@id': appId },
+        breadcrumb: breadcrumbList(site, [
+          { name: freeTools.flagship.title, path: evacuationPlanPath },
+        ]),
       },
       {
         '@type': 'WebApplication',
@@ -208,7 +270,11 @@ export function safetySignsStructuredData(site: URL) {
         name: safetySignsPage.seoTitle,
         description: safetySignsPage.seoDescription,
         inLanguage: 'ro',
+        isPartOf: { '@id': websiteId(site) },
         about: { '@id': appId },
+        breadcrumb: breadcrumbList(site, [
+          { name: toolName(safetySignsPath, safetySignsPage.appName), path: safetySignsPath },
+        ]),
       },
       {
         '@type': 'SoftwareApplication',
@@ -261,7 +327,9 @@ export function freeCalculatorStructuredData(
         name: tool.seoTitle,
         description: tool.seoDescription,
         inLanguage: 'ro',
+        isPartOf: { '@id': websiteId(site) },
         about: { '@id': appId },
+        breadcrumb: breadcrumbList(site, [{ name: toolName(path, tool.appName), path }]),
       },
       {
         '@type': 'SoftwareApplication',

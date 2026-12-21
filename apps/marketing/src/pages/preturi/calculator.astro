@@ -14,8 +14,13 @@ import {
   pricingLinks,
   quote,
 } from '../../components/site/pricing';
+import {
+  jsonForScript,
+  pricingCalculatorStructuredData,
+} from '../../components/site/structuredData';
 import FluxLayout from '../../layouts/FluxLayout.astro';
 
+const structuredData = jsonForScript(pricingCalculatorStructuredData(Astro.site ?? Astro.url));
 const employees = 250;
 const members = 1;
 const initial = quote(employees, members, defaultPeriod);
@@ -23,6 +28,7 @@ const quoted = initial.plan.id === enterprise.id;
 ---
 
 <FluxLayout title={calculator.title} description={calculator.description} current="/preturi/">
+  <script slot="head" type="application/ld+json" set:html={structuredData} />
   <section class="calc" data-calculator data-billing-scope data-billing={defaultPeriod}>
     <div class="wrap">
       <header class="head">
