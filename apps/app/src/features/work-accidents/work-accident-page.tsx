@@ -1,5 +1,4 @@
 import { Button } from '@ssm-usor/ui/components/button';
-import { Skeleton } from '@ssm-usor/ui/components/skeleton';
 import { toast } from '@ssm-usor/ui/lib/toast';
 import { type ErrorComponentProps, getRouteApi, Link, useNavigate } from '@tanstack/react-router';
 import { Trash2 } from 'lucide-react';
@@ -13,11 +12,10 @@ import {
 import { useApi } from '@/api/use-api';
 import { replayMask } from '@/app/observability/replay-masking';
 import { NotFound, RouteError } from '@/app/route-states';
-import { BackLink } from '@/components/back-link';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { useMe } from '@/features/account/use-me';
 import { CurrentClientHeaderFact } from '@/features/clients/client-fact';
-import { HeaderFact, RecordHeader, RecordHeaderPending } from '@/features/clients/record-header';
+import { HeaderFact, RecordHeader } from '@/features/clients/record-header';
 import { formatRoDateOf } from '@/lib/dates';
 
 import { CaseEndingActions } from './case-ending-actions';
@@ -29,6 +27,7 @@ import type { AccidentCase } from './steps/step-parts';
 import { caseFailure } from './use-case-actions';
 import { caseTitle, consequenceSummary, investigatorLabel } from './work-accident-format';
 import { endingLabels } from './work-accident-labels';
+import { WorkAccidentBack, WorkAccidentPending } from './work-accident-pending';
 import { refreshWorkAccidents } from './work-accident-queries';
 
 const clientRoute = getRouteApi('/_authenticated/clienti/$clientId');
@@ -216,26 +215,6 @@ export function WorkAccidentError({ error }: ErrorComponentProps) {
       title="Evenimentul nu a putut fi încărcat"
       retryTestId="work-accident-retry"
       back={<WorkAccidentBack />}
-    />
-  );
-}
-
-export function WorkAccidentPending() {
-  return (
-    <div className="grid gap-5" aria-busy="true">
-      <RecordHeaderPending back={<WorkAccidentBack />} />
-      <Skeleton className="h-96 w-full rounded-xl" />
-    </div>
-  );
-}
-
-function WorkAccidentBack() {
-  const { clientId } = clientRoute.useParams();
-  return (
-    <BackLink
-      to="/clienti/$clientId/accidente-de-munca"
-      params={{ clientId }}
-      label="Înapoi la accidentele de muncă"
     />
   );
 }
