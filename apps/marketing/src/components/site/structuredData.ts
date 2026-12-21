@@ -1,8 +1,19 @@
+import pageDates from '../../lib/pageDates.json' with { type: 'json' };
 import { evacuationFaq, evacuationPlanPage, evacuationPlanPath } from '../evacuation-plan/copy';
-import { calculatorFaq, riskCalculatorPage, riskCalculatorPath } from '../risk-calculator/copy';
-import { safetySignsFaq, safetySignsPage, safetySignsPath } from '../safety-signs/copy';
-import { type Faq, faq, freeTools, links, page } from './copy';
-import type { FeaturePageData } from './features';
+import {
+  calculatorFaq,
+  calculatorHero,
+  riskCalculatorPage,
+  riskCalculatorPath,
+} from '../risk-calculator/copy';
+import {
+  safetySignsFaq,
+  safetySignsHero,
+  safetySignsPage,
+  safetySignsPath,
+} from '../safety-signs/copy';
+import { type Faq, faq, founder, freeTools, links, page } from './copy';
+import { featureMenuItems, type FeaturePageData } from './features';
 import { legalEntity } from './legal';
 import {
   calculator,
@@ -12,6 +23,15 @@ import {
   pricingPage,
   steppedPlans,
 } from './pricing';
+
+export const siteLanguage = 'ro-RO';
+export const countryRomania = { '@type': 'Country', name: 'Romania' } as const;
+
+const logoImage = { path: '/brand/logo.png', width: 2172, height: 724 } as const;
+
+function pageModified(path: string): string | undefined {
+  return (pageDates as Record<string, { updated: string }>)[path]?.updated;
+}
 
 function offers(site: URL) {
   const url = new URL(pricingLinks.page, site).href;
@@ -45,9 +65,10 @@ function software(site: URL) {
     name: page.siteName,
     applicationCategory: 'BusinessApplication',
     operatingSystem: 'Web',
-    inLanguage: 'ro',
+    inLanguage: siteLanguage,
     url: home,
     description: page.description,
+    featureList: featureMenuItems.map((item) => item.title),
     publisher: { '@id': organizationId(site) },
     offers: offers(site),
   };
@@ -58,7 +79,7 @@ function faqPage(id: string, url: string, items: Faq[]) {
     '@type': 'FAQPage',
     '@id': id,
     url,
-    inLanguage: 'ro',
+    inLanguage: siteLanguage,
     mainEntity: items.map((item) => ({
       '@type': 'Question',
       name: item.q,
@@ -80,6 +101,17 @@ export function websiteId(site: URL): string {
   return `${new URL('/', site).href}#website`;
 }
 
+export function founderPerson(site: URL) {
+  return {
+    '@type': 'Person',
+    '@id': `${new URL('/', site).href}#founder`,
+    name: founder.name,
+    jobTitle: founder.role,
+    url: founder.linkedin,
+    sameAs: [founder.linkedin],
+  };
+}
+
 export function breadcrumbList(site: URL, trail: { name: string; path: string }[]) {
   return {
     '@type': 'BreadcrumbList',
@@ -94,15 +126,33 @@ export function breadcrumbList(site: URL, trail: { name: string; path: string }[
 
 export function organization(site: URL) {
   const home = new URL('/', site).href;
+  const logoUrl = new URL(logoImage.path, site).href;
   return {
     '@type': 'Organization',
     '@id': organizationId(site),
     name: page.siteName,
     legalName: legalEntity.name,
+    description: page.description,
     url: home,
-    logo: new URL('/brand/logo.png', site).href,
+    logo: {
+      '@type': 'ImageObject',
+      '@id': `${home}#logo`,
+      url: logoUrl,
+      contentUrl: logoUrl,
+      width: logoImage.width,
+      height: logoImage.height,
+    },
     email: links.email,
     vatID: legalEntity.cui,
+    ...(legalEntity.registry && {
+      identifier: {
+        '@type': 'PropertyValue',
+        propertyID: 'Registrul Comerțului',
+        value: legalEntity.registry,
+      },
+    }),
+    areaServed: countryRomania,
+    knowsLanguage: siteLanguage,
     ...(legalEntity.city && {
       address: {
         '@type': 'PostalAddress',
@@ -114,7 +164,7 @@ export function organization(site: URL) {
       '@type': 'ContactPoint',
       contactType: 'customer support',
       email: links.email,
-      availableLanguage: 'ro',
+      availableLanguage: siteLanguage,
     },
     sameAs: links.social.map((profile) => profile.href),
   };
@@ -122,6 +172,7 @@ export function organization(site: URL) {
 
 export function homeStructuredData(site: URL) {
   const home = new URL('/', site).href;
+  const dateModified = pageModified('/');
 
   return {
     '@context': 'https://schema.org',
@@ -133,8 +184,19 @@ export function homeStructuredData(site: URL) {
         name: page.siteName,
         alternateName: page.alternateNames,
         url: home,
-        inLanguage: 'ro',
+        inLanguage: siteLanguage,
         publisher: { '@id': organizationId(site) },
+      },
+      {
+        '@type': 'WebPage',
+        '@id': home,
+        url: home,
+        name: page.title,
+        description: page.description,
+        inLanguage: siteLanguage,
+        ...(dateModified && { dateModified }),
+        isPartOf: { '@id': websiteId(site) },
+        about: { '@id': `${home}#software` },
       },
       software(site),
       faqPage(`${home}#intrebari`, home, faq.items),
@@ -144,17 +206,20 @@ export function homeStructuredData(site: URL) {
 
 export function pricingStructuredData(site: URL) {
   const url = new URL(pricingLinks.page, site).href;
+  const dateModified = pageModified(pricingLinks.page);
 
   return {
     '@context': 'https://schema.org',
     '@graph': [
+      organization(site),
       {
         '@type': 'WebPage',
         '@id': url,
         url,
         name: pricingPage.title,
         description: pricingPage.description,
-        inLanguage: 'ro',
+        inLanguage: siteLanguage,
+        ...(dateModified && { dateModified }),
         isPartOf: { '@id': websiteId(site) },
         about: { '@id': `${new URL('/', site).href}#software` },
         breadcrumb: breadcrumbList(site, [{ name: pricingPage.eyebrow, path: pricingLinks.page }]),
@@ -167,17 +232,20 @@ export function pricingStructuredData(site: URL) {
 
 export function pricingCalculatorStructuredData(site: URL) {
   const url = new URL(pricingLinks.calculator, site).href;
+  const dateModified = pageModified(pricingLinks.calculator);
 
   return {
     '@context': 'https://schema.org',
     '@graph': [
+      organization(site),
       {
         '@type': 'WebPage',
         '@id': url,
         url,
         name: calculator.title,
         description: calculator.description,
-        inLanguage: 'ro',
+        inLanguage: siteLanguage,
+        ...(dateModified && { dateModified }),
         isPartOf: { '@id': websiteId(site) },
         about: { '@id': `${new URL('/', site).href}#software` },
         breadcrumb: breadcrumbList(site, [
@@ -192,17 +260,20 @@ export function pricingCalculatorStructuredData(site: URL) {
 
 export function featureStructuredData(site: URL, feature: FeaturePageData) {
   const url = new URL(feature.href, site).href;
+  const dateModified = pageModified(feature.href);
 
   return {
     '@context': 'https://schema.org',
     '@graph': [
+      organization(site),
       {
         '@type': 'WebPage',
         '@id': url,
         url,
         name: feature.seoTitle,
         description: feature.seoDescription,
-        inLanguage: 'ro',
+        inLanguage: siteLanguage,
+        ...(dateModified && { dateModified }),
         isPartOf: { '@id': websiteId(site) },
         about: { '@id': `${new URL('/', site).href}#software` },
         breadcrumb: breadcrumbList(site, [{ name: feature.name, path: feature.href }]),
@@ -216,17 +287,20 @@ export function featureStructuredData(site: URL, feature: FeaturePageData) {
 export function evacuationPlanStructuredData(site: URL) {
   const url = new URL(evacuationPlanPath, site).href;
   const appId = `${url}#app`;
+  const dateModified = pageModified(evacuationPlanPath);
 
   return {
     '@context': 'https://schema.org',
     '@graph': [
+      organization(site),
       {
         '@type': 'WebPage',
         '@id': url,
         url,
         name: evacuationPlanPage.seoTitle,
         description: evacuationPlanPage.seoDescription,
-        inLanguage: 'ro',
+        inLanguage: siteLanguage,
+        ...(dateModified && { dateModified }),
         isPartOf: { '@id': websiteId(site) },
         about: { '@id': appId },
         breadcrumb: breadcrumbList(site, [
@@ -241,9 +315,10 @@ export function evacuationPlanStructuredData(site: URL) {
         applicationCategory: 'UtilitiesApplication',
         operatingSystem: 'Web',
         browserRequirements: 'Requires JavaScript',
-        inLanguage: 'ro',
+        inLanguage: siteLanguage,
         isAccessibleForFree: true,
         description: evacuationPlanPage.seoDescription,
+        featureList: evacuationPlanPage.features,
         publisher: { '@id': organizationId(site) },
         offers: {
           '@type': 'Offer',
@@ -259,17 +334,20 @@ export function evacuationPlanStructuredData(site: URL) {
 export function safetySignsStructuredData(site: URL) {
   const url = new URL(safetySignsPath, site).href;
   const appId = `${url}#software`;
+  const dateModified = pageModified(safetySignsPath);
 
   return {
     '@context': 'https://schema.org',
     '@graph': [
+      organization(site),
       {
         '@type': 'WebPage',
         '@id': url,
         url,
         name: safetySignsPage.seoTitle,
         description: safetySignsPage.seoDescription,
-        inLanguage: 'ro',
+        inLanguage: siteLanguage,
+        ...(dateModified && { dateModified }),
         isPartOf: { '@id': websiteId(site) },
         about: { '@id': appId },
         breadcrumb: breadcrumbList(site, [
@@ -277,16 +355,17 @@ export function safetySignsStructuredData(site: URL) {
         ]),
       },
       {
-        '@type': 'SoftwareApplication',
+        '@type': 'WebApplication',
         '@id': appId,
         name: safetySignsPage.appName,
         url,
         applicationCategory: 'UtilitiesApplication',
         operatingSystem: 'Web',
         browserRequirements: 'Requires JavaScript',
-        inLanguage: 'ro',
+        inLanguage: siteLanguage,
         isAccessibleForFree: true,
         description: safetySignsPage.seoDescription,
+        featureList: safetySignsHero.facts,
         publisher: { '@id': organizationId(site) },
         offers: {
           '@type': 'Offer',
@@ -303,7 +382,7 @@ export function riskCalculatorStructuredData(site: URL) {
   return freeCalculatorStructuredData(
     site,
     riskCalculatorPath,
-    riskCalculatorPage,
+    { ...riskCalculatorPage, features: calculatorHero.facts },
     calculatorFaq.items
   );
 }
@@ -311,36 +390,43 @@ export function riskCalculatorStructuredData(site: URL) {
 export function freeCalculatorStructuredData(
   site: URL,
   path: string,
-  tool: Pick<typeof riskCalculatorPage, 'seoTitle' | 'seoDescription' | 'appName'>,
+  tool: Pick<typeof riskCalculatorPage, 'seoTitle' | 'seoDescription' | 'appName'> & {
+    features?: string[];
+  },
   items: Faq[]
 ) {
   const url = new URL(path, site).href;
   const appId = `${url}#app`;
+  const dateModified = pageModified(path);
 
   return {
     '@context': 'https://schema.org',
     '@graph': [
+      organization(site),
       {
         '@type': 'WebPage',
         '@id': url,
         url,
         name: tool.seoTitle,
         description: tool.seoDescription,
-        inLanguage: 'ro',
+        inLanguage: siteLanguage,
+        ...(dateModified && { dateModified }),
         isPartOf: { '@id': websiteId(site) },
         about: { '@id': appId },
         breadcrumb: breadcrumbList(site, [{ name: toolName(path, tool.appName), path }]),
       },
       {
-        '@type': 'SoftwareApplication',
+        '@type': 'WebApplication',
         '@id': appId,
         name: tool.appName,
         url,
         applicationCategory: 'BusinessApplication',
         operatingSystem: 'Web',
-        inLanguage: 'ro',
+        browserRequirements: 'Requires JavaScript',
+        inLanguage: siteLanguage,
         isAccessibleForFree: true,
         description: tool.seoDescription,
+        ...(tool.features?.length && { featureList: tool.features }),
         publisher: { '@id': organizationId(site) },
         offers: {
           '@type': 'Offer',
@@ -349,6 +435,31 @@ export function freeCalculatorStructuredData(
         },
       },
       faqPage(`${url}#intrebari`, url, items),
+    ],
+  };
+}
+
+export function legalStructuredData(
+  site: URL,
+  doc: { path: string; title: string; description: string; updated: string }
+) {
+  const url = new URL(doc.path, site).href;
+
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      organization(site),
+      {
+        '@type': 'WebPage',
+        '@id': url,
+        url,
+        name: `${doc.title} — ${page.siteName}`,
+        description: doc.description,
+        inLanguage: siteLanguage,
+        dateModified: doc.updated,
+        isPartOf: { '@id': websiteId(site) },
+        breadcrumb: breadcrumbList(site, [{ name: doc.title, path: doc.path }]),
+      },
     ],
   };
 }

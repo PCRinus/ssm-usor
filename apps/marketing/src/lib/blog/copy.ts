@@ -1,8 +1,9 @@
-export const reviewerLinkedIn = 'https://www.linkedin.com/in/mircea-casapu/';
+import { founder } from '../../components/site/copy';
+
+export const reviewerLinkedIn = founder.linkedin;
 
 export const blogCopy = {
   name: 'Blog',
-  home: 'Acasă',
   title: 'Blog: SSM, SU și servicii externe | SSM Ușor',
   heading: 'Blog',
   description:
@@ -12,8 +13,8 @@ export const blogCopy = {
   topicsLabel: 'Subiecte',
   author: 'Echipa SSM Ușor',
   reviewedBy: 'revizuit de',
-  reviewer: 'Mircea Casapu',
-  reviewerRole: 'fondator SSM Ușor',
+  reviewer: founder.name,
+  reviewerRole: founder.role,
   updatedOn: 'actualizat pe',
   moreToRead: 'Mai citește',
   signup: {

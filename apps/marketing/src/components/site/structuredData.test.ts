@@ -1,29 +1,39 @@
 import { describe, expect, it } from 'vitest';
 
-import { evacuationFaq, evacuationPlanPath } from '../evacuation-plan/copy';
+import pageDates from '../../lib/pageDates.json' with { type: 'json' };
+import { evacuationFaq, evacuationPlanPage, evacuationPlanPath } from '../evacuation-plan/copy';
 import { extinguisherFaq, extinguisherPage, extinguisherPath } from '../extinguishers/copy';
-import { calculatorFaq, riskCalculatorPath } from '../risk-calculator/copy';
-import { safetySignsFaq, safetySignsPath } from '../safety-signs/copy';
+import { calculatorFaq, calculatorHero, riskCalculatorPath } from '../risk-calculator/copy';
+import { safetySignsFaq, safetySignsHero, safetySignsPath } from '../safety-signs/copy';
 import { links, page } from './copy';
-import { featurePages } from './features';
-import { legalEntity } from './legal';
+import { featureMenuItems, featurePages } from './features';
+import { legalEntity, legalUpdated } from './legal';
 import {
   evacuationPlanStructuredData,
   featureStructuredData,
   freeCalculatorStructuredData,
   homeStructuredData,
+  legalStructuredData,
+  organizationId,
   pricingCalculatorStructuredData,
   pricingStructuredData,
   riskCalculatorStructuredData,
   safetySignsStructuredData,
+  siteLanguage,
   websiteId,
 } from './structuredData';
 
 const site = new URL('https://ssmusor.ro');
+const dates = pageDates as Record<string, { updated: string }>;
+
+function graphNode(graph: Record<string, unknown>[], type: string) {
+  const found = graph.find((node) => node['@type'] === type);
+  expect(found, `missing ${type} node`).toBeDefined();
+  return found!;
+}
 
 function homeNode(type: string) {
-  const graph = homeStructuredData(site)['@graph'];
-  return graph.find((node) => node['@type'] === type) as Record<string, unknown>;
+  return graphNode(homeStructuredData(site)['@graph'] as Record<string, unknown>[], type);
 }
 
 function breadcrumbSteps(webPage: Record<string, unknown>) {
@@ -42,14 +52,31 @@ describe('home structured data', () => {
     expect(org.sameAs).toContain('https://www.linkedin.com/company/ssm-usor/');
   });
 
-  it('names the VAT number and a support contact', () => {
+  it('names the VAT number, registry identifier, logo object, and support contact', () => {
     const org = homeNode('Organization');
     expect(org.vatID).toBe(legalEntity.cui);
+    expect(org.description).toBe(page.description);
+    expect(org.identifier).toEqual({
+      '@type': 'PropertyValue',
+      propertyID: 'Registrul Comerțului',
+      value: legalEntity.registry,
+    });
+    expect(org.logo).toEqual({
+      '@type': 'ImageObject',
+      '@id': 'https://ssmusor.ro/#logo',
+      url: 'https://ssmusor.ro/brand/logo.png',
+      contentUrl: 'https://ssmusor.ro/brand/logo.png',
+      width: 2172,
+      height: 724,
+    });
+    expect(org.areaServed).toEqual({ '@type': 'Country', name: 'Romania' });
+    expect(org.knowsLanguage).toBe(siteLanguage);
+    expect(org.founder).toBeUndefined();
     expect(org.contactPoint).toEqual({
       '@type': 'ContactPoint',
       contactType: 'customer support',
       email: links.email,
-      availableLanguage: 'ro',
+      availableLanguage: siteLanguage,
     });
   });
 
@@ -61,25 +88,40 @@ describe('home structured data', () => {
     });
   });
 
-  it('declares alternate site names for Google site name fallback', () => {
+  it('declares alternate site names, WebPage dateModified, and SoftwareApplication features', () => {
     const webSite = homeNode('WebSite');
     expect(webSite['@id']).toBe(websiteId(site));
     expect(webSite.name).toBe(page.siteName);
     expect(webSite.alternateName).toEqual(['SSM Usor', 'ssmusor.ro']);
+    expect(webSite.inLanguage).toBe(siteLanguage);
+
+    const webPage = homeNode('WebPage');
+    expect(webPage.url).toBe('https://ssmusor.ro/');
+    expect(webPage.inLanguage).toBe(siteLanguage);
+    expect(webPage.dateModified).toBe(dates['/'].updated);
+    expect(webPage.isPartOf).toEqual({ '@id': websiteId(site) });
+
+    const app = homeNode('SoftwareApplication');
+    expect(app.inLanguage).toBe(siteLanguage);
+    expect(app.featureList).toEqual(featureMenuItems.map((item) => item.title));
   });
 });
 
 describe('pricing structured data', () => {
-  it('links the pricing page to the website and emits breadcrumbs', () => {
-    const graph = pricingStructuredData(site)['@graph'];
+  it('includes Organization, links the pricing page to the website, and emits dateModified and breadcrumbs', () => {
+    const graph = pricingStructuredData(site)['@graph'] as Record<string, unknown>[];
     expect(graph.map((node) => node['@type'])).toEqual([
+      'Organization',
       'WebPage',
       'SoftwareApplication',
       'FAQPage',
     ]);
+    expect(graphNode(graph, 'Organization')['@id']).toBe(organizationId(site));
 
-    const webPage = graph[0] as Record<string, unknown>;
+    const webPage = graphNode(graph, 'WebPage');
     expect(webPage.url).toBe('https://ssmusor.ro/preturi/');
+    expect(webPage.inLanguage).toBe(siteLanguage);
+    expect(webPage.dateModified).toBe(dates['/preturi/'].updated);
     expect(webPage.isPartOf).toEqual({ '@id': websiteId(site) });
     expect(breadcrumbSteps(webPage)).toEqual([
       { '@type': 'ListItem', position: 1, name: 'Acasă', item: 'https://ssmusor.ro/' },
@@ -88,11 +130,17 @@ describe('pricing structured data', () => {
   });
 
   it('places the pricing calculator under pricing in the breadcrumbs', () => {
-    const graph = pricingCalculatorStructuredData(site)['@graph'];
-    expect(graph.map((node) => node['@type'])).toEqual(['WebPage', 'SoftwareApplication']);
+    const graph = pricingCalculatorStructuredData(site)['@graph'] as Record<string, unknown>[];
+    expect(graph.map((node) => node['@type'])).toEqual([
+      'Organization',
+      'WebPage',
+      'SoftwareApplication',
+    ]);
 
-    const webPage = graph[0] as Record<string, unknown>;
+    const webPage = graphNode(graph, 'WebPage');
     expect(webPage.url).toBe('https://ssmusor.ro/preturi/calculator/');
+    expect(webPage.inLanguage).toBe(siteLanguage);
+    expect(webPage.dateModified).toBe(dates['/preturi/calculator/'].updated);
     expect(webPage.isPartOf).toEqual({ '@id': websiteId(site) });
     expect(breadcrumbSteps(webPage)).toEqual([
       { '@type': 'ListItem', position: 1, name: 'Acasă', item: 'https://ssmusor.ro/' },
@@ -108,32 +156,48 @@ describe('pricing structured data', () => {
 });
 
 describe('feature structured data', () => {
-  it.each(featurePages)('emits WebPage, SoftwareApplication and FAQPage for $slug', (feature) => {
-    const graph = featureStructuredData(site, feature)['@graph'];
-    const types = graph.map((node) => node['@type']);
-    expect(types).toEqual(['WebPage', 'SoftwareApplication', 'FAQPage']);
-    const webPage = graph[0] as Record<string, unknown>;
-    expect(webPage.url).toBe(`https://ssmusor.ro${feature.href}`);
-    expect(webPage.isPartOf).toEqual({ '@id': websiteId(site) });
-    expect(breadcrumbSteps(webPage)).toEqual([
-      { '@type': 'ListItem', position: 1, name: 'Acasă', item: 'https://ssmusor.ro/' },
-      {
-        '@type': 'ListItem',
-        position: 2,
-        name: feature.name,
-        item: `https://ssmusor.ro${feature.href}`,
-      },
-    ]);
-  });
+  it.each(featurePages)(
+    'emits Organization, WebPage, SoftwareApplication and FAQPage for $slug',
+    (feature) => {
+      const graph = featureStructuredData(site, feature)['@graph'] as Record<string, unknown>[];
+      expect(graph.map((node) => node['@type'])).toEqual([
+        'Organization',
+        'WebPage',
+        'SoftwareApplication',
+        'FAQPage',
+      ]);
+      const webPage = graphNode(graph, 'WebPage');
+      expect(webPage.url).toBe(`https://ssmusor.ro${feature.href}`);
+      expect(webPage.inLanguage).toBe(siteLanguage);
+      expect(webPage.dateModified).toBe(dates[feature.href].updated);
+      expect(webPage.isPartOf).toEqual({ '@id': websiteId(site) });
+      expect(breadcrumbSteps(webPage)).toEqual([
+        { '@type': 'ListItem', position: 1, name: 'Acasă', item: 'https://ssmusor.ro/' },
+        {
+          '@type': 'ListItem',
+          position: 2,
+          name: feature.name,
+          item: `https://ssmusor.ro${feature.href}`,
+        },
+      ]);
+    }
+  );
 });
 
 describe('evacuation plan structured data', () => {
-  it('emits WebPage, free WebApplication and FAQPage', () => {
-    const graph = evacuationPlanStructuredData(site)['@graph'];
-    expect(graph.map((node) => node['@type'])).toEqual(['WebPage', 'WebApplication', 'FAQPage']);
+  it('emits Organization, WebPage, free WebApplication and FAQPage', () => {
+    const graph = evacuationPlanStructuredData(site)['@graph'] as Record<string, unknown>[];
+    expect(graph.map((node) => node['@type'])).toEqual([
+      'Organization',
+      'WebPage',
+      'WebApplication',
+      'FAQPage',
+    ]);
 
-    const webPage = graph[0] as Record<string, unknown>;
+    const webPage = graphNode(graph, 'WebPage');
     expect(webPage.url).toBe(`https://ssmusor.ro${evacuationPlanPath}`);
+    expect(webPage.inLanguage).toBe(siteLanguage);
+    expect(webPage.dateModified).toBe(dates[evacuationPlanPath].updated);
     expect(webPage.isPartOf).toEqual({ '@id': websiteId(site) });
     expect(breadcrumbSteps(webPage)).toEqual([
       { '@type': 'ListItem', position: 1, name: 'Acasă', item: 'https://ssmusor.ro/' },
@@ -145,27 +209,32 @@ describe('evacuation plan structured data', () => {
       },
     ]);
 
-    const webApp = graph[1] as Record<string, unknown>;
+    const webApp = graphNode(graph, 'WebApplication');
     expect(webApp.url).toBe(links.evacuationPlanEditor);
+    expect(webApp.inLanguage).toBe(siteLanguage);
     expect(webApp.isAccessibleForFree).toBe(true);
+    expect(webApp.featureList).toEqual(evacuationPlanPage.features);
     expect(webApp.offers).toEqual({ '@type': 'Offer', price: 0, priceCurrency: 'EUR' });
 
-    const faqNode = graph[2] as { mainEntity: unknown[] };
+    const faqNode = graphNode(graph, 'FAQPage') as { mainEntity: unknown[] };
     expect(faqNode.mainEntity).toHaveLength(evacuationFaq.items.length);
   });
 });
 
 describe('safety signs structured data', () => {
-  it('emits WebPage, free SoftwareApplication and FAQPage', () => {
-    const graph = safetySignsStructuredData(site)['@graph'];
+  it('emits Organization, WebPage, free WebApplication and FAQPage', () => {
+    const graph = safetySignsStructuredData(site)['@graph'] as Record<string, unknown>[];
     expect(graph.map((node) => node['@type'])).toEqual([
+      'Organization',
       'WebPage',
-      'SoftwareApplication',
+      'WebApplication',
       'FAQPage',
     ]);
 
-    const webPage = graph[0] as Record<string, unknown>;
+    const webPage = graphNode(graph, 'WebPage');
     expect(webPage.url).toBe(`https://ssmusor.ro${safetySignsPath}`);
+    expect(webPage.inLanguage).toBe(siteLanguage);
+    expect(webPage.dateModified).toBe(dates[safetySignsPath].updated);
     expect(webPage.isPartOf).toEqual({ '@id': websiteId(site) });
     expect(breadcrumbSteps(webPage)).toEqual([
       { '@type': 'ListItem', position: 1, name: 'Acasă', item: 'https://ssmusor.ro/' },
@@ -177,27 +246,33 @@ describe('safety signs structured data', () => {
       },
     ]);
 
-    const app = graph[1] as Record<string, unknown>;
+    const app = graphNode(graph, 'WebApplication');
     expect(app.url).toBe(`https://ssmusor.ro${safetySignsPath}`);
+    expect(app.inLanguage).toBe(siteLanguage);
+    expect(app.browserRequirements).toBe('Requires JavaScript');
     expect(app.isAccessibleForFree).toBe(true);
+    expect(app.featureList).toEqual(safetySignsHero.facts);
     expect(app.offers).toEqual({ '@type': 'Offer', price: 0, priceCurrency: 'EUR' });
 
-    const faqNode = graph[2] as { mainEntity: unknown[] };
+    const faqNode = graphNode(graph, 'FAQPage') as { mainEntity: unknown[] };
     expect(faqNode.mainEntity).toHaveLength(safetySignsFaq.items.length);
   });
 });
 
 describe('risk calculator structured data', () => {
-  it('emits WebPage, free SoftwareApplication and FAQPage', () => {
-    const graph = riskCalculatorStructuredData(site)['@graph'];
+  it('emits Organization, WebPage, free WebApplication and FAQPage', () => {
+    const graph = riskCalculatorStructuredData(site)['@graph'] as Record<string, unknown>[];
     expect(graph.map((node) => node['@type'])).toEqual([
+      'Organization',
       'WebPage',
-      'SoftwareApplication',
+      'WebApplication',
       'FAQPage',
     ]);
 
-    const webPage = graph[0] as Record<string, unknown>;
+    const webPage = graphNode(graph, 'WebPage');
     expect(webPage.url).toBe(`https://ssmusor.ro${riskCalculatorPath}`);
+    expect(webPage.inLanguage).toBe(siteLanguage);
+    expect(webPage.dateModified).toBe(dates[riskCalculatorPath].updated);
     expect(webPage.isPartOf).toEqual({ '@id': websiteId(site) });
     expect(breadcrumbSteps(webPage)).toEqual([
       { '@type': 'ListItem', position: 1, name: 'Acasă', item: 'https://ssmusor.ro/' },
@@ -209,26 +284,37 @@ describe('risk calculator structured data', () => {
       },
     ]);
 
-    const softwareApp = graph[1] as Record<string, unknown>;
-    expect(softwareApp.url).toBe(`https://ssmusor.ro${riskCalculatorPath}`);
-    expect(softwareApp.isAccessibleForFree).toBe(true);
-    expect(softwareApp.offers).toEqual({ '@type': 'Offer', price: 0, priceCurrency: 'EUR' });
+    const webApp = graphNode(graph, 'WebApplication');
+    expect(webApp.url).toBe(`https://ssmusor.ro${riskCalculatorPath}`);
+    expect(webApp.inLanguage).toBe(siteLanguage);
+    expect(webApp.browserRequirements).toBe('Requires JavaScript');
+    expect(webApp.isAccessibleForFree).toBe(true);
+    expect(webApp.featureList).toEqual(calculatorHero.facts);
+    expect(webApp.offers).toEqual({ '@type': 'Offer', price: 0, priceCurrency: 'EUR' });
 
-    const faqNode = graph[2] as { mainEntity: unknown[] };
+    const faqNode = graphNode(graph, 'FAQPage') as { mainEntity: unknown[] };
     expect(faqNode.mainEntity).toHaveLength(calculatorFaq.items.length);
   });
 });
 
 describe('extinguisher calculator structured data', () => {
-  it('links to the website and emits breadcrumbs', () => {
+  it('links to the website and emits Organization, dateModified, features, and breadcrumbs', () => {
     const graph = freeCalculatorStructuredData(
       site,
       extinguisherPath,
       extinguisherPage,
       extinguisherFaq
-    )['@graph'];
-    const webPage = graph[0] as Record<string, unknown>;
+    )['@graph'] as Record<string, unknown>[];
+    expect(graph.map((node) => node['@type'])).toEqual([
+      'Organization',
+      'WebPage',
+      'WebApplication',
+      'FAQPage',
+    ]);
+
+    const webPage = graphNode(graph, 'WebPage');
     expect(webPage.isPartOf).toEqual({ '@id': websiteId(site) });
+    expect(webPage.dateModified).toBe(dates[extinguisherPath].updated);
     expect(breadcrumbSteps(webPage)).toEqual([
       { '@type': 'ListItem', position: 1, name: 'Acasă', item: 'https://ssmusor.ro/' },
       {
@@ -236,6 +322,38 @@ describe('extinguisher calculator structured data', () => {
         position: 2,
         name: 'Calculator stingătoare PSI',
         item: `https://ssmusor.ro${extinguisherPath}`,
+      },
+    ]);
+
+    const app = graphNode(graph, 'WebApplication');
+    expect(app.browserRequirements).toBe('Requires JavaScript');
+    expect(app.featureList).toEqual(extinguisherPage.features);
+  });
+});
+
+describe('legal structured data', () => {
+  it('emits Organization and WebPage with dateModified and breadcrumbs', () => {
+    const graph = legalStructuredData(site, {
+      path: '/termeni/',
+      title: 'Termeni și condiții',
+      description: 'Condițiile de utilizare.',
+      updated: legalUpdated['/termeni/'],
+    })['@graph'] as Record<string, unknown>[];
+    expect(graph.map((node) => node['@type'])).toEqual(['Organization', 'WebPage']);
+
+    const webPage = graphNode(graph, 'WebPage');
+    expect(webPage.url).toBe('https://ssmusor.ro/termeni/');
+    expect(webPage.name).toBe('Termeni și condiții — SSM Ușor');
+    expect(webPage.inLanguage).toBe(siteLanguage);
+    expect(webPage.dateModified).toBe(legalUpdated['/termeni/']);
+    expect(webPage.isPartOf).toEqual({ '@id': websiteId(site) });
+    expect(breadcrumbSteps(webPage)).toEqual([
+      { '@type': 'ListItem', position: 1, name: 'Acasă', item: 'https://ssmusor.ro/' },
+      {
+        '@type': 'ListItem',
+        position: 2,
+        name: 'Termeni și condiții',
+        item: 'https://ssmusor.ro/termeni/',
       },
     ]);
   });
