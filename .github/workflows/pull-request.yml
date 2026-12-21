@@ -430,6 +430,57 @@ jobs:
           retention-days: 7
           overwrite: true
 
+  # What the public site stores and sends for each answer to the cookie card.
+  marketing-browser:
+    name: Marketing browser tests
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.test_other_packages), '@ssm-usor/marketing')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/setup
+        with:
+          turbo-cache: restore-only
+          cache-scope: validate
+
+      - name: Read the Playwright version
+        id: playwright
+        run: echo "version=$(pnpm --filter @ssm-usor/marketing exec playwright --version | tr -cd '0-9.')" >> "$GITHUB_OUTPUT"
+
+      - name: Restore the Chromium download
+        id: chromium-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+
+      - name: Install Chromium
+        if: steps.chromium-cache.outputs.cache-hit != 'true'
+        run: pnpm --filter @ssm-usor/marketing exec playwright install --with-deps chromium
+
+      - name: Install Chromium's system packages
+        if: steps.chromium-cache.outputs.cache-hit == 'true'
+        run: pnpm --filter @ssm-usor/marketing exec playwright install-deps chromium
+
+      - name: Build the packages the site imports from their build output
+        run: pnpm exec turbo run build --filter=@ssm-usor/marketing^...
+
+      - name: Run the browser tests
+        run: pnpm --filter @ssm-usor/marketing test:e2e
+
+      - name: Upload the test report
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-marketing
+          path: |
+            apps/marketing/playwright-report/
+            apps/marketing/test-results/
+          retention-days: 7
+          overwrite: true
+
   # The unit test jobs have no PDF converter, so the engine's conversion tests run here when
   # the document engine, its contract inputs, or the converter image change.
   convert-templates:
