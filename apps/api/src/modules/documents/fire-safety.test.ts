@@ -1864,7 +1864,6 @@ describe('a fire-safety document generated again', () => {
     expect(Object.keys(context.fire ?? {}).sort()).toEqual([
       'decisionNumbers',
       'hasExteriorHydrants',
-      'hasThirdParties',
       'representativeRoleRunOn',
       'workplaces',
     ]);
@@ -1950,7 +1949,7 @@ describe('a fire-safety document generated again', () => {
     expect(missingFireSafetyData(incomplete, 'fire_substances_list')).toEqual(['fire.substances']);
     for (const typeKey of ['fire_substances_list', 'fire_site_sheet']) {
       const context = buildPartialFireSafetyContext(incomplete, typeKey);
-      expect(context.fire).not.toHaveProperty('substances');
+      expect(context.fire?.substances).toEqual({ state: 'listed', none: false, listed: true });
       expect(context.fire).not.toHaveProperty('siteSheet');
       expect(context.fire).toHaveProperty('waste');
       expect(context).toHaveProperty('client');

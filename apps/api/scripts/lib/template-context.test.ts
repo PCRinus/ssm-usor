@@ -40,6 +40,7 @@ import {
   documentData,
   type DocumentFacts,
   documentGapConcerns,
+  documentGapRefuses,
   missingDocumentData,
 } from '../../src/modules/documents/context';
 import { facts, workshopId } from '../../src/modules/documents/context.fixture';
@@ -48,6 +49,7 @@ import {
   buildPartialFireSafetyContext,
   fireSafetyDocumentData,
   fireSafetyGapConcerns,
+  fireSafetyGapRefuses,
   missingFireSafetyData,
 } from '../../src/modules/documents/fire-safety';
 import { snapshotPaths } from '../../src/modules/documents/gaps';
@@ -371,7 +373,7 @@ describe('a document generated again while the set lacks data', () => {
             typeKey,
             {
               printedGaps: (absentPaths) =>
-                missing.filter((code) => documentGapConcerns(code, absentPaths, variant)),
+                missing.filter((code) => documentGapRefuses(code, absentPaths, variant)),
             }
           )
         )
@@ -1436,7 +1438,7 @@ describe('the fire-safety templates', () => {
             typeKey,
             {
               printedGaps: (absentPaths) =>
-                missing.filter((code) => fireSafetyGapConcerns(code, absentPaths, dated)),
+                missing.filter((code) => fireSafetyGapRefuses(code, absentPaths, dated)),
             }
           )
         )
@@ -1460,7 +1462,7 @@ describe('the fire-safety templates', () => {
             entry.typeKey,
             {
               printedGaps: (absentPaths) =>
-                missing.filter((code) => fireSafetyGapConcerns(code, absentPaths, dated)),
+                missing.filter((code) => fireSafetyGapRefuses(code, absentPaths, dated)),
             }
           )
         );
@@ -1506,6 +1508,7 @@ describe('the fire-safety templates', () => {
     expect(refusedTypes(noneListed)).toEqual(
       refusing(
         [
+          'fire_decision_organization',
           'fire_decision_training',
           'fire_decision_instructions',
           'fire_decision_seasons',

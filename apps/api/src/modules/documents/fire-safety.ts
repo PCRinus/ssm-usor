@@ -263,10 +263,7 @@ type FireWorkplaceContext = {
   smokingPlace: string | null;
 };
 
-/**
- * Who gives one kind of training. The template names the technician from `provider` and
- * `fireSafetyTechnician`: kept outside `fire` so their own gaps do not drop `fire`.
- */
+/** Who gives one kind of training. The template names the technician from `provider` and `fireSafetyTechnician`. */
 type FireTrainers = {
   /** "Ion POP și Ana RUS – conducătorii locurilor de muncă"; null where the technician alone trains. */
   workplaceManagers: string | null;
@@ -548,8 +545,8 @@ export type FireSafetyContext = {
   fireThemes?: FireThemesContext;
   /**
    * The decisions' numbers again, outside `fire`, for the forms that print nothing else of it:
-   * the schedule 3.2 annexed to decision 2, the reports and records of section 6 naming decisions
-   * 2 and 9. They would otherwise wait for the facts `fire` waits for.
+   * the schedule 3.2 annexed to decision 2, and the reports and records of section 6 naming
+   * decisions 2 and 9.
    */
   fireDecisionNumbers: Record<FireDecision, string>;
   fireTrainingSchedule: FireTrainingScheduleContext;
@@ -721,11 +718,14 @@ export const incompleteFireSubstances = ({
 
 const workplaceMissingPaths = [
   'fire.workplaces',
+  'fire.workplaceManagers',
   'fire.hasExteriorHydrants',
   'fire.hasGasExtinguishers',
   'fire.schedules',
   'fire.siteSheet',
   'fire.annualReport',
+  'hasDetectionOrSprinklers',
+  'hasWaterReserve',
   'fireDrills',
   'fireControlReport',
   'extinguisherRegister',
@@ -754,6 +754,7 @@ const printedAs: Record<FireSafetyMissingData, readonly string[]> = {
   ],
   'fire.trainingSchedule': [
     'fire.schedule',
+    'fire.hasThirdParties',
     'fire.siteSheet',
     'fire.annualReport',
     'fireThemes',
@@ -825,38 +826,71 @@ function missingFireSafetyPaths(
   code: FireSafetyMissingData
 ): readonly string[] {
   if (code === 'fire.trainingSchedule') {
+    const { card } = facts.fireSafety;
     const hasAdmin = facts.jobPositions.some(
       (position) => position.staffCategory === 'technical_administrative'
     );
     const hasExecution = facts.jobPositions.some(
       (position) => position.staffCategory === 'execution'
     );
-    return [
-      'fire.schedule.periodicHours',
-      'fire.schedule.periodicLabel',
-      'fire.schedule.firstMonth',
-      'fire.schedule.firstMonthLabel',
-      'fire.schedule.dayFrom',
-      'fire.schedule.dayTo',
-      ...(hasAdmin
-        ? [
-            'fire.schedule.administrativeIntervalMonths',
-            'fire.schedule.administrativeIntervalLabel',
-            'fire.schedule.administrativeMonths',
-          ]
-        : []),
-      ...(hasExecution
-        ? [
-            'fire.schedule.workerIntervalMonths',
-            'fire.schedule.workerIntervalLabel',
-            'fire.schedule.workerMonths',
-          ]
-        : []),
-      'fire.siteSheet',
-      'fire.annualReport',
-      'fireThemes',
-      'fireTrainingSchedule',
-    ];
+    const paths: string[] = [];
+    if (card === null) paths.push('fire.hasThirdParties');
+    if (card === null || card.periodicTrainingHours === null) {
+      paths.push(
+        'fire.schedule.periodicHours',
+        'fire.schedule.periodicLabel',
+        'fire.siteSheet',
+        'fire.annualReport',
+        'fireThemes',
+        'fireTrainingSchedule'
+      );
+    }
+    if (card === null || card.trainingFirstMonth === null) {
+      paths.push(
+        'fire.schedule.firstMonth',
+        'fire.schedule.firstMonthLabel',
+        ...(hasAdmin ? ['fire.schedule.administrativeMonths'] : []),
+        ...(hasExecution ? ['fire.schedule.workerMonths'] : []),
+        'fire.annualReport',
+        'fireThemes',
+        'fireTrainingSchedule'
+      );
+    }
+    if (card === null || card.trainingDayFrom === null) {
+      paths.push('fire.schedule.dayFrom', 'fireTrainingSchedule');
+    }
+    if (card === null || card.trainingDayTo === null) {
+      paths.push('fire.schedule.dayTo', 'fireTrainingSchedule');
+    }
+    if (hasAdmin && (card === null || card.administrativeTrainingIntervalMonths === null)) {
+      paths.push(
+        'fire.schedule.administrativeIntervalMonths',
+        'fire.schedule.administrativeIntervalLabel',
+        'fire.schedule.administrativeMonths',
+        'fire.siteSheet',
+        'fire.annualReport',
+        'fireThemes',
+        'fireTrainingSchedule'
+      );
+    }
+    if (hasExecution && (card === null || card.workerTrainingIntervalMonths === null)) {
+      paths.push(
+        'fire.schedule.workerIntervalMonths',
+        'fire.schedule.workerIntervalLabel',
+        'fire.schedule.workerMonths',
+        'fire.siteSheet',
+        'fire.annualReport',
+        'fireThemes',
+        'fireTrainingSchedule'
+      );
+    }
+    return [...new Set(paths)];
+  }
+  if (code === 'fire.substances') {
+    const { state, entries } = facts.fireSafety.substances;
+    return state === 'listed' && entries.length > 0
+      ? ['fire.substances.entries', 'fire.siteSheet']
+      : printedAs[code];
   }
   if (code !== 'fire.workplaces') return printedAs[code];
   const workplaces = withActivity(facts.workplaces);
@@ -889,7 +923,14 @@ function missingFireSafetyPaths(
     paths.push('fire.workplaces[].ignitionSources');
   }
   if (!workplaces.every((workplace) => filled(workplace.fireRiskEquipment))) {
-    paths.push('fire.workplaces[].fireRiskEquipment', 'fire.siteSheet');
+    paths.push('fire.workplaces[].fireRiskEquipment');
+    if (
+      !workplaces.every(
+        (workplace) => workplace.kind === 'mobile_site' || filled(workplace.fireRiskEquipment)
+      )
+    ) {
+      paths.push('fire.siteSheet');
+    }
   }
   return paths;
 }
@@ -907,6 +948,12 @@ export const fireSafetyGapConcerns: (
   printedPaths: readonly string[],
   facts?: FireSafetySetFacts
 ) => boolean = fireSafetyGaps.concerns;
+
+export const fireSafetyGapRefuses: (
+  code: string,
+  absentPaths: readonly string[],
+  facts?: FireSafetySetFacts
+) => boolean = fireSafetyGaps.refuses;
 
 /**
  * Call `missingFireSafetyData` first: this throws when something is missing. The provider's
@@ -934,7 +981,7 @@ const neitherAlarmNorExtinguishing = new Set<FireInstallationKind>([
 ]);
 const kindsWithRegister = new Set<FireInstallationKind>(fireInstallationKindsWithRegister);
 
-// A part is only called when no gap leaves it out, which is what makes its `!` safe.
+// Every non-null assertion below sits behind `scope.include(...)` for the path its gap covers.
 function fireSafetyContextParts(
   facts: FireSafetySetFacts,
   scope: ContextScope
@@ -1155,38 +1202,64 @@ function fireContext(
   const periodicLabel = () =>
     countOf(card!.periodicTrainingHours!, 'oră', 'ore').replace(' ', '\u00a0');
 
-  if (!scope.omitted('fire.schedule.periodicHours') && scope.wanted('fire.schedule') && card) {
+  if (card && scope.wanted('fire.schedule') && !scope.omitted('fire.schedule')) {
     const administrative = postsByCategory('technical_administrative');
     const execution = postsByCategory('execution');
-    result.schedule = {
-      periodicHours: card.periodicTrainingHours!,
-      periodicLabel: periodicLabel(),
-      ...(administrative.length === 0
-        ? {}
-        : {
-            administrativeIntervalMonths: card.administrativeTrainingIntervalMonths!,
-            administrativeIntervalLabel: countOf(
-              card.administrativeTrainingIntervalMonths!,
-              'lună',
-              'luni'
-            ),
-            administrativeMonths: months(
-              card.trainingFirstMonth!,
-              card.administrativeTrainingIntervalMonths!
-            ),
-          }),
-      ...(execution.length === 0
-        ? {}
-        : {
-            workerIntervalMonths: card.workerTrainingIntervalMonths!,
-            workerIntervalLabel: countOf(card.workerTrainingIntervalMonths!, 'lună', 'luni'),
-            workerMonths: months(card.trainingFirstMonth!, card.workerTrainingIntervalMonths!),
-          }),
-      firstMonth: card.trainingFirstMonth!,
-      firstMonthLabel: monthNames[card.trainingFirstMonth! - 1]!,
-      dayFrom: card.trainingDayFrom!,
-      dayTo: card.trainingDayTo!,
-    };
+    const schedule: Partial<FireContext['schedule']> = {};
+    if (card.periodicTrainingHours !== null) {
+      if (scope.include('fire.schedule.periodicHours')) {
+        schedule.periodicHours = card.periodicTrainingHours;
+      }
+      if (scope.include('fire.schedule.periodicLabel')) {
+        schedule.periodicLabel = periodicLabel();
+      }
+    }
+    if (administrative.length > 0 && card.administrativeTrainingIntervalMonths !== null) {
+      if (scope.include('fire.schedule.administrativeIntervalMonths')) {
+        schedule.administrativeIntervalMonths = card.administrativeTrainingIntervalMonths;
+      }
+      if (scope.include('fire.schedule.administrativeIntervalLabel')) {
+        schedule.administrativeIntervalLabel = countOf(
+          card.administrativeTrainingIntervalMonths,
+          'lună',
+          'luni'
+        );
+      }
+      if (card.trainingFirstMonth !== null && scope.include('fire.schedule.administrativeMonths')) {
+        schedule.administrativeMonths = months(
+          card.trainingFirstMonth,
+          card.administrativeTrainingIntervalMonths
+        );
+      }
+    }
+    if (execution.length > 0 && card.workerTrainingIntervalMonths !== null) {
+      if (scope.include('fire.schedule.workerIntervalMonths')) {
+        schedule.workerIntervalMonths = card.workerTrainingIntervalMonths;
+      }
+      if (scope.include('fire.schedule.workerIntervalLabel')) {
+        schedule.workerIntervalLabel = countOf(card.workerTrainingIntervalMonths, 'lună', 'luni');
+      }
+      if (card.trainingFirstMonth !== null && scope.include('fire.schedule.workerMonths')) {
+        schedule.workerMonths = months(card.trainingFirstMonth, card.workerTrainingIntervalMonths);
+      }
+    }
+    if (card.trainingFirstMonth !== null) {
+      if (scope.include('fire.schedule.firstMonth')) {
+        schedule.firstMonth = card.trainingFirstMonth;
+      }
+      if (scope.include('fire.schedule.firstMonthLabel')) {
+        schedule.firstMonthLabel = monthNames[card.trainingFirstMonth - 1]!;
+      }
+    }
+    if (card.trainingDayFrom !== null && scope.include('fire.schedule.dayFrom')) {
+      schedule.dayFrom = card.trainingDayFrom;
+    }
+    if (card.trainingDayTo !== null && scope.include('fire.schedule.dayTo')) {
+      schedule.dayTo = card.trainingDayTo;
+    }
+    if (Object.keys(schedule).length > 0) {
+      result.schedule = schedule as FireContext['schedule'];
+    }
   }
 
   if (scope.include('fire.staff')) {
@@ -1249,6 +1322,9 @@ function fireContext(
   const allHaveRiskEquipment = facts.workplaces.every((workplace) =>
     filled(workplace.fireRiskEquipment)
   );
+  const allFixedSpacesHaveRiskEquipment = facts.workplaces.every(
+    (workplace) => workplace.kind === 'mobile_site' || filled(workplace.fireRiskEquipment)
+  );
 
   if (scope.include('fire.workplaces') && facts.workplaces.length > 0) {
     const holding = (role: ResponsiblePersonRole) => withRole(facts.responsiblePersons, role);
@@ -1284,11 +1360,12 @@ function fireContext(
     const includeFirstIntervention =
       !scope.omitted('fire.workplaces[].firstIntervention') &&
       Boolean(people().interventionLeader) &&
-      [
-        'fire.workplaces[].firstIntervention',
-        'fire.workplaces[].firstInterventionNames',
-        'fire.workplaces[].interventionLeaderName',
-      ].some((path) => scope.wanted(path));
+      ['fire.workplaces[].firstIntervention', 'fire.workplaces[].firstInterventionNames'].some(
+        (path) => scope.wanted(path)
+      );
+    const includeInterventionLeaderName =
+      scope.include('fire.workplaces[].interventionLeaderName') &&
+      Boolean(people().interventionLeader);
     const includeSmokingPlace =
       card?.smokingPolicy != null && scope.include('fire.workplaces[].smokingPlace');
 
@@ -1299,7 +1376,7 @@ function fireContext(
         ? (person: { workplaceId: string | null }) => person.workplaceId === workplace.id
         : servesAt(workplace.id);
       const manager =
-        includeManager || includeFirstIntervention
+        includeManager || includeFirstIntervention || includeInterventionLeaderName
           ? managers
               .filter(servesAt(workplace.id))
               .sort(
@@ -1378,6 +1455,17 @@ function fireContext(
         entry.hasPlaces = placed.length > 0;
       }
       if (includeManager) entry.manager = manager ?? null;
+      const leaderHere =
+        includeFirstIntervention || includeInterventionLeaderName
+          ? (leaders.find((person) => person.workplaceId === workplace.id) ??
+            leaders.find((person) => !mobileSite && person.workplaceId === null))
+          : undefined;
+      const interventionLeaderName =
+        includeFirstIntervention || includeInterventionLeaderName
+          ? leaderHere
+            ? asPerson(leaderHere).name
+            : (manager?.name ?? people().interventionLeader!.name)
+          : undefined;
       if (includeFirstIntervention) {
         const firstIntervention = facts.responsiblePersons
           .filter(
@@ -1399,18 +1487,14 @@ function fireContext(
                 .map((role) => roleLabels[role]!)
             ),
           }));
-        const leaderHere =
-          leaders.find((person) => person.workplaceId === workplace.id) ??
-          leaders.find((person) => !mobileSite && person.workplaceId === null);
-        const interventionLeaderName = leaderHere
-          ? asPerson(leaderHere).name
-          : (manager?.name ?? people().interventionLeader!.name);
         entry.firstIntervention = firstIntervention;
         entry.firstInterventionNames =
           firstIntervention.length > 0
             ? listed(firstIntervention.map((person) => person.name))
-            : interventionLeaderName;
-        entry.interventionLeaderName = interventionLeaderName;
+            : interventionLeaderName!;
+      }
+      if (includeInterventionLeaderName) {
+        entry.interventionLeaderName = interventionLeaderName!;
       }
       if (includeSmokingPlace) entry.smokingPlace = mobileSite ? null : smokingPlace();
       return entry as FireWorkplaceContext;
@@ -1427,8 +1511,8 @@ function fireContext(
   if (scope.include('fire.hasGasExtinguishers') && facts.workplaces.length > 0) {
     result.hasGasExtinguishers = hasGasExtinguishers();
   }
-  if (scope.include('fire.hasThirdParties')) {
-    result.hasThirdParties = card?.hasThirdParties ?? false;
+  if (scope.include('fire.hasThirdParties') && card) {
+    result.hasThirdParties = card.hasThirdParties;
   }
   if (scope.include('fire.smoking') && card?.smokingPolicy != null) {
     result.smoking = {
@@ -1446,7 +1530,18 @@ function fireContext(
     };
   }
   if (scope.include('fire.substances')) {
-    result.substances = fireSubstances(facts.fireSafety.substances);
+    if (scope.include('fire.substances.entries')) {
+      result.substances = fireSubstances(facts.fireSafety.substances);
+    } else if (
+      facts.fireSafety.substances.state === 'listed' &&
+      facts.fireSafety.substances.entries.length > 0
+    ) {
+      result.substances = {
+        state: 'listed',
+        none: false,
+        listed: true,
+      } as FireContext['substances'];
+    }
   }
   if (
     facts.period !== null &&
@@ -1473,7 +1568,7 @@ function fireContext(
     scope.include('fire.siteSheet') &&
     facts.workplaces.length > 0 &&
     allHaveActivity &&
-    allHaveRiskEquipment
+    allFixedSpacesHaveRiskEquipment
   ) {
     const resolvedPeople = namedPeople();
     if (resolvedPeople) {
@@ -1572,7 +1667,7 @@ function installationSheets({
 
 const printedOrGap = (text: string | null) => text?.trim() || unfilledMark;
 
-/** Never reached with an incomplete entry, which `fire.substances` leaves the whole `fire` out for. */
+/** Never reached with an incomplete entry, which `fire.substances` leaves `entries` out for. */
 export function fireSubstances({
   state,
   entries,

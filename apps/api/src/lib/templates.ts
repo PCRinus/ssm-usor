@@ -49,7 +49,7 @@ export function missingDocumentDataError(missing: MissingDocumentData[]) {
  * `printing` sets the data in type, for the file only.
  * `project` keeps only the paths the template actually read (plus any `retain` paths read by
  * downstream consumers) instead of whole top-level keys.
- * `printedGaps` names the gaps behind the top-level names the template found no value for;
+ * `printedGaps` names the gaps behind the paths the template found no value for;
  * when there are any, the document is refused for them rather than left with a gap.
  */
 export function merge(
@@ -62,7 +62,7 @@ export function merge(
     project = false,
     retain = [],
   }: {
-    printedGaps?: (absentNames: string[]) => MissingDocumentData[];
+    printedGaps?: (absentPaths: string[]) => MissingDocumentData[];
     printing?: (data: Record<string, unknown>) => Record<string, unknown>;
     project?: boolean;
     retain?: readonly string[];

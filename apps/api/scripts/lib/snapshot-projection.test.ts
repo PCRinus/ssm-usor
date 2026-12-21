@@ -37,9 +37,11 @@ import { merge } from '../../src/lib/templates';
 import {
   buildDocumentContext,
   buildPartialDocumentContext,
+  decisionNumberOf,
   documentData,
   type DocumentFacts,
   documentGapConcerns,
+  documentGapRefuses,
   missingDocumentData,
 } from '../../src/modules/documents/context';
 import { facts, workshopId } from '../../src/modules/documents/context.fixture';
@@ -48,6 +50,7 @@ import {
   buildPartialFireSafetyContext,
   fireSafetyDocumentData,
   fireSafetyGapConcerns,
+  fireSafetyGapRefuses,
   missingFireSafetyData,
 } from '../../src/modules/documents/fire-safety';
 import { snapshotPaths } from '../../src/modules/documents/gaps';
@@ -86,6 +89,17 @@ const datedFor = (typeKey: string, source: DocumentFacts): DocumentFacts => ({
 const baseFacts: DocumentFacts = {
   ...facts,
   eventRegisters: buildEventRegisters([registerCaseFixture()]),
+  decisionsInRun: [],
+  decisionDocuments: {
+    decision_imminent_danger: {
+      number: facts.firstDecisionNumber + 3,
+      issueDate: facts.issueDate,
+    },
+    decision_workers_representative: {
+      number: facts.firstDecisionNumber + 4,
+      issueDate: facts.issueDate,
+    },
+  },
 };
 
 function mergeSetDocument(
@@ -667,15 +681,20 @@ describe('projected snapshots across all 59 real SSM and SU templates', () => {
   });
 
   describe('clearing a field marks only the drafts that print or retain it via presentDocuments', () => {
+    const ssmContext = buildDocumentContext(baseFacts);
     const rowsFor = (set: 'ssm' | 'fire'): DocumentRow[] =>
       baseline
-        .filter((item) => item.set === set)
+        .filter(
+          (item) =>
+            item.set === set &&
+            (set !== 'ssm' || item.entry.typeKey !== 'decision_workers_representative')
+        )
         .map((item) => ({
           id: `doc-${item.entry.typeKey}`,
           client_id: 'client-1',
           type_key: item.entry.typeKey,
           title: item.entry.typeKey,
-          decision_number: null,
+          decision_number: set === 'ssm' ? decisionNumberOf(ssmContext, item.entry.typeKey) : null,
           period: isDatedDocumentType(item.entry.typeKey) ? 20262 : null,
           document_group: documentSetGroups[set === 'ssm' ? 'occupational_safety' : 'fire_safety'],
           document_revisions: [
@@ -759,18 +778,201 @@ describe('projected snapshots across all 59 real SSM and SU templates', () => {
       ]);
     });
 
-    it('clearing trainingDayTo leaves employer_briefing, protective_equipment_list and risk_assessment clean', async () => {
+    it('clearing trainingDayTo in SSM marks only decision_training', async () => {
       const cleared: DocumentFacts = {
         ...baseFacts,
         client: { ...baseFacts.client, trainingDayTo: null },
       };
-      const stale = await staleIn('ssm', cleared);
-      expect(stale).toContain('decision_training');
-      expect(stale).toContain('own_instructions');
-      expect(stale).toContain('training_themes');
-      expect(stale).not.toContain('employer_briefing');
-      expect(stale).not.toContain('protective_equipment_list');
-      expect(stale).not.toContain('risk_assessment');
+      expect(await staleIn('ssm', cleared)).toEqual(['decision_training']);
+    });
+
+    it('clearing trainingDayTo in SU marks only fire_decision_training and fire_training_schedule', async () => {
+      const cleared: DocumentFacts = {
+        ...baseFacts,
+        fireSafety: {
+          ...baseFacts.fireSafety,
+          card: { ...baseFacts.fireSafety.card!, trainingDayTo: null },
+        },
+      };
+      expect(await staleIn('fire', cleared)).toEqual([
+        'fire_decision_training',
+        'fire_training_schedule',
+      ]);
+    });
+
+    it('clearing a listed substance quantity leaves fire_workplace_organization clean and marks only fire_substances_list and fire_site_sheet', async () => {
+      const cleared: DocumentFacts = {
+        ...baseFacts,
+        fireSafety: {
+          ...baseFacts.fireSafety,
+          substances: {
+            state: 'listed',
+            entries: baseFacts.fireSafety.substances.entries.map((entry, index) =>
+              index === 0 ? { ...entry, quantity: null } : entry
+            ),
+          },
+        },
+      };
+      expect(await staleIn('fire', cleared)).toEqual(['fire_site_sheet', 'fire_substances_list']);
+    });
+
+    it('clearing fireRiskEquipment on a mobile site leaves fire_site_sheet clean', async () => {
+      const withMobileSite: DocumentFacts = {
+        ...baseFacts,
+        workplaces: baseFacts.workplaces.map((workplace) =>
+          workplace.id === workshopId
+            ? { ...workplace, kind: 'mobile_site', floorAreaM2: null, extinguisherNorm: null }
+            : workplace
+        ),
+      };
+      const mobileCleared: DocumentFacts = {
+        ...withMobileSite,
+        workplaces: withMobileSite.workplaces.map((workplace) =>
+          workplace.id === workshopId ? { ...workplace, fireRiskEquipment: null } : workplace
+        ),
+      };
+      const sheetItem = baseline.find((each) => each.entry.typeKey === 'fire_site_sheet')!;
+      const sheetBefore = mergeSetDocument(
+        'fire',
+        'fire_site_sheet',
+        sheetItem.entry.path,
+        withMobileSite,
+        true
+      );
+      const presented = await presentDocuments(
+        emptyAnnexDb as never,
+        [
+          {
+            id: 'doc-site-sheet',
+            client_id: 'client-1',
+            type_key: 'fire_site_sheet',
+            title: 'fire_site_sheet',
+            decision_number: null,
+            period: null,
+            document_group: documentSetGroups.fire_safety,
+            document_revisions: [
+              {
+                id: 'rev-site-sheet',
+                revision: 1,
+                status: 'draft',
+                docx_path: 'fire_site_sheet.docx',
+                pdf_path: null,
+                generation_id: 'gen-1',
+                data_snapshot: JSON.parse(JSON.stringify(sheetBefore.snapshot)) as Json,
+                edited_at: null,
+                issued_at: null,
+                created_at: '2026-01-19T00:00:00Z',
+                document_generations: {
+                  issue_date: baseFacts.issueDate,
+                  first_decision_number: baseFacts.firstDecisionNumber,
+                },
+                document_template_versions: null,
+                document_signed_copies: null,
+              },
+            ],
+          },
+        ],
+        { ...mobileCleared, set: 'fire_safety', clientArchived: false }
+      );
+      expect(presented[0]?.draft?.dataChanged).toBe(false);
+    });
+
+    it('refuses fire_decision_organization when no workplace is listed and fire_decision_control when card is null', () => {
+      const noListedWorkplaces: DocumentFacts = {
+        ...baseFacts,
+        workplaces: baseFacts.workplaces.map((workplace) => ({
+          ...workplace,
+          officeHasActivity: false,
+        })),
+      };
+      const orgItem = baseline.find((each) => each.entry.typeKey === 'fire_decision_organization')!;
+      const orgMissing = missingFireSafetyData(noListedWorkplaces, 'fire_decision_organization');
+      expect(() =>
+        merge(
+          readTemplate(orgItem.entry.path),
+          fireSafetyDocumentData(
+            buildPartialFireSafetyContext(noListedWorkplaces, 'fire_decision_organization'),
+            'fire_decision_organization'
+          ),
+          'fire_decision_organization',
+          {
+            printedGaps: (absentPaths) =>
+              orgMissing.filter((gap) =>
+                fireSafetyGapRefuses(gap, absentPaths, noListedWorkplaces)
+              ),
+          }
+        )
+      ).toThrowError(
+        expect.objectContaining({ reason: 'missing_document_data', missing: ['fire.workplaces'] })
+      );
+
+      const withoutCard: DocumentFacts = {
+        ...baseFacts,
+        fireSafety: { ...baseFacts.fireSafety, card: null },
+      };
+      const controlItem = baseline.find((each) => each.entry.typeKey === 'fire_decision_control')!;
+      const controlMissing = missingFireSafetyData(withoutCard, 'fire_decision_control');
+      expect(() =>
+        merge(
+          readTemplate(controlItem.entry.path),
+          fireSafetyDocumentData(
+            buildPartialFireSafetyContext(withoutCard, 'fire_decision_control'),
+            'fire_decision_control'
+          ),
+          'fire_decision_control',
+          {
+            printedGaps: (absentPaths) =>
+              controlMissing.filter((gap) => fireSafetyGapRefuses(gap, absentPaths, withoutCard)),
+          }
+        )
+      ).toThrowError(
+        expect.objectContaining({
+          reason: 'missing_document_data',
+          missing: ['fire.trainingSchedule'],
+        })
+      );
+    });
+
+    it('does not attach unrelated fire.smokingPolicy when fire.workplaces is empty', () => {
+      const bothMissing: DocumentFacts = {
+        ...baseFacts,
+        workplaces: [],
+        fireSafety: {
+          ...baseFacts.fireSafety,
+          card: { ...baseFacts.fireSafety.card!, smokingPolicy: null },
+        },
+      };
+      for (const typeKey of [
+        'fire_decision_training',
+        'fire_decision_seasons',
+        'fire_means_list',
+      ] as const) {
+        const item = baseline.find((each) => each.entry.typeKey === typeKey)!;
+        const missing = missingFireSafetyData(bothMissing, typeKey);
+        expect(() =>
+          merge(
+            readTemplate(item.entry.path),
+            fireSafetyDocumentData(buildPartialFireSafetyContext(bothMissing, typeKey), typeKey),
+            typeKey,
+            {
+              printedGaps: (absentPaths) =>
+                missing.filter((gap) => fireSafetyGapRefuses(gap, absentPaths, bothMissing)),
+            }
+          )
+        ).toThrowError(
+          expect.objectContaining({
+            reason: 'missing_document_data',
+            missing: ['fire.workplaces'],
+          })
+        );
+      }
+    });
+
+    it('documentData handles narrow partial contexts without decisionNumbers', () => {
+      const narrow = buildPartialDocumentContext(baseFacts, 'cover_decisions', [
+        'client.legalName',
+      ]);
+      expect(() => documentData(narrow, 'cover_decisions')).not.toThrow();
     });
 
     it('clearing specialist professionalTitle leaves training_themes clean', async () => {
@@ -780,7 +982,6 @@ describe('projected snapshots across all 59 real SSM and SU templates', () => {
       };
       const stale = await staleIn('ssm', cleared);
       expect(stale).not.toContain('training_themes');
-      expect(stale).toContain('decision_first_aid');
       expect(stale).toContain('risk_assessment');
     });
 
@@ -1396,7 +1597,7 @@ describe('projected snapshots across all 59 real SSM and SU templates', () => {
                 project: true,
                 retain: retainedSnapshotPaths(typeKey),
                 printedGaps: (absentPaths) =>
-                  missing.filter((gap) => documentGapConcerns(gap, absentPaths, variant)),
+                  missing.filter((gap) => documentGapRefuses(gap, absentPaths, variant)),
               }
             );
             expect(expectedRefusal, `${typeKey} rendered despite expected refusal`).toEqual([]);
@@ -1436,7 +1637,7 @@ describe('projected snapshots across all 59 real SSM and SU templates', () => {
                 project: true,
                 retain: retainedSnapshotPaths(typeKey),
                 printedGaps: (absentPaths) =>
-                  missing.filter((gap) => fireSafetyGapConcerns(gap, absentPaths, dated)),
+                  missing.filter((gap) => fireSafetyGapRefuses(gap, absentPaths, dated)),
               }
             );
             expect(expectedRefusal, `${typeKey} rendered despite expected refusal`).toEqual([]);

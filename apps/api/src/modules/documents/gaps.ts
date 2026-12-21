@@ -124,9 +124,15 @@ export function gapRules<Facts, Code extends string, Context extends object>({
     if (!paths) return true;
     return paths.some((pattern) => printedPaths.some((printed) => pathOverlaps(pattern, printed)));
   };
+  const refuses = (code: string, absentPaths: readonly string[], facts?: Facts): boolean => {
+    const paths = pathsFor(facts, code);
+    if (!paths) return true;
+    return paths.some((pattern) => absentPaths.some((absent) => pathCovers(pattern, absent)));
+  };
   return {
     missing,
     concerns,
+    refuses,
     build: (facts: Facts): Context => {
       const gaps = missing(facts);
       if (gaps.length > 0) throw new Error(`Missing document data: ${gaps.join(', ')}`);

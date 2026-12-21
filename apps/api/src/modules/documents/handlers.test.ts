@@ -74,7 +74,7 @@ vi.mock('@ssm-usor/document-engine', async (importOriginal) => {
       'fire.designated',
       'fire.waste',
     ],
-    fire_substances_list: ['fire.substances'],
+    fire_substances_list: ['fire.substances.entries'],
     fire_annual_report: ['fire.annualReport'],
     fire_training_themes: ['fire.decisionNumbers', 'fireThemes'],
   };

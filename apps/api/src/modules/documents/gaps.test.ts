@@ -107,5 +107,9 @@ describe('gapRules', () => {
     expect(rules.concerns('missing.a', ['group.b'])).toBe(false);
     expect(rules.concerns('missing.a', ['group.a'])).toBe(true);
     expect(rules.concerns('missing.a', ['group'])).toBe(true);
+
+    expect(rules.refuses('missing.a', ['group'])).toBe(false);
+    expect(rules.refuses('missing.a', ['group.a'])).toBe(true);
+    expect(rules.refuses('missing.a', ['group.a.nested'])).toBe(true);
   });
 });

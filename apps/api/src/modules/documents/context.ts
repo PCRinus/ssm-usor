@@ -617,19 +617,48 @@ const printedAs = {
 
 function missingDocumentPaths(facts: SsmSetFacts, code: MissingDocumentData): readonly string[] {
   if (code === 'client.trainingSchedule') {
-    const periodicMissing = facts.client.periodicTrainingMinutes === null;
-    const scheduleMissing = [
-      facts.client.trainingFirstMonth,
-      facts.client.trainingDayFrom,
-      facts.client.trainingDayTo,
-      ...staffCategoriesWithPosts(facts.jobPositions).map((category) =>
-        categoryInterval(facts.client, category)
-      ),
-    ].some((value) => value === null);
-    return [
-      ...(periodicMissing ? periodicDurationPaths : []),
-      ...(scheduleMissing ? trainingSchedulePaths : []),
-    ];
+    const withPosts = staffCategoriesWithPosts(facts.jobPositions);
+    const adminMissing =
+      withPosts.includes('technical_administrative') &&
+      categoryInterval(facts.client, 'technical_administrative') === null;
+    const workerMissing =
+      withPosts.includes('execution') && categoryInterval(facts.client, 'execution') === null;
+    const paths: string[] = [];
+    if (facts.client.periodicTrainingMinutes === null) {
+      paths.push(...periodicDurationPaths);
+    }
+    if (facts.client.trainingDayFrom === null) {
+      paths.push('training.dayFrom');
+    }
+    if (facts.client.trainingDayTo === null) {
+      paths.push('training.dayTo');
+    }
+    if (facts.client.trainingFirstMonth === null) {
+      if (withPosts.includes('technical_administrative'))
+        paths.push('training.administrativeMonths');
+      if (withPosts.includes('execution')) paths.push('training.workerMonths');
+      paths.push('themes');
+    }
+    if (adminMissing || workerMissing) {
+      paths.push(
+        'training.intervalPhrase',
+        'positions[].intervalLabel',
+        'equippedPositions[].intervalLabel',
+        'dutyAnnexes',
+        'themes'
+      );
+    }
+    if (adminMissing) {
+      paths.push(
+        'training.administrative',
+        'training.administrativeFrequency',
+        'training.administrativeMonths'
+      );
+    }
+    if (workerMissing) {
+      paths.push('training.worker', 'training.workerFrequency', 'training.workerMonths');
+    }
+    return [...new Set(paths)];
   }
   if (code === 'specialist.name') {
     return hasRiskEvaluator(facts)
@@ -730,7 +759,7 @@ function imminentDangerWordingOf(facts: Pick<DocumentFacts, 'client' | 'responsi
   return { wording, designatedManagers, others };
 }
 
-// A part is only called when no gap leaves it out, which is what makes its `!` safe.
+// Every non-null assertion below sits behind `scope.include(...)` for the path its gap covers.
 function contextParts(facts: SsmSetFacts, scope: ContextScope): ContextParts<DocumentContext> {
   const { organization, client } = facts;
   const year = Number(facts.issueDate.slice(0, 4));
@@ -883,39 +912,42 @@ function contextParts(facts: SsmSetFacts, scope: ContextScope): ContextParts<Doc
       workersRepresentatives.length === 1 ? 'următorul angajat' : 'următorii angajați',
     training: () => {
       const result: Partial<DocumentContext['training']> = {};
-      if (scope.include('training.periodicDuration')) {
-        result.periodicDuration = unbroken(formatTrainingDuration(client.periodicTrainingMinutes!));
+      if (scope.include('training.periodicDuration') && client.periodicTrainingMinutes !== null) {
+        result.periodicDuration = unbroken(formatTrainingDuration(client.periodicTrainingMinutes));
       }
-      if (
-        !scope.omitted('training.intervalPhrase') &&
-        [
-          'training.intervalPhrase',
-          'training.administrative',
-          'training.worker',
-          'training.administrativeFrequency',
-          'training.administrativeMonths',
-          'training.workerFrequency',
-          'training.workerMonths',
-          'training.dayFrom',
-          'training.dayTo',
-        ].some((path) => scope.wanted(path))
-      ) {
+      if (scope.include('training.intervalPhrase')) {
         result.intervalPhrase =
           administrativeInterval !== null && workerInterval !== null
             ? 'se stabilesc următoarele intervale de timp'
             : 'se stabilește următorul interval de timp';
+      }
+      if (scope.include('training.administrative')) {
         result.administrative = administrativeInterval !== null;
+      }
+      if (scope.include('training.worker')) {
         result.worker = workerInterval !== null;
-        if (administrativeInterval !== null) {
+      }
+      if (administrativeInterval !== null) {
+        if (scope.include('training.administrativeFrequency')) {
           result.administrativeFrequency = frequency(administrativeInterval);
-          result.administrativeMonths = months(client.trainingFirstMonth!, administrativeInterval);
         }
-        if (workerInterval !== null) {
+        if (client.trainingFirstMonth !== null && scope.include('training.administrativeMonths')) {
+          result.administrativeMonths = months(client.trainingFirstMonth, administrativeInterval);
+        }
+      }
+      if (workerInterval !== null) {
+        if (scope.include('training.workerFrequency')) {
           result.workerFrequency = frequency(workerInterval);
-          result.workerMonths = months(client.trainingFirstMonth!, workerInterval);
         }
-        result.dayFrom = client.trainingDayFrom!;
-        result.dayTo = client.trainingDayTo!;
+        if (client.trainingFirstMonth !== null && scope.include('training.workerMonths')) {
+          result.workerMonths = months(client.trainingFirstMonth, workerInterval);
+        }
+      }
+      if (client.trainingDayFrom !== null && scope.include('training.dayFrom')) {
+        result.dayFrom = client.trainingDayFrom;
+      }
+      if (client.trainingDayTo !== null && scope.include('training.dayTo')) {
+        result.dayTo = client.trainingDayTo;
       }
       return Object.keys(result).length > 0 ? (result as DocumentContext['training']) : undefined;
     },
@@ -1004,6 +1036,12 @@ export const documentGapConcerns: (
   printedPaths: readonly string[],
   facts?: SsmSetFacts
 ) => boolean = documentGaps.concerns;
+
+export const documentGapRefuses: (
+  code: string,
+  absentPaths: readonly string[],
+  facts?: SsmSetFacts
+) => boolean = documentGaps.refuses;
 
 /**
  * The data every template is merged with. Call `missingDocumentData` first: this throws when
@@ -1118,10 +1156,10 @@ export function documentData(
 
 /** The number a decision gets in this generation; null for any other document. */
 export function decisionNumberOf(
-  context: Pick<DocumentContext, 'decisionNumbers'>,
+  context: Partial<Pick<DocumentContext, 'decisionNumbers'>>,
   typeKey: string
 ) {
-  return typeKey in context.decisionNumbers
+  return context.decisionNumbers && typeKey in context.decisionNumbers
     ? context.decisionNumbers[typeKey as keyof DocumentContext['decisionNumbers']]
     : null;
 }

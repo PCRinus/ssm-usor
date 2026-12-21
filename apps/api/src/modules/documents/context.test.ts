@@ -1136,8 +1136,9 @@ describe('a document generated again', () => {
       'workersRepresentativesLead',
     ]);
     expect(context.client).toEqual(buildDocumentContext(facts).client);
-    expect(context.training).toEqual({ periodicDuration: '2\u00a0ore' });
-    expect(context.positions?.[0]).not.toHaveProperty('intervalLabel');
+    expect(context.training).not.toHaveProperty('dayTo');
+    expect(context.training).toMatchObject({ periodicDuration: '2\u00a0ore', dayFrom: 2 });
+    expect(context.positions?.[0]).toHaveProperty('intervalLabel');
     expect(context.positions?.[0]).toHaveProperty('trainingDuration', '2\u00a0ore');
   });
 
