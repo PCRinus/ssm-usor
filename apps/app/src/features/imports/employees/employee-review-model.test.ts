@@ -1330,3 +1330,20 @@ describe('a value an older reading took from the client’s themes', () => {
     });
   });
 });
+
+describe('pagesOf indexing', () => {
+  it('reuses cached per-person page lists across unrelated edits and invalidates on page moves', () => {
+    const initial = contextOf();
+    const first = pagesOf(initial, 'pop');
+    expect(pagesOf(initial, 'pop')).toBe(first);
+
+    const editedField = withField(initial.changes, 'pop', 'hiredAt', { value: '2024-01-10' });
+    expect(pagesOf(contextOf(editedField), 'pop')).toBe(first);
+
+    const moved = withPage(editedField, 'p3', 'toma');
+    const afterMove = pagesOf(contextOf(moved), 'pop');
+    expect(afterMove).not.toBe(first);
+    expect(afterMove.map((page) => page.id)).not.toContain('p3');
+    expect(pagesOf(contextOf(moved), 'toma').map((page) => page.id)).toContain('p3');
+  });
+});

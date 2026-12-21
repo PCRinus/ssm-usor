@@ -14,18 +14,19 @@ const linkLifetimeMs = 4 * 60_000;
 
 // A photograph is shown through the JPEG the import makes of it, a fraction of the original's
 // size. A HEIC only through it: most browsers cannot draw HEIC.
-export function useImportImage(importId: string, file: ImportImageFile) {
+export function useImportImage(importId: string, file: ImportImageFile, enabled = true) {
   const { request } = useApi();
   const image = file.mimeType.startsWith('image/');
   const drawable = image && (!isHeic(file.mimeType) || file.hasDerived);
+  const active = drawable && enabled;
   const params = { file: file.uploadPath };
   const source = useGetImportSource(importId, params, {
     request,
     query: {
       queryKey: getGetImportSourceQueryKey(importId, params),
-      enabled: drawable,
+      enabled: active,
       staleTime: linkLifetimeMs,
-      refetchInterval: drawable ? linkLifetimeMs : false,
+      refetchInterval: active ? linkLifetimeMs : false,
     },
   });
   const url = isHeic(file.mimeType)
