@@ -204,6 +204,11 @@ export function StartPlanDialog({ open, mode, onOpenChange, onConfirm }: StartPl
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent
         data-testid={isReplace ? 'evacuation-new-plan-dialog' : 'evacuation-start-dialog'}
+        // Left alone, the focus ring lands on the empty plan, as if it were already chosen.
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          if (event.currentTarget instanceof HTMLElement) event.currentTarget.focus();
+        }}
         className={cropDraft ? 'sm:max-w-3xl' : 'sm:max-w-2xl'}
       >
         <DialogHeader>
