@@ -9,6 +9,21 @@
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!**/*.test.*",
+        "!**/*.spec.*",
+        "!**/*.fixture.*",
+        "!**/*.snap",
+        "!**/__tests__/**",
+        "!**/__snapshots__/**",
+        "!src/test/**",
+        "!e2e/**",
+        "!**/fixtures/**",
+        "!vitest.config.*",
+        "!playwright*.config.*",
+        "!**/README.md"
+      ],
       "outputs": ["dist/**", ".astro/**"]
     },
     "dev": {
@@ -17,6 +32,13 @@
     },
     "typecheck": {
       "dependsOn": ["^build"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!**/*.snap",
+        "!**/__snapshots__/**",
+        "!**/fixtures/**",
+        "!**/README.md"
+      ],
       "outputs": []
     },
     "test": {

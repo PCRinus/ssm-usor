@@ -85,9 +85,11 @@ jobs:
           git config user.email "${USER_ID}+${SLUG}[bot]@users.noreply.github.com"
 
       - uses: ./.github/actions/setup
+        with:
+          turbo-cache: restore-only
 
       - name: Build the API's workspace packages
-        run: pnpm --filter "@ssm-usor/api^..." build
+        run: pnpm exec turbo run build --filter=@ssm-usor/api^...
 
       # The inputs reach the script as environment variables, never spliced into the command.
       # The install sets up the developer hooks, whose nvm step fails on the runner. The fix's files

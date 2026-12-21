@@ -123,8 +123,9 @@ runs:
     # Packaging without access to any environment. The deployment workflow builds once per
     # environment, in its own job, with the real public settings. Each wrangler.jsonc is
     # packaged as both environments, production at its top level and non-prod, so a mistake
-    # in the non-prod block fails here and not after the merge. The second pass costs seconds:
-    # Turbo replays the builds.
+    # in the non-prod block fails here and not after the merge. Worker-only apps (api, mail,
+    # sms, pdf, legislation) emit no build files and their `build` script is `tsc --noEmit`,
+    # which `pnpm typecheck` above already ran along with every `^build` dependency.
     - name: Build and validate affected applications
       if: inputs.mode == 'full' && inputs.projects != '' && inputs.projects != '[]'
       env:
@@ -132,10 +133,18 @@ runs:
       shell: bash
       run: |
         mapfile -t projects < <(jq -r '.[]' <<< "$PROJECTS")
-        filters=()
+        all_filters=()
+        build_filters=()
         for project in "${projects[@]}"; do
-          filters+=("--filter=@ssm-usor/$project")
+          all_filters+=("--filter=@ssm-usor/$project")
+          case "$project" in
+            api|mail|sms|pdf|legislation) ;;
+            *) build_filters+=("--filter=@ssm-usor/$project") ;;
+          esac
         done
+        if ((${#build_filters[@]} > 0)); then
+          pnpm exec turbo run build "${build_filters[@]}"
+        fi
         for environment in '' non-prod; do
-          CLOUDFLARE_ENV="$environment" pnpm exec turbo run deploy:dry-run "${filters[@]}"
+          CLOUDFLARE_ENV="$environment" pnpm exec turbo run deploy:dry-run --only "${all_filters[@]}"
         done
