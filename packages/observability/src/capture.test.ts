@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { allowedCapture, type CaptureChoices, captureChoicesRead, choiceAllows } from './capture';
+import {
+  allowedCapture,
+  type CaptureChoices,
+  captureChoicesRead,
+  choiceAllows,
+  choiceAnswer,
+} from './capture';
 
 const currentNoticeVersion = '2026-12-17';
 const granted = { granted: true, noticeVersion: currentNoticeVersion };
@@ -11,43 +17,24 @@ const allowed = (choices: CaptureChoices, impersonating = false) =>
   allowedCapture({ read: { status: 'loaded', choices }, currentNoticeVersion, impersonating });
 
 describe('allowed capture', () => {
-  it.each([true, false])('follows the default %s where nothing was chosen', (grantedByDefault) => {
-    expect(allowed({ grantedByDefault, analytics: null, replay: null })).toEqual({
-      analytics: grantedByDefault,
-      replay: grantedByDefault,
-    });
-  });
-
   it.each([
     [granted, granted],
     [granted, refused],
     [refused, granted],
     [refused, refused],
   ])('keeps the two purposes apart (%o, %o)', (analytics, replay) => {
-    for (const grantedByDefault of [true, false]) {
-      expect(allowed({ grantedByDefault, analytics, replay })).toEqual({
-        analytics: analytics.granted,
-        replay: replay.granted,
-      });
-    }
-  });
-
-  it('never lets an answer to one purpose decide the unanswered one', () => {
-    expect(allowed({ grantedByDefault: true, analytics: refused, replay: null })).toEqual({
-      analytics: false,
-      replay: true,
-    });
-    expect(allowed({ grantedByDefault: false, analytics: null, replay: granted })).toEqual({
-      analytics: false,
-      replay: true,
+    expect(allowed({ analytics, replay })).toEqual({
+      analytics: analytics.granted,
+      replay: replay.granted,
     });
   });
 
-  it('is off for a purpose or a default the payload does not carry', () => {
-    const withoutReplay = { grantedByDefault: true, analytics: granted } as CaptureChoices;
-    expect(allowed(withoutReplay)).toEqual({ analytics: true, replay: false });
-    const withoutDefault = { analytics: null, replay: null } as unknown as CaptureChoices;
-    expect(allowed(withoutDefault)).toEqual(none);
+  it('is off where the person never answered, whatever they said to the other purpose', () => {
+    expect(allowed({ analytics: null, replay: null })).toEqual(none);
+    expect(allowed({ analytics: null, replay: granted })).toEqual({
+      analytics: false,
+      replay: true,
+    });
   });
 
   it('is off until the choices are read and when they cannot be', () => {
@@ -59,15 +46,12 @@ describe('allowed capture', () => {
   });
 
   it('is off during impersonation whatever the choices say', () => {
-    expect(allowed({ grantedByDefault: true, analytics: granted, replay: granted }, true)).toEqual(
-      none
-    );
+    expect(allowed({ analytics: granted, replay: granted }, true)).toEqual(none);
   });
 });
 
 describe('a choice made under another notice', () => {
   const choices = (choice: { granted: boolean; noticeVersion: string }): CaptureChoices => ({
-    grantedByDefault: true,
     analytics: choice,
     replay: choice,
   });
@@ -88,8 +72,24 @@ describe('a choice made under another notice', () => {
   });
 });
 
+describe('what the person answered', () => {
+  const answered = (choice: CaptureChoices['analytics']) =>
+    choiceAnswer({ analytics: choice, replay: null }, 'analytics', currentNoticeVersion);
+
+  it('is missing until they answer, and again once they agreed to an earlier notice only', () => {
+    expect(answered(null)).toBeUndefined();
+    expect(answered({ granted: true, noticeVersion: '2026-10-01' })).toBeUndefined();
+  });
+
+  it('is a grant under this notice, or a refusal under any', () => {
+    expect(answered(granted)).toBe(true);
+    expect(answered(refused)).toBe(false);
+    expect(answered({ granted: false, noticeVersion: '2026-10-01' })).toBe(false);
+  });
+});
+
 describe('the state of the read', () => {
-  const analyticsChoices = { grantedByDefault: true, analytics: null, replay: null };
+  const analyticsChoices = { analytics: null, replay: null };
 
   it('passes on the choices of a successful read', () => {
     expect(

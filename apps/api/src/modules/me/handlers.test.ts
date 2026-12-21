@@ -1,7 +1,6 @@
 import {
   type AccessLevel,
   analyticsChoicesSchema,
-  analyticsGrantedByDefault,
   meResponseSchema,
   profileSchema,
   supportIdentitySchema,
@@ -182,7 +181,6 @@ describe('GET /me', () => {
       employeesOverStep: null,
       features: { offers: true, radar: true },
       analyticsChoices: {
-        grantedByDefault: analyticsGrantedByDefault,
         analytics: null,
         replay: null,
       },
@@ -392,7 +390,6 @@ describe('GET /me', () => {
       employeesOverStep: null,
       features: null,
       analyticsChoices: {
-        grantedByDefault: analyticsGrantedByDefault,
         analytics: null,
         replay: null,
       },
@@ -502,7 +499,6 @@ const replayRefused = {
   chosen_at: '2026-12-18T09:00:00.123456+00:00',
 };
 const choicesAfterRefusal = {
-  grantedByDefault: analyticsGrantedByDefault,
   analytics: null,
   replay: { granted: false, noticeVersion: '2026-12-17', chosenAt: '2026-12-18T09:00:00.123Z' },
 };

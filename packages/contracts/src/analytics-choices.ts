@@ -1,13 +1,8 @@
 import { z } from 'zod';
 
-// Whether someone who never chose counts as agreeing. A default that is on is not consent: it holds
-// only while every account was invited as a tester, and goes to false before public sign-up opens
-// (ADR 056, amendment 2026-12-17).
-export const analyticsGrantedByDefault = true;
-
 // Raised only when what is collected expands, which takes a fresh grant: one given under an
 // earlier notice no longer counts, while a refusal stays (ADR 056).
-export const currentAnalyticsNoticeVersion = '2026-12-17';
+export const currentAnalyticsNoticeVersion = '2026-12-21';
 
 export const analyticsPurposes = ['analytics', 'replay'] as const;
 export const analyticsPurposeSchema = z.enum(analyticsPurposes);
@@ -22,10 +17,7 @@ export const analyticsChoiceSchema = z.object({
 export type AnalyticsChoice = z.infer<typeof analyticsChoiceSchema>;
 
 export const analyticsChoicesSchema = z.object({
-  // `analyticsGrantedByDefault` as the API has it: a tab left open on an older build follows a
-  // change of the default at its next read.
-  grantedByDefault: z.boolean(),
-  // Null until the person chose.
+  // Null until the person chose, which counts as refused.
   analytics: analyticsChoiceSchema.nullable(),
   replay: analyticsChoiceSchema.nullable(),
 });

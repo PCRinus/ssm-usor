@@ -15,7 +15,7 @@ import { SectionCard } from '@/components/section-card';
 import { useMe } from '@/features/account/use-me';
 import { commonFailure } from '@/lib/api-errors';
 
-const privacyPolicyUrl = 'https://ssmusor.ro/confidentialitate/';
+export const privacyPolicyUrl = 'https://ssmusor.ro/confidentialitate/';
 
 const purposeCopy: Record<AnalyticsPurpose, { label: string; about: ReactNode }> = {
   analytics: {

@@ -311,12 +311,12 @@ describe('the privacy choices', () => {
     return { promise, resolve };
   }
   type Choices = NonNullable<MeResponse['analyticsChoices']>;
-  const unanswered: Choices = { grantedByDefault: true, analytics: null, replay: null };
-  const answer = (granted: boolean, noticeVersion = currentAnalyticsNoticeVersion) => ({
+  const answer = (granted: boolean) => ({
     granted,
-    noticeVersion,
-    chosenAt: '2026-12-17T10:00:00+00:00',
+    noticeVersion: currentAnalyticsNoticeVersion,
+    chosenAt: '2026-12-21T10:00:00+00:00',
   });
+  const granted: Choices = { analytics: answer(true), replay: answer(true) };
 
   function mountChoices({
     me = {},
@@ -331,7 +331,7 @@ describe('the privacy choices', () => {
   } = {}) {
     installWidth(startWidth);
     vi.stubGlobal('scrollTo', vi.fn());
-    let stored = unanswered;
+    let stored = granted;
     const saved: unknown[] = [];
     mockApi((init, { pathname }) => {
       if (pathname === '/me') {
@@ -357,7 +357,7 @@ describe('the privacy choices', () => {
   const analytics = 'Analiza utilizării';
   const replay = 'Înregistrarea sesiunilor';
 
-  it.each([1280, 390])('shows both on before any answer, %i px wide', async (startWidth) => {
+  it.each([1280, 390])('shows both on where the person agreed, %i px wide', async (startWidth) => {
     mountChoices({ width: startWidth });
     expect(await isOn(analytics)).toBe(true);
     expect(await isOn(replay)).toBe(true);
@@ -366,26 +366,12 @@ describe('the privacy choices', () => {
     ).toBe('page');
   });
 
-  it('shows both off before any answer once the default is off', async () => {
-    mountChoices({ me: { analyticsChoices: { ...unanswered, grantedByDefault: false } } });
-    expect(await isOn(analytics)).toBe(false);
-    expect(await isOn(replay)).toBe(false);
-  });
-
-  it('shows a grant under an older notice as off', async () => {
-    mountChoices({
-      me: { analyticsChoices: { ...unanswered, replay: answer(true, '2026-01-01') } },
-    });
-    expect(await isOn(replay)).toBe(false);
-    expect(await isOn(analytics)).toBe(true);
-  });
-
   it('saves each choice on its own and keeps the rest of the account', async () => {
     const { runtime, saved, user } = mountChoices();
     await user.click(await choiceSwitch(replay));
     await waitFor(() =>
       expect(runtime.queryClient.getQueryData<MeResponse>(meQueryKey('user-one'))).toEqual(
-        meRecord({ analyticsChoices: { ...unanswered, replay: answer(false) } })
+        meRecord({ analyticsChoices: { ...granted, replay: answer(false) } })
       )
     );
     expect(await isOn(replay)).toBe(false);
@@ -406,7 +392,7 @@ describe('the privacy choices', () => {
       save: (purpose) =>
         purpose === 'replay'
           ? first.promise
-          : Response.json({ ...unanswered, analytics: answer(false), replay: answer(false) }),
+          : Response.json({ ...granted, analytics: answer(false), replay: answer(false) }),
     });
     await user.click(await choiceSwitch(replay));
     await user.click(await choiceSwitch(analytics));
@@ -414,7 +400,7 @@ describe('the privacy choices', () => {
     expect(await isOn(analytics)).toBe(false);
     expect(saved).toHaveLength(1);
 
-    first.resolve(Response.json({ ...unanswered, replay: answer(false) }));
+    first.resolve(Response.json({ ...granted, replay: answer(false) }));
     await waitFor(() => expect(saved).toHaveLength(2));
     expect(await isOn(replay)).toBe(false);
     expect(await isOn(analytics)).toBe(false);
@@ -435,7 +421,7 @@ describe('the privacy choices', () => {
     await user.click(await choiceSwitch(replay));
     await waitFor(() => expect(choices()?.replay?.granted).toBe(false));
     await act(async () => {
-      late.resolve(Response.json(meRecord({ analyticsChoices: unanswered })));
+      late.resolve(Response.json(meRecord({ analyticsChoices: granted })));
       await new Promise((resolve) => setTimeout(resolve, 20));
     });
     expect(choices()?.replay?.granted).toBe(false);
@@ -456,8 +442,7 @@ describe('the privacy choices', () => {
   it('shows no switch when the choices could not be read, and reads them again', async () => {
     let reads = 0;
     const { user } = mountChoices({
-      readMe: () =>
-        Response.json(meRecord({ analyticsChoices: ++reads === 1 ? null : unanswered })),
+      readMe: () => Response.json(meRecord({ analyticsChoices: ++reads === 1 ? null : granted })),
     });
     const unread = await screen.findByTestId('settings-analytics-unread');
     expect(unread.textContent).toContain('Nu am putut citi alegerile tale.');

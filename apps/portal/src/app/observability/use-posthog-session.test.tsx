@@ -49,8 +49,7 @@ describe('what the session may capture', () => {
     mockQuery(useGetPortalMe, {
       ...portalMe(ana),
       analyticsChoices: {
-        grantedByDefault: true,
-        analytics: null,
+        ...portalMe(ana).analyticsChoices!,
         replay: { granted: false, noticeVersion: '2999-01-01', chosenAt: '2026-12-17T10:00:00Z' },
       },
     });

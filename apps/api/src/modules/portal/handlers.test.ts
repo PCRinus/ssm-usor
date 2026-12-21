@@ -2,7 +2,6 @@ import { readFileSync } from 'node:fs';
 
 import {
   analyticsChoicesSchema,
-  analyticsGrantedByDefault,
   portalEmployeeDataSchema,
   portalMeSchema,
   portalResponsiblePersonsResponseSchema,
@@ -426,7 +425,6 @@ describe("the participant's analytics choices", () => {
     chosen_at: '2026-12-18T09:00:00+00:00',
   };
   const choices = {
-    grantedByDefault: analyticsGrantedByDefault,
     analytics: null,
     replay: { granted: true, noticeVersion: '2026-12-17', chosenAt: '2026-12-18T09:00:00.000Z' },
   };

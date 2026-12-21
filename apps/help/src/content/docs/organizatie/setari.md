@@ -1,6 +1,6 @@
 ---
 title: Setările
-description: Ce găsești în Setări, cum activezi autentificarea în doi pași, cum oprești analiza utilizării și înregistrarea sesiunilor și cum scoți marca SSM Ușor din documente.
+description: Ce găsești în Setări, cum activezi autentificarea în doi pași, cum permiți sau oprești analiza utilizării și înregistrarea sesiunilor și cum scoți marca SSM Ușor din documente.
 topics:
   - id: organizatie.autentificare-doi-pasi
     heading: Autentificare în doi pași
@@ -17,6 +17,7 @@ sources:
   - apps/app/src/features/settings/two-factor-section.tsx
   - apps/app/src/features/auth/second-factor-page.tsx
   - apps/app/src/features/settings/analytics-choices-section.tsx
+  - apps/app/src/features/analytics-consent/analytics-consent-page.tsx
   - apps/app/src/features/settings/document-branding-section.tsx
   - apps/portal/src/features/account/analytics-choices-section.tsx
   - apps/api/src/lib/branding.ts
@@ -51,9 +52,11 @@ Dacă închizi setările cu un nume schimbat, o parolă nouă scrisă, o configu
 - **Analiza utilizării**: ce pagini deschizi, ce butoane apeși și ce erori tehnice apar;
 - **Înregistrarea sesiunilor**: ce s-a întâmplat pe ecranul tău, ca să aflăm unde se blochează oamenii. Ascundem numele persoanelor, datele lor personale și ce scrii în câmpuri. Rămân vizibile datele de lucru ale organizației, de exemplu firmele client, posturile și instrucțiunile, cu textul pe care îl scrii în ele. Înregistrările le vede doar echipa SSM Ușor și se păstrează 30 de zile. Nu evaluăm pe nimeni după ele și nu le arătăm organizației tale sau clienților ei.
 
-Cât timp testăm aplicația, amândouă sunt pornite până le oprești. Le poți opri sau porni oricând, alegerea se salvează pe loc și nimic altceva nu se schimbă în aplicație. Poți folosi în continuare și **Raportează o problemă**.
+Te întrebăm o singură dată, înainte să intri în aplicație: după configurare, dacă organizația e nouă, sau la următoarea intrare, dacă ai deja cont. Răspunde la fiecare întrebare cu **Nu permit** sau **Permit**, apoi apasă **Intră în aplicație**. Aplicația merge la fel, orice răspunzi. Dacă răspunsurile nu se pot salva, poți intra oricum: cele două rămân oprite și te întrebăm din nou data viitoare. Te mai întrebăm și dacă începem să vedem mai mult decât ai acceptat.
 
-Alegerea e doar a ta: adminul organizației și colegii nu o văd și nu o pot schimba. Lucrătorii și reprezentanții firmelor client au aceleași două alegeri în portal, în **Contul meu**, la **Confidențialitate**. Nici tu, nici angajatorul lor nu le vedeți și nu le puteți schimba.
+În **Setări** poți schimba oricând fiecare răspuns, iar alegerea se salvează pe loc. Poți folosi în continuare și **Raportează o problemă**.
+
+Alegerea e doar a ta: adminul organizației și colegii nu o văd și nu o pot schimba. Lucrătorii și reprezentanții firmelor client au aceleași două alegeri în portal, în **Contul meu**, la **Confidențialitate**, unde amândouă sunt oprite până le pornesc. Nici tu, nici angajatorul lor nu le vedeți și nu le puteți schimba.
 
 ## Marca SSM Ușor din documente
 

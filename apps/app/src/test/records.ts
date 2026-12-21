@@ -1,3 +1,5 @@
+import { currentAnalyticsNoticeVersion } from '@ssm-usor/contracts';
+
 import type {
   ClientDocumentDetailsResponseDocumentDetails,
   ClientFireSafetyResponseFireSafety,
@@ -24,6 +26,12 @@ export const employeeId = 'e7a1c3d5-9b2f-4e8a-8c6d-4f2a1b3c5d7e';
 
 const stamp = '2026-09-17T10:00:00+00:00';
 
+const agreed = {
+  granted: true,
+  noticeVersion: currentAnalyticsNoticeVersion,
+  chosenAt: stamp,
+};
+
 export const meResponse = {
   user: { id: 'user-one', email: 'review@example.test' },
   profile: {
@@ -36,7 +44,7 @@ export const meResponse = {
     organization: { id: organizationId, name: 'Prevent SSM Consult' },
     role: 'owner',
   },
-  analyticsChoices: { grantedByDefault: true, analytics: null, replay: null },
+  analyticsChoices: { analytics: agreed, replay: agreed },
 } satisfies MeResponse;
 
 export function meRecord(overrides: Partial<MeResponse> = {}): MeResponse {

@@ -289,18 +289,16 @@ application about usage analytics and session replay
 
 ```json
 {
-  "grantedByDefault": true,
   "analytics": null,
   "replay": {
     "granted": false,
-    "noticeVersion": "2026-12-17",
-    "chosenAt": "2026-12-18T09:00:00.000Z"
+    "noticeVersion": "2026-12-21",
+    "chosenAt": "2026-12-22T09:00:00.000Z"
   }
 }
 ```
 
-A purpose that is null was never answered, and `grantedByDefault` (`analyticsGrantedByDefault` in
-the contracts) applies to it. `analyticsChoices` itself is null when the read failed: the page
+A purpose that is null was never answered and counts as refused. `analyticsChoices` itself is null when the read failed: the page
 still loads, and the client captures nothing. The choices come with these payloads because PostHog
 cannot start before they arrive anyway. They are always the caller's own: during an impersonation
 they are the platform admin's, not the member's.

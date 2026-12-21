@@ -1,9 +1,4 @@
-import {
-  analyticsGrantedByDefault,
-  apiErrorResponseSchema,
-  apiHealthSchema,
-  meResponseSchema,
-} from '@ssm-usor/contracts';
+import { apiErrorResponseSchema, apiHealthSchema, meResponseSchema } from '@ssm-usor/contracts';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createApp } from './app';
@@ -92,7 +87,6 @@ describe('API routes', () => {
         employeesOverStep: null,
         features: null,
         analyticsChoices: {
-          grantedByDefault: analyticsGrantedByDefault,
           analytics: null,
           replay: null,
         },
