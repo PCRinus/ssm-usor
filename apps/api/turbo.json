@@ -6,7 +6,7 @@
     },
     "test": {
       "inputs": [
-        "$TURBO_DEFAULT$",
+        "$TURBO_EXTENDS$",
         "$TURBO_ROOT$/supabase/migrations/**",
         "$TURBO_ROOT$/apps/app/e2e/**"
       ]

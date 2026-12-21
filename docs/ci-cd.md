@@ -114,7 +114,11 @@ The selector reads the workspace dependency graph from `apps/*/package.json` and
 | Root documentation, lint/format configuration, unit-test-only or other files with no runtime impact                                                      | No deployment; relevant checks/tests still run                             |
 
 Add shared build inputs to both `scripts/lib/select-affected.mjs` and Turbo's cache inputs when
-introducing them. Generated API files must still be committed and pass `pnpm check:generated`.
+introducing them (`turbo.json` excludes snapshots, `fixtures/`, and `README.md` from `typecheck`,
+and packages whose `build` genuinely ignores tests and fixtures—the compiled `tsconfig.build.json`
+libraries and the Astro sites—exclude them in their own `turbo.json`, while SPAs and `tsc --noEmit`
+packages keep their full inputs). Generated API files must still be committed and pass
+`pnpm check:generated`.
 
 ## Validation, builds, and artifacts
 
@@ -136,6 +140,11 @@ Generated-code checks, lint, and type checks run once per revision in **Validate
 - On PRs, selected applications are also built and packaged with Wrangler's dry run, without
   access to any environment or publishing, once for each environment in `wrangler.jsonc`
   (production at the top level, then `non-prod`), so a mistake in either fails before the merge.
+  Apps that emit build assets (`app`, `portal`, `admin`, `marketing`, `help`) run `turbo run build`
+  first, while Worker-only apps (`api`, `mail`, `sms`, `pdf`, `legislation`) skip the duplicate
+  build because `pnpm typecheck` already ran their `tsc --noEmit` (plus `tsc --noEmit -p extractor`
+  in `pdf`) along with every `^build` dependency; all selected apps then run
+  `turbo run deploy:dry-run --only`.
 
 Unit and integration tests run beside validation, split by blast radius so heavy suites run
 in parallel and unaffected packages are skipped:
@@ -398,8 +407,10 @@ rename's own merge starts.
 
 `.github/actions/setup/action.yml` centralizes pnpm/Node setup and frozen-lockfile installation.
 The existing pnpm dependency cache is retained. Validation, test, and build jobs also use
-`actions/cache` for `.turbo`, with a build scope per environment. Artifact-only deployment jobs
-use `.github/actions/setup-wrangler`, which caches the standalone `wrangler` binary keyed by its
+`actions/cache` for `.turbo`, with a build scope per environment (manual utility workflows such as
+`seed.yml` and `stripe-setup.yml` leave `turbo-cache: false` and build the API's workspace packages
+directly rather than risking a cross-scope cache restore). Artifact-only deployment jobs use
+`.github/actions/setup-wrangler`, which caches the standalone `wrangler` binary keyed by its
 version in `pnpm-lock.yaml` instead of restoring the full monorepo.
 
 Cache keys separate operating system, Node major, lockfile, job scope, run, and retry attempt.
@@ -409,9 +420,12 @@ unrelated workspace task hashes (`turbo.json` caps cache age at 7 days and size 
 Validation also caches `.cache/lint` (ESLint and Prettier content-hashed caches) and both
 validation and deploy builds cache `apps/marketing/node_modules/.astro/{assets,fonts}` so Astro
 reuses Sharp-encoded marketing images across builds. Turbo decides which restored task results
-are valid using its own input hashes. The root TypeScript configuration and Node version file are
-global hash inputs. A missing or evicted cache only costs execution time; deployment artifacts
-are required and cannot be substituted with arbitrary cached files.
+are valid using its own input hashes: `typecheck` excludes snapshots, `fixtures/`, and `README.md`
+(and tracks `scripts/lib/vitest-projects.d.mts`), `test` tracks `scripts/lib/vitest-projects.mjs`,
+and compiled libraries plus Astro sites exclude test and fixture files from their own `build`
+inputs so test-only edits do not invalidate `^build`. The root TypeScript configuration and Node
+version file are global hash inputs. A missing or evicted cache only costs execution time;
+deployment artifacts are required and cannot be substituted with arbitrary cached files.
 
 ## Concurrency and recovery
 

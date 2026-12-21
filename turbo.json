@@ -9,6 +9,7 @@
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/scripts/lib/vitest-projects.d.mts"],
       "outputs": ["dist/**", ".astro/**"]
     },
     "dev": {
@@ -17,10 +18,19 @@
     },
     "typecheck": {
       "dependsOn": ["^build"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/scripts/lib/vitest-projects.d.mts",
+        "!**/*.snap",
+        "!**/__snapshots__/**",
+        "!**/fixtures/**",
+        "!**/README.md"
+      ],
       "outputs": []
     },
     "test": {
       "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/scripts/lib/vitest-projects.mjs"],
       "outputs": []
     },
     "deploy:dry-run": {

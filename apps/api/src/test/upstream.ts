@@ -9,6 +9,9 @@ import {
 } from '../lib/access-token.fixture';
 import { forgetSigningKeys, verifiedClaims } from '../lib/auth';
 import type { ApiEnv } from '../lib/env';
+import { forgetOblioSessions } from '../modules/billing/oblio';
+import { forgetStripeCatalogues } from '../modules/billing/stripe';
+import { forgetBusyAlerts } from '../modules/imports/import-alerts';
 
 export type UpstreamCall = {
   method: string;
@@ -67,6 +70,9 @@ export function stubFetch() {
   beforeEach(async () => {
     vi.stubGlobal('fetch', fetchMock);
     forgetSigningKeys();
+    forgetStripeCatalogues();
+    forgetOblioSessions();
+    forgetBusyAlerts();
     fetchMock.mockReset();
     fetchMock.mockImplementation(async (input) => {
       const url = new URL(input instanceof Request ? input.url : String(input));
@@ -80,6 +86,9 @@ export function stubFetch() {
   });
   afterEach(() => {
     vi.unstubAllGlobals();
+    forgetStripeCatalogues();
+    forgetOblioSessions();
+    forgetBusyAlerts();
   });
 }
 

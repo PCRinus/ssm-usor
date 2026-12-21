@@ -88,6 +88,10 @@ export type StripeCatalogue = {
 const catalogueLifetimeMs = 10 * 60_000;
 const catalogues = new Map<string, { at: number; value: Promise<StripeCatalogue> }>();
 
+export function forgetStripeCatalogues() {
+  catalogues.clear();
+}
+
 async function readCatalogue(stripe: Stripe): Promise<StripeCatalogue> {
   const [account, prices, taxRates, portals] = await Promise.all([
     stripe.accounts.retrieveCurrent(),
