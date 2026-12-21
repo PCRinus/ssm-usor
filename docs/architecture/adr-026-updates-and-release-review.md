@@ -36,7 +36,7 @@ A release pull request was rejected: a bot keeping `releases/next.md` open on `m
 
 ### The headline and the lead are drafted by a model, with a plain fallback
 
-Pull requests supply the items. The release needs one headline, one lead and a way to combine overlapping items. In **Choose the release**, Claude Sonnet 5.5 receives only the numbered items from the collected blocks. The job calls Anthropic Messages at high effort directly with the repository secret `ANTHROPIC_API_KEY`. The prompt takes its character limits from the validator.
+Pull requests supply the items. The release needs one headline, one lead and a way to combine overlapping items. In **Choose the release**, Claude Sonnet 5.6 (5.5 until 22 December 2026) receives only the numbered items from the collected blocks. The job calls Anthropic Messages at high effort directly with the repository secret `ANTHROPIC_API_KEY`. The prompt takes its character limits from the validator.
 
 The model drafts the headline and lead and combines overlapping items. Every original item must be accounted for exactly once in its own section. A pull request without a block contributes nothing, even when its description mentions a visible change. If no pull request has a block, the job skips the model call.
 

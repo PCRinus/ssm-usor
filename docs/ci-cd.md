@@ -326,7 +326,7 @@ merged since the newest release in the commit's history, in merge order (a stack
 is one merge commit that GitHub attributes to the bottom pull request, so the other members are
 read through the stack), takes the
 `## Actualizări` block of each one's description (`AGENTS.md` says what goes in it), and joins
-them into one update. Claude Sonnet 5.5 at high effort drafts the headline and lead and combines
+them into one update. Claude Sonnet 5.6 at high effort drafts the headline and lead and combines
 items that describe the same change. The input contains only numbered items from those blocks.
 A pull request without a block contributes nothing to the member update.
 

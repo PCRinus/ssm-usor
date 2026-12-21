@@ -25,7 +25,7 @@ const request = {
 describe('costOf', () => {
   it('prices Sol and Opus at list rates', () => {
     expect(costOf('gpt-6.2-sol', { input: 3_348, output: 3_766 })).toBeCloseTo(0.044356, 6);
-    expect(costOf('claude-opus-5-5', { input: 3_348, output: 3_766 })).toBeCloseTo(0.088712, 6);
+    expect(costOf('claude-opus-5-6', { input: 3_348, output: 3_766 })).toBeCloseTo(0.088712, 6);
   });
 });
 
@@ -86,7 +86,7 @@ describe('gatewayModels().text with a Claude model', () => {
     id: 'msg',
     type: 'message',
     role: 'assistant',
-    model: 'claude-sonnet-5-5',
+    model: 'claude-sonnet-5-6',
     content,
     stop_reason: stop,
     usage: { input_tokens: 4_000, output_tokens: 3_000 },
@@ -110,12 +110,12 @@ describe('gatewayModels().text with a Claude model', () => {
         );
       },
     });
-    const answer = await models.text({ ...request, model: 'claude-sonnet-5-5', step: 'style' });
+    const answer = await models.text({ ...request, model: 'claude-sonnet-5-6', step: 'style' });
     expect(answer).toEqual({ text: 'TITLU: x', usage: { input: 4_000, output: 3_000 } });
     expect(calls[0]!.url).toBe('https://gateway.example/v1/account/ssm-usor/anthropic/v1/messages');
     expect(calls[0]!.headers.get('x-api-key')).toBeNull();
     expect(calls[0]!.body).toMatchObject({
-      model: 'claude-sonnet-5-5',
+      model: 'claude-sonnet-5-6',
       system: 'S',
       messages: [{ role: 'user', content: 'U' }],
       output_config: { effort: 'high' },
@@ -133,7 +133,7 @@ describe('gatewayModels().text with a Claude model', () => {
         },
       }
     );
-    await models.text({ ...request, model: 'claude-sonnet-5-5', step: 'review' });
+    await models.text({ ...request, model: 'claude-sonnet-5-6', step: 'review' });
     expect(calls[0]!.get('x-api-key')).toBe('sk-ant-blog');
     expect(calls[0]!.get('authorization')).toBeNull();
     expect(calls[0]!.get('cf-aig-authorization')).toBe(`Bearer ${gateway.token}`);
@@ -144,7 +144,7 @@ describe('gatewayModels().text with a Claude model', () => {
       fetcher: async () => reply(200, message([{ type: 'text', text: 'half' }], 'max_tokens')),
     });
     await expect(
-      models.text({ ...request, model: 'claude-sonnet-5-5', step: 'style' })
+      models.text({ ...request, model: 'claude-sonnet-5-6', step: 'style' })
     ).rejects.toMatchObject({ name: 'PaidAnswerError', usage: { input: 4_000, output: 3_000 } });
   });
 });
@@ -164,7 +164,7 @@ describe('gatewayModels().structured', () => {
           id: 'msg',
           type: 'message',
           role: 'assistant',
-          model: 'claude-sonnet-5-5',
+          model: 'claude-sonnet-5-6',
           content: [{ type: 'text', text: '{"ok":true}' }],
           stop_reason: 'end_turn',
           usage: { input_tokens: 9_000, output_tokens: 2_000 },
@@ -172,7 +172,7 @@ describe('gatewayModels().structured', () => {
       },
     });
     const answer = await models.structured({
-      model: 'claude-sonnet-5-5',
+      model: 'claude-sonnet-5-6',
       system: 'S',
       user: 'U',
       schema: z.object({ ok: z.boolean() }),
@@ -184,7 +184,7 @@ describe('gatewayModels().structured', () => {
     expect(calls[0]!.headers.get('x-api-key')).toBeNull();
     expect(calls[0]!.headers.get('cf-aig-authorization')).toBe('Bearer secret');
     expect(calls[0]!.body).toMatchObject({
-      model: 'claude-sonnet-5-5',
+      model: 'claude-sonnet-5-6',
       output_config: { effort: 'high', format: { type: 'json_schema' } },
     });
   });

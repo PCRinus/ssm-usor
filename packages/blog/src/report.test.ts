@@ -73,7 +73,7 @@ const result: ChainResult = {
   steps: [
     {
       step: 'draft',
-      model: 'claude-opus-5-5',
+      model: 'claude-opus-5-6',
       usage: { input: 3_000, output: 4_000 },
       cost: 0.092,
       seconds: 80.4,
@@ -127,7 +127,7 @@ describe('pullRequestBody with the style pass', () => {
       ...result.steps,
       {
         step: 'style',
-        model: 'claude-sonnet-5-5',
+        model: 'claude-sonnet-5-6',
         usage: { input: 4_000, output: 3_000 },
         cost: 0.038,
         seconds: 30,
@@ -141,7 +141,7 @@ describe('pullRequestBody with the style pass', () => {
   const body = pullRequestBody(styled);
 
   it('counts its call in the cost', () => {
-    expect(body).toContain('| style | claude-sonnet-5-5 | 4000 | 3000 | 30 | $0.0380 |');
+    expect(body).toContain('| style | claude-sonnet-5-6 | 4000 | 3000 | 30 | $0.0380 |');
   });
 
   it('lists an undone pass under the mechanical checks, and only that one', () => {
@@ -160,7 +160,7 @@ describe('pullRequestBody with a photo', () => {
       ...result.steps,
       {
         step: 'photo pick',
-        model: 'claude-sonnet-5-5',
+        model: 'claude-sonnet-5-6',
         usage: { input: 9_000, output: 100 },
         cost: 0.019,
         seconds: 4,
@@ -216,7 +216,7 @@ describe('pullRequestBody with a photo', () => {
   });
 
   it("counts the photo's calls in the cost", () => {
-    expect(body).toContain('| photo pick | claude-sonnet-5-5 | 9000 | 100 | 4 | $0.0190 |');
+    expect(body).toContain('| photo pick | claude-sonnet-5-6 | 9000 | 100 | 4 | $0.0190 |');
     expect(body).toContain('| **Total** | | | | | **$0.1790** |');
   });
 

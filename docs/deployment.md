@@ -108,7 +108,7 @@ annotated one.
 
 ## Anthropic for the update draft
 
-**Deploy production** calls the Anthropic Messages API directly with Claude Sonnet 5.5 at high
+**Deploy production** calls the Anthropic Messages API directly with Claude Sonnet 5.6 at high
 effort. Set the GitHub repository secret `ANTHROPIC_API_KEY` to a key from the Anthropic workspace
 whose API credits should pay for drafting. The job runs before any deployment environment is
 chosen. If the key is missing, the call fails or the answer fails validation, the reviewer gets
@@ -536,18 +536,18 @@ which costs about a cent.
 ([ADR 047](architecture/adr-047-blog-and-drafting-pipeline.md)). It runs
 `pnpm --filter @ssm-usor/blog draft` in the `production` environment: it takes the first entry of
 `packages/blog/backlog.yaml` that has no post yet, reads the articles it cites through the
-legislation relay, asks GPT-6.1 Sol for a fact sheet and the post, checks the post in code,
-has Claude Sonnet 5.5 check every claim against the law's text, lets Sol revise once when a
-claim is unsupported or wrong, then asks Claude Sonnet 5.5 whether a drawing would help the
-reader. Most posts get none; otherwise it draws at most two as SVG, a wide one and one laid out
+legislation relay, asks Claude Sonnet 5.6 for a fact sheet and Claude Opus 5.6 for the post,
+checks the post in code, has GPT-6.2 Sol edit its style and check every claim against the law's
+text, lets Opus revise once when a claim is unsupported or wrong, then asks Opus whether a
+drawing would help the reader. Most posts get none; otherwise it draws at most two as SVG, a wide one and one laid out
 for phones, each placed after a paragraph it names, with an alt text and a caption. Code keeps
-only plain drawing elements, renders each to a picture for Sonnet to fix once what overlaps or is
+only plain drawing elements, renders each to a picture for Opus to fix once what overlaps or is
 too small, and the reviewer checks the drawings' words against the law; a drawing that fails any
-of it is dropped, never the run. Then Claude Haiku 5.5 finds a photo on Pixabay: it writes three
+of it is dropped, never the run. Then Claude Sonnet 5.6 finds a photo on Pixabay: it writes three
 English search phrases, looks at the landscape results at least 1,200 px wide and picks one with
 its Romanian alt text. Both steps also get the post's publish date, so a subject with a season,
 such as heat and cold, gets a photo of the season the post goes out in. When Pixabay has no key, fails, finds nothing that wide or has nothing that
-fits, the same phrases search Unsplash and Haiku picks once more among its photos; the pull
+fits, the same phrases search Unsplash and Sonnet picks once more among its photos; the pull
 request then says why. It commits the post as `apps/marketing/src/content/blog/<slug>.md`, the
 photo as `apps/marketing/src/assets/blog/posts/<slug>.jpg` and the drawings beside it as
 `<slug>-<n>.svg` and `<slug>-<n>-narrow.svg`, on the branch `blog/<slug>`. The pull request,
@@ -559,8 +559,8 @@ without one, the site draws its topic instead, and the pull request starts with 
 and the reason from each source.
 A scheduled run skips while a `blog` pull request is open. By hand it takes `slug`, one backlog
 entry, and `dry_run`, which drafts and prints the pull request and the Discord message but
-pushes, opens and posts nothing; both are paid, $0.18 to about $0.45 a post by the number of articles it
-rests on, and about $0.15 more for each drawing. The run's files (the law
+pushes, opens and posts nothing; both are paid, roughly $1.20 to $1.60 a post with
+drawings, by the number of articles it rests on. The run's files (the law
 text, the fact sheet, every answer and review) are kept as the run's `blog-draft` artifact.
 
 | Name                              | Kind                | Value                                                                                                              |
@@ -569,6 +569,7 @@ text, the fact sheet, every answer and review) are kept as the run's `blog-draft
 | `LEGISLATION_APP_PRIVATE_KEY`     | Repository secret   | Its private key                                                                                                    |
 | `AI_GATEWAY_URL`                  | Repository variable | The [gateway](#ai-gateway)                                                                                         |
 | `AI_GATEWAY_TOKEN`                | Repository secret   | Its token                                                                                                          |
+| `ANTHROPIC_API_KEY`               | Repository secret   | Pays for the Claude steps; the Opus steps fail without it, since Unified Billing does not serve Opus 5.6           |
 | `LEGISLATION_RELAY_CLIENT_ID`     | `non-prod` secret   | The relay's Access service token, as for the [Worker](#legislation-worker)                                         |
 | `LEGISLATION_RELAY_CLIENT_SECRET` | `non-prod` secret   | Its secret                                                                                                         |
 | `DISCORD_BLOG_WEBHOOK`            | `non-prod` secret   | Optional: the `blog-non-prod` channel's webhook, for a new draft or an empty backlog; without it nothing is posted |
@@ -577,14 +578,14 @@ text, the fact sheet, every answer and review) are kept as the run's `blog-draft
 
 The relay's address is written in the workflow, as in the Worker's `wrangler.jsonc`. On a
 laptop the same command reads the portal directly, which answers home networks:
-`node --env-file=<file with AI_GATEWAY_URL and AI_GATEWAY_TOKEN> --import tsx scripts/cli.ts
-draft --slug <slug> --no-pr --out <folder>` from `packages/blog` writes the post and the run's
+`node --env-file=<file with AI_GATEWAY_URL, AI_GATEWAY_TOKEN and ANTHROPIC_API_KEY> --import tsx
+scripts/cli.ts draft --slug <slug> --no-pr --out <folder>` from `packages/blog` writes the post and the run's
 files to the folder and touches neither git nor GitHub. `review <draft.md> --slug <slug>` reads
 the law and reviews a draft written elsewhere, without the writer.
 
 `pnpm --filter @ssm-usor/blog draw <post.md>` runs the drawing step on a post already written:
 it reads the acts its front matter cites, as `review` does, replaces the post's drawings (or
-removes them when Sonnet draws none) and writes the SVGs beside its photo; commit them with the
+removes them when Opus draws none) and writes the SVGs beside its photo; commit them with the
 post. `--dry-run --out <folder>` writes the drawings, their pictures and the changed post to the
 folder instead. A run costs about $0.15 a drawing.
 
@@ -618,7 +619,7 @@ photo instead, as a pull request's runners-up suggest; `--pick pixabay:<id>` is 
 `--pick unsplash:<id>` takes an Unsplash photo, by the id a pull request's runners-up show.
 The pull request's swap command names the source. `--file <path or https URL> --credit "<author>"
 --source <photo page>` takes one found by hand (JPEG, PNG or WebP, kept as it is). Either way `--alt "<text>"`
-gives the alt text; without it Haiku writes it from the image. The photo is saved as
+gives the alt text; without it Sonnet writes it from the image. The photo is saved as
 `apps/marketing/src/assets/blog/posts/<slug>.<jpg|png|webp>`, replacing one of the slug's with
 another extension, and its `image` is written into the front matter; commit both.
 

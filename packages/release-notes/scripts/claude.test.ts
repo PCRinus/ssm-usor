@@ -16,7 +16,7 @@ describe('claudeCall', () => {
           id: 'msg_1',
           type: 'message',
           role: 'assistant',
-          model: 'claude-sonnet-5-5',
+          model: 'claude-sonnet-5-6',
           stop_reason: 'end_turn',
           content: [{ type: 'text', text: '{"headline":"Test"}' }],
           usage: { input_tokens: 10, output_tokens: 5 },
@@ -28,7 +28,7 @@ describe('claudeCall', () => {
     const call = claudeCall('sk-ant-test', fetcher);
     await expect(call({ system: 'S', user: 'U' })).resolves.toEqual({ headline: 'Test' });
     expect(calls[0]!.body).toMatchObject({
-      model: 'claude-sonnet-5-5',
+      model: 'claude-sonnet-5-6',
       output_config: { effort: 'high' },
     });
     expect(calls[0]!.url).toBe('https://api.anthropic.com/v1/messages');

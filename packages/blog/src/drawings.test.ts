@@ -115,7 +115,7 @@ describe('drawPost', () => {
     });
     expect(calls.map((call) => call.step)).toEqual(['drawings']);
     expect(calls[0]).toMatchObject({
-      model: 'claude-opus-5-5',
+      model: 'claude-opus-5-6',
       effort: 'medium',
       system: 'ILLUSTRATOR',
     });

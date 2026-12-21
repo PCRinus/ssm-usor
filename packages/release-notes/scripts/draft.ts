@@ -8,7 +8,7 @@ import { clean, foldKey, type SectionKey } from '../src/dialect.js';
 import { parseReleaseBody, renderUpdate, type Update, type UpdateFeature } from '../src/index.js';
 import type { Contribution } from './release.js';
 
-export const draftModel = 'claude-sonnet-5-5';
+export const draftModel = 'claude-sonnet-5-6';
 
 export const limits = {
   headline: 80,
