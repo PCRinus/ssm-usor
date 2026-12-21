@@ -2661,7 +2661,7 @@ after finding the import under the caller's token; saving, abandoning, splitting
 confirming go through the database's own functions as the caller. Creating, starting and splitting an import
 answer `503` with the reason `import_unavailable` unless `AI_GATEWAY_URL`, `AI_GATEWAY_TOKEN`,
 the extractor (`EXTRACTOR` with `PDF_CONVERSION=service`, or `EXTRACTOR_URL`) and the
-`IMPORT_QUEUE` binding are all there ([deployment](deployment.md#the-same-gateway-for-imports-from-documents)).
+`IMPORT_QUEUE` binding are all there ([deployment](deployment.md#imports-from-documents)).
 
 ### Uploading and starting
 
@@ -2824,7 +2824,7 @@ same four for each step that called a model in `bySteps` (`sorting`, `reading`, 
 served when `ENVIRONMENT` is not `production` (non-prod and `wrangler dev`, where it is unset) and,
 in production, only to a platform admin, an account whose `app_metadata.role` is `admin` on a
 token whose `aal` is `aal2`, as `is_platform_admin()` asks (`adminToolsAllowed`, which also guards `DELETE
-/clients/{clientId}`); otherwise the field is absent ([deployment](deployment.md#the-same-gateway-for-imports-from-documents)).
+/clients/{clientId}`); otherwise the field is absent ([deployment](deployment.md#imports-from-documents)).
 
 `changes` holds what the member decided, by the proposal's paths. `fields` is keyed
 `client.<name>`, `trainingSchedule.<name>` or `fireSafety.<name>`: `option` picks one of the

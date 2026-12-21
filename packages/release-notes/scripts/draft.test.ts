@@ -266,15 +266,15 @@ describe('validateDraft', () => {
   });
 });
 
-const gateway = { url: 'https://gateway.example/v1/account/ssm-usor', token: 'test-token' };
+const apiKey = 'test-key';
 
 describe('draftUpdate', () => {
-  it('falls back without a key and never calls the model', async () => {
+  it.each([undefined, ' '])('skips the model without an Anthropic key', async (credentials) => {
     const call = vi.fn();
 
-    await expect(draftUpdate(source, { gateway: undefined, call })).resolves.toEqual({
+    await expect(draftUpdate(source, { apiKey: credentials, call })).resolves.toEqual({
       kind: 'fallback',
-      reason: 'AI_GATEWAY_URL and AI_GATEWAY_TOKEN are not set',
+      reason: 'ANTHROPIC_API_KEY is not set',
     });
     expect(call).not.toHaveBeenCalled();
   });
@@ -282,7 +282,7 @@ describe('draftUpdate', () => {
   it('sends the pull requests and the numbered items, and returns the accepted draft', async () => {
     const call = vi.fn().mockResolvedValue(goodDraft());
 
-    const outcome = await draftUpdate(source, { gateway, call });
+    const outcome = await draftUpdate(source, { apiKey, call });
 
     expect(outcome).toMatchObject({ kind: 'drafted', model: draftModel });
     const prompt = call.mock.calls[0]![0];
@@ -293,14 +293,14 @@ describe('draftUpdate', () => {
 
   it('falls back when the call fails or the answer is rejected', async () => {
     const failing = vi.fn().mockRejectedValue(new Error('overloaded'));
-    await expect(draftUpdate(source, { gateway, call: failing })).resolves.toEqual({
+    await expect(draftUpdate(source, { apiKey, call: failing })).resolves.toEqual({
       kind: 'fallback',
       reason: 'the call failed: overloaded',
     });
 
     const grown = { ...goodDraft(), fixes: [...goodDraft().fixes, { sources: ['R2'], text: 'x' }] };
     const rejecting = vi.fn().mockResolvedValue(grown);
-    await expect(draftUpdate(source, { gateway, call: rejecting })).resolves.toEqual({
+    await expect(draftUpdate(source, { apiKey, call: rejecting })).resolves.toEqual({
       kind: 'fallback',
       reason: 'the draft was rejected: it cites R2, which no pull request wrote',
     });
@@ -308,11 +308,45 @@ describe('draftUpdate', () => {
 });
 
 describe('assembleRelease with a draft', () => {
+  it('keeps both original bullets when a 302-character merge is rejected', async () => {
+    const first = 'Alegi ce date trimiți.';
+    const long = (first + ' ').padEnd(302, 'ă');
+    const requests = [
+      pullRequest(1, 'Consent', ['## Actualizări', '## Îmbunătățiri', '- ' + long]),
+      employeeFilter,
+    ];
+    const collected = collectBlocks(requests);
+    if (collected.kind !== 'collected') throw new Error(collected.kind);
+    const draft = await draftUpdate(
+      { pullRequests: requests, contributions: collected.contributions },
+      {
+        apiKey,
+        call: async () => ({
+          ...goodDraft(),
+          features: [],
+          fixes: [],
+          proposed: [],
+          improvements: [{ sources: ['I1', 'I2'], text: long }],
+        }),
+      }
+    );
+    expect(draft).toEqual({
+      kind: 'fallback',
+      reason:
+        'the draft was rejected: a merged line under improvements is 302 characters, over 300',
+    });
+    const { body } = assembleRelease(requests, collected, '', draft);
+    expect(parseReleaseBody(body)).toMatchObject({
+      kind: 'update',
+      update: { headline: first, improvements: [long, 'Lista de angajați are un filtru „La zi”.'] },
+    });
+  });
+
   it('writes the drafted update and lists the proposed lines in the summary', async () => {
     const collected = collectBlocks(pullRequests);
     if (collected.kind !== 'collected') throw new Error(collected.kind);
     const draft = await draftUpdate(source, {
-      gateway,
+      apiKey,
       call: vi.fn().mockResolvedValue(goodDraft()),
     });
 
@@ -334,6 +368,9 @@ describe('systemPrompt', () => {
     expect(systemPrompt.startsWith('## Who reads it')).toBe(true);
     expect(systemPrompt).toContain(`at most ${limits.headline} characters`);
     expect(systemPrompt).toContain(`at most ${limits.lead} characters`);
+    expect(systemPrompt).toContain(`titles in at most ${limits.title} characters`);
+    expect(systemPrompt).toContain(`paragraphs in at most ${limits.text} characters`);
+    expect(systemPrompt).toContain(`at most ${limits.line} characters`);
     expect(systemPrompt).not.toContain('{{');
     expect(systemPrompt).toContain('## Contract');
   });

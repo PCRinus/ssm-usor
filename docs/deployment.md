@@ -106,33 +106,37 @@ deployment uses. The version tag is the full commit SHA on all of them.
 A version that only uploads a secret carries no message; the dashboard lists it next to the
 annotated one.
 
-## AI Gateway for the update draft
+## Anthropic for the update draft
 
-**Deploy production** drafts each release's update with Claude Haiku 5.5 through
-[Cloudflare AI Gateway](https://developers.cloudflare.com/ai-gateway/), paid from the account's
-prepaid AI Gateway credits (Unified Billing), so no Anthropic account or key exists anywhere
-([ADR 026](architecture/adr-026-updates-and-release-review.md)). Without the settings below the
-release still goes out, with the first item as its headline. To set it up once:
+**Deploy production** calls the Anthropic Messages API directly with Claude Sonnet 5.5 at high
+effort. Set the GitHub repository secret `ANTHROPIC_API_KEY` to a key from the Anthropic workspace
+whose API credits should pay for drafting. The job runs before any deployment environment is
+chosen. If the key is missing, the call fails or the answer fails validation, the reviewer gets
+the original items with a headline derived from the first one
+([ADR 026](architecture/adr-026-updates-and-release-review.md)).
+
+The model, effort and structured output are set in `packages/release-notes/scripts/draft.ts`
+and `claude.ts`. Edit the voice in `packages/release-notes/prompts/update-draft.md`.
+
+## AI Gateway
 
 1. In the Cloudflare dashboard, open **AI → AI Gateway** and select **Create Gateway**. Name it
    `ssm-usor`, keep **Authenticated Gateway** on and log collection on; caching and rate limiting
    stay off. The gateway can also be created with the API, with a token holding
    **AI Gateway → Edit**.
-2. On the same page, under **Credits Available**, select **Manage** and top up. One release costs
-   well under a cent; a small balance with auto top-up off lasts years.
-3. In **My Profile → API Tokens**, create a custom token named `ssm-usor-release-notes` with the
+2. In **My Profile → API Tokens**, create a custom token named `ssm-usor-ai-gateway` with the
    single permission **Account → AI Gateway → Run** for this account. Any token with that
    permission can call every gateway in the account, so it gets nothing else and is kept apart
    from the deployment token.
-4. In the GitHub repository settings, add the variable `AI_GATEWAY_URL` with the value
+3. In the GitHub repository settings, add the variable `AI_GATEWAY_URL` with the value
    `https://gateway.ai.cloudflare.com/v1/<account id>/ssm-usor` and the secret `AI_GATEWAY_TOKEN`
-   with the token's value. Both are repository-level, not environment-level: the job that drafts
-   the update runs before any environment is chosen.
+   with the token's value. Set both at repository level. To rotate the token, create a new one,
+   replace the secret, then delete the old token.
 
-### The same gateway for imports from documents
+### Imports from documents
 
 Imports from documents ([ADR 030](architecture/adr-030-import-from-documents.md)) reach OpenAI's
-models through the same gateway, from the API Worker, and an employee import asks Gemini 3.1
+models through Cloudflare AI Gateway, from the API Worker, and an employee import asks Gemini 3.1
 Flash-Lite where each value is written on a page
 ([ADR 043](architecture/adr-043-photo-value-highlight.md)). The deploy workflow uploads the
 repository variable `AI_GATEWAY_URL` and the secret `AI_GATEWAY_TOKEN` to the API Worker of both
@@ -151,10 +155,10 @@ the reason `import_unavailable`, and everything else works. Once, by hand:
    over the repository's.
 3. On the gateway's **Settings**, keep log collection on and set log retention to 30 days, as
    ADR 030 promises in the data processing agreement.
-4. OpenAI and Gemini are paid from the same credits (Unified Billing): no OpenAI or Google
-   account or key is needed. A client costs about $0.13, and locating a sheet page about $0.0015;
-   watch the gateway's analytics, filtered by the request metadata `organizationId`, for the cost
-   per organization.
+4. OpenAI and Gemini use Cloudflare Unified Billing. Top up under **Credits Available → Manage**
+   in AI Gateway. A client costs about $0.13, and locating a sheet page about $0.0015. Watch
+   the gateway's analytics, filtered by the request metadata `organizationId`, for the cost per
+   organization.
 5. Run **Deploy production** or merge to `main`, which uploads both to the API Worker.
 
 The API's import also needs the extractor in `apps/pdf` (the `EXTRACTOR` binding), which the PDF
@@ -192,13 +196,6 @@ Discord page when it leaks. A Worker secret outlives the GitHub secret: to stop 
 delete both, the Worker's with
 `pnpm --filter @ssm-usor/api exec wrangler secret delete DISCORD_ALERTS_WEBHOOK`, adding
 `--env non-prod` for non-prod.
-
-The request goes to the gateway's Anthropic endpoint unchanged, so the model, the effort and the
-structured output are set in `packages/release-notes/scripts/draft.ts` and `claude.ts`, and the
-instructions the model follows are `packages/release-notes/prompts/update-draft.md`, whose voice
-sections can be edited without touching code; the gateway's own logs show every call, its tokens
-and its cost. To rotate the token, create a new
-one, replace the secret, then delete the old token.
 
 ### Discord alerts for invoicing
 
@@ -526,7 +523,7 @@ App's, as `<app slug>[bot]`.
 | `VITE_SUPABASE_URL`           | `production` variable | Production's Supabase URL, as the deploy uses it                            |
 | `SUPABASE_SECRET_KEY`         | `production` secret   | Production's secret key: reads the changes and the run log                  |
 | `DISCORD_LEGISLATION_WEBHOOK` | `production` secret   | Optional: without it nothing is posted                                      |
-| `AI_GATEWAY_URL`              | Repository variable   | Optional, the [gateway](#ai-gateway-for-the-update-draft) the imports use   |
+| `AI_GATEWAY_URL`              | Repository variable   | Optional, the [gateway](#ai-gateway) the imports use                        |
 | `AI_GATEWAY_TOKEN`            | Repository secret     | Optional: without the pair the note is a plain sentence and nothing is read |
 
 The model is the imports' reading model, GPT-6.1 Terra, at medium effort: one request per change,
@@ -570,7 +567,7 @@ text, the fact sheet, every answer and review) are kept as the run's `blog-draft
 | --------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | `LEGISLATION_APP_CLIENT_ID`       | Repository variable | The legislation App's client id, which opens the pull request so that CI runs on it                                |
 | `LEGISLATION_APP_PRIVATE_KEY`     | Repository secret   | Its private key                                                                                                    |
-| `AI_GATEWAY_URL`                  | Repository variable | The [gateway](#ai-gateway-for-the-update-draft)                                                                    |
+| `AI_GATEWAY_URL`                  | Repository variable | The [gateway](#ai-gateway)                                                                                         |
 | `AI_GATEWAY_TOKEN`                | Repository secret   | Its token                                                                                                          |
 | `LEGISLATION_RELAY_CLIENT_ID`     | `non-prod` secret   | The relay's Access service token, as for the [Worker](#legislation-worker)                                         |
 | `LEGISLATION_RELAY_CLIENT_SECRET` | `non-prod` secret   | Its secret                                                                                                         |
@@ -713,7 +710,7 @@ A source that fails never stops the run. Nothing joins the backlog on its own. B
 
 | Name                              | Kind                | Value                                                                                   |
 | --------------------------------- | ------------------- | --------------------------------------------------------------------------------------- |
-| `AI_GATEWAY_URL`                  | Repository variable | The [gateway](#ai-gateway-for-the-update-draft)                                         |
+| `AI_GATEWAY_URL`                  | Repository variable | The [gateway](#ai-gateway)                                                              |
 | `AI_GATEWAY_TOKEN`                | Repository secret   | Its token                                                                               |
 | `VITE_SUPABASE_URL`               | `non-prod` variable | Non-prod's project, whose legal changes are read; its monitor runs the same daily check |
 | `SUPABASE_SECRET_KEY`             | `non-prod` secret   | Its secret key                                                                          |
