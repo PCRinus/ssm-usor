@@ -1126,14 +1126,19 @@ describe('a document generated again', () => {
       'issueDate',
       'issueYear',
       'knowledgeTests',
+      'positions',
       'provider',
       'riskEvaluator',
       'specialist',
+      'training',
       'workersRepresentativeDecision',
       'workersRepresentatives',
       'workersRepresentativesLead',
     ]);
     expect(context.client).toEqual(buildDocumentContext(facts).client);
+    expect(context.training).toEqual({ periodicDuration: '2\u00a0ore' });
+    expect(context.positions?.[0]).not.toHaveProperty('intervalLabel');
+    expect(context.positions?.[0]).toHaveProperty('trainingDuration', '2\u00a0ore');
   });
 
   it('keeps the cover listing decision 1.5 whoever represents the workers', () => {

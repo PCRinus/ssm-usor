@@ -51,7 +51,7 @@ import {
   meansByPlace,
   otherEquipmentGroups,
 } from './equipment';
-import { type ContextParts, gapRules } from './gaps';
+import { type ContextParts, type ContextScope, gapRules } from './gaps';
 import { installationParts, installationText } from './installations';
 import {
   knowledgeTestData,
@@ -719,46 +719,194 @@ export const incompleteFireSubstances = ({
       })
     : [];
 
-const printedAs: Record<FireSafetyMissingData, readonly (keyof FireSafetyContext)[]> = {
-  'provider.legalName': ['provider'],
-  'provider.fireSafetyTechnician': ['fireSafetyTechnician'],
-  'provider.fireSafetyTechnicianCertificate': ['fireSafetyTechnician'],
-  'client.representativeName': ['client', 'representativeIsCoordinator'],
-  'client.representativeRole': ['client'],
-  'fire.trainingSchedule': ['fire', 'fireThemes', 'fireTrainingSchedule'],
-  'fire.smokingPolicy': ['fire'],
-  'fire.waste': ['fire'],
+const workplaceMissingPaths = [
+  'fire.workplaces',
+  'fire.hasExteriorHydrants',
+  'fire.hasGasExtinguishers',
+  'fire.schedules',
+  'fire.siteSheet',
+  'fire.annualReport',
+  'fireDrills',
+  'fireControlReport',
+  'extinguisherRegister',
+  'fireTrainingSchedule',
+  'fireOutsideStaffTraining',
+  'fireThemes.workplaceNames',
+] as const;
+
+const printedAs: Record<FireSafetyMissingData, readonly string[]> = {
+  'provider.legalName': ['provider.legalName', 'fire.siteSheet'],
+  'provider.fireSafetyTechnician': ['fireSafetyTechnician.name', 'fire.siteSheet'],
+  'provider.fireSafetyTechnicianCertificate': [
+    'fireSafetyTechnician.certificate',
+    'fire.siteSheet',
+  ],
+  'client.representativeName': [
+    'client.representativeName',
+    'representativeIsCoordinator',
+    'fire.siteSheet',
+  ],
+  'client.representativeRole': [
+    'client.representativeRole',
+    'fire.representativeRoleRunOn',
+    'fire.siteSheet',
+    'fire.annualReport',
+  ],
+  'fire.trainingSchedule': [
+    'fire.schedule',
+    'fire.siteSheet',
+    'fire.annualReport',
+    'fireThemes',
+    'fireTrainingSchedule',
+  ],
+  'fire.smokingPolicy': ['fire.smoking', 'fire.workplaces[].smokingPlace'],
+  'fire.waste': ['fire.waste'],
   'responsible.workplace_manager': [
-    'fire',
+    'fire.workplaceManagers',
+    'fire.manyWorkplaceManagers',
+    'fire.designated',
+    'fire.workplaces[].manager',
+    'fire.workplaces[].firstIntervention',
+    'fire.workplaces[].firstInterventionNames',
+    'fire.workplaces[].interventionLeaderName',
+    'fire.siteSheet',
+    'fire.annualReport',
     'fireThemes',
     'fireTrainingSchedule',
     'fireOutsideStaffTraining',
   ],
-  'responsible.fire_safety_coordinator': ['fire', 'representativeIsCoordinator'],
-  'responsible.fire_intervention_leader': ['fire'],
-  'positions.any': ['fire', 'fireThemes', 'fireTrainingSchedule'],
-  'fire.instructions': ['annexes', 'noAnnexes', 'fireThemes'],
-  'fire.workplaces': [
-    'fire',
-    'fireDrills',
-    'fireControlReport',
-    'extinguisherRegister',
-    'fireTrainingSchedule',
-    'fireOutsideStaffTraining',
+  'responsible.fire_safety_coordinator': [
+    'fire.coordinator',
+    'fire.designated',
+    'fire.workplaces[].firstIntervention',
+    'fire.workplaces[].firstInterventionNames',
+    'fire.schedules',
+    'fire.siteSheet',
+    'fire.annualReport',
+    'representativeIsCoordinator',
   ],
-  'fire.equipment': ['fire', 'extinguisherRegister'],
-  'fire.substances': ['fire'],
+  'responsible.fire_intervention_leader': [
+    'fire.interventionLeader',
+    'fire.designated',
+    'fire.workplaces[].firstIntervention',
+    'fire.workplaces[].firstInterventionNames',
+    'fire.workplaces[].interventionLeaderName',
+    'fire.siteSheet',
+    'fire.annualReport',
+  ],
+  'positions.any': [
+    'fire.schedule',
+    'fire.staff',
+    'fire.siteSheet',
+    'fire.annualReport',
+    'fireThemes',
+    'fireTrainingSchedule',
+  ],
+  'fire.instructions': ['annexes', 'noAnnexes', 'fireThemes'],
+  'fire.workplaces': workplaceMissingPaths,
+  'fire.equipment': [
+    'fire.workplaces[].extinguishers',
+    'fire.workplaces[].extinguisherCount',
+    'fire.workplaces[].otherEquipment',
+    'fire.workplaces[].meansByPlace',
+    'fire.workplaces[].hasPlaces',
+    'fire.hasGasExtinguishers',
+    'fire.schedules',
+    'fire.siteSheet',
+    'fire.annualReport',
+    'extinguisherRegister',
+  ],
+  'fire.substances': ['fire.substances', 'fire.siteSheet'],
   'documents.fire_own_instructions': ['fireThemes'],
 };
+
+function missingFireSafetyPaths(
+  facts: FireSafetySetFacts,
+  code: FireSafetyMissingData
+): readonly string[] {
+  if (code === 'fire.trainingSchedule') {
+    const hasAdmin = facts.jobPositions.some(
+      (position) => position.staffCategory === 'technical_administrative'
+    );
+    const hasExecution = facts.jobPositions.some(
+      (position) => position.staffCategory === 'execution'
+    );
+    return [
+      'fire.schedule.periodicHours',
+      'fire.schedule.periodicLabel',
+      'fire.schedule.firstMonth',
+      'fire.schedule.firstMonthLabel',
+      'fire.schedule.dayFrom',
+      'fire.schedule.dayTo',
+      ...(hasAdmin
+        ? [
+            'fire.schedule.administrativeIntervalMonths',
+            'fire.schedule.administrativeIntervalLabel',
+            'fire.schedule.administrativeMonths',
+          ]
+        : []),
+      ...(hasExecution
+        ? [
+            'fire.schedule.workerIntervalMonths',
+            'fire.schedule.workerIntervalLabel',
+            'fire.schedule.workerMonths',
+          ]
+        : []),
+      'fire.siteSheet',
+      'fire.annualReport',
+      'fireThemes',
+      'fireTrainingSchedule',
+    ];
+  }
+  if (code !== 'fire.workplaces') return printedAs[code];
+  const workplaces = withActivity(facts.workplaces);
+  if (workplaces.length === 0) return workplaceMissingPaths;
+  const paths: string[] = [];
+  if (!workplaces.every((workplace) => filled(workplace.activity))) {
+    paths.push(
+      'fire.workplaces[].activity',
+      'fire.workplaces[].activityRunOn',
+      'fire.schedules',
+      'fire.siteSheet'
+    );
+  }
+  if (
+    !workplaces.every(
+      (workplace) =>
+        !workplaceHasAreaAndNorm(workplace.kind) ||
+        (workplace.floorAreaM2 !== null && workplace.extinguisherNorm !== null)
+    )
+  ) {
+    paths.push('fire.workplaces[].areaLabel', 'fire.workplaces[].normLabel');
+  }
+  if (!workplaces.every((workplace) => filled(workplace.assemblyPoint))) {
+    paths.push('fire.workplaces[].assemblyPoint');
+  }
+  if (!workplaces.every((workplace) => filled(workplace.combustibleMaterials))) {
+    paths.push('fire.workplaces[].combustibleMaterials');
+  }
+  if (!workplaces.every((workplace) => filled(workplace.ignitionSources))) {
+    paths.push('fire.workplaces[].ignitionSources');
+  }
+  if (!workplaces.every((workplace) => filled(workplace.fireRiskEquipment))) {
+    paths.push('fire.workplaces[].fireRiskEquipment', 'fire.siteSheet');
+  }
+  return paths;
+}
 
 const fireSafetyGaps = gapRules<FireSafetySetFacts, FireSafetyMissingData, FireSafetyContext>({
   missing: missingFireSafetyData,
   printedAs,
+  missingPaths: missingFireSafetyPaths,
   parts: fireSafetyContextParts,
 });
 
-/** Whether a gap is in a name the document printed, which its snapshot keeps. */
-export const fireSafetyGapConcerns = fireSafetyGaps.concerns;
+/** Whether a gap is in a path the document printed, which its snapshot keeps. */
+export const fireSafetyGapConcerns: (
+  code: string,
+  printedPaths: readonly string[],
+  facts?: FireSafetySetFacts
+) => boolean = fireSafetyGaps.concerns;
 
 /**
  * Call `missingFireSafetyData` first: this throws when something is missing. The provider's
@@ -787,7 +935,10 @@ const neitherAlarmNorExtinguishing = new Set<FireInstallationKind>([
 const kindsWithRegister = new Set<FireInstallationKind>(fireInstallationKindsWithRegister);
 
 // A part is only called when no gap leaves it out, which is what makes its `!` safe.
-function fireSafetyContextParts(facts: FireSafetySetFacts): ContextParts<FireSafetyContext> {
+function fireSafetyContextParts(
+  facts: FireSafetySetFacts,
+  scope: ContextScope
+): ContextParts<FireSafetyContext> {
   const { organization, client } = facts;
   const listed = listedFacts(facts);
   const registeredOffice = facts.workplaces.find((workplace) => workplace.registeredOffice);
@@ -796,26 +947,40 @@ function fireSafetyContextParts(facts: FireSafetySetFacts): ContextParts<FireSaf
   return {
     branding: () => facts.branding,
     issueDate: () => printedDate(facts.issueDate),
-    client: () => ({
-      legalName: client.legalName.trim(),
-      representativeName: client.representativeName!.trim(),
-      representativeRole: client.representativeRole!.trim(),
-    }),
-    provider: () => ({
-      legalName: organization.legalName!.trim(),
-      representativeName: organization.representativeName?.trim() ?? '',
-      representativeRole: organization.representativeRole?.trim() ?? '',
-    }),
-    fireSafetyTechnician: () => ({
-      name: organization.fireSafetyTechnicianName!.trim(),
-      certificate: organization.fireSafetyTechnicianCertificate!.trim(),
-      authorization: organization.fireSafetyAuthorization?.trim() || null,
-    }),
-    // Reached with an incomplete workplace by the documents that need only a listed one.
-    fire: () =>
-      listed.workplaces.every(workplaceComplete)
-        ? fireContext(listed, firePeople(listed), inSet, registeredOffice)
-        : undefined,
+    client: () =>
+      ({
+        legalName: client.legalName.trim(),
+        ...(scope.include('client.representativeName')
+          ? { representativeName: client.representativeName!.trim() }
+          : {}),
+        ...(scope.include('client.representativeRole')
+          ? { representativeRole: client.representativeRole!.trim() }
+          : {}),
+      }) as FireSafetyContext['client'],
+    provider: () => {
+      const result: Partial<FireSafetyContext['provider']> = {
+        representativeName: organization.representativeName?.trim() ?? '',
+        representativeRole: organization.representativeRole?.trim() ?? '',
+      };
+      if (scope.include('provider.legalName')) result.legalName = organization.legalName!.trim();
+      return result as FireSafetyContext['provider'];
+    },
+    fireSafetyTechnician: () => {
+      const result: Partial<FireSafetyContext['fireSafetyTechnician']> = {};
+      if (scope.include('fireSafetyTechnician.name')) {
+        result.name = organization.fireSafetyTechnicianName!.trim();
+      }
+      if (scope.include('fireSafetyTechnician.certificate')) {
+        result.certificate = organization.fireSafetyTechnicianCertificate!.trim();
+      }
+      if (scope.include('fireSafetyTechnician.authorization')) {
+        result.authorization = organization.fireSafetyAuthorization?.trim() || null;
+      }
+      return Object.keys(result).length > 0
+        ? (result as FireSafetyContext['fireSafetyTechnician'])
+        : undefined;
+    },
+    fire: () => fireContext(listed, scope, inSet, registeredOffice),
     seasonsDecision: () => inSet('fire_decision_seasons'),
     controlDecision: () => inSet('fire_decision_control'),
     installationRegister: () => inSet('fire_installation_register'),
@@ -844,7 +1009,7 @@ function fireSafetyContextParts(facts: FireSafetySetFacts): ContextParts<FireSaf
     representativeIsCoordinator: () => coordinatorIsRepresentative(listed),
     annexes: () => annexedModules(facts, 'su'),
     noAnnexes: () => annexedModules(facts, 'su').length === 0,
-    fireThemes: () => fireThemes(listed),
+    fireThemes: () => fireThemes(listed, scope),
     fireDecisionNumbers: () => fireDecisionNumbers(facts.firstDecisionNumber),
     fireTrainingSchedule: () => fireTrainingSchedule(listed),
     fireDrills: () => fireDrills(listed),
@@ -944,162 +1109,58 @@ function fireStaffCategories({
 
 export type FireStaffCategory = ReturnType<typeof fireStaffCategories>[number];
 
-/** `facts` holds the workplaces the set lists; `registeredOffice` is the client's, listed or not. */
+/**
+ * `facts` holds the workplaces the set lists; `registeredOffice` is the client's, listed or not.
+ * Each concern inside `fire` is built lazily when `scope.include(...)` asks for it and its own
+ * inputs are present, so incomplete unrelated facts neither crash regeneration nor run unused
+ * builders during draft comparison.
+ */
 function fireContext(
   facts: FireSafetySetFacts,
-  people: FirePeople,
+  scope: ContextScope,
   inSet: (typeKey: FireSafetyTypeKeyFromTenEmployees) => boolean,
   registeredOffice: FireSafetySetFacts['workplaces'][number] | undefined
-): FireContext {
-  const card = facts.fireSafety.card!;
-  const holding = (role: ResponsiblePersonRole) => withRole(facts.responsiblePersons, role);
-  const servesAt = (workplaceId: string) => (person: { workplaceId: string | null }) =>
-    person.workplaceId === null || person.workplaceId === workplaceId;
-  const managers = holding('workplace_manager');
-  const coordinator = people.coordinator!;
-  const interventionLeader = people.interventionLeader!;
-  const namedPeople: FireNamedPeople = {
-    coordinator,
-    interventionLeader,
-    managerNames: people.managerNames,
-  };
-  const staffCategories = fireStaffCategories(facts);
-  const postsOf = (category: StaffCategory) =>
-    staffCategories.find((each) => each.category === category)?.posts ?? [];
-  const administrative = postsOf('technical_administrative');
-  const execution = postsOf('execution');
+): FireContext | undefined {
+  const result: Partial<FireContext> = {};
+  const card = facts.fireSafety.card;
   const decisionNumbers = fireDecisionNumbers(facts.firstDecisionNumber);
+  if (scope.include('fire.decisionNumbers')) result.decisionNumbers = decisionNumbers;
+
   const representativeRole = facts.client.representativeRole?.trim() ?? '';
-  const periodicLabel = countOf(card.periodicTrainingHours!, 'oră', 'ore').replace(' ', '\u00a0');
+  if (scope.include('fire.representativeRoleRunOn')) {
+    result.representativeRoleRunOn = runOn(representativeRole);
+  }
 
-  const activeWorkplaceIds = new Set(facts.workplaces.map((workplace) => workplace.id));
-  const hasGasExtinguishers = facts.fireSafety.equipment.some(
-    (unit) =>
-      activeWorkplaceIds.has(unit.workplaceId) &&
-      unit.kind === 'extinguisher' &&
-      isGasAgent(unit.agent)
-  );
-  const meansAt = (workplaceId: string) => ({
-    units: facts.fireSafety.equipment.filter((unit) => unit.workplaceId === workplaceId),
-    installations: facts.fireSafety.installations.filter(
-      (installation) => installation.workplaceId === workplaceId
-    ),
-  });
+  let builtPeople: FirePeople | undefined;
+  const people = () => (builtPeople ??= firePeople(facts));
+  const namedPeople = (): FireNamedPeople | null => {
+    const resolved = people();
+    return resolved.coordinator && resolved.interventionLeader
+      ? {
+          coordinator: resolved.coordinator,
+          interventionLeader: resolved.interventionLeader,
+          managerNames: resolved.managerNames,
+        }
+      : null;
+  };
 
-  const smokingPlace =
-    card.smokingPolicy === 'designated_places' ? card.smokingPlace?.trim() || null : null;
+  let builtStaffCategories: FireStaffCategory[] | undefined;
+  const staffCategories = () => (builtStaffCategories ??= fireStaffCategories(facts));
 
-  const workplaces = facts.workplaces.map((workplace, index): FireWorkplaceContext => {
-    const { units, installations } = meansAt(workplace.id);
-    const mobileSite = workplace.kind === 'mobile_site';
-    const answersHere = mobileSite
-      ? (person: { workplaceId: string | null }) => person.workplaceId === workplace.id
-      : servesAt(workplace.id);
-    const manager = managers
-      .filter(servesAt(workplace.id))
-      .sort(
-        (a, b) =>
-          (mobileSite ? Number(!answersHere(a)) - Number(!answersHere(b)) : 0) ||
-          collator.compare(asPerson(a).name, asPerson(b).name)
-      )
-      .map(asRunOnPerson)[0];
-    const firstIntervention = facts.responsiblePersons
-      .filter(
-        (person) =>
-          answersHere(person) &&
-          (person.roles.includes('fire_intervention_leader') ||
-            person.roles.includes('fire_safety_coordinator'))
-      )
-      .sort(
-        (a, b) =>
-          Number(!a.roles.includes('fire_intervention_leader')) -
-          Number(!b.roles.includes('fire_intervention_leader'))
-      )
-      .map((person) => ({
-        ...asRunOnPerson(person),
-        roleLabel: listed(
-          (['fire_intervention_leader', 'fire_safety_coordinator'] as const)
-            .filter((role) => person.roles.includes(role))
-            .map((role) => roleLabels[role]!)
-        ),
-      }));
-    const leaders = holding('fire_intervention_leader');
-    const leaderHere =
-      leaders.find((person) => person.workplaceId === workplace.id) ??
-      leaders.find((person) => !mobileSite && person.workplaceId === null);
-    const interventionLeaderName = leaderHere
-      ? asPerson(leaderHere).name
-      : (manager?.name ?? interventionLeader.name);
-    const hasAreaAndNorm = workplaceHasAreaAndNorm(workplace.kind);
-    const norm = hasAreaAndNorm ? fireExtinguisherNormLabels[workplace.extinguisherNorm!] : null;
-    const placed = meansByPlace(units);
-    const extinguishers = extinguisherGroups(units).map((group) => ({
-      code: group.code,
-      agentLabel: fireExtinguishingAgentLabels[group.agent],
-      capacityLabel: group.capacityLabel,
-      wheeled: group.wheeled,
-      count: group.units.length,
-    }));
-    return {
-      first: index === 0,
-      name: workplace.name.trim(),
-      activity: workplace.activity!.trim(),
-      activityRunOn: runOn(workplace.activity!.trim()),
-      address: printedAddress(workplace) || '—',
-      areaLabel: hasAreaAndNorm ? `${workplace.floorAreaM2!}\u00a0m²` : '—',
-      normLabel: norm?.rate
-        ? `${norm.label} (${norm.rate})`
-        : workplace.extinguisherNorm === 'none' && hasAreaAndNorm
-          ? 'fără normă din anexa 6'
-          : '—',
-      assemblyPoint: workplace.assemblyPoint!.trim(),
-      combustibleMaterials: withoutFinalStop(workplace.combustibleMaterials!.trim()),
-      ignitionSources: withoutFinalStop(workplace.ignitionSources!.trim()),
-      fireRiskEquipment: withoutFinalStop(workplace.fireRiskEquipment!.trim()),
-      specificMeasures: workplace.specificMeasures?.trim() ?? '',
-      specificMeasuresRunOn: runOn(workplace.specificMeasures?.trim() ?? ''),
-      extinguishers,
-      extinguisherCount: extinguishers.reduce((total, group) => total + group.count, 0),
-      otherEquipment: otherEquipmentGroups(units).map((group) => ({
-        kindLabel: group.label,
-        count: group.units.length,
-      })),
-      meansByPlace: placed,
-      hasPlaces: placed.length > 0,
-      installations: installations.map((installation) =>
-        installationParts(installation.kind, installation.description)
-      ),
-      alarmInstallations: installations
-        .filter((installation) => alarmKinds.has(installation.kind))
-        .map((installation) => installationParts(installation.kind, installation.description)),
-      extinguishingInstallations: installations
-        .filter(
-          (installation) =>
-            !alarmKinds.has(installation.kind) &&
-            !neitherAlarmNorExtinguishing.has(installation.kind)
-        )
-        .map((installation) => installationParts(installation.kind, installation.description)),
-      hasEmergencyLighting: installations.some((each) => each.kind === 'emergency_lighting'),
-      hasInstallations: installations.length > 0,
-      hasExteriorHydrants: installations.some((each) => each.kind === 'exterior_hydrants'),
-      hasInteriorHydrants: installations.some((each) => each.kind === 'interior_hydrants'),
-      manager: manager ?? null,
-      firstIntervention,
-      firstInterventionNames:
-        firstIntervention.length > 0
-          ? listed(firstIntervention.map((person) => person.name))
-          : interventionLeaderName,
-      interventionLeaderName,
-      smokingPlace: mobileSite ? null : smokingPlace,
-    };
-  });
+  const postsByCategory = (category: StaffCategory) =>
+    facts.jobPositions
+      .filter((position) => position.staffCategory === category)
+      .map((position) => position.name.trim());
 
-  return {
-    decisionNumbers,
-    representativeRoleRunOn: runOn(representativeRole),
-    schedule: {
+  const periodicLabel = () =>
+    countOf(card!.periodicTrainingHours!, 'oră', 'ore').replace(' ', '\u00a0');
+
+  if (!scope.omitted('fire.schedule.periodicHours') && scope.wanted('fire.schedule') && card) {
+    const administrative = postsByCategory('technical_administrative');
+    const execution = postsByCategory('execution');
+    result.schedule = {
       periodicHours: card.periodicTrainingHours!,
-      periodicLabel,
+      periodicLabel: periodicLabel(),
       ...(administrative.length === 0
         ? {}
         : {
@@ -1125,59 +1186,316 @@ function fireContext(
       firstMonthLabel: monthNames[card.trainingFirstMonth! - 1]!,
       dayFrom: card.trainingDayFrom!,
       dayTo: card.trainingDayTo!,
-    },
-    staff: {
+    };
+  }
+
+  if (scope.include('fire.staff')) {
+    const administrative = postsByCategory('technical_administrative');
+    const execution = postsByCategory('execution');
+    result.staff = {
       administrative,
       execution,
       administrativeText: administrative.length > 0 ? administrative.join(', ') : null,
       executionText: execution.length > 0 ? execution.join(', ') : null,
-    },
-    coordinator,
-    interventionLeader,
-    workplaceManagers: people.workplaceManagers,
-    manyWorkplaceManagers: people.managerNames.length > 1,
-    designated: people.designated,
-    workplaces,
-    hasExteriorHydrants: workplaces.some((workplace) => workplace.hasExteriorHydrants),
-    hasGasExtinguishers,
-    hasThirdParties: card.hasThirdParties,
-    smoking: {
-      policy: card.smokingPolicy!,
+    };
+  }
+
+  if (scope.include('fire.coordinator') && people().coordinator) {
+    result.coordinator = people().coordinator!;
+  }
+  if (scope.include('fire.interventionLeader') && people().interventionLeader) {
+    result.interventionLeader = people().interventionLeader!;
+  }
+  if (scope.include('fire.workplaceManagers')) {
+    result.workplaceManagers = people().workplaceManagers;
+  }
+  if (scope.include('fire.manyWorkplaceManagers')) {
+    result.manyWorkplaceManagers = people().managerNames.length > 1;
+  }
+  if (scope.include('fire.designated')) {
+    result.designated = people().designated;
+  }
+
+  const activeWorkplaceIds = new Set(facts.workplaces.map((workplace) => workplace.id));
+  const hasGasExtinguishers = () =>
+    facts.fireSafety.equipment.some(
+      (unit) =>
+        activeWorkplaceIds.has(unit.workplaceId) &&
+        unit.kind === 'extinguisher' &&
+        isGasAgent(unit.agent)
+    );
+  const meansAt = (workplaceId: string) => ({
+    units: facts.fireSafety.equipment.filter((unit) => unit.workplaceId === workplaceId),
+    installations: facts.fireSafety.installations.filter(
+      (installation) => installation.workplaceId === workplaceId
+    ),
+  });
+  const smokingPlace = () =>
+    card?.smokingPolicy === 'designated_places' ? card.smokingPlace?.trim() || null : null;
+
+  const allHaveActivity = facts.workplaces.every((workplace) => filled(workplace.activity));
+  const allHaveAreaAndNorm = facts.workplaces.every(
+    (workplace) =>
+      !workplaceHasAreaAndNorm(workplace.kind) ||
+      (workplace.floorAreaM2 !== null && workplace.extinguisherNorm !== null)
+  );
+  const allHaveAssemblyPoint = facts.workplaces.every((workplace) =>
+    filled(workplace.assemblyPoint)
+  );
+  const allHaveCombustible = facts.workplaces.every((workplace) =>
+    filled(workplace.combustibleMaterials)
+  );
+  const allHaveIgnition = facts.workplaces.every((workplace) => filled(workplace.ignitionSources));
+  const allHaveRiskEquipment = facts.workplaces.every((workplace) =>
+    filled(workplace.fireRiskEquipment)
+  );
+
+  if (scope.include('fire.workplaces') && facts.workplaces.length > 0) {
+    const holding = (role: ResponsiblePersonRole) => withRole(facts.responsiblePersons, role);
+    const servesAt = (workplaceId: string) => (person: { workplaceId: string | null }) =>
+      person.workplaceId === null || person.workplaceId === workplaceId;
+    const managers = holding('workplace_manager');
+    const leaders = holding('fire_intervention_leader');
+    const includeActivity =
+      allHaveActivity &&
+      (scope.include('fire.workplaces[].activity') ||
+        scope.include('fire.workplaces[].activityRunOn'));
+    const includeAreaAndNorm =
+      allHaveAreaAndNorm &&
+      (scope.include('fire.workplaces[].areaLabel') ||
+        scope.include('fire.workplaces[].normLabel'));
+    const includeAssemblyPoint =
+      allHaveAssemblyPoint && scope.include('fire.workplaces[].assemblyPoint');
+    const includeCombustible =
+      allHaveCombustible && scope.include('fire.workplaces[].combustibleMaterials');
+    const includeIgnition = allHaveIgnition && scope.include('fire.workplaces[].ignitionSources');
+    const includeRiskEquipment =
+      allHaveRiskEquipment && scope.include('fire.workplaces[].fireRiskEquipment');
+    const includeEquipment =
+      !scope.omitted('fire.workplaces[].extinguishers') &&
+      [
+        'fire.workplaces[].extinguishers',
+        'fire.workplaces[].extinguisherCount',
+        'fire.workplaces[].otherEquipment',
+        'fire.workplaces[].meansByPlace',
+        'fire.workplaces[].hasPlaces',
+      ].some((path) => scope.wanted(path));
+    const includeManager = scope.include('fire.workplaces[].manager');
+    const includeFirstIntervention =
+      !scope.omitted('fire.workplaces[].firstIntervention') &&
+      Boolean(people().interventionLeader) &&
+      [
+        'fire.workplaces[].firstIntervention',
+        'fire.workplaces[].firstInterventionNames',
+        'fire.workplaces[].interventionLeaderName',
+      ].some((path) => scope.wanted(path));
+    const includeSmokingPlace =
+      card?.smokingPolicy != null && scope.include('fire.workplaces[].smokingPlace');
+
+    result.workplaces = facts.workplaces.map((workplace, index): FireWorkplaceContext => {
+      const { units, installations } = meansAt(workplace.id);
+      const mobileSite = workplace.kind === 'mobile_site';
+      const answersHere = mobileSite
+        ? (person: { workplaceId: string | null }) => person.workplaceId === workplace.id
+        : servesAt(workplace.id);
+      const manager =
+        includeManager || includeFirstIntervention
+          ? managers
+              .filter(servesAt(workplace.id))
+              .sort(
+                (a, b) =>
+                  (mobileSite ? Number(!answersHere(a)) - Number(!answersHere(b)) : 0) ||
+                  collator.compare(asPerson(a).name, asPerson(b).name)
+              )
+              .map(asRunOnPerson)[0]
+          : undefined;
+      const entry: Partial<FireWorkplaceContext> = {
+        first: index === 0,
+        name: workplace.name.trim(),
+        address: printedAddress(workplace) || '—',
+        specificMeasures: workplace.specificMeasures?.trim() ?? '',
+        specificMeasuresRunOn: runOn(workplace.specificMeasures?.trim() ?? ''),
+        installations: installations.map((installation) =>
+          installationParts(installation.kind, installation.description)
+        ),
+        alarmInstallations: installations
+          .filter((installation) => alarmKinds.has(installation.kind))
+          .map((installation) => installationParts(installation.kind, installation.description)),
+        extinguishingInstallations: installations
+          .filter(
+            (installation) =>
+              !alarmKinds.has(installation.kind) &&
+              !neitherAlarmNorExtinguishing.has(installation.kind)
+          )
+          .map((installation) => installationParts(installation.kind, installation.description)),
+        hasEmergencyLighting: installations.some((each) => each.kind === 'emergency_lighting'),
+        hasInstallations: installations.length > 0,
+        hasExteriorHydrants: installations.some((each) => each.kind === 'exterior_hydrants'),
+        hasInteriorHydrants: installations.some((each) => each.kind === 'interior_hydrants'),
+      };
+      if (includeActivity) {
+        entry.activity = workplace.activity!.trim();
+        entry.activityRunOn = runOn(workplace.activity!.trim());
+      }
+      if (includeAreaAndNorm) {
+        const hasAreaAndNorm = workplaceHasAreaAndNorm(workplace.kind);
+        const norm = hasAreaAndNorm
+          ? fireExtinguisherNormLabels[workplace.extinguisherNorm!]
+          : null;
+        entry.areaLabel = hasAreaAndNorm ? `${workplace.floorAreaM2!}\u00a0m²` : '—';
+        entry.normLabel = norm?.rate
+          ? `${norm.label} (${norm.rate})`
+          : workplace.extinguisherNorm === 'none' && hasAreaAndNorm
+            ? 'fără normă din anexa 6'
+            : '—';
+      }
+      if (includeAssemblyPoint) entry.assemblyPoint = workplace.assemblyPoint!.trim();
+      if (includeCombustible) {
+        entry.combustibleMaterials = withoutFinalStop(workplace.combustibleMaterials!.trim());
+      }
+      if (includeIgnition) {
+        entry.ignitionSources = withoutFinalStop(workplace.ignitionSources!.trim());
+      }
+      if (includeRiskEquipment) {
+        entry.fireRiskEquipment = withoutFinalStop(workplace.fireRiskEquipment!.trim());
+      }
+      if (includeEquipment) {
+        const placed = meansByPlace(units);
+        const extinguishers = extinguisherGroups(units).map((group) => ({
+          code: group.code,
+          agentLabel: fireExtinguishingAgentLabels[group.agent],
+          capacityLabel: group.capacityLabel,
+          wheeled: group.wheeled,
+          count: group.units.length,
+        }));
+        entry.extinguishers = extinguishers;
+        entry.extinguisherCount = extinguishers.reduce((total, group) => total + group.count, 0);
+        entry.otherEquipment = otherEquipmentGroups(units).map((group) => ({
+          kindLabel: group.label,
+          count: group.units.length,
+        }));
+        entry.meansByPlace = placed;
+        entry.hasPlaces = placed.length > 0;
+      }
+      if (includeManager) entry.manager = manager ?? null;
+      if (includeFirstIntervention) {
+        const firstIntervention = facts.responsiblePersons
+          .filter(
+            (person) =>
+              answersHere(person) &&
+              (person.roles.includes('fire_intervention_leader') ||
+                person.roles.includes('fire_safety_coordinator'))
+          )
+          .sort(
+            (a, b) =>
+              Number(!a.roles.includes('fire_intervention_leader')) -
+              Number(!b.roles.includes('fire_intervention_leader'))
+          )
+          .map((person) => ({
+            ...asRunOnPerson(person),
+            roleLabel: listed(
+              (['fire_intervention_leader', 'fire_safety_coordinator'] as const)
+                .filter((role) => person.roles.includes(role))
+                .map((role) => roleLabels[role]!)
+            ),
+          }));
+        const leaderHere =
+          leaders.find((person) => person.workplaceId === workplace.id) ??
+          leaders.find((person) => !mobileSite && person.workplaceId === null);
+        const interventionLeaderName = leaderHere
+          ? asPerson(leaderHere).name
+          : (manager?.name ?? people().interventionLeader!.name);
+        entry.firstIntervention = firstIntervention;
+        entry.firstInterventionNames =
+          firstIntervention.length > 0
+            ? listed(firstIntervention.map((person) => person.name))
+            : interventionLeaderName;
+        entry.interventionLeaderName = interventionLeaderName;
+      }
+      if (includeSmokingPlace) entry.smokingPlace = mobileSite ? null : smokingPlace();
+      return entry as FireWorkplaceContext;
+    });
+  }
+
+  if (scope.include('fire.hasExteriorHydrants') && facts.workplaces.length > 0) {
+    result.hasExteriorHydrants = facts.fireSafety.installations.some(
+      (installation) =>
+        activeWorkplaceIds.has(installation.workplaceId) &&
+        installation.kind === 'exterior_hydrants'
+    );
+  }
+  if (scope.include('fire.hasGasExtinguishers') && facts.workplaces.length > 0) {
+    result.hasGasExtinguishers = hasGasExtinguishers();
+  }
+  if (scope.include('fire.hasThirdParties')) {
+    result.hasThirdParties = card?.hasThirdParties ?? false;
+  }
+  if (scope.include('fire.smoking') && card?.smokingPolicy != null) {
+    result.smoking = {
+      policy: card.smokingPolicy,
       forbiddenEverywhere: card.smokingPolicy === 'forbidden_everywhere',
       designatedPlaces: card.smokingPolicy === 'designated_places',
-      place: smokingPlace,
-    },
-    waste: {
+      place: smokingPlace(),
+    };
+  }
+  if (scope.include('fire.waste') && card) {
+    result.waste = {
       kinds: card.wasteKinds.map((kind) => kind.trim()).filter(Boolean),
       contractor: card.wasteContractor?.trim() || null,
       collectors: card.wasteCollectors?.trim() || null,
-    },
-    substances: fireSubstances(facts.fireSafety.substances),
-    ...(facts.period === null
-      ? {}
-      : {
-          annualReport: buildAnnualReport({
-            facts,
-            period: facts.period,
-            people: namedPeople,
-            representativeRole,
-            representativeIsCoordinator: coordinatorIsRepresentative(facts),
-            staffCategories,
-            periodicLabel,
-            hasGasExtinguishers,
-            inSet,
-          }),
-        }),
-    siteSheet: buildSiteSheet({
-      facts,
-      workplaces: facts.workplaces,
-      registeredOffice,
-      decisionNumbers,
-      people: namedPeople,
-      representativeIsCoordinator: coordinatorIsRepresentative(facts),
-      inSet,
-    }),
-    schedules: facts.workplaces.map((workplace) =>
+    };
+  }
+  if (scope.include('fire.substances')) {
+    result.substances = fireSubstances(facts.fireSafety.substances);
+  }
+  if (
+    facts.period !== null &&
+    scope.include('fire.annualReport') &&
+    card &&
+    facts.workplaces.length > 0
+  ) {
+    const resolvedPeople = namedPeople();
+    if (resolvedPeople) {
+      result.annualReport = buildAnnualReport({
+        facts,
+        period: facts.period,
+        people: resolvedPeople,
+        representativeRole,
+        representativeIsCoordinator: coordinatorIsRepresentative(facts),
+        staffCategories: staffCategories(),
+        periodicLabel: periodicLabel(),
+        hasGasExtinguishers: hasGasExtinguishers(),
+        inSet,
+      });
+    }
+  }
+  if (
+    scope.include('fire.siteSheet') &&
+    facts.workplaces.length > 0 &&
+    allHaveActivity &&
+    allHaveRiskEquipment
+  ) {
+    const resolvedPeople = namedPeople();
+    if (resolvedPeople) {
+      result.siteSheet = buildSiteSheet({
+        facts,
+        workplaces: facts.workplaces,
+        registeredOffice,
+        decisionNumbers,
+        people: resolvedPeople,
+        representativeIsCoordinator: coordinatorIsRepresentative(facts),
+        inSet,
+      });
+    }
+  }
+  if (
+    scope.include('fire.schedules') &&
+    facts.workplaces.length > 0 &&
+    allHaveActivity &&
+    people().coordinator
+  ) {
+    const coordinatorName = people().coordinator!.name;
+    result.schedules = facts.workplaces.map((workplace) =>
       fireSchedule({
         name: workplace.name.trim(),
         activity: workplace.activity!.trim(),
@@ -1185,10 +1503,12 @@ function fireContext(
         items: facts.fireSafety.maintenanceItems.filter(
           (item) => item.workplaceId === workplace.id
         ),
-        coordinatorName: coordinator.name,
+        coordinatorName,
       })
-    ),
-  };
+    );
+  }
+
+  return Object.keys(result).length > 0 ? (result as FireContext) : undefined;
 }
 
 // The nine rows of the form as it was drawn blank, and room for a few units more.
@@ -1558,7 +1878,7 @@ const fireModuleCitation = ({ title, articleCount }: { title: string; articleCou
  * category do not; a module the revision does not annex waits for the IPSU to be generated again
  * (ADR 014, ADR 012 amendment of 2026-10-11).
  */
-function fireThemes(facts: FireSafetySetFacts): FireThemesContext | undefined {
+function fireThemes(facts: FireSafetySetFacts, scope: ContextScope): FireThemesContext | undefined {
   const ipsu = facts.fireOwnInstructions;
   if (!ipsu) return undefined;
   const card = facts.fireSafety.card!;
@@ -1586,7 +1906,9 @@ function fireThemes(facts: FireSafetySetFacts): FireThemesContext | undefined {
       // A draft generated again keeps its id; new module versions still date the themes.
       versionIds: ipsu.annexes.map((annex) => annex.versionId),
     },
-    workplaceNames: workplaceNamesOf(facts.workplaces),
+    ...(scope.include('fireThemes.workplaceNames')
+      ? { workplaceNames: workplaceNamesOf(facts.workplaces) }
+      : {}),
     categories: fireStaffCategories(facts).map(
       ({ category, label, positions, posts, intervalMonths }) => {
         const applying = (moduleId: string) =>
@@ -1648,5 +1970,5 @@ function fireThemes(facts: FireSafetySetFacts): FireThemesContext | undefined {
         };
       }
     ),
-  };
+  } as FireThemesContext;
 }

@@ -59,15 +59,38 @@ vi.mock('@ssm-usor/document-engine', async (importOriginal) => {
     fire_extinguisher_register: ['extinguisherRegister'],
     fire_registers: ['branding'],
     fire_decision_waste: ['fire'],
+    fire_substances_list: ['fire'],
     fire_annual_report: ['fire'],
     fire_own_instructions: ['annexes', 'noAnnexes'],
     fire_training_themes: ['fire', 'fireThemes'],
     event_registers: ['branding', 'eventRegisters'],
   };
+  const requiredPathsBy: Record<string, string[]> = {
+    decision_training: ['training.periodicDuration', 'training.dayTo', 'workplaceManagers'],
+    fire_cover_registers: ['provider.legalName', 'fireSafetyTechnician.name'],
+    fire_decision_waste: [
+      'fire.decisionNumbers',
+      'fire.representativeRoleRunOn',
+      'fire.designated',
+      'fire.waste',
+    ],
+    fire_substances_list: ['fire.substances'],
+    fire_annual_report: ['fire.annualReport'],
+    fire_training_themes: ['fire.decisionNumbers', 'fireThemes'],
+  };
+  const hasPath = (data: Record<string, unknown>, path: string) => {
+    let current: unknown = data;
+    for (const segment of path.split('.')) {
+      if (current === null || typeof current !== 'object' || !(segment in current)) return false;
+      current = (current as Record<string, unknown>)[segment];
+    }
+    return current !== undefined;
+  };
   class TemplateError extends Error {
     constructor(
       message: string,
-      readonly missing: string[] = []
+      readonly missing: string[] = [],
+      readonly missingPaths: string[] = missing
     ) {
       super(message);
     }
@@ -107,8 +130,19 @@ vi.mock('@ssm-usor/document-engine', async (importOriginal) => {
           ...(printedBy[typeKey] ?? []),
         ]),
       ];
-      const absent = printed.filter((name) => !(name in data));
-      if (absent.length > 0) throw new TemplateError(`No value for ${absent.join(', ')}.`, absent);
+      const required = [
+        ...new Set([
+          'client.legalName',
+          ...(typeKey.startsWith('fire_')
+            ? []
+            : ['client.representativeName', 'client.representativeRole']),
+          ...(requiredPathsBy[typeKey] ?? printedBy[typeKey] ?? []),
+        ]),
+      ];
+      const absent = required.filter((path) => !hasPath(data, path));
+      if (absent.length > 0) {
+        throw new TemplateError(`No value for ${absent.join(', ')}.`, absent, absent);
+      }
       return {
         document: new Uint8Array([80, 75, 3, 4]),
         usedNames: printed,
@@ -4350,7 +4384,7 @@ describe('the fire-safety set', () => {
     });
   });
 
-  it('refuses a document that prints the fire object for every gap in it, and only those', async () => {
+  it('refuses a fire-safety document only for the gaps in the fire paths it prints', async () => {
     mockUpstream({
       ...stageTwoGaps,
       organizations: () =>
@@ -4362,26 +4396,61 @@ describe('the fire-safety set', () => {
     expect(response.status).toBe(409);
     expect(apiErrorResponseSchema.parse(await response.json())).toMatchObject({
       reason: 'missing_document_data',
-      missing: stageTwoCodes,
+      missing: [
+        'fire.waste',
+        'responsible.workplace_manager',
+        'responsible.fire_safety_coordinator',
+        'responsible.fire_intervention_leader',
+      ],
     });
     expect(calls('/rest/v1/document_generations', 'POST')).toHaveLength(0);
     expect(calls('/rest/v1/document_revisions', 'PATCH')).toHaveLength(0);
   });
 
-  it('refuses a document that prints the fire object while a listed substance is incomplete', async () => {
+  it('refuses fire_substances_list while a listed substance is incomplete, without blocking fire_decision_waste', async () => {
+    const substancesRow = {
+      ...fireDocumentRow,
+      id: crypto.randomUUID(),
+      type_key: 'fire_substances_list',
+      decision_number: null,
+      period: null,
+      document_revisions: [
+        {
+          ...fireDocumentRow.document_revisions[0]!,
+          data_snapshot: { fire: { substances: { state: 'listed', entries: [] } } },
+          document_generations: { issue_date: '2026-10-01', first_decision_number: 4 },
+        },
+      ],
+    };
+    const substancesTemplateRow = {
+      type_key: 'fire_substances_list',
+      title: 'fire_substances_list',
+      document_template_versions: [
+        { id: 'f53', version: 1, storage_path: 'built-in/fire_substances_list/one.docx' },
+      ],
+    };
+    mockUpstream({
+      fireSafety: () => Response.json({ ...fireSafetyRow, substances_state: 'listed' }),
+      fireSubstances: () => Response.json([{ ...fireSubstanceRow, classification: null }]),
+      templates: () => Response.json([substancesTemplateRow]),
+      documents: () => Response.json(substancesRow),
+    });
+    const refused = await request(`/documents/${substancesRow.id}/regenerate`, 'POST', {});
+    expect(refused.status).toBe(409);
+    expect(apiErrorResponseSchema.parse(await refused.json())).toMatchObject({
+      reason: 'missing_document_data',
+      missing: ['fire.substances'],
+    });
+    expect(calls('/rest/v1/document_revisions', 'PATCH')).toHaveLength(0);
+
     mockUpstream({
       fireSafety: () => Response.json({ ...fireSafetyRow, substances_state: 'listed' }),
       fireSubstances: () => Response.json([{ ...fireSubstanceRow, classification: null }]),
       templates: () => Response.json([wasteTemplateRow]),
       documents: () => Response.json(wasteDecisionRow),
     });
-    const response = await request(`/documents/${wasteDecisionRow.id}/regenerate`, 'POST', {});
-    expect(response.status).toBe(409);
-    expect(apiErrorResponseSchema.parse(await response.json())).toMatchObject({
-      reason: 'missing_document_data',
-      missing: ['fire.substances'],
-    });
-    expect(calls('/rest/v1/document_revisions', 'PATCH')).toHaveLength(0);
+    const allowed = await request(`/documents/${wasteDecisionRow.id}/regenerate`, 'POST', {});
+    expect(allowed.status).toBe(200);
   });
 
   it('marks a draft for the fire gaps as generating it again would refuse it', async () => {

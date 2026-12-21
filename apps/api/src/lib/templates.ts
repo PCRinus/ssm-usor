@@ -78,7 +78,8 @@ export function merge(
     };
   } catch (error) {
     if (error instanceof TemplateError) {
-      const gaps = printedGaps([...new Set(error.missing.map((path) => path.split('.')[0]!))]);
+      const absent = error.missingPaths.length > 0 ? error.missingPaths : error.missing;
+      const gaps = printedGaps(absent);
       if (gaps.length > 0) throw missingDocumentDataError(gaps);
       // The readiness check should make this unreachable: a template asks for a name the
       // context does not have.
