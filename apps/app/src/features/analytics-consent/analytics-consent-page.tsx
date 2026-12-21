@@ -34,7 +34,6 @@ export function AnalyticsConsentPage({
 }) {
   const { request, queryClient, key } = useApi();
   const [answers, setAnswers] = useState<Partial<Record<AnalyticsPurpose, boolean>>>({});
-  const [saved, setSaved] = useState<AnalyticsPurpose[]>([]);
   const save = useMutation({
     // Offline, a mutation waits for the network by default, and would keep the person out.
     networkMode: 'always',
@@ -69,7 +68,6 @@ export function AnalyticsConsentPage({
         // A read started before the save would land after it and bring the unanswered choices back.
         await queryClient.cancelQueries({ queryKey });
         queryClient.setQueryData<MeResponse>(queryKey, (me) => me && { ...me, analyticsChoices });
-        setSaved((current) => [...current, ...answered.map(({ purpose }) => purpose)]);
       }
       const failure = results.find((result) => result.status === 'rejected');
       if (failure) throw failure.reason;
@@ -81,7 +79,7 @@ export function AnalyticsConsentPage({
     save.mutate(
       purposes.flatMap((purpose): [AnalyticsPurpose, boolean][] => {
         const granted = answers[purpose];
-        return granted === undefined || saved.includes(purpose) ? [] : [[purpose, granted]];
+        return granted === undefined ? [] : [[purpose, granted]];
       })
     );
 
@@ -97,13 +95,10 @@ export function AnalyticsConsentPage({
             key={purpose}
             purpose={purpose}
             value={answers[purpose]}
-            // Entering after a failure saves nothing, so an answer that is already saved must not
-            // be changed here, and one that is not has to be sent again.
-            disabled={save.isPending || saved.includes(purpose)}
-            onChange={(granted) => {
-              if (save.isError) save.reset();
-              setAnswers((current) => ({ ...current, [purpose]: granted }));
-            }}
+            // Once sent, an answer may be stored even when its reply is lost. Entering then saves
+            // nothing, so it must not be changed here to something the server does not hold.
+            disabled={save.isPending || save.isError}
+            onChange={(granted) => setAnswers((current) => ({ ...current, [purpose]: granted }))}
           />
         ))}
       </div>

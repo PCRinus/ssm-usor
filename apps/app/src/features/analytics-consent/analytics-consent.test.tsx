@@ -24,7 +24,7 @@ const unanswered: Choices = { analytics: null, replay: null };
 
 function mount(
   me: Partial<MeResponse> = {},
-  save?: (purpose: string) => Response | undefined,
+  save?: (purpose: string, store: () => void) => Response | undefined,
   path = '/actualizari',
   readable?: Promise<void>
 ) {
@@ -38,9 +38,12 @@ function mount(
     if (!purpose || init?.method !== 'PUT') return undefined;
     const body = JSON.parse(String(init.body)) as { granted: boolean };
     saved.push({ purpose, ...body });
-    const failure = save?.(purpose);
+    const store = () => {
+      stored = { ...(stored ?? unanswered), [purpose]: answer(body.granted) };
+    };
+    const failure = save?.(purpose, store);
     if (failure) return failure;
-    stored = { ...(stored ?? unanswered), [purpose]: answer(body.granted) };
+    store();
     return Response.json(stored);
   });
   const { client } = authFixture(makeSession());
@@ -121,22 +124,32 @@ describe('the analytics questions on the way in', () => {
     fails = false;
     await user.click(screen.getByRole('button', { name: 'Încearcă din nou' }));
     await shell();
-    expect(saved.map(({ purpose }) => purpose)).toEqual(['analytics', 'replay', 'replay']);
+    expect(saved.map(({ purpose }) => purpose)).toEqual([
+      'analytics',
+      'replay',
+      'analytics',
+      'replay',
+    ]);
   });
 
-  it('cannot be changed once saved, and are sent again when changed after a failure', async () => {
-    const { saved, user } = mount({}, (purpose) => (purpose === 'replay' ? failed() : undefined));
+  it('cannot be changed once sent, as one may be stored although its reply is lost', async () => {
+    const { runtime, user } = mount({}, (purpose, store) => {
+      if (purpose !== 'analytics') return undefined;
+      store();
+      return failed();
+    });
     await user.click(await screen.findByTestId('analytics-consent-analytics-yes'));
-    await user.click(radio('analytics-consent-replay-yes'));
-    await user.click(await enter());
-    await screen.findByTestId('analytics-consent-error');
-    expect(radio('analytics-consent-analytics-no').disabled).toBe(true);
-
     await user.click(radio('analytics-consent-replay-no'));
-    expect(screen.queryByTestId('analytics-consent-error')).toBeNull();
     await user.click(await enter());
     await screen.findByTestId('analytics-consent-error');
-    expect(saved.at(-1)).toMatchObject({ purpose: 'replay', granted: false });
+    for (const input of screen.getAllByRole<HTMLInputElement>('radio')) {
+      expect(input.disabled).toBe(true);
+    }
+    await user.click(await enter());
+    await shell();
+    expect(
+      runtime.queryClient.getQueryData<MeResponse>(meQueryKey('user-one'))?.analyticsChoices
+    ).toMatchObject({ replay: { granted: false } });
   });
 
   it('take the server’s word on a choice withdrawn elsewhere, and nobody’s when none is saved', async () => {

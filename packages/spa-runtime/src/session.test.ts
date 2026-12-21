@@ -132,6 +132,19 @@ describe('session transitions', () => {
     auth.dispose();
   });
 
+  it('gives no token of another account when the session cannot be read either', async () => {
+    const fixture = authFixture(makeSession());
+    const { store: auth } = createSessionStore(fixture.client, queryClient());
+    await auth.ready;
+    const session = makeSession();
+    fixture.client.getSession.mockImplementation(async () => {
+      fixture.emit('SIGNED_IN', { ...session, user: { ...session.user, id: 'user-two' } });
+      return { data: { session: null }, error: new Error('offline') };
+    });
+    await expect(auth.getAccessToken()).rejects.toThrow('The signed-in account changed.');
+    auth.dispose();
+  });
+
   it('cancels in-flight queries when the session ends', async () => {
     const fixture = authFixture(makeSession());
     const queries = queryClient();
