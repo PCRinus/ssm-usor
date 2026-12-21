@@ -8,19 +8,19 @@ import { cn } from '@ssm-usor/ui/lib/utils';
 import { Check, LoaderCircle } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 
-import {
-  answerPortalTestAttempt,
-  finishPortalTestAttempt,
-  type TestAttemptOutcome,
-} from '@/api/generated/api';
+import { finishPortalTestAttempt, type TestAttemptOutcome } from '@/api/generated/api';
 import { apiErrorReason, isClientOutdatedError } from '@/api/http';
 import { useReloadContext } from '@/features/reload/reload-store';
 import { useApiRequest } from '@/lib/request';
 
-import type { Attempt } from './attempt';
+import {
+  type Attempt,
+  type AttemptSaveController,
+  type AttemptSaveSession,
+  sameChoice,
+} from './attempt';
 
-const sameChoice = (a: number[], b: number[]) =>
-  a.length === b.length && a.every((option) => b.includes(option));
+const SUBMIT_DOUBLE_TAP_GUARD_MS = 400;
 
 function failureOf(cause: unknown, finishing: boolean): MessageDescriptor {
   if (apiErrorReason(cause) === testErrorReasons.attemptFinished) {
@@ -36,6 +36,8 @@ export function TestSitting({
   title,
   attempt: startedAttempt,
   initialIndex,
+  saveController,
+  onAbandonedSettle,
   onLeave,
   onFinished,
 }: {
@@ -43,6 +45,8 @@ export function TestSitting({
   title: string;
   attempt: Attempt;
   initialIndex: number;
+  saveController: AttemptSaveController;
+  onAbandonedSettle?: () => void;
   onLeave: () => void;
   onFinished: (outcome: TestAttemptOutcome) => void;
 }) {
@@ -53,31 +57,17 @@ export function TestSitting({
   );
   const [index, setIndex] = useState(initialIndex);
   const [submitting, setSubmitting] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [submitGuarded, setSubmitGuarded] = useState(false);
   const [failure, setFailure] = useState<MessageDescriptor | null>(null);
   const [earliestPending, setEarliestPending] = useState<number | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const questionId = useId();
   const savedAnswersRef = useRef<number[][]>(
-    startedAttempt.questions.map((question) => question.chosen)
+    startedAttempt.questions.map((question) => [...question.chosen])
   );
-  const queuedAnswersRef = useRef<number[][]>(
-    startedAttempt.questions.map((question) => question.chosen)
-  );
-  const pendingQueueRef = useRef<{ questionIndex: number; chosen: number[] }[]>([]);
-  const processingRef = useRef<Promise<void> | null>(null);
-  const saveErrorRef = useRef<{ questionIndex: number; cause: unknown } | null>(null);
-  const mountedRef = useRef(true);
-
-  useEffect(() => {
-    mountedRef.current = true;
-    return () => {
-      mountedRef.current = false;
-    };
-  }, []);
-
-  useEffect(() => {
-    headingRef.current?.focus();
-  }, [index]);
+  const sessionRef = useRef<AttemptSaveSession | null>(null);
+  const submitGuardTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const total = startedAttempt.questions.length;
   const question = startedAttempt.questions[index]!;
@@ -85,73 +75,60 @@ export function TestSitting({
   const last = index === total - 1;
   const position = index + 1;
   const reloadQuestion = earliestPending !== null ? earliestPending + 1 : position;
-  const setReloadContext = useReloadContext({ kind: 'test', question: reloadQuestion });
+  const setReloadContext = useReloadContext({ kind: 'test', question: reloadQuestion, sending });
 
-  const syncEarliestPending = () => {
-    if (!mountedRef.current) return;
-    const queue = pendingQueueRef.current;
-    setEarliestPending(
-      queue.length > 0 ? Math.min(...queue.map((item) => item.questionIndex)) : null
-    );
-  };
+  const callbacksRef = useRef({
+    apiRequest,
+    setReloadContext,
+    onAbandonedSettle,
+  });
+  useEffect(() => {
+    callbacksRef.current = { apiRequest, setReloadContext, onAbandonedSettle };
+  });
 
-  const enqueueSave = (questionIndex: number, nextChosen: number[]) => {
-    if (sameChoice(nextChosen, queuedAnswersRef.current[questionIndex] ?? [])) return;
-    queuedAnswersRef.current[questionIndex] = nextChosen;
-    const queued = pendingQueueRef.current;
-    // Index 0 may already be in flight, so coalesce only into unstarted entries after it.
-    const existing = queued.findIndex(
-      (item, pos) => pos > 0 && item.questionIndex === questionIndex
-    );
-    if (existing !== -1) {
-      queued[existing] = { questionIndex, chosen: nextChosen };
-    } else {
-      queued.push({ questionIndex, chosen: nextChosen });
+  const clearSubmitGuard = () => {
+    if (submitGuardTimerRef.current !== null) {
+      clearTimeout(submitGuardTimerRef.current);
+      submitGuardTimerRef.current = null;
     }
-    syncEarliestPending();
+    setSubmitGuarded(false);
   };
 
-  const processQueue = (): Promise<void> => {
-    if (processingRef.current) return processingRef.current;
-    const run = (async () => {
-      while (pendingQueueRef.current.length > 0) {
-        const item = pendingQueueRef.current[0]!;
-        setReloadContext({ kind: 'test', question: item.questionIndex + 1 });
-        try {
-          const { attempt } = await answerPortalTestAttempt(
-            participantId,
-            startedAttempt.id,
-            String(item.questionIndex),
-            { chosen: item.chosen },
-            apiRequest
-          );
-          savedAnswersRef.current[item.questionIndex] =
-            attempt.questions[item.questionIndex]?.chosen ?? item.chosen;
-          pendingQueueRef.current.shift();
-          syncEarliestPending();
-        } catch (cause) {
-          const remaining = pendingQueueRef.current.splice(0);
-          for (const unsaved of remaining) {
-            queuedAnswersRef.current[unsaved.questionIndex] =
-              savedAnswersRef.current[unsaved.questionIndex] ?? [];
-          }
-          syncEarliestPending();
-          saveErrorRef.current = { questionIndex: item.questionIndex, cause };
-          if (mountedRef.current && !isClientOutdatedError(cause)) {
-            setFailure(failureOf(cause, false));
-            setIndex(item.questionIndex);
-          }
-          break;
+  useEffect(() => {
+    const session = saveController.openSession({
+      participantId,
+      attemptId: startedAttempt.id,
+      savedAnswers: savedAnswersRef.current,
+      getApiRequest: () => callbacksRef.current.apiRequest,
+      onPendingChange: setEarliestPending,
+      onBeforeRequest: (questionIndex) =>
+        callbacksRef.current.setReloadContext({ kind: 'test', question: questionIndex + 1 }),
+      onSaveError: (questionIndex, cause) => {
+        if (!isClientOutdatedError(cause)) {
+          setFailure(failureOf(cause, false));
+          setIndex(questionIndex);
         }
+      },
+      onAbandonedSettle: () => callbacksRef.current.onAbandonedSettle?.(),
+    });
+    sessionRef.current = session;
+    return () => {
+      session.abandon();
+      if (sessionRef.current === session) sessionRef.current = null;
+      if (submitGuardTimerRef.current !== null) {
+        clearTimeout(submitGuardTimerRef.current);
+        submitGuardTimerRef.current = null;
       }
-      processingRef.current = null;
-    })();
-    processingRef.current = run;
-    return run;
-  };
+    };
+  }, [participantId, saveController, startedAttempt.id]);
+
+  useEffect(() => {
+    headingRef.current?.focus();
+  }, [index]);
 
   const toggle = (option: number) => {
     if (submitting) return;
+    clearSubmitGuard();
     const next = chosen.includes(option)
       ? chosen.filter((each) => each !== option)
       : [...chosen, option].sort((a, b) => a - b);
@@ -159,37 +136,68 @@ export function TestSitting({
     setFailure(null);
   };
 
-  async function next() {
-    if (submitting || chosen.length === 0) return;
+  async function next(clickDetail: number) {
+    const session = sessionRef.current;
+    if (!session || !session.isActive() || submitting || chosen.length === 0) return;
+    if (last && (submitGuarded || clickDetail > 1)) return;
     setFailure(null);
-    saveErrorRef.current = null;
+    session.clearError();
 
     if (!last) {
-      enqueueSave(index, chosen);
-      if (pendingQueueRef.current.length > 0) void processQueue();
-      setIndex(index + 1);
+      session.enqueue(index, chosen);
+      session.start();
+      const nextIndex = index + 1;
+      if (nextIndex === total - 1 && (answers[nextIndex]?.length ?? 0) > 0) {
+        clearSubmitGuard();
+        setSubmitGuarded(true);
+        submitGuardTimerRef.current = setTimeout(() => {
+          submitGuardTimerRef.current = null;
+          setSubmitGuarded(false);
+        }, SUBMIT_DOUBLE_TAP_GUARD_MS);
+      }
+      setIndex(nextIndex);
+      return;
+    }
+
+    const firstMissing = answers.findIndex((selected) => selected.length === 0);
+    if (firstMissing !== -1) {
+      clearSubmitGuard();
+      setIndex(firstMissing);
       return;
     }
 
     setSubmitting(true);
     for (let at = 0; at < total; at += 1) {
-      const selected = answers[at] ?? [];
-      if (selected.length > 0) enqueueSave(at, selected);
+      session.enqueue(at, answers[at]!);
     }
 
     try {
-      while (pendingQueueRef.current.length > 0 || processingRef.current) {
-        await processQueue();
+      await session.drain();
+      if (!session.isActive() || session.lastError()) return;
+
+      const unsavedIndex = answers.findIndex(
+        (selected, at) =>
+          selected.length === 0 || !sameChoice(selected, savedAnswersRef.current[at] ?? [])
+      );
+      if (unsavedIndex !== -1) {
+        setIndex(unsavedIndex);
+        return;
       }
-      if (saveErrorRef.current) return;
+
+      setSending(true);
       setReloadContext({ kind: 'test', question: position, sending: true });
-      onFinished(await finishPortalTestAttempt(participantId, startedAttempt.id, apiRequest));
+      const outcome = await finishPortalTestAttempt(participantId, startedAttempt.id, apiRequest);
+      if (!session.isActive()) return;
+      onFinished(outcome);
     } catch (cause) {
-      if (mountedRef.current && !isClientOutdatedError(cause)) {
+      if (session.isActive() && !isClientOutdatedError(cause)) {
         setFailure(failureOf(cause, true));
       }
     } finally {
-      if (mountedRef.current) setSubmitting(false);
+      if (session.isActive()) {
+        setSending(false);
+        setSubmitting(false);
+      }
     }
   }
 
@@ -292,7 +300,11 @@ export function TestSitting({
           data-testid="test-back"
           className="h-12 px-5 text-base"
           disabled={submitting}
-          onClick={() => (index === 0 ? onLeave() : setIndex(index - 1))}
+          onClick={() => {
+            clearSubmitGuard();
+            if (index === 0) onLeave();
+            else setIndex(index - 1);
+          }}
         >
           <Trans>Înapoi</Trans>
         </Button>
@@ -300,8 +312,8 @@ export function TestSitting({
           data-replay-copy
           data-testid={last ? 'test-submit' : 'test-next'}
           className="h-12 text-base sm:px-8"
-          disabled={submitting || chosen.length === 0}
-          onClick={() => void next()}
+          disabled={submitting || chosen.length === 0 || (last && submitGuarded)}
+          onClick={(event) => void next(event.detail)}
         >
           {submitting && <LoaderCircle aria-hidden="true" className="animate-spin" />}
           {last ? t`Trimite testul` : t`Continuă`}

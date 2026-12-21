@@ -104,7 +104,9 @@ domain the test state, the results with their day and grade, and a link while a 
 training states. An `unverified` state, a hiring test from paper that could not be verified, shows
 nothing, since nothing awaits ([ADR 032](architecture/adr-032-employees-imported-from-training-sheets.md)). The test page sits under _Instruiri_, with no place of its own, and keeps its
 three screens in local state: the study card, the sitting (one question a screen, every option a
-checkbox since several may be correct, `Continuă` saving the answer before it moves on) and the
+checkbox since several may be correct, `Continuă` advancing at once while saving answers in order
+in the background, jumping back to retry any answer whose save fails, and `Trimite testul`
+verifying every answer and draining pending saves before finishing) and the
 result, from which a failed attempt is retaken at once.
 
 **The test sheet.** Under each portal result _Instruiri_ shows "Fișa de test" with the state of

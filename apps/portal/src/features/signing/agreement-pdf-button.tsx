@@ -1,7 +1,7 @@
 import type { MessageDescriptor } from '@lingui/core';
 import { msg } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
-import { fileAddress, openAddress, useFileLink } from '@ssm-usor/api-http/file-link';
+import { fileAddress, useFileLink } from '@ssm-usor/api-http/file-link';
 import { Button } from '@ssm-usor/ui/components/button';
 import { Notice } from '@ssm-usor/ui/components/notice';
 import { openPreview, PreviewBlockedError } from '@ssm-usor/ui/lib/save-file';
@@ -122,8 +122,23 @@ function OnDemandAgreementPdfButton({
   async function open() {
     setBusy(true);
     setFailure(null);
+    let tab: Window | null = null;
     try {
       if (stored) {
+        // Open the tab before the first await so Safari/iOS keeps the click gesture.
+        tab = window.open('', '_blank');
+        if (tab?.document) {
+          const pending = t`Se pregătește documentul…`.replace(
+            /[&<>]/g,
+            (character) => `&#${character.charCodeAt(0)};`
+          );
+          tab.document.write(
+            '<!doctype html><meta charset="utf-8"><meta name="color-scheme" content="light dark">' +
+              `<p style="font:16px system-ui,sans-serif;margin:2rem;opacity:.7">${pending}</p>`
+          );
+          tab.document.close();
+          tab.document.title = t`Actul adițional privind semnarea electronică`;
+        }
         const link = administrator
           ? await getPortalEmployeeSigningAgreementLink(
               participation.participantId,
@@ -131,7 +146,12 @@ function OnDemandAgreementPdfButton({
               apiRequest
             )
           : await getPortalSigningAgreementLink(participation.participantId, apiRequest);
-        openAddress(fileAddress(apiRequest.baseUrl, link, 'inline'), 'inline');
+        const address = fileAddress(apiRequest.baseUrl, link, 'inline');
+        if (tab) {
+          tab.location.replace(address);
+        } else {
+          window.location.assign(address);
+        }
       } else {
         await openPreview(load, {
           title: t`Actul adițional privind semnarea electronică`,
@@ -139,6 +159,7 @@ function OnDemandAgreementPdfButton({
         });
       }
     } catch (cause) {
+      tab?.close();
       setFailure(
         cause instanceof PreviewBlockedError
           ? msg`Browserul a blocat fereastra nouă. Permite ferestrele noi pentru portal.`

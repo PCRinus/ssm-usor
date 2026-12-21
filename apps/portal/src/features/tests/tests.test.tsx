@@ -713,6 +713,176 @@ describe('the sitting', () => {
     await waitFor(() => expect(answerPortalTestAttempt).toHaveBeenCalledTimes(2));
   });
 
+  it('refuses to finish with a stale server answer when an earlier answer was cleared before a failed save', async () => {
+    vi.mocked(startPortalTestAttempt).mockResolvedValue({
+      attempt: attempt(firstAttempt.id, 8),
+    });
+    let rejectQ9!: () => void;
+    vi.mocked(answerPortalTestAttempt).mockImplementationOnce(
+      () =>
+        new Promise((_resolve, reject) => {
+          rejectQ9 = () => reject(new TypeError('Failed to fetch'));
+        })
+    );
+    const user = await openSitting();
+    expect(screen.getByTestId('test-counter').textContent).toBe('9 din 10');
+
+    await user.click(option('Varianta A'));
+    await user.click(screen.getByTestId('test-next'));
+    expect(screen.getByTestId('test-counter').textContent).toBe('10 din 10');
+
+    await user.click(screen.getByTestId('test-back'));
+    await user.click(screen.getByTestId('test-back'));
+    expect(screen.getByTestId('test-counter').textContent).toBe('8 din 10');
+    await user.click(option('Varianta A'));
+    expect(option('Varianta A')).toHaveProperty('checked', false);
+
+    await act(async () => {
+      rejectQ9();
+    });
+    expect(await screen.findByTestId('test-sitting-error')).toBeTruthy();
+    expect(screen.getByTestId('test-counter').textContent).toBe('9 din 10');
+
+    await user.click(screen.getByTestId('test-next'));
+    expect(screen.getByTestId('test-counter').textContent).toBe('10 din 10');
+    await user.click(option('Varianta C'));
+    await user.click(screen.getByTestId('test-submit'));
+
+    expect(finishPortalTestAttempt).not.toHaveBeenCalled();
+    expect(screen.getByTestId('test-counter').textContent).toBe('8 din 10');
+    expect(option('Varianta A')).toHaveProperty('checked', false);
+
+    await user.click(option('Varianta B'));
+    await user.click(screen.getByTestId('test-next'));
+    await user.click(screen.getByTestId('test-next'));
+    expect(screen.getByTestId('test-counter').textContent).toBe('10 din 10');
+    await user.click(option('Varianta B'));
+    await user.click(screen.getByTestId('test-submit'));
+
+    await screen.findByTestId('test-result');
+    expect(answerPortalTestAttempt).toHaveBeenCalledWith(
+      participantId,
+      firstAttempt.id,
+      '7',
+      { chosen: [1] },
+      expect.anything()
+    );
+    expect(finishPortalTestAttempt).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not dispatch queued answers or finish after unmounting mid-save', async () => {
+    vi.mocked(startPortalTestAttempt).mockResolvedValue({
+      attempt: attempt(firstAttempt.id, 8),
+    });
+    let resolveQ9!: () => void;
+    vi.mocked(answerPortalTestAttempt).mockImplementationOnce(
+      (_participant, attemptId, questionIndex, { chosen }) =>
+        new Promise((resolve) => {
+          resolveQ9 = () => {
+            const answered = attempt(attemptId, 8);
+            answered.questions[Number(questionIndex)]!.chosen = chosen;
+            resolve({ attempt: answered });
+          };
+        })
+    );
+    const user = userEvent.setup();
+    const runtime = mountPortal(signedIn(), '/instruiri/test/ssm/hiring');
+    await user.click(await screen.findByTestId('test-start'));
+    await screen.findByTestId('test-sitting');
+
+    await user.click(option('Varianta A'));
+    await user.click(screen.getByTestId('test-next'));
+    await user.click(option('Varianta C'));
+    await user.click(screen.getByTestId('test-submit'));
+    expect(answerPortalTestAttempt).toHaveBeenCalledTimes(1);
+
+    await act(() => runtime.router.navigate({ to: '/instruiri' }));
+    await screen.findByTestId('training-page');
+
+    await act(async () => {
+      resolveQ9();
+      await Promise.resolve();
+    });
+
+    expect(answerPortalTestAttempt).toHaveBeenCalledTimes(1);
+    expect(finishPortalTestAttempt).not.toHaveBeenCalled();
+  });
+
+  it('drains an in-flight save before resuming after leaving via Înapoi', async () => {
+    const serverAnswers: number[][] = Array.from({ length: 10 }, () => []);
+    let resolveFirstSave!: () => void;
+    vi.mocked(startPortalTestAttempt).mockImplementation(async () => {
+      const current = attempt(firstAttempt.id);
+      current.questions.forEach((question, at) => {
+        question.chosen = [...serverAnswers[at]!];
+      });
+      return { attempt: current };
+    });
+    vi.mocked(answerPortalTestAttempt)
+      .mockImplementationOnce(
+        (_participant, attemptId, questionIndex, { chosen }) =>
+          new Promise((resolve) => {
+            resolveFirstSave = () => {
+              serverAnswers[Number(questionIndex)] = [...chosen];
+              const current = attempt(attemptId);
+              current.questions[Number(questionIndex)]!.chosen = [...chosen];
+              resolve({ attempt: current });
+            };
+          })
+      )
+      .mockImplementation(async (_participant, attemptId, questionIndex, { chosen }) => {
+        serverAnswers[Number(questionIndex)] = [...chosen];
+        const current = attempt(attemptId);
+        current.questions[Number(questionIndex)]!.chosen = [...chosen];
+        return { attempt: current };
+      });
+
+    const user = await openSitting();
+    expect(startPortalTestAttempt).toHaveBeenCalledTimes(1);
+
+    await user.click(option('Varianta A'));
+    await user.click(screen.getByTestId('test-next'));
+    expect(screen.getByTestId('test-counter').textContent).toBe('2 din 10');
+
+    await user.click(screen.getByTestId('test-back'));
+    await user.click(screen.getByTestId('test-back'));
+    const startButton = await screen.findByTestId('test-start');
+
+    await user.click(startButton);
+    expect(startPortalTestAttempt).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      resolveFirstSave();
+    });
+
+    await screen.findByTestId('test-sitting');
+    expect(startPortalTestAttempt).toHaveBeenCalledTimes(2);
+    expect(screen.getByTestId('test-counter').textContent).toBe('2 din 10');
+
+    await user.click(screen.getByTestId('test-back'));
+    expect(option('Varianta A')).toHaveProperty('checked', true);
+    await user.click(option('Varianta A'));
+    await user.click(option('Varianta B'));
+    await user.click(screen.getByTestId('test-next'));
+
+    await waitFor(() => expect(serverAnswers[0]).toEqual([1]));
+  });
+
+  it('guards against an accidental double-tap on Continuă immediately submitting the last question', async () => {
+    vi.mocked(startPortalTestAttempt).mockResolvedValue({
+      attempt: attempt(firstAttempt.id, 10),
+    });
+    const user = await openSitting();
+    expect(screen.getByTestId('test-counter').textContent).toBe('10 din 10');
+
+    await user.click(screen.getByTestId('test-back'));
+    expect(screen.getByTestId('test-counter').textContent).toBe('9 din 10');
+
+    await user.dblClick(screen.getByTestId('test-next'));
+    expect(screen.getByTestId('test-counter').textContent).toBe('10 din 10');
+    expect(finishPortalTestAttempt).not.toHaveBeenCalled();
+  });
+
   it('sends the test from the last question and shows a pass', async () => {
     vi.mocked(startPortalTestAttempt).mockResolvedValue({
       attempt: attempt(firstAttempt.id, 9),
