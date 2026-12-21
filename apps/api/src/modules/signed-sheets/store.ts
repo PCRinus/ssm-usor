@@ -72,7 +72,7 @@ export interface SignedSheetStore {
   employee(employeeId: string): Promise<RecordOwner | null>;
   record(recordId: string): Promise<(SheetTrainingRecord & RecordOwner) | null>;
   records(employeeId: string, domain: TrainingDomain): Promise<SheetTrainingRecord[]>;
-  /** Those of the records whose employee has a stored sheet, of either domain. */
+  /** Those of the records whose employee has a stored sheet of the training's domain. */
   recordsWithSheet(recordIds: string[]): Promise<string[]>;
   result(resultId: string): Promise<(SheetResult & RecordOwner) | null>;
   results(employeeId: string, domain: TrainingDomain): Promise<SheetResult[]>;
@@ -302,13 +302,17 @@ export function supabaseSheetStore(db: DataClient, enqueue?: EnqueueBackup): Sig
         (batch, from, to) =>
           db
             .from('training_records')
-            .select('id, employees!inner(signed_sheets!inner(id))')
+            .select('id, trainings!inner(domain), employees!inner(signed_sheets!inner(domain))')
             .in('id', batch)
             .order('id')
             .range(from, to),
         'records of employees with a signed sheet'
       );
-      return rows.map((row) => row.id);
+      return rows
+        .filter(({ trainings, employees }) =>
+          employees.signed_sheets.some((sheet) => sheet.domain === trainings.domain)
+        )
+        .map((row) => row.id);
     },
 
     async result(resultId) {

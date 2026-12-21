@@ -1960,8 +1960,8 @@ one call to `issue_signature_requests`, as the member, so a request is voided on
 its replacement, answered one row per signer and slot so that a training of 500 people stays
 under the data API's 1,000 rows; a refusal there (the database's `SIG05`, `SIG03`) is logged and the save still
 answers `201` or `200`, the next save issuing what is missing. A signed request is never touched by
-a save. Then the rows: one read finds the records whose employee has a stored sheet at all, and each
-of those with a sheet of the domain takes a row if it has none and has its row filled again from the
+a save. Then the rows: one read finds the records whose employee has a stored sheet of the domain, and each
+of those takes a row if it has none and has its row filled again from the
 record as it is now while no live electronic signature holds it (see the signed sheet below), also best effort.
 `GET …/trainings/{trainingId}` answers `signers: { trainer, verifier, admitter }`, the account
 each slot's live request (pending or signed) is addressed to on any of the records, the first

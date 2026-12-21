@@ -113,6 +113,8 @@ async function loadTraining(db: DataClient, clientId: string, trainingId: string
     .eq('id', trainingId)
     .eq('client_id', clientId)
     .neq('training_records.signature_requests.state', 'void')
+    .in('training_records.signature_requests.slot', ['trainer', 'verifier', 'admitter'])
+    .not('training_records.signature_requests.signer_account_id', 'is', null)
     .maybeSingle();
   if (error) throw fromDatabaseError(error, 'get training');
   if (!data) throw noSuchTraining();
@@ -122,7 +124,6 @@ async function loadTraining(db: DataClient, clientId: string, trainingId: string
     overRecords(slotsOf.map((record) => slotStateOf(training.source, record, slot)));
   const requests = records
     .flatMap((record) => record.signature_requests)
-    .filter((request) => request.signer_account_id)
     .sort((a, b) => Date.parse(a.issued_at) - Date.parse(b.issued_at));
   const signerOf = (slot: SignerSlot) =>
     requests.find((request) => request.slot === slot)?.signer_account_id ?? null;

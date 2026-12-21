@@ -627,7 +627,7 @@ describe('GET /clients/{clientId}/trainings/{trainingId}', () => {
   it("gives each slot's signer from the live requests, the first issued", async () => {
     const trainerAccount = 'a0000000-0000-4000-8000-000000000003';
     const managerAccount = 'a0000000-0000-4000-8000-000000000004';
-    const asked = (slot: string, signer: string | null, minute: string) => ({
+    const asked = (slot: string, signer: string, minute: string) => ({
       slot,
       signer_account_id: signer,
       issued_at: `2026-10-01T10:${minute}:00+00:00`,
@@ -647,10 +647,7 @@ describe('GET /clients/{clientId}/trainings/{trainingId}', () => {
               },
               {
                 ...recordRows[1],
-                signature_requests: [
-                  asked('trainee', employeeId, '01'),
-                  asked('trainer', trainerAccount, '01'),
-                ],
+                signature_requests: [asked('trainer', trainerAccount, '01')],
               },
             ],
           },
@@ -664,8 +661,10 @@ describe('GET /clients/{clientId}/trainings/{trainingId}', () => {
       verifier: null,
       admitter: managerAccount,
     });
-    expect(searchOf('/rest/v1/trainings').get('training_records.signature_requests.state')).toBe(
-      'neq.void'
+    const search = searchOf('/rest/v1/trainings');
+    expect(search.get('training_records.signature_requests.state')).toBe('neq.void');
+    expect(search.get('training_records.signature_requests.slot')).toBe(
+      'in.(trainer,verifier,admitter)'
     );
   });
 

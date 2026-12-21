@@ -80,7 +80,9 @@ class MemoryStore implements SignedSheetStore {
       .filter(
         (record) =>
           ids.includes(record.id) &&
-          this.sheetRows.some((sheet) => sheet.employeeId === record.employeeId)
+          this.sheetRows.some(
+            (sheet) => sheet.employeeId === record.employeeId && sheet.domain === record.domain
+          )
       )
       .map((record) => record.id);
   }
