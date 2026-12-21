@@ -428,36 +428,47 @@ set search_path = ''
 as $$
 declare
   v_now timestamptz := now();
-  v_updated uuid;
+  v_export public.organization_exports%rowtype;
 begin
-  update public.organization_exports e
+  -- Locks the export before reading the part, in complete_organization_export_part's
+  -- order, so a slice recorded concurrently is seen here rather than overruled.
+  select e.* into v_export
+  from public.organization_exports e
+  where e.id = p_export_id
+  for update;
+
+  if not found or v_export.state <> 'preparing' then
+    return false;
+  end if;
+
+  if p_pending_part_id is not null and not exists (
+    select 1
+    from public.organization_export_parts p
+    where p.id = p_pending_part_id
+      and p.export_id = p_export_id
+      and p.state = 'pending'
+  ) then
+    return false;
+  end if;
+
+  if p_expected_lease_holder is not null
+    and v_export.join_lease_holder is not null
+    and v_export.join_lease_holder <> p_expected_lease_holder
+    and v_export.join_lease_heartbeat_at > v_now - interval '2 minutes' then
+    return false;
+  end if;
+
+  if p_max_last_progressed_at is not null
+    and v_export.last_progressed_at > p_max_last_progressed_at then
+    return false;
+  end if;
+
+  update public.organization_exports
   set state = 'failed',
       failed_at = v_now
-  where e.id = p_export_id
-    and e.state = 'preparing'
-    and (
-      p_pending_part_id is null
-      or exists (
-        select 1
-        from public.organization_export_parts p
-        where p.id = p_pending_part_id
-          and p.export_id = e.id
-          and p.state = 'pending'
-      )
-    )
-    and (
-      p_expected_lease_holder is null
-      or e.join_lease_holder is null
-      or e.join_lease_holder = p_expected_lease_holder
-      or e.join_lease_heartbeat_at <= v_now - interval '2 minutes'
-    )
-    and (
-      p_max_last_progressed_at is null
-      or e.last_progressed_at <= p_max_last_progressed_at
-    )
-  returning e.id into v_updated;
+  where id = p_export_id;
 
-  return v_updated is not null;
+  return true;
 end;
 $$;
 
