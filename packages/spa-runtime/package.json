@@ -20,7 +20,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@ssm-usor/ui": "workspace:*"
+    "@ssm-usor/ui": "workspace:*",
+    "@supabase/auth-js": "^2.118.0"
   },
   "devDependencies": {
     "@supabase/supabase-js": "^2.118.0",
