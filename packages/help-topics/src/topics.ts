@@ -1862,15 +1862,15 @@ export const helpTopics = {
     heading: 'Clienții din raport',
   },
   'organizatie.raport-itm-coloane': {
-    path: '/organizatie/raport-itm/',
+    path: '/organizatie/raport-itm-coloane/',
     anchor: 'de-unde-vine-fiecare-coloană',
-    title: 'Raportul semestrial pentru ITM',
+    title: 'Coloanele raportului pentru ITM',
     heading: 'De unde vine fiecare coloană',
   },
   'organizatie.raport-itm-de-mana': {
-    path: '/organizatie/raport-itm/',
+    path: '/organizatie/raport-itm-coloane/',
     anchor: 'ce-completezi-de-mână',
-    title: 'Raportul semestrial pentru ITM',
+    title: 'Coloanele raportului pentru ITM',
     heading: 'Ce completezi de mână',
   },
   'organizatie.raport-itm-model': {
@@ -1880,9 +1880,9 @@ export const helpTopics = {
     heading: 'Modelul raportului',
   },
   'organizatie.raport-itm-modificari': {
-    path: '/organizatie/raport-itm/',
+    path: '/organizatie/raport-itm-coloane/',
     anchor: 'cum-schimbi-o-valoare',
-    title: 'Raportul semestrial pentru ITM',
+    title: 'Coloanele raportului pentru ITM',
     heading: 'Cum schimbi o valoare',
   },
   'organizatie.raport-itm-semnare': {
@@ -2129,6 +2129,7 @@ export const helpArticles = [
   { path: '/organizatie/abonament/', title: 'Abonamentul' },
   { path: '/organizatie/echipa/', title: 'Echipa' },
   { path: '/organizatie/export-date/', title: 'Exportul de date' },
+  { path: '/organizatie/raport-itm-coloane/', title: 'Coloanele raportului pentru ITM' },
   { path: '/organizatie/raport-itm/', title: 'Raportul semestrial pentru ITM' },
   { path: '/organizatie/setari/', title: 'Setările' },
   { path: '/primii-pasi/', title: 'Bun venit în ajutorul SSM Ușor' },
