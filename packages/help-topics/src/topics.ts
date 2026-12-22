@@ -181,11 +181,11 @@ export const helpTopics = {
     title: 'FIAM și anexa',
     heading: 'Ce verifici înainte de semnare',
   },
-  'actualizari.lista': {
+  'actualizari.reincarcare': {
     path: '/cum-functioneaza/actualizari/',
-    anchor: 'lista-de-actualizări',
+    anchor: 'când-aplicația-cere-să-reîncarci-pagina',
     title: 'Actualizări și versiuni noi ale aplicației',
-    heading: 'Lista de actualizări',
+    heading: 'Când aplicația cere să reîncarci pagina',
   },
   'angajati.act-aditional': {
     path: '/clienti/angajati/portal-si-act-aditional/',
