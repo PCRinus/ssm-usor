@@ -81,7 +81,7 @@ Apasă **Arhivează declarația** dacă evenimentul nu a avut loc în niciuna di
 
 - în timpul procesului de muncă;
 - în îndeplinirea îndatoririlor de serviciu;
-- în timpul și pe traseul normal dintre domiciliu și locul de muncă.
+- în timpul și pe traseul normal al deplasării dintre domiciliu și locul de muncă.
 
 Dosarul se închide ca **Declarație arhivată**. Păstrează originalul cu copia certificatului. Altfel, continuă cu [comunicarea evenimentului](/clienti/accidente-de-munca/#comunicarea-evenimentului) și cercetarea (HG 1425/2006, art. 134 alin. (2); vezi [Traseul de deplasare](/clienti/angajati/adaugare-si-editare/#traseul-de-deplasare)).
 

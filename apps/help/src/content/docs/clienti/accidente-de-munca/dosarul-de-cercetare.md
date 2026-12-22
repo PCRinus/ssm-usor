@@ -57,7 +57,7 @@ Dacă modifici locul, fă schițe sau fotografii după posibilități, ridică o
 
 Apasă **Cere declarații** pentru lucrătorii clientului. Pentru persoane din afară sau declarații pe hârtie, apasă **Încarcă o declarație pe hârtie** și păstrează originalul semnat. Pentru a corecta o declarație semnată, apasă **Anulează declarația** și cere una nouă. Declarația anulată rămâne în istoric.
 
-În portal, lucrătorul poate semna o declarație doar după ce actul adițional care acoperă declarațiile este semnat și de administratorul clientului. Dacă lucrătorul are un act vechi sau nu are niciunul, portalul îi oferă versiunea nouă. Poate semna declarația după ce și administratorul clientului semnează actul. Dacă actul nu este semnat la timp, ia declarația pe hârtie. În formular, lucrătorul poate bifa **nu e cazul** la rubricile care au această opțiune.
+În portal, lucrătorul poate semna o declarație doar după ce actul adițional care acoperă declarațiile este semnat de el și de administratorul clientului. Dacă are un act vechi sau nu are niciunul, portalul îi oferă versiunea nouă. Dacă actul nu este semnat de amândoi, ia declarația pe hârtie. În formular, lucrătorul poate bifa **nu e cazul** la rubricile care au această opțiune.
 
 ### Datele cărții de identitate
 
@@ -71,12 +71,12 @@ Declarația urmează anexa 14 și intră în dosar cu forma tehnoredactată, cer
 
 O declarație o pot pune în dosar numai membrii comisiei sau, la un accident ușor fără comisie, specialistul care a cerut-o. Numai ei pot deschide și poza actului de identitate.
 
-- **Declarație în portal**: deschide **Vezi declarația semnată** și verifică ce atestă rubrica **Dată în fața mea/noastră**. Apasă **Pune în dosar** și confirmă cu codul primit. Aplicația scrie data de azi, adaugă semnătura ta și certifică **Copia conformă**. Semnezi ca membru al comisiei sau, la un accident ușor, ca **Persoana care a luat declarația**.
+- **Declarație în portal**: apasă **Pune în dosar**. În fereastră, apasă **Vezi declarația semnată** și verifică ce atestă rubrica **Dată în fața mea/noastră**. Apoi apasă **Pune în dosar** și confirmă cu codul primit. Aplicația scrie data de azi, adaugă semnătura ta și certifică copia conformă. Semnezi ca membru al comisiei sau, la un accident ușor, ca **Persoana care a luat declarația**.
 - **Declarație pe hârtie**: verifică rubrica pe originalul semnat, încarcă-l și apasă **Pune în dosar** ca să certifici copia.
 
-Tu răspunzi pentru ce atestă rubrica și pentru conformitatea copiei. După semnare, compară **Copia conformă** cu originalul. Dacă diferă, anulează declarația.
+Tu răspunzi pentru ce atestă rubrica și pentru conformitatea copiei. După semnare, apasă **Descarcă** pe rândul declarației și compară copia conformă cu originalul. Dacă diferă, anulează declarația.
 
-O declarație semnată în portal pe formularul pentru accident ușor nu se mai poate pune în dosar dacă evenimentul ajunge să fie cercetat de comisie. La fel și invers. Anuleaz-o și cere una nouă.
+O declarație semnată în portal pe formularul de accident ușor nu se mai poate pune în dosar dacă traseul devine **Comisia angajatorului** sau **ITM**. La fel, una semnată pe formularul comisiei nu se mai poate pune în dosar dacă traseul devine **Fără comisie (accident ușor)**. Anuleaz-o și cere una nouă.
 
 ## Probe și ordinea documentelor
 
