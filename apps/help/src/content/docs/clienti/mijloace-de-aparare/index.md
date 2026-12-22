@@ -42,7 +42,7 @@ Sediul social la care nu se desfășoară activitate nu apare aici (vezi [La sed
 
 ## Stingătoare și echipamente
 
-Trece fiecare stingător pe un rând separat, cu datele lui de service. Aplicația stabilește codul din agent și capacitate, de exemplu „P6” sau „G3”, iar documentele SU le numără pe tipuri în lista mijloacelor (5.1) și în registrul stingătoarelor (6.4).
+Adaugă fiecare stingător pe un rând separat, cu datele lui de service. Aplicația stabilește codul din agent și capacitate, de exemplu „P6” sau „G3”. Documentele SU le numără pe tipuri în lista mijloacelor (5.1) și în registrul stingătoarelor (6.4).
 
 Documentele SU cer cel puțin un stingător la fiecare punct de lucru activ cu activitate. Dacă ștergi ultimul stingător al unui loc de muncă, setul SU nu se mai poate genera. Sub tabel apare minimul orientativ din anexa 6, care este doar o indicație (vezi [Norma de dotare cu stingătoare](/clienti/detalii/puncte-de-lucru/#norma-de-dotare-cu-stingătoare)).
 
@@ -80,17 +80,17 @@ Lista substanțelor periculoase (5.3) se cere fiecărui client, indiferent de nu
 
 Cât timp starea rămâne **Nedecis**, sau o substanță din listă este marcată **Incompletă** pentru că îi lipsește clasificarea ori cantitatea, documentele SU nu se pot genera. Cele opt texte opționale cerute pentru listă se copiază din fișa cu date de securitate și apar în **5.3** ca locuri de completat dacă le lași goale (Legea 307/2006, art. 19 alin. (1) lit. f)).
 
-Furnizorul unui produs periculos trebuie să dea gratuit fișa cu date de securitate cu 16 secțiuni, într-o limbă oficială a statului în care se vinde produsul, cel târziu la prima livrare (Regulamentul (CE) 1907/2006 (REACH), art. 31 alin. (1), (5), (8) și anexa II). Clasificarea din secțiunea 2 urmează Regulamentul (CE) 1272/2008 (CLP).
+Furnizorul unui produs periculos trebuie să dea gratuit fișa cu date de securitate cu 16 secțiuni, într-o limbă oficială a statului unde se vinde produsul, cel târziu la prima livrare (Regulamentul (CE) 1907/2006, art. 31 alin. (1), (5), (8) și anexa II). Clasificarea din secțiunea 2 urmează Regulamentul (CE) 1272/2008 (CLP).
 
 ### Completarea din fișa cu date de securitate
 
-În fereastra unei substanțe, apasă **Alege fișa (PDF)** ca să citești PDF-ul de la furnizor. O fișă corespunde unei substanțe și consumă 3 credite AI (vezi [Creditele AI](/organizatie/credite-si-sms/#creditele-ai)).
+Apasă **Alege fișa (PDF)** în fereastra unei substanțe ca să citești PDF-ul de la furnizor. O fișă corespunde unei substanțe și consumă 3 credite AI (vezi [Creditele AI](/organizatie/credite-si-sms/#creditele-ai)).
 
-Aplicația citește doar PDF-uri cu text, de cel mult 10 MB și 40 de pagini. Nu citește fișe scanate, protejate cu parolă, deteriorate ori documente fără cele 16 secțiuni ale unei FDS. Fereastra rămâne deschisă cât durează citirea.
+Aplicația citește doar PDF-uri cu text, de cel mult 10 MB și 40 de pagini. Nu citește fișe scanate, fișiere protejate ori deteriorate sau documente fără cele 16 secțiuni ale unei FDS. Fereastra rămâne deschisă cât durează citirea.
 
 - Câmpurile goale se completează în română și primesc eticheta **Din fișă** până le modifici.
-- Câmpurile deja completate își păstrează textul, cu opțiunea **Folosește textul din fișă** dacă fișa diferă.
-- Cu **Citește altă fișă**, se completează doar câmpurile goale și cele încă marcate **Din fișă**.
+- Câmpurile deja completate își păstrează textul, cu **Folosește textul din fișă** dacă fișa diferă.
+- **Citește altă fișă** completează doar câmpurile goale și pe cele încă marcate **Din fișă**.
 - **Cantitatea deținută** și **Locul de depozitare** nu se preiau din fișă.
 
-Aplicația elimină codurile H, EUH, CAS, CE și ONU care nu apar în PDF și îți spune câte a eliminat. Nimic nu se salvează până apeși **Salvează**. PDF-ul nu se păstrează. Încarcă-l în [Alte documente](/clienti/fisiere/) dacă vrei să-l arhivezi.
+Codurile H, EUH, CAS, CE și ONU absente din PDF sunt eliminate, iar fereastra spune câte. Nimic nu se salvează până apeși **Salvează**, iar PDF-ul nu se păstrează. Încarcă-l în [Alte documente](/clienti/fisiere/) dacă vrei să-l arhivezi.

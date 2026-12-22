@@ -53,7 +53,7 @@ Denumirea și CUI-ul apar în capul paginii clientului. Le modifici tot de aici,
 
 ## Reprezentantul legal
 
-Persoana care reprezintă legal firma, de obicei administratorul. Numele și funcția se tipăresc exact cum le scrii în deciziile generate, în fișa obiectivului (7.1), în actul adițional privind semnarea electronică și în contractul de prestări servicii.
+Reprezentantul legal este persoana care reprezintă firma, de obicei administratorul. Numele și funcția se tipăresc exact cum le scrii în deciziile generate, în fișa obiectivului (7.1), în actul adițional privind semnarea electronică și în contractul de prestări servicii.
 
 Fără numele și funcția reprezentantului legal nu poți genera documentațiile SSM și SU, nu poți genera contractul și lucrătorii nu pot primi actul adițional în portal.
 

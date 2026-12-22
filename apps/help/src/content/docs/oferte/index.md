@@ -43,7 +43,7 @@ Două situații cer acțiunea ta:
 - **Primit**: firma a încărcat exemplarul semnat prin linkul din email. Deschide oferta și confirmă copia.
 - **link expirat**, lângă data unui contract **Trimis**: linkul de trimitere a exemplarului semnat expiră la 60 de zile de la trimitere. Trimite contractul din nou ca să primească un link nou.
 
-Pentru regulile de căutare, filtrare și ordonare din listă, vezi [Căutarea, filtrele și ordinea](/cum-functioneaza/cautare/). Căutarea nu caută după numele persoanei de contact, iar pe tabul **Arhivate** poți căuta, dar nu și filtra.
+Pentru regulile de căutare, filtrare și ordonare din listă, vezi [Căutarea, filtrele și ordinea](/cum-functioneaza/cautare/). Nu poți căuta după numele persoanei de contact, iar pe tabul **Arhivate** poți căuta, dar nu și filtra.
 
 ## Transformarea în client
 

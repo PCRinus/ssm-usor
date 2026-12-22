@@ -93,7 +93,7 @@ Lucrătorii care îl aveau îl păstrează marcat **Arhivat**, dar nu mai poate 
 
 ## Datele SU
 
-Secțiunea **Apărare împotriva incendiilor** cere toate câmpurile fără „(opțional)” pentru generarea documentației SU, la fiecare punct de lucru activ cu activitate: activitatea, punctul de adunare, materialele, sursele de aprindere, echipamentele și, la un spațiu fix, suprafața utilă și norma de dotare.
+Secțiunea **Apărare împotriva incendiilor** cere toate câmpurile fără „(opțional)” pentru generarea documentației SU, la fiecare punct de lucru activ cu activitate. Acestea sunt activitatea, punctul de adunare, materialele, sursele de aprindere, echipamentele și, la un spațiu fix, suprafața utilă și norma de dotare.
 
 Un singur punct de lucru incomplet oprește generarea întregului set SU.
 
@@ -128,7 +128,7 @@ Măsurile generale sunt deja incluse în document: focul deschis doar cu permis 
 
 ## Fișa pentru medicina muncii
 
-Documentul **14** preia condițiile spațiului de la punctul de lucru pentru toate posturile ai căror lucrători actuali lucrează acolo (HG 355/2007, anexa 3). Un lucrător fără punct de lucru sau un post fără lucrători preia sediul social, ori celelalte puncte de lucru active dacă sediul nu are activitate.
+Documentul **14** preia condițiile spațiului de la punctul de lucru pentru toate posturile ai căror lucrători actuali lucrează acolo (HG 355/2007, anexa 3). Lucrătorii fără punct de lucru și posturile fără lucrători preiau sediul social, sau celelalte locuri active dacă sediul nu are activitate.
 
 - **Anexe igienico-sanitare**: bifează ce există ori **niciuna**, și completează **Alte anexe** dacă este cazul.
 - **Iluminat**: alege dacă este **Suficient** sau **Insuficient** și **Natural**, **Artificial** ori **Mixt**.

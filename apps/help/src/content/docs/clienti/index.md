@@ -71,7 +71,7 @@ Coloanele **Documentație SSM** și **Documentație SU** arată unde a ajuns fie
 
 Un document se numără ca emis din momentul în care are o revizie emisă, chiar dacă între timp i-ai creat o ciornă nouă.
 
-Numărul documentelor aplicabile se schimbă odată cu clientul. De la 10 lucrători actuali, ambele seturi adaugă documente (vezi [De ce contează numărul de lucrători](/clienti/angajati/#de-ce-contează-numărul-de-lucrători)). Sub 10 lucrători, registrul instalațiilor se numără când există instalații care îl cer (vezi [Registrul instalațiilor (6.3)](/clienti/documente-su/#registrul-instalațiilor-63)). Un set **Emisă** trece înapoi **În lucru** când apar documente noi de generat sau când lipsește [raportul de evaluare 7.2](/clienti/documente-su/#raportul-de-evaluare-pe-semestre) pe ultimul semestru încheiat.
+Numărul documentelor aplicabile se schimbă odată cu clientul. De la 10 lucrători actuali, ambele seturi adaugă documente (vezi [De ce contează numărul de lucrători](/clienti/angajati/#de-ce-contează-numărul-de-lucrători)). Sub 10 lucrători, registrul instalațiilor se numără când există instalații care îl cer (vezi [Registrul instalațiilor (6.3)](/clienti/documente-su/#registrul-instalațiilor-63)). Un set **Emisă** trece înapoi **În lucru** când apar documente noi. La fel se întâmplă când lipsește [raportul de evaluare 7.2](/clienti/documente-su/#raportul-de-evaluare-pe-semestre) pe ultimul semestru încheiat.
 
 ## Pagina unui client
 
@@ -96,7 +96,7 @@ Dacă există documente rămase ciorne, fereastra de confirmare îți spune cât
 
 ## Un client arhivat
 
-Datele și documentele unui client arhivat pot fi consultate și descărcate, dar nu modificate. Nu poți modifica datele firmei, adăuga sau modifica lucrători, posturi ori puncte de lucru, genera sau emite documente, înregistra instruiri sau trimite invitații în portal.
+Datele și documentele unui client arhivat pot fi consultate și descărcate, dar nu modificate. Nu poți modifica firma, lucrătorii, posturile sau punctele de lucru, genera ori emite documente, înregistra instruiri sau trimite invitații în portal.
 
 Lucrătorii unui client arhivat nu mai apar în lista **Lucrători** din meniul lateral.
 
