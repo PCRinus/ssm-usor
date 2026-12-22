@@ -211,7 +211,6 @@ export function EmployeePage() {
     <div data-testid="employee-page" className="grid gap-4">
       <Panel
         title="Angajare"
-        help="angajati.angajare"
         testId="employee-employment"
         edit={edit('employment', 'angajarea', 'employee-employment-edit')}
       >

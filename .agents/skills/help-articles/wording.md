@@ -12,6 +12,7 @@ Simplified technical Romanian: short sentences, one idea in each, one word for o
 - In a step the condition comes first: „Dacă clientul are mai multe puncte de lucru, alege unul.” In an explanation, and in the sentence that opens a section, the answer comes first.
 - Repeat the noun when „îl”, „o” or „acesta” could stand for two things. Otherwise the pronoun reads better.
 - A verb for what a person does: „când semnezi”, not „la momentul semnării”. Short nouns people use stay: „la angajare”, „data semnării”.
+- A document, a search or a law does not act like a person: „pe fișă apare funcția”, not „fișa tipărește funcția”; „poți căuta după nume”, not „căutarea citește numele”; „legea ia în calcul”, not „legea se uită la”.
 - Say what to do rather than what to avoid. A legal prohibition stays a prohibition.
 - „este”, not „e”. The other short forms of standard Romanian stay: „nu-l”, „scrie-l”, „într-o”.
 - No em dash, no sentences chained with a semicolon. Parentheses hold a citation, a link, a document's number or an abbreviation at its first use.
@@ -37,7 +38,7 @@ Never change a word for variety.
 | apasă                                                        | a button                                                                                                | dă clic pe, folosește                 |
 | alege                                                        | an option, a tab, a menu entry                                                                          | selectează, optează                   |
 | bifează, debifează                                           | a checkbox                                                                                              | marchează, activează                  |
-| scrie                                                        | text in a field                                                                                         | introdu, trece                        |
+| scrie                                                        | text in a field                                                                                         | introdu, trece, completează           |
 | completează                                                  | a form or a sheet                                                                                       |                                       |
 | deschide                                                     | a page, a window                                                                                        | accesează, mergi la                   |
 | pentru că                                                    | a cause                                                                                                 | fiindcă, deoarece, întrucât           |

@@ -288,7 +288,7 @@ Deocamdată fișa se semnează de mână, chiar și de un lucrător care semneaz
 
 Dacă între timp documentul 13 a fost emis din nou sau lucrătorul a trecut pe alt post, înregistrarea nu se face: descarcă fișa nouă și dă-o la semnat. O fișă înregistrată din greșeală, chiar și una care trebuie semnată din nou, o ștergi cu **Șterge înregistrarea…**; scanul ei rămâne în **Documente**.
 
-Starea fișei o vezi și în lista lucrătorilor, sub post, iar filtrul **Atribuții SSM** îi găsește pe cei care au de semnat (vezi [Filtrele](/clienti/angajati/#filtrele)).
+Starea fișei o vezi și în lista lucrătorilor, sub post, iar filtrul **Atribuții SSM** îi găsește pe cei care au de semnat. Cât timp clientul nu are documentul 13 emis, filtrul nu găsește pe nimeni.
 
 ### De semnat din nou
 
