@@ -5,6 +5,7 @@
 - Amended 2026-10-31: CAPTCHA is on for the portal's code requests; see the amendment below.
 - Amended 2026-11-01: a participant's token reads none of a client's tables; the portal reads through the API with the secret key. See the amendment below.
 - Amended 2026-12-20 by [ADR 029](adr-029-billing-plans-and-trials.md#the-employees-download-in-the-portal): an employee downloads their own documents and data from Datele mele in one zip.
+- Amended 2026-12-22: the places of the portal open from a menu instead of a bar at the bottom; see the amendment below.
 
 ## Context
 
@@ -127,3 +128,9 @@ A participant's token now reads only their own `client_participants` rows, and, 
 ## Amendment (2026-10-31): CAPTCHA on the code requests
 
 Default 4 kept CAPTCHA off because it would also gate the app's password sign-in and registration. Registration is now to be made public, and [ADR 004](adr-004-registration-and-onboarding.md) requires a CAPTCHA before it is, so Supabase's CAPTCHA is on for every auth call it gates (see ADR 004's amendment of the same day). For the portal that is the request for a code, by email or SMS, and a resend; entering the code is not gated. The page renders the Turnstile widget invisibly and shows it only when Turnstile wants a click. The SMS cap stays as the bound on spend; the CAPTCHA now also stands between a script and that cap. A refused token is the one refusal the page names, since it says nothing about whether the address is known.
+
+## Amendment (2026-12-22): a menu instead of the bar at the bottom
+
+The decision above put the portal's places in a bar of at most four entries at the bottom of a phone. Safari on an iPhone keeps its own bar there, so two bars were stacked and the lower one moved while scrolling. Mircea chose the app's own answer on 2026-12-22: below 1024 px the places open from a menu button at the top left, and from 1024 px they stand in a row in the header. A hidden menu is opened less often than a visible bar, so _Acasă_ has to lead to everything a person comes for, and the menu button carries the number of things that wait there.
+
+The limit of four entries went with the bar. A client administrator who is also an employee has the employee's places beside their own. The rest of the decision stands: one column on a phone, no sidebar, no breadcrumbs.

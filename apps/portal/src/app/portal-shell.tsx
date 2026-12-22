@@ -7,7 +7,6 @@ import {
 } from '@/features/participation/participation-context';
 import { PrivacyNoticeGate } from '@/features/participation/privacy-notice';
 
-import { placesOf } from './places';
 import { PortalFooter } from './portal-footer';
 import { PortalHeader } from './portal-header';
 
@@ -36,8 +35,8 @@ export function PortalShell() {
 
   return (
     <div className="flex min-h-svh flex-col">
-      <PortalHeader participation={participation} places={placesOf(participation)} />
-      <div className="flex flex-1 flex-col pb-[calc(var(--portal-bar-height)+env(safe-area-inset-bottom)+1rem)] sm:pb-0">
+      <PortalHeader participation={participation} />
+      <div className="flex flex-1 flex-col pb-[env(safe-area-inset-bottom)]">
         <div className="flex-1">
           <Outlet />
         </div>

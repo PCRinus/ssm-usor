@@ -62,6 +62,10 @@ msgstr "{0}. Trainer {1}."
 msgid "{correct} din {total} răspunsuri corecte"
 msgstr "{correct} of {total} answers correct"
 
+#: src/app/todo-count.tsx
+msgid "{count, plural, one {, un lucru de făcut} few {, # lucruri de făcut} other {, # de lucruri de făcut}}"
+msgstr "{count, plural, one {, one thing to do} other {, # things to do}}"
+
 #: src/features/training/training-sheets.tsx
 msgid "{count, plural, one {# instruire, actualizată {updated}} few {# instruiri, actualizată {updated}} other {# de instruiri, actualizată {updated}}}"
 msgstr "{count, plural, one {# session, updated {updated}} other {# sessions, updated {updated}}}"
@@ -129,6 +133,10 @@ msgstr "{rest, plural, one {# minute} other {# minutes}}"
 #: src/features/signing/signing-page.tsx
 msgid "{signed, plural, one {Ai semnat documentul.} few {Ai semnat cele # documente.} other {Ai semnat cele # de documente.}}"
 msgstr "{signed, plural, one {You signed the document.} other {You signed the # documents.}}"
+
+#: src/app/portal-menu.tsx
+msgid "{waiting, plural, one {Meniu, ai un lucru de făcut} few {Meniu, ai # lucruri de făcut} other {Meniu, ai # de lucruri de făcut}}"
+msgstr "{waiting, plural, one {Menu, you have one thing to do} other {Menu, you have # things to do}}"
 
 #: src/features/participation/privacy-notice.tsx
 msgid "<0>{clientName}</0> este angajatorul tău."
@@ -758,7 +766,7 @@ msgid "Contul acesta nu are acces la portal"
 msgstr "This account has no access to the portal"
 
 #: src/app/account-menu.tsx
-#: src/app/places.ts
+#: src/app/portal-menu.tsx
 #: src/features/account/account-page.tsx
 msgid "Contul meu"
 msgstr "My account"
@@ -1218,6 +1226,7 @@ msgid "Grupa sanguină"
 msgstr "Blood group"
 
 #: src/app/account-menu.tsx
+#: src/app/portal-menu.tsx
 #: src/features/participation/sign-out-button.tsx
 msgid "Ieși din cont"
 msgstr "Sign out"
@@ -1430,6 +1439,7 @@ msgid "Locul nașterii"
 msgstr "Place of birth"
 
 #: src/app/portal-header.tsx
+#: src/app/portal-menu.tsx
 msgid "Locurile portalului"
 msgstr "Portal sections"
 
@@ -1497,6 +1507,10 @@ msgstr "The full material, issued on {issuedOn}."
 #: src/features/tests/study-card.tsx
 msgid "Materialul de instruire nu este emis încă; îl găsești aici după ce îl emite specialistul."
 msgstr "The training material is not issued yet; you will find it here once the specialist issues it."
+
+#: src/app/portal-menu.tsx
+msgid "Meniu"
+msgstr "Menu"
 
 #: src/routes/__root.tsx
 msgid "Mergi la pagina principală"
@@ -1607,6 +1621,7 @@ msgid "Nu am putut deschide fișa. Verifică conexiunea la internet și încearc
 msgstr "We could not open the sheet. Check your internet connection and try again."
 
 #: src/app/account-menu.tsx
+#: src/app/portal-menu.tsx
 msgid "Nu am putut ieși din cont."
 msgstr "We could not sign you out."
 
@@ -2015,9 +2030,10 @@ msgid "Schimbă ce semnezi"
 msgstr "Change what you sign"
 
 #: src/app/account-menu.tsx
+#: src/app/portal-menu.tsx
 #: src/features/account/account-page.tsx
-msgid "Schimbă clientul"
-msgstr "Change client"
+msgid "Schimbă firma"
+msgstr "Change company"
 
 #: src/features/auth/sign-in-address.ts
 msgid "Scrie adresa de email sau numărul de telefon."

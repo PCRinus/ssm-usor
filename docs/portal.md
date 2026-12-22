@@ -56,24 +56,28 @@ Romanian. They are few, so they sit on _Acasă_ rather than below a list of empl
 run to dozens on a phone. The privacy notice tells an administrator that they see the
 employees' records and sheets on the employer's behalf, under the same laws.
 
-**The shell** (`src/app/portal-shell.tsx`) is a header, the page and a quiet footer. At most
-four places: an employee has _Acasă_, _Instruiri_, _Datele mele_, _Contul meu_; a client
-administrator _Acasă_, _Angajați_, _Contul meu_, plus _Instruiri_ when they are an employee
-too, whose _Datele mele_ is then a card on _Acasă_. One list of places
-(`src/app/portal-header.tsx`) serves both layouts:
+**The shell** (`src/app/portal-shell.tsx`) is a header, the page and a quiet footer. The places
+come from `src/app/places.ts`: an employee has _Acasă_, _Instruiri_ and _Datele mele_; a client
+administrator _Acasă_ and _Lucrători_, plus an employee's own places when they are one too. The
+header (`src/app/portal-header.tsx`) shows them in two ways:
 
-- On a phone (below 640 px) the header is a 56 px strip with the logo, and the places are a bar
-  fixed at the bottom, a lime pill under the current icon. The bar is padded by
-  `env(safe-area-inset-bottom)` (the viewport meta has `viewport-fit=cover`, without which the
-  inset is zero on iOS), and the page reserves
-  `calc(var(--portal-bar-height) + env(safe-area-inset-bottom) + 1rem)` below its content, the
-  bar's height being the `--portal-bar-height` variable of `src/styles.css`. The root is
-  `min-h-svh`: the small viewport unit is the stable one on iOS, where `dvh` resizes as Safari's
-  toolbar collapses and `vh` overflows under it.
-- From 640 px the header is 64 px, sticky, with the places as text links (a 3 px lime underline
-  and `aria-current="page"` on the current one) and the account menu on the right
-  (`src/app/account-menu.tsx`): the initials, the name and the client, then _Schimbă clientul_
-  when there are several, _Contul meu_ and _Ieși din cont_. _Contul meu_ leaves the list there.
+- Below 1024 px, behind a menu button beside the logo, as in the app. The panel
+  (`src/app/portal-menu.tsx`) slides in from the left: the places, and at its foot the name, the
+  firm, _Contul meu_, _Schimbă firma_ when there are several, and _Ieși din cont_. Nothing of the
+  portal is fixed to the bottom of the screen, where Safari on an iPhone has its own bar. The panel
+  closes when a place is opened and with the phone's Back.
+- From 1024 px, in a row with their icons, a line under the open one. _Contul meu_ and the rest are
+  in the account menu on the right (`src/app/account-menu.tsx`), under the initials and the name; a
+  name with no room beside the places leaves only the initials.
+
+The lime number is how many things wait on _Acasă_ (`src/features/home/todo.ts`): one for all there
+is to sign, one for each test and one for each statement. It sits on the menu button, except on
+_Acasă_ itself, and beside _Acasă_ in both lists.
+
+The header stays in view while scrolling, except on a phone on its side. The viewport meta has
+`viewport-fit=cover`, without which `env(safe-area-inset-bottom)` is zero on iOS. The root is
+`min-h-svh`: the small viewport unit is the stable one there, where `dvh` resizes as Safari's
+toolbar collapses and `vh` overflows under it.
 
 Pages lay out in a 64 rem column with 20 px gutters on a phone and 32 px from 640 px
 (`pageColumn` in `src/components/page.tsx`), on a 12-column grid from 1024 px: _Acasă_ 7 + 5
@@ -268,8 +272,7 @@ app's two prompts, worded for a participant (`src/features/reload`, on the app's
   (`VITE_COMMIT_SHA`); an open tab fetches it without cache when it becomes visible and every
   ten minutes while visible, never in a local or dev build. The toast does not time out, has
   **Reîncarcă**, and once closed waits for a build newer than the one it announced, in every tab
-  and after a reload too (the closed build is kept in `localStorage`, as the app does). The
-  toaster sits above the phone's bottom bar (`--portal-toast-bottom` in `src/styles.css`).
+  and after a reload too (the closed build is kept in `localStorage`, as the app does).
 - **A dialog** when the API answers `426 client_outdated` (`onClientOutdated` in
   `src/api/http.ts`), a route's code file fails to load (`vite:preloadError`), or the lazy English
   language catalog fails to load. It cannot be

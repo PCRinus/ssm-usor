@@ -265,6 +265,14 @@ export async function signIn(page: Page, email: string) {
   await expect(page.getByTestId('portal-home')).toBeVisible();
 }
 
+export async function openPlace(
+  page: Page,
+  place: 'home' | 'instruiri' | 'datele-mele' | 'angajati' | 'account'
+) {
+  await page.getByTestId('menu').click();
+  await page.getByTestId(`menu-${place}`).click();
+}
+
 export async function cleanUp() {
   const failures = await removeTestRun(admin, {
     organizations: created.organizations,

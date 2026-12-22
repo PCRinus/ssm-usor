@@ -8,6 +8,7 @@ import {
   cleanUp,
   createProvider,
   inviteByEmail,
+  openPlace,
   signIn,
 } from './support';
 
@@ -72,7 +73,7 @@ test('an employee with an awaiting hiring test reads the study card, answers ten
   await awaiting.click();
 
   await expect(page).toHaveURL(/\/instruiri\/test\/ssm\/hiring$/);
-  await expect(page.getByTestId('portal-bar-instruiri')).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByTestId('place-instruiri')).toHaveAttribute('aria-current', 'page');
   await expect(page.getByTestId('test-page').getByRole('heading', { level: 1 })).toHaveText(
     'Testul la angajare SSM'
   );
@@ -108,7 +109,7 @@ test('an employee with an awaiting hiring test reads the study card, answers ten
   await expect(sheet).toContainText('Fișa de test');
   await expect(sheet.getByTestId('training-test-sheet-open')).toBeVisible();
 
-  await page.getByTestId('portal-bar-home').click();
+  await openPlace(page, 'home');
   await expect(page.getByTestId('portal-home')).toBeVisible();
   await expect(page.getByTestId('home-tests')).toHaveCount(0);
   if (!sheets) return;
@@ -119,7 +120,7 @@ test('an employee with an awaiting hiring test reads the study card, answers ten
   await expect(request).toHaveAttribute('data-kind', 'request');
   await expect(request).toContainText('semnezi ca instruit');
 
-  await page.getByTestId('portal-bar-instruiri').click();
+  await openPlace(page, 'instruiri');
   await expect(page.getByTestId('training-test-sheet-slots')).toHaveAttribute(
     'data-trainee',
     'pending'

@@ -8,6 +8,7 @@ import {
   createProvider,
   inviteAdministratorByEmail,
   lastSignInCode,
+  openPlace,
   refuseAnalytics,
 } from './support';
 
@@ -94,6 +95,6 @@ test('an invited client administrator signs in and finds the employees, their re
     'Fișa nu poate fi întocmită încă: lipsește traseul de deplasare; spune-i specialistului.'
   );
 
-  await page.getByTestId('portal-bar-home').click();
+  await openPlace(page, 'home');
   await expect(page.getByTestId('responsible-person')).toContainText('Radu Stan');
 });

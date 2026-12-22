@@ -87,7 +87,7 @@ describe('the picker', () => {
     await screen.findByTestId('portal-home');
     expect(screen.getByTestId('training-due-ssm').textContent).toBe('12 mar. 2027');
 
-    const header = screen.getByTestId('portal-bar').closest('header')!;
+    const header = screen.getByTestId('places').closest('header')!;
     expect(within(header).getByRole('button', { name: 'Limba: Română' })).toBeTruthy();
     await chooseLanguage(person, 'en', header);
 
@@ -100,7 +100,7 @@ describe('the picker', () => {
     );
     expect(screen.getByRole('heading', { name: 'Your training' })).toBeTruthy();
     expect(screen.getByTestId('training-state-su').textContent).toBe('Overdue');
-    expect(screen.getByTestId('portal-bar-home').textContent).toBe('Home');
+    expect(screen.getByTestId('place-home').textContent).toContain('Home');
     expect(within(header).getByRole('button', { name: 'Language: English' })).toBeTruthy();
     expect(localStorage.getItem('ssm-usor.portal.language')).toBe('en');
   });

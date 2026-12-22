@@ -90,7 +90,7 @@ describe('the analytics questions on the way into the portal', () => {
     me = account(unanswered);
     const { person, router, queryClient } = open('/contul-meu');
     expect((await enter()).disabled).toBe(true);
-    expect(screen.queryByTestId('portal-bar')).toBeNull();
+    expect(screen.queryByTestId('places')).toBeNull();
 
     await person.click(screen.getByTestId('analytics-consent-analytics-yes'));
     expect((await enter()).disabled).toBe(true);

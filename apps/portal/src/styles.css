@@ -4,8 +4,6 @@
 
 @layer base {
   :root {
-    --portal-bar-height: 4rem;
-    --portal-toast-bottom: calc(var(--portal-bar-height) + env(safe-area-inset-bottom) + 1rem);
     --entry-sky: #edf2e8;
     --panel: #eef5dc;
     --panel-border: #d3e5a6;
@@ -51,12 +49,6 @@
     --entry-sky: #0d0d0d;
     --panel: #2b2b2b;
     --panel-border: #3e3e3e;
-  }
-
-  @media (width >= 40rem) {
-    :root {
-      --portal-toast-bottom: 1.5rem;
-    }
   }
 
   body {
