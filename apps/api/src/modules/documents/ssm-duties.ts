@@ -219,5 +219,5 @@ export async function dutyFingerprintsOf(
   snapshot: Record<string, unknown>
 ): Promise<Json | null> {
   if (typeKey !== ssmDutiesTypeKey) return null;
-  return ssmDutiesFingerprints((snapshot.dutyAnnexes ?? []) as DutyAnnexContext[]);
+  return ssmDutiesFingerprints((snapshot.dutyAnnexes ?? []) as PrintedDutyAnnex[]);
 }

@@ -42,7 +42,7 @@ type TestSheetNames = {
   test_results: { examiner_name: string | null };
 };
 
-export type TestSheetSigners = {
+type TestSheetSigners = {
   employees: TestSheetNames['employees'] & {
     job_title: string;
     job_positions: { name: string } | null;
