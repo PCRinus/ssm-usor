@@ -230,7 +230,7 @@ msgstr "A apărut o versiune nouă a portalului."
 msgid "A intrat în dosarul cercetării."
 msgstr "A intrat în dosarul cercetării."
 
-#. placeholder {0}: day(employeeSignedAt)
+#. placeholder {0}: dayOf(employeeSignedAt)
 #. placeholder {0}: formatDate(romanianDayOf(item.employeeSignedAt))
 #: src/features/signing/client-signatures-page.tsx
 #: src/features/signing/signing-item-text.tsx
@@ -1695,10 +1695,6 @@ msgstr "Mai multe despre cum sunt păstrate și protejate datele găsești în <
 msgid "Mai multe găsești în <0>politica de confidențialitate</0>."
 msgstr "Mai multe găsești în <0>politica de confidențialitate</0>."
 
-#: src/features/training/training-material.tsx
-msgid "Mai puțin"
-msgstr "Mai puțin"
-
 #: src/features/tests/test-result.tsx
 msgid "Mai târziu"
 msgstr "Mai târziu"
@@ -1717,7 +1713,6 @@ msgstr "Mașina personală"
 
 #: src/features/signing/signing-item-view.tsx
 #: src/features/training/record-detail.tsx
-#: src/features/training/training-material.tsx
 msgid "Material necompletat pe fișă"
 msgstr "Material necompletat pe fișă"
 
@@ -1865,7 +1860,6 @@ msgid "Nu am putut porni testul. Verifică conexiunea la internet și încearcă
 msgstr "Nu am putut porni testul. Verifică conexiunea la internet și încearcă din nou."
 
 #: src/components/document-opening.tsx
-#: src/components/file-link-button.tsx
 msgid "Nu am putut pregăti documentul. Apasă ca să încerci din nou."
 msgstr "Nu am putut pregăti documentul. Apasă ca să încerci din nou."
 
@@ -2482,11 +2476,7 @@ msgstr "Semnarea nu este disponibilă acum. Încearcă din nou mai târziu."
 msgid "Semnat electronic de ambele părți pe {0}."
 msgstr "Semnat electronic de ambele părți pe {0}."
 
-#. placeholder {0}: day(agreement.employerSignedAt ?? agreement.signedAt)
 #: src/features/signing/client-signatures-page.tsx
-msgid "Semnat electronic pe {0}"
-msgstr "Semnat electronic pe {0}"
-
 #: src/features/training/record-signatures.tsx
 msgid "Semnat electronic pe {day}"
 msgstr "Semnat electronic pe {day}"
@@ -2765,10 +2755,6 @@ msgstr "Toate răspunsurile sunt salvate. După reîncărcare trimite testul din
 #: src/features/signing/client-signatures-page.tsx
 msgid "Tot ce a fost trimis spre semnare este semnat."
 msgstr "Tot ce a fost trimis spre semnare este semnat."
-
-#: src/features/training/training-material.tsx
-msgid "Tot textul"
-msgstr "Tot textul"
 
 #: src/features/home/workers-summary.tsx
 msgid "Toți lucrătorii"

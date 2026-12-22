@@ -3,7 +3,6 @@ import { Trans, useLingui } from '@lingui/react/macro';
 import type { TrainingDomain } from '@ssm-usor/contracts';
 import { ExternalLink, FileText } from 'lucide-react';
 
-import type { PortalTrainingSheetsResponse } from '@/api/generated/api';
 import { DocumentRow, OpeningFailure, OpeningTrigger } from '@/components/document-opening';
 import { Rows } from '@/components/rows';
 import type { DocumentOpening } from '@/components/use-preview';
@@ -17,14 +16,14 @@ import {
 import { trainingDomainMessages } from '@/lib/labels';
 
 // Null trainings: their list could not be loaded, and the sheet goes by its readiness alone.
-export type SheetOfDomain = { domain: TrainingDomain; trainings: number | null };
+type SheetOfDomain = { domain: TrainingDomain; trainings: number | null };
 
 export function TrainingSheetRows({
   sheets,
   access,
 }: {
   sheets: SheetOfDomain[];
-  access: SheetAccess & { sheets: PortalTrainingSheetsResponse };
+  access: SheetAccess;
 }) {
   return (
     <Rows>
@@ -35,11 +34,7 @@ export function TrainingSheetRows({
   );
 }
 
-function TrainingSheetRow({
-  domain,
-  trainings,
-  access,
-}: SheetOfDomain & { access: SheetAccess & { sheets: PortalTrainingSheetsResponse } }) {
+function TrainingSheetRow({ domain, trainings, access }: SheetOfDomain & { access: SheetAccess }) {
   const { t, i18n } = useLingui();
   const missingSentence = useMissingSheetDataSentence();
   const sheet = access.sheets[domain];

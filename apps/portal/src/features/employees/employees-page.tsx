@@ -4,7 +4,7 @@ import { Input } from '@ssm-usor/ui/components/input';
 import { useIsDesktop } from '@ssm-usor/ui/hooks/use-mobile';
 import { Link, Navigate } from '@tanstack/react-router';
 import { Search } from 'lucide-react';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 
 import { useListPortalClientEmployees } from '@/api/generated/api';
 import { Page, PageFailed, PageHeader, PageLoading } from '@/components/page';
@@ -17,7 +17,7 @@ import { useApiRequest } from '@/lib/request';
 
 import { EmployeesTable } from './employees-table';
 import { useAttentionText } from './use-attention-text';
-import { type Attention, byAttention, type Worker } from './worker-attention';
+import { byAttention, type Worker } from './worker-attention';
 
 export function EmployeesPage() {
   const participation = useParticipation();
@@ -35,8 +35,8 @@ function Employees({ participantId }: { participantId: string }) {
   const desktop = useIsDesktop();
   const [query, setQuery] = useState('');
   const employees = useListPortalClientEmployees(participantId, { request: apiRequest });
-  const signatures = useFirmSignatures(participantId);
-  // The table says nothing about signatures, so it does not wait for them.
+  // The table says nothing about signatures, so it does not ask for them.
+  const signatures = useFirmSignatures(participantId, !desktop);
   const isPending = employees.isPending || (!desktop && signatures.isPending);
   const workers = employees.isError ? [] : (employees.data?.items ?? []);
   const found = named(workers, query);
@@ -75,6 +75,7 @@ function Employees({ participantId }: { participantId: string }) {
 
 function named(workers: Worker[], query: string) {
   const terms = searchTerms(query);
+  if (terms.length === 0) return workers;
   return workers.filter((worker) => {
     const name = searchTerms(employeeNameOf(worker)).join(' ');
     return terms.every((term) => name.includes(term));
@@ -112,14 +113,22 @@ function EmployeeGroups({
   waiting: WaitingSignature[] | null;
 }) {
   const { t } = useLingui();
+  const attentionText = useAttentionText();
   const { toSolve, upToDate } = byAttention(workers, waiting ?? []);
   return (
     <>
       {toSolve.length > 0 && (
         <Section title={t`De rezolvat`} testId="employees-to-solve">
           <Rows>
-            {toSolve.map((each) => (
-              <EmployeeRow key={each.worker.id} {...each} />
+            {toSolve.map(({ worker, attention }) => (
+              <EmployeeRow key={worker.id} worker={worker}>
+                <StateText
+                  text={attentionText(attention)}
+                  tone={attention.overdue.length > 0 ? 'danger' : 'warning'}
+                  testId="employee-attention"
+                  className="mt-0.5 block"
+                />
+              </EmployeeRow>
             ))}
           </Rows>
         </Section>
@@ -137,8 +146,7 @@ function EmployeeGroups({
   );
 }
 
-function EmployeeRow({ worker, attention }: { worker: Worker; attention?: Attention }) {
-  const attentionText = useAttentionText();
+function EmployeeRow({ worker, children }: { worker: Worker; children?: ReactNode }) {
   return (
     <li>
       <Link
@@ -152,14 +160,7 @@ function EmployeeRow({ worker, attention }: { worker: Worker; attention?: Attent
           description={
             <>
               {[worker.position, worker.workplace].filter(Boolean).join(', ')}
-              {attention && (
-                <StateText
-                  text={attentionText(attention)}
-                  tone={attention.overdue.length > 0 ? 'danger' : 'warning'}
-                  testId="employee-attention"
-                  className="mt-0.5 block"
-                />
-              )}
+              {children}
             </>
           }
         />

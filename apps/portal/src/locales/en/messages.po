@@ -230,7 +230,7 @@ msgstr "A new version of the portal is available."
 msgid "A intrat în dosarul cercetării."
 msgstr "It is part of the investigation file."
 
-#. placeholder {0}: day(employeeSignedAt)
+#. placeholder {0}: dayOf(employeeSignedAt)
 #. placeholder {0}: formatDate(romanianDayOf(item.employeeSignedAt))
 #: src/features/signing/client-signatures-page.tsx
 #: src/features/signing/signing-item-text.tsx
@@ -1695,10 +1695,6 @@ msgstr "You can read more about how the data is kept and protected in the <0>pri
 msgid "Mai multe găsești în <0>politica de confidențialitate</0>."
 msgstr "Read more in the <0>privacy policy</0>."
 
-#: src/features/training/training-material.tsx
-msgid "Mai puțin"
-msgstr "Less"
-
 #: src/features/tests/test-result.tsx
 msgid "Mai târziu"
 msgstr "Later"
@@ -1717,7 +1713,6 @@ msgstr "Own car"
 
 #: src/features/signing/signing-item-view.tsx
 #: src/features/training/record-detail.tsx
-#: src/features/training/training-material.tsx
 msgid "Material necompletat pe fișă"
 msgstr "Material not filled in on the sheet"
 
@@ -1865,7 +1860,6 @@ msgid "Nu am putut porni testul. Verifică conexiunea la internet și încearcă
 msgstr "We could not start the test. Check your internet connection and try again."
 
 #: src/components/document-opening.tsx
-#: src/components/file-link-button.tsx
 msgid "Nu am putut pregăti documentul. Apasă ca să încerci din nou."
 msgstr "We could not prepare the document. Tap to try again."
 
@@ -2482,11 +2476,7 @@ msgstr "Signing is not available right now. Try again later."
 msgid "Semnat electronic de ambele părți pe {0}."
 msgstr "Signed electronically by both parties on {0}."
 
-#. placeholder {0}: day(agreement.employerSignedAt ?? agreement.signedAt)
 #: src/features/signing/client-signatures-page.tsx
-msgid "Semnat electronic pe {0}"
-msgstr "Signed electronically on {0}"
-
 #: src/features/training/record-signatures.tsx
 msgid "Semnat electronic pe {day}"
 msgstr "Signed electronically on {day}"
@@ -2765,10 +2755,6 @@ msgstr "All your answers are saved. After reloading, send the test again."
 #: src/features/signing/client-signatures-page.tsx
 msgid "Tot ce a fost trimis spre semnare este semnat."
 msgstr "Everything sent for signing is signed."
-
-#: src/features/training/training-material.tsx
-msgid "Tot textul"
-msgstr "Full text"
 
 #: src/features/home/workers-summary.tsx
 msgid "Toți lucrătorii"

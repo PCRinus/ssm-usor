@@ -22,7 +22,7 @@ export const trainingStateMessages: Record<TrainingState, MessageDescriptor> = {
   overdue: msg`Depășită`,
 };
 
-export type PortalTestState = Exclude<TestState, 'unverified'>;
+type PortalTestState = Exclude<TestState, 'unverified'>;
 
 // A hiring test from paper that could not be verified awaits nothing, so the portal shows no
 // state for it (ADR 032).

@@ -64,11 +64,8 @@ function OwnDocuments({ participation }: { participation: Participation }) {
         <Section title={t`Fișele tale`} testId="documents-sheets">
           {sheets.isPending ? (
             <PageLoading />
-          ) : sheets.access.sheets ? (
-            <TrainingSheetRows
-              sheets={trained}
-              access={{ ...sheets.access, sheets: sheets.access.sheets }}
-            />
+          ) : sheets.access ? (
+            <TrainingSheetRows sheets={trained} access={sheets.access} />
           ) : (
             <PageFailed onRetry={sheets.refetch} />
           )}

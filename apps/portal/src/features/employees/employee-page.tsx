@@ -86,14 +86,14 @@ function EmployeeDetail({
           testId="employee-sheets"
           className="lg:col-start-2! lg:row-span-2 lg:row-start-1"
         >
-          {sheets.access.sheets && !sheets.isError ? (
+          {sheets.access ? (
             <TrainingSheetRows
               sheets={trainingDomains.map((domain) => ({
                 domain,
                 trainings:
                   trainings && trainings.filter((record) => record.domain === domain).length,
               }))}
-              access={{ ...sheets.access, sheets: sheets.access.sheets }}
+              access={sheets.access}
             />
           ) : (
             <PageFailed onRetry={sheets.refetch} />

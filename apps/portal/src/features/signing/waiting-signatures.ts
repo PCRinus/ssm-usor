@@ -14,10 +14,16 @@ import { slotRoleMessages } from './signing-messages';
 export type WaitingSignature = PortalSignatureRequest & { mine: boolean };
 
 // The firm's list names each signer but does not say which of them is reading it.
-export function useFirmSignatures(participantId: string) {
+export function useFirmSignatures(participantId: string, enabled = true) {
   const apiRequest = useApiRequest();
-  const all = useListPortalClientSignatureRequests(participantId, { request: apiRequest });
-  const own = useListPortalSignatureRequests(participantId, { request: apiRequest });
+  const all = useListPortalClientSignatureRequests(participantId, {
+    request: apiRequest,
+    query: { enabled },
+  });
+  const own = useListPortalSignatureRequests(participantId, {
+    request: apiRequest,
+    query: { enabled },
+  });
   const isError = all.isError || own.isError;
   const mine = new Set(own.data?.items.map(({ id }) => id));
   const waiting: WaitingSignature[] | null =

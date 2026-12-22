@@ -25,7 +25,7 @@ function attentionOf(worker: Worker, waiting: WaitingSignature[]) {
     untrained: trainingDomains.filter((domain) => worker.training[domain].state === 'untrained'),
     due: byDay(worker, 'due'),
     tests: trainingDomains.filter((domain) => worker.tests[domain].awaitingTest !== null),
-    waiting: waiting.filter(({ employee }) => employee.id === worker.id),
+    waiting,
   };
 }
 
@@ -42,15 +42,18 @@ const firstDayOf = ({ overdue, due }: Attention) => (overdue[0] ?? due[0])?.day 
 
 // The sort is stable, so equals stay in the API's order, by name.
 export function byAttention(workers: Worker[], waiting: WaitingSignature[]) {
+  const waitingFor = new Map<string, WaitingSignature[]>();
+  for (const each of waiting) {
+    waitingFor.set(each.employee.id, [...(waitingFor.get(each.employee.id) ?? []), each]);
+  }
   const all = workers
-    .map((worker) => ({ worker, attention: attentionOf(worker, waiting) }))
-    .sort(
-      (a, b) =>
-        rankOf(a.attention) - rankOf(b.attention) ||
-        firstDayOf(a.attention).localeCompare(firstDayOf(b.attention))
-    );
+    .map((worker) => {
+      const attention = attentionOf(worker, waitingFor.get(worker.id) ?? []);
+      return { worker, attention, rank: rankOf(attention), firstDay: firstDayOf(attention) };
+    })
+    .sort((a, b) => a.rank - b.rank || a.firstDay.localeCompare(b.firstDay));
   return {
-    toSolve: all.filter(({ attention }) => rankOf(attention) !== nothing),
-    upToDate: all.filter(({ attention }) => rankOf(attention) === nothing),
+    toSolve: all.filter(({ rank }) => rank !== nothing),
+    upToDate: all.filter(({ rank }) => rank === nothing),
   };
 }

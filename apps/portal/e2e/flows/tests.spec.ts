@@ -98,7 +98,10 @@ test('an employee with an awaiting hiring test reads the study card, answers ten
       'href',
       /\/files\/download\?/
     );
-    await expect(page.getByTestId('test-result-sign')).toHaveAttribute('href', '/semneaza');
+    await expect(page.getByTestId('test-result-sign')).toHaveAttribute(
+      'href',
+      /^\/semneaza\?test=/
+    );
   }
 
   await page.getByTestId('test-result-later').click();

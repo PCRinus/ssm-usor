@@ -20,24 +20,16 @@ function failureOf(cause: unknown) {
   return msg`Nu am putut deschide fișa. Verifică conexiunea la internet și încearcă din nou.`;
 }
 
-// A sheet with continuation sheets comes as one merged copy to read.
-type LoadSheet = (domain: TrainingDomain) => Promise<Blob>;
-
-// Only a stored sheet has a link; a sheet drawn up on the spot and the merged reading copy come
-// through `LoadSheet`.
-type LoadSheetLink = (
-  domain: TrainingDomain,
-  sequence: number,
-  signal: AbortSignal
-) => Promise<FileLink>;
-
-// The query cache outlives a page: an administrator sees several employees' sheets, and without
-// whose sheet it is in the key, one employee's link would stand in for another's.
-type SheetLinks = { loadLink: LoadSheetLink; linkScope: readonly string[] };
-
-export type SheetAccess = SheetLinks & {
-  sheets: PortalTrainingSheetsResponse | undefined;
-  loadSheet: LoadSheet;
+export type SheetAccess = {
+  sheets: PortalTrainingSheetsResponse;
+  // A sheet with continuation sheets comes as one merged copy to read.
+  loadSheet: (domain: TrainingDomain) => Promise<Blob>;
+  // Only a stored sheet has a link; a sheet drawn up on the spot and the merged reading copy come
+  // through `loadSheet`.
+  loadLink: (domain: TrainingDomain, sequence: number, signal: AbortSignal) => Promise<FileLink>;
+  // The query cache outlives a page: an administrator sees several employees' sheets, and without
+  // whose sheet it is in the key, one employee's link would stand in for another's.
+  linkScope: readonly string[];
   onStale: () => void;
 };
 
@@ -53,7 +45,7 @@ export function useStoredSheetLink(
       ...linkScope,
       domain,
       sequence,
-      sequence === null ? null : sheets?.[domain].versions[sequence],
+      sequence === null ? null : sheets[domain].versions[sequence],
     ],
     load: (signal) => loadLink(domain, sequence ?? 0, signal),
     enabled: sequence !== null,
@@ -64,9 +56,9 @@ export function useStoredSheetLink(
 
 export function useSheetOpening(domain: TrainingDomain, access: SheetAccess): DocumentOpening {
   const { t, i18n } = useLingui();
-  const sheet = access.sheets?.[domain];
+  const sheet = access.sheets[domain];
   const sequence =
-    sheet?.ready && sheet.stored && sheet.sequences.length === 1 ? sheet.sequences[0]! : null;
+    sheet.ready && sheet.stored && sheet.sequences.length === 1 ? sheet.sequences[0]! : null;
   const label = i18n._(trainingDomainMessages[domain]);
   const link = useStoredSheetLink(domain, sequence, access);
   const preview = usePreview({

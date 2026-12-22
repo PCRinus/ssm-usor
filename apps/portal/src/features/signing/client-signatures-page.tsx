@@ -143,9 +143,10 @@ function AgreementRow({
 }) {
   const { t } = useLingui();
   const formatDate = useFormatDate();
-  const day = (iso: string | null) => (iso ? formatDate(romanianDayOf(iso)) : '');
+  const dayOf = (iso: string | null) => (iso ? formatDate(romanianDayOf(iso)) : '');
   const { agreement } = item;
   const employeeSignedAt = agreement.renewal?.employeeSignedAt ?? agreement.employeeSignedAt;
+  const day = dayOf(agreement.employerSignedAt ?? agreement.signedAt);
   return (
     <li
       data-testid="agreement-row"
@@ -156,8 +157,8 @@ function AgreementRow({
         <span className="font-medium">{employeeNameOf(item.employee)}</span>
         <span className="text-sm text-muted-foreground">
           {item.awaitingEmployer
-            ? t`A semnat pe ${day(employeeSignedAt)}`
-            : t`Semnat electronic pe ${day(agreement.employerSignedAt ?? agreement.signedAt)}`}
+            ? t`A semnat pe ${dayOf(employeeSignedAt)}`
+            : t`Semnat electronic pe ${day}`}
         </span>
       </span>
       <span className="flex flex-wrap gap-2">
