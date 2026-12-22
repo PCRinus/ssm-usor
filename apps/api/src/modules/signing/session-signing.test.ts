@@ -1071,6 +1071,10 @@ describe('POST /me/signing-sessions/{sessionId}/sign', () => {
     );
 
     expect(body.failed).toEqual([{ requestId: requestC, reason: 'signer_not_of_client' }]);
+    expect(console.warn).toHaveBeenCalledWith({
+      event: 'signing_item_failed',
+      reason: 'signer_not_of_organization',
+    });
   });
 
   it('refuses a test sheet of an archived client before touching it', async () => {

@@ -445,8 +445,8 @@ const failureReasonOf = (error: unknown): SigningItemFailureReason => {
     (reason && databaseReasons[reason]) ??
     signingItemFailureReasons.find((each) => each === reason);
   if (known) {
-    // The portal tells the signer only what they can act on.
-    console.warn({ event: 'signing_item_failed', reason: known });
+    // The portal tells the signer only what they can act on, and several refusals share one answer.
+    console.warn({ event: 'signing_item_failed', reason });
     return known;
   }
   console.error(
