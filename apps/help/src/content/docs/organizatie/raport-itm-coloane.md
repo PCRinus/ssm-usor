@@ -86,7 +86,7 @@ Dosarele „Nu este accident de muncă” sau „Declarație arhivată” și vi
 
 - **13. Cauza producerii**: cauzele alese în FIAM. Caraș-Severin scrie codurile cu litera listei, de la a la d, de exemplu „a.01; c.092”. Bihor preia FIAM doar la un singur eveniment, iar la mai multe lasă **De completat**.
 - **14. Persoana care a efectuat activitatea**: membrii care au emis documente SSM în semestru sau au ținut instruiri SSM, adică au semnat ca instructor sau au numele instructorului. Dacă la client au instruit și oamenii lui, verifică numele.
-- **15. Timp alocat**: orele instruirilor SSM din semestru, o dată pe instruire, cu cel mult o zecimală. O instruire fără durată se socotește 0 ore.
+- **15. Timp alocat**: orele instruirilor SSM din semestru, o dată pe instruire. O instruire fără durată se socotește cu 0 ore.
 - **16. Controale ITM**: se scriu de mână.
 - **17. Observații**: goală, în afara notelor din dosarele de accident.
 
