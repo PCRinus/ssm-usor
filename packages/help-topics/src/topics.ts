@@ -1742,12 +1742,6 @@ export const helpTopics = {
     title: 'Radar',
     heading: 'Adăugarea la oferte și ignorarea',
   },
-  'radar.pagina': {
-    path: '/oferte/radar/',
-    anchor: 'ce-îți-arată-radar',
-    title: 'Radar',
-    heading: 'Ce îți arată Radar',
-  },
   'radar.semnale': {
     path: '/oferte/radar/',
     anchor: 'semnalele-și-de-unde-vin',
