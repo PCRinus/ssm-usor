@@ -80,7 +80,7 @@ Notițele le văd doar adminii organizației. Nu apar în niciun document și ni
 
 ## Importurile AI
 
-Cât timp un import al clientului are instrucțiuni proprii sau evaluări de risc neconfirmate, acesta apare sus pe pagină până la expirarea termenului de 14 zile. Apasă **Verifică importul** ca să le confirmi.
+Cât timp un import al clientului are instrucțiuni proprii sau evaluări de risc neconfirmate, acesta apare sus pe pagină cel mult 14 zile de la crearea sau completarea clientului. Apasă **Verifică importul** ca să le confirmi.
 
 Importurile încheiate sau expirate rămân în partea de jos a paginii, sub **Importuri AI**, cu legătură spre fișierele și propunerile lor (vezi [După crearea clientului](/clienti/import/#după-crearea-clientului)).
 

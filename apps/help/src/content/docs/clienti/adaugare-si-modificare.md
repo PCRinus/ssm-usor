@@ -50,7 +50,7 @@ Prefixul RO arată că firma este plătitoare de TVA. Un CUI scris cu RO salveaz
 
 ### CUI invalid
 
-Aplicația verifică formatul și cifra de control a CUI-ului: după RO pot urma doar între 2 și 10 cifre, fără 0 la început. Verifică cifrele pe certificatul de înregistrare sau pe o factură a firmei.
+Aplicația verifică formatul și cifra de control a CUI-ului: între 2 și 10 cifre, fără 0 la început, cu sau fără RO. Verifică cifrele pe certificatul de înregistrare sau pe o factură a firmei.
 
 ### CUI folosit deja
 

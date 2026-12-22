@@ -46,8 +46,8 @@ Adaugă fiecare stingător pe un rând separat, cu datele lui de service. Aplica
 
 Documentele SU cer cel puțin un stingător la fiecare punct de lucru activ cu activitate. Dacă ștergi ultimul stingător al unui loc de muncă, setul SU nu se mai poate genera. Sub tabel apare minimul orientativ din anexa 6, care este doar o indicație (vezi [Norma de dotare cu stingătoare](/clienti/detalii/puncte-de-lucru/#norma-de-dotare-cu-stingătoare)).
 
-- **Anul fabricației** calculează anul scoaterii din uz în graficele **5.4** (vezi [Graficele (3.2 și 5.4)](/clienti/documente-su/#graficele-32-și-54)).
-- **Următorul service** urmărește scadența. Un termen trecut apare **depășit** aici și în **Ce e de făcut** pe pagina clientului.
+- Din **Anul fabricației** reiese anul scoaterii din uz în graficele **5.4** (vezi [Graficele (3.2 și 5.4)](/clienti/documente-su/#graficele-32-și-54)).
+- La **Următorul service**, scrie data următoarei verificări. Un termen trecut apare **depășit** aici și în **Ce e de făcut** pe pagina clientului.
 
 Tot aici adaugi alte mijloace: **Ladă cu nisip**, **Pichet de incendiu**, **Pătură antifoc** sau **Alt mijloc**.
 
@@ -55,7 +55,7 @@ Tot aici adaugi alte mijloace: **Ladă cu nisip**, **Pichet de incendiu**, **Pă
 
 Adaugă instalațiile de semnalizare, limitare și stingere de la fiecare punct de lucru. Secțiunea este opțională: un spațiu mic poate să nu aibă nicio instalație.
 
-Câmpul **Descrierea** este obligatoriu doar la **Altă instalație**. Data de la **Următoarea verificare** apare în graficele **5.4** și semnalează termenele depășite pe pagina clientului.
+Câmpul **Descrierea** este obligatoriu doar la **Altă instalație**. Data de la **Următoarea verificare** apare în graficele **5.4**. Când termenul trece, îl vezi pe pagina clientului.
 
 Anumite instalații fac obligatoriu registrul de control pentru instalații (6.3) chiar și sub 10 lucrători (vezi [Registrul instalațiilor (6.3)](/clienti/documente-su/#registrul-instalațiilor-63)).
 
@@ -78,7 +78,9 @@ Lista substanțelor periculoase (5.3) se cere fiecărui client, indiferent de nu
 - **Nu se utilizează substanțe periculoase**: lista **5.3** tipărește declarația semnată de reprezentantul legal. Dacă ai substanțe în listă, șterge-le întâi ca să poți alege această variantă.
 - **Se utilizează substanțe periculoase**: adaugă cel puțin o substanță, cu **Denumirea**, **Clasificarea (CLP)** și **Cantitatea deținută**.
 
-Cât timp starea rămâne **Nedecis**, sau o substanță din listă este marcată **Incompletă** pentru că îi lipsește clasificarea ori cantitatea, documentele SU nu se pot genera. Cele opt texte opționale cerute pentru listă se copiază din fișa cu date de securitate și apar în **5.3** ca locuri de completat dacă le lași goale (Legea 307/2006, art. 19 alin. (1) lit. f)).
+Cât timp starea rămâne **Nedecis**, sau o substanță din listă este marcată **Incompletă** pentru că îi lipsește clasificarea ori cantitatea, documentele SU nu se pot genera.
+
+Legea cere în listă și proprietățile, codurile de identificare, riscurile, mijloacele de protecție, metodele de intervenție și prim ajutor și substanțele de stingere, neutralizare sau decontaminare (Legea 307/2006, art. 19 alin. (1) lit. f)). Copiază-le din fișa cu date de securitate. Poți salva și fără ele, iar cele goale apar în **5.3** ca locuri de completat.
 
 Furnizorul unui produs periculos trebuie să dea gratuit fișa cu date de securitate cu 16 secțiuni, într-o limbă oficială a statului unde se vinde produsul, cel târziu la prima livrare (Regulamentul (CE) 1907/2006, art. 31 alin. (1), (5), (8) și anexa II). Clasificarea din secțiunea 2 urmează Regulamentul (CE) 1272/2008 (CLP).
 
@@ -89,8 +91,8 @@ Apasă **Alege fișa (PDF)** în fereastra substanței. O fișă corespunde unei
 Aplicația citește doar PDF-uri cu text, până la 10 MB și 40 de pagini. Refuză fișe scanate, protejate ori deteriorate și documente fără cele 16 secțiuni ale unei FDS. Fereastra rămâne deschisă cât durează citirea.
 
 - Câmpurile goale se completează în română și primesc **Din fișă** până le modifici.
-- Câmpurile completate își păstrează textul, cu **Folosește textul din fișă** dacă fișa diferă.
+- Câmpurile completate își păstrează textul. Dacă fișa diferă, poți apăsa **Folosește textul din fișă**.
 - **Citește altă fișă** completează doar câmpurile goale și pe cele marcate **Din fișă**.
 - **Cantitatea deținută** și **Locul de depozitare** nu se preiau din fișă.
 
-Codurile H, EUH, CAS, CE și ONU absente din PDF sunt eliminate, iar fereastra spune câte. Nimic nu se salvează până apeși **Salvează**, iar PDF-ul nu se păstrează. Încarcă-l în [Alte documente](/clienti/fisiere/) dacă îl arhivezi.
+Codurile H, EUH, CAS, CE și ONU absente din PDF sunt eliminate, iar fereastra spune câte. Nimic nu se salvează până apeși **Salvează**, iar PDF-ul nu se păstrează. Ca să păstrezi fișa, încarc-o în [Alte documente](/clienti/fisiere/).

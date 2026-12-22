@@ -46,7 +46,7 @@ sources:
   - apps/app/src/features/missing-data/missing-rows.ts
 ---
 
-Un punct de lucru este un loc unde lucrează lucrătorii clientului: sediul, un birou, un magazin, un atelier sau un șantier. Fiecare lucrător are punctul lui (vezi [Punctul de lucru](/clienti/angajati/adaugare-si-editare/#punctul-de-lucru)), iar documentele SU tipăresc fiecare punct de lucru activ. Pentru stingătoare, instalații și substanțe, vezi [Mijloace de apărare](/clienti/mijloace-de-aparare/).
+Un punct de lucru este un loc unde lucrează lucrătorii clientului: sediul, un birou, un magazin, un atelier sau un șantier. Fiecare lucrător are punctul lui (vezi [Punctul de lucru](/clienti/angajati/adaugare-si-editare/#punctul-de-lucru)), iar documentele SU tipăresc fiecare punct de lucru activ, în afară de [sediul social fără activitate](#la-sediul-social-se-desfășoară-activitate). Pentru stingătoare, instalații și substanțe, vezi [Mijloace de apărare](/clienti/mijloace-de-aparare/).
 
 ## Punctele de lucru
 
@@ -62,7 +62,7 @@ Bifează opțiunea la punctul de lucru care este sediul social. Un client are un
 
 ### Când adresa sediului diferă
 
-La sediul social, aplicația compară adresa cu cea din datele firmei. Dacă diferă, apasă **Folosește această adresă** ca să copiezi adresa din datele firmei aici. Câmpurile goale din datele firmei nu contează ca diferență și nu golesc adresa. Dacă adresa corectă este cea a punctului de lucru, schimb-o în [Sediul social](/clienti/adaugare-si-modificare/#sediul-social).
+La sediul social, aplicația compară adresa cu cea din datele firmei. Dacă diferă, apasă **Folosește această adresă** ca să copiezi adresa din datele firmei aici. Câmpurile goale din datele firmei nu contează ca diferență și nu golesc adresa. Dacă adresa corectă este cea a punctului de lucru, corecteaz-o în datele firmei (vezi [Sediul social](/clienti/adaugare-si-modificare/#sediul-social)).
 
 ## La sediul social se desfășoară activitate
 
@@ -75,13 +75,13 @@ Când este debifată:
 - sediul dispare din **Mijloace de apărare**, dar datele lui revin dacă bifezi din nou;
 - sediul nu poate fi ales pentru lucrători sau persoane responsabile. Persoanele legate dinainte apar pentru toate locurile de muncă.
 
-Nu o poți debifa fără alt punct de lucru activ sau cât timp lucrează acolo lucrători actuali. Un alt punct de lucru închis se arhivează.
+Nu o poți debifa fără alt punct de lucru activ sau cât timp lucrează acolo lucrători actuali. Dacă nu se mai lucrează într-un alt punct de lucru, [arhivează-l](#arhivarea-unui-punct-de-lucru).
 
 ### Temeiul pentru sediul fără activitate
 
 Niciun act nu leagă stingătoarele sau fișa afișată de adresa sediului social fără activitate. Tipul și numărul stingătoarelor se stabilesc pe construcție după reglementările tehnice sau normele specifice (OMAI 163/2007, art. 131). Pentru construcțiile fără astfel de prevederi, anexa 6 dă un număr orientativ. Nota ei lasă alegerea proiectantului sau, la o construcție existentă, scenariului de incendiu ori persoanei cu atribuții, după riscul de incendiu și materialele din spațiu. La clădirile de locuit, numărul are doar caracter de recomandare (OMAI 163/2007, anexa 6).
 
-Administratorul are obligații „în unitatea sa”, iar utilizatorul unui spațiu respectă măsurile stabilite de proprietar sau administrator (Legea 307/2006, art. 19 alin. (1) și art. 21). Declarația privind activitatea se depune separat pentru sediul social și pentru sediile secundare (Legea 265/2022, art. 121 și 122).
+Administratorul are obligații „în unitatea sa”, iar utilizatorul unui spațiu respectă măsurile stabilite de proprietar sau administrator (Legea 307/2006, art. 19 alin. (1) și art. 21). Declarația privind activitatea se depune separat pentru sediul social și pentru sediile secundare (Legea 265/2022, art. 121 și 122). Îndrumările Oficiului Național al Registrului Comerțului privesc și firma care nu desfășoară la sediul social activitatea declarată.
 
 IGSU și inspectoratele județene nu au o poziție publicată pentru sediul social fără activitate. Debifarea rămâne decizia clientului, iar documentele SU arată motivul absenței din liste.
 
@@ -99,7 +99,7 @@ Un singur punct de lucru incomplet oprește generarea întregului set SU.
 
 ### Felul locului de muncă
 
-Alege **Spațiu fix** pentru un birou, magazin sau hală, ori **Șantier temporar sau mobil** pentru lucrări pe teren. Un șantier nu cere suprafață utilă, normă de dotare sau dimensiunile încăperii, iar documentele SU tipăresc „—” în locul lor și „(șantier temporar sau mobil)” pe fișa obiectivului (7.1).
+Alege **Spațiu fix** pentru un birou, magazin sau hală, ori **Șantier temporar sau mobil** pentru lucrări pe teren. Un șantier nu cere suprafață utilă, normă de dotare sau dimensiunile încăperii. Documentele SU tipăresc „—” în locul suprafeței și al normei, iar fișa obiectivului (7.1) notează „(șantier temporar sau mobil)”.
 
 ### Norma de dotare cu stingătoare
 
@@ -110,7 +110,7 @@ Alege categoria construcției din anexa 6 pentru construcțiile fără prevederi
 - clădiri de locuit: 1 pe nivel sau apartament, cu caracter de recomandare;
 - alte amenajări: 1 la 150 m².
 
-Pentru spații care nu intră în aceste categorii, cum este un atelier, alege **Fără normă din anexa 6**. Pe **Mijloace de apărare**, aplicația calculează minimul orientativ din **Suprafața utilă (m²)**, rotunjit în sus, cel puțin un stingător. Anexa folosește suprafața desfășurată, iar minimul este doar orientativ: nu se tipărește și nu blochează generarea.
+Pentru spații care nu intră în aceste categorii, cum este un atelier, alege **Fără normă din anexa 6**. Pe **Mijloace de apărare**, aplicația calculează minimul orientativ din **Suprafața utilă (m²)**, rotunjit în sus, cel puțin un stingător. La clădirile de locuit arată „cel puțin unul pe nivel”, iar fără normă nu arată niciun minim. Anexa folosește suprafața desfășurată, iar minimul este doar orientativ: nu se tipărește și nu blochează generarea.
 
 ### Punctul de adunare
 
@@ -128,7 +128,7 @@ Măsurile generale sunt deja incluse în document: focul deschis doar cu permis 
 
 ## Fișa pentru medicina muncii
 
-Documentul **14** preia condițiile spațiului de la punctul de lucru pentru toate posturile ai căror lucrători actuali lucrează acolo (HG 355/2007, anexa 3). Lucrătorii fără punct de lucru și posturile fără lucrători preiau sediul social, sau celelalte locuri active dacă sediul nu are activitate.
+Documentul **14** preia condițiile spațiului de la punctul de lucru pentru toate posturile ai căror lucrători actuali lucrează acolo (HG 355/2007, anexa 3). Pentru lucrătorii fără punct de lucru și posturile fără lucrători, documentul folosește sediul social sau, dacă sediul nu are activitate, celelalte puncte de lucru active.
 
 - **Anexe igienico-sanitare**: bifează ce există ori **niciuna**, și completează **Alte anexe** dacă este cazul.
 - **Iluminat**: alege dacă este **Suficient** sau **Insuficient** și **Natural**, **Artificial** ori **Mixt**.

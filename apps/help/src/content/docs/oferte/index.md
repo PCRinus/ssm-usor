@@ -49,7 +49,7 @@ Pentru regulile de căutare, filtrare și ordonare din listă, vezi [Căutarea, 
 
 Când firma devine client, apasă **Transformă în client…** din pagina ofertei sau din meniul rândului din listă.
 
-Firma trece în **Clienți**, unde o vede toată echipa, cu datele firmei, persoana de contact, contractul și fișierele. Notițele rămân vizibile doar adminilor. Transformarea nu poate fi anulată.
+Firma trece în **Clienți**, unde o vede toată echipa, cu datele firmei și persoana de contact. Contractul și notițele rămân vizibile doar adminilor. Și fișierele rămân doar pentru admini, până când un admin debifează **Doar pentru admini** în meniul fișierului. Transformarea nu poate fi anulată.
 
 Poți transforma oferta în client și înainte să atașezi sau să confirmi exemplarul semnat al contractului. Contractul trece în secțiunea **Contract** a clientului, unde îl poți continua. O ofertă arhivată nu poate fi transformată până nu o reactivezi.
 
