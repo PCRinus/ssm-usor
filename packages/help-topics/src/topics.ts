@@ -577,18 +577,6 @@ export const helpTopics = {
     title: 'Căutarea, filtrele și ordinea',
     heading: 'Cum se potrivește textul',
   },
-  'clienti.activi-si-arhivati': {
-    path: '/clienti/',
-    anchor: 'clienți-activi-și-clienți-arhivați',
-    title: 'Clienți',
-    heading: 'Clienți activi și clienți arhivați',
-  },
-  'clienti.adaugare': {
-    path: '/clienti/adaugare-si-modificare/',
-    anchor: 'adăugarea-unui-client',
-    title: 'Adăugarea și modificarea unui client',
-    heading: 'Adăugarea unui client',
-  },
   'clienti.arhivare': {
     path: '/clienti/',
     anchor: 'arhivarea-unui-client',
@@ -631,12 +619,6 @@ export const helpTopics = {
     title: 'Adăugarea și modificarea unui client',
     heading: 'CUI invalid',
   },
-  'clienti.denumire': {
-    path: '/clienti/adaugare-si-modificare/',
-    anchor: 'denumirea',
-    title: 'Adăugarea și modificarea unui client',
-    heading: 'Denumirea',
-  },
   'clienti.documentatie': {
     path: '/clienti/',
     anchor: 'documentația-ssm-și-su',
@@ -648,18 +630,6 @@ export const helpTopics = {
     anchor: 'firmă-inactivă',
     title: 'Adăugarea și modificarea unui client',
     heading: 'Firmă inactivă',
-  },
-  'clienti.identificare': {
-    path: '/clienti/adaugare-si-modificare/',
-    anchor: 'identificare',
-    title: 'Adăugarea și modificarea unui client',
-    heading: 'Identificare',
-  },
-  'clienti.inregistrare': {
-    path: '/clienti/adaugare-si-modificare/',
-    anchor: 'înregistrare',
-    title: 'Adăugarea și modificarea unui client',
-    heading: 'Înregistrare',
   },
   'clienti.lista': {
     path: '/clienti/',
@@ -691,35 +661,11 @@ export const helpTopics = {
     title: 'Adăugarea și modificarea unui client',
     heading: 'Numărul din Registrul Comerțului',
   },
-  'clienti.salvare-refuzata': {
-    path: '/clienti/adaugare-si-modificare/',
-    anchor: 'când-nu-se-salvează',
-    title: 'Adăugarea și modificarea unui client',
-    heading: 'Când nu se salvează',
-  },
   'clienti.sediu-social': {
     path: '/clienti/adaugare-si-modificare/',
     anchor: 'sediul-social',
     title: 'Adăugarea și modificarea unui client',
     heading: 'Sediul social',
-  },
-  'clienti.tva': {
-    path: '/clienti/adaugare-si-modificare/',
-    anchor: 'plătitor-de-tva',
-    title: 'Adăugarea și modificarea unui client',
-    heading: 'Plătitor de TVA',
-  },
-  'detalii.activitate': {
-    path: '/clienti/detalii/puncte-de-lucru/',
-    anchor: 'activitatea',
-    title: 'Sediul și punctele de lucru',
-    heading: 'Activitatea',
-  },
-  'detalii.adaugare-punct': {
-    path: '/clienti/detalii/puncte-de-lucru/',
-    anchor: 'adăugarea-unui-punct-de-lucru',
-    title: 'Sediul și punctele de lucru',
-    heading: 'Adăugarea unui punct de lucru',
   },
   'detalii.adresa-diferita': {
     path: '/clienti/detalii/puncte-de-lucru/',
@@ -727,35 +673,11 @@ export const helpTopics = {
     title: 'Sediul și punctele de lucru',
     heading: 'Când adresa sediului diferă',
   },
-  'detalii.adresa-punct': {
-    path: '/clienti/detalii/puncte-de-lucru/',
-    anchor: 'adresa',
-    title: 'Sediul și punctele de lucru',
-    heading: 'Adresa',
-  },
-  'detalii.anexe-sanitare': {
-    path: '/clienti/detalii/puncte-de-lucru/',
-    anchor: 'anexele-igienico-sanitare',
-    title: 'Sediul și punctele de lucru',
-    heading: 'Anexele igienico-sanitare',
-  },
   'detalii.arhivare-punct': {
     path: '/clienti/detalii/puncte-de-lucru/',
     anchor: 'arhivarea-unui-punct-de-lucru',
     title: 'Sediul și punctele de lucru',
     heading: 'Arhivarea unui punct de lucru',
-  },
-  'detalii.contact-email': {
-    path: '/clienti/detalii/',
-    anchor: 'emailul',
-    title: 'Firmă și puncte de lucru',
-    heading: 'Emailul',
-  },
-  'detalii.contact-telefon': {
-    path: '/clienti/detalii/',
-    anchor: 'telefonul',
-    title: 'Firmă și puncte de lucru',
-    heading: 'Telefonul',
   },
   'detalii.date-firma': {
     path: '/clienti/detalii/',
@@ -775,24 +697,6 @@ export const helpTopics = {
     title: 'Sediul și punctele de lucru',
     heading: 'Datele SU',
   },
-  'detalii.date-su-incomplete': {
-    path: '/clienti/detalii/puncte-de-lucru/',
-    anchor: 'date-su-incomplete',
-    title: 'Sediul și punctele de lucru',
-    heading: 'Date SU incomplete',
-  },
-  'detalii.denumire-punct': {
-    path: '/clienti/detalii/puncte-de-lucru/',
-    anchor: 'denumirea',
-    title: 'Sediul și punctele de lucru',
-    heading: 'Denumirea',
-  },
-  'detalii.dimensiuni-incapere': {
-    path: '/clienti/detalii/puncte-de-lucru/',
-    anchor: 'dimensiunile-încăperii',
-    title: 'Sediul și punctele de lucru',
-    heading: 'Dimensiunile încăperii',
-  },
   'detalii.fel-loc-de-munca': {
     path: '/clienti/detalii/puncte-de-lucru/',
     anchor: 'felul-locului-de-muncă',
@@ -810,18 +714,6 @@ export const helpTopics = {
     anchor: 'fișa-pentru-medicina-muncii',
     title: 'Sediul și punctele de lucru',
     heading: 'Fișa pentru medicina muncii',
-  },
-  'detalii.functia-reprezentantului': {
-    path: '/clienti/detalii/',
-    anchor: 'funcția',
-    title: 'Firmă și puncte de lucru',
-    heading: 'Funcția',
-  },
-  'detalii.iluminat': {
-    path: '/clienti/detalii/puncte-de-lucru/',
-    anchor: 'iluminatul',
-    title: 'Sediul și punctele de lucru',
-    heading: 'Iluminatul',
   },
   'detalii.importuri': {
     path: '/clienti/detalii/',
@@ -847,12 +739,6 @@ export const helpTopics = {
     title: 'Firmă și puncte de lucru',
     heading: 'Notițele',
   },
-  'detalii.nume-reprezentant': {
-    path: '/clienti/detalii/',
-    anchor: 'numele-și-prenumele',
-    title: 'Firmă și puncte de lucru',
-    heading: 'Numele și prenumele',
-  },
   'detalii.persoana-de-contact': {
     path: '/clienti/detalii/',
     anchor: 'persoana-de-contact',
@@ -867,9 +753,9 @@ export const helpTopics = {
   },
   'detalii.puncte-de-lucru': {
     path: '/clienti/detalii/puncte-de-lucru/',
-    anchor: 'lista-punctelor-de-lucru',
+    anchor: 'punctele-de-lucru',
     title: 'Sediul și punctele de lucru',
-    heading: 'Lista punctelor de lucru',
+    heading: 'Punctele de lucru',
   },
   'detalii.reprezentant-angajat': {
     path: '/clienti/detalii/',
@@ -894,12 +780,6 @@ export const helpTopics = {
     anchor: 'este-sediul-social',
     title: 'Sediul și punctele de lucru',
     heading: 'Este sediul social',
-  },
-  'detalii.suprafata-utila': {
-    path: '/clienti/detalii/puncte-de-lucru/',
-    anchor: 'suprafața-utilă',
-    title: 'Sediul și punctele de lucru',
-    heading: 'Suprafața utilă',
   },
   'evaluari-de-risc.aplicare': {
     path: '/evaluari-de-risc/',
@@ -972,12 +852,6 @@ export const helpTopics = {
     anchor: 'alte-documente',
     title: 'Alte documente',
     heading: 'Alte documente',
-  },
-  'fisiere.cautare-filtre': {
-    path: '/clienti/fisiere/',
-    anchor: 'căutarea-și-filtrele',
-    title: 'Alte documente',
-    heading: 'Căutarea și filtrele',
   },
   'fisiere.documentele-lucratorului': {
     path: '/clienti/fisiere/',
@@ -1225,11 +1099,35 @@ export const helpTopics = {
     title: 'Instrucțiuni proprii',
     heading: 'Versiunile și documentele rămase în urmă',
   },
+  'instruire.fumat-si-deseuri': {
+    path: '/clienti/instruire/',
+    anchor: 'fumat-și-deșeuri',
+    title: 'Program de instruire și responsabili',
+    heading: 'Fumat și deșeuri',
+  },
   'instruire.persoane-responsabile': {
-    path: '/clienti/instruire/persoane-responsabile/',
-    anchor: 'lista-persoanelor-responsabile',
-    title: 'Persoane responsabile',
-    heading: 'Lista persoanelor responsabile',
+    path: '/clienti/instruire/',
+    anchor: 'persoane-responsabile',
+    title: 'Program de instruire și responsabili',
+    heading: 'Persoane responsabile',
+  },
+  'instruire.program-ssm': {
+    path: '/clienti/instruire/',
+    anchor: 'instruire-ssm',
+    title: 'Program de instruire și responsabili',
+    heading: 'Instruire SSM',
+  },
+  'instruire.program-su': {
+    path: '/clienti/instruire/',
+    anchor: 'instruire-su',
+    title: 'Program de instruire și responsabili',
+    heading: 'Instruire SU',
+  },
+  'instruire.responsabilitati': {
+    path: '/clienti/instruire/',
+    anchor: 'responsabilitățile-și-documentele-lor',
+    title: 'Program de instruire și responsabili',
+    heading: 'Responsabilitățile și documentele lor',
   },
   'legislatie.acte': {
     path: '/legislatie/',
@@ -1416,6 +1314,42 @@ export const helpTopics = {
     anchor: 'suprasolicitări',
     title: 'Fișa pentru medicina muncii',
     heading: 'Suprasolicitări',
+  },
+  'mijloace.cladire': {
+    path: '/clienti/mijloace-de-aparare/',
+    anchor: 'clădirea',
+    title: 'Mijloace de apărare',
+    heading: 'Clădirea',
+  },
+  'mijloace.fds': {
+    path: '/clienti/mijloace-de-aparare/',
+    anchor: 'completarea-din-fișa-cu-date-de-securitate',
+    title: 'Mijloace de apărare',
+    heading: 'Completarea din fișa cu date de securitate',
+  },
+  'mijloace.instalatii': {
+    path: '/clienti/mijloace-de-aparare/',
+    anchor: 'instalații',
+    title: 'Mijloace de apărare',
+    heading: 'Instalații',
+  },
+  'mijloace.stingatoare': {
+    path: '/clienti/mijloace-de-aparare/',
+    anchor: 'stingătoare-și-echipamente',
+    title: 'Mijloace de apărare',
+    heading: 'Stingătoare și echipamente',
+  },
+  'mijloace.substante': {
+    path: '/clienti/mijloace-de-aparare/',
+    anchor: 'substanțele-periculoase',
+    title: 'Mijloace de apărare',
+    heading: 'Substanțele periculoase',
+  },
+  'mijloace.verificari': {
+    path: '/clienti/mijloace-de-aparare/',
+    anchor: 'alte-verificări-periodice',
+    title: 'Mijloace de apărare',
+    heading: 'Alte verificări periodice',
   },
   'organizatie.alegerea-planului': {
     path: '/organizatie/abonament/',
@@ -1770,7 +1704,8 @@ export const helpArticles = [
   { path: '/clienti/fisiere/', title: 'Alte documente' },
   { path: '/clienti/import/', title: 'Importul din documente și din fișe' },
   { path: '/clienti/importuri-ai/', title: 'Importuri AI' },
-  { path: '/clienti/instruire/persoane-responsabile/', title: 'Persoane responsabile' },
+  { path: '/clienti/instruire/', title: 'Program de instruire și responsabili' },
+  { path: '/clienti/mijloace-de-aparare/', title: 'Mijloace de apărare' },
   { path: '/clienti/planuri-de-evacuare/', title: 'Planuri de evacuare' },
   { path: '/clienti/posturi/fisa-medicina-muncii/', title: 'Fișa pentru medicina muncii' },
   { path: '/cum-functioneaza/actualizari/', title: 'Actualizări și versiuni noi ale aplicației' },
@@ -1778,6 +1713,7 @@ export const helpArticles = [
   { path: '/evaluari-de-risc/', title: 'Evaluări de risc' },
   { path: '/instructiuni/', title: 'Instrucțiuni proprii' },
   { path: '/legislatie/', title: 'Legislație' },
+  { path: '/oferte/', title: 'Oferte' },
   { path: '/oferte/radar/', title: 'Radar' },
   { path: '/organizatie/abonament/', title: 'Abonamentul' },
   { path: '/organizatie/credite-si-sms/', title: 'Consum, credite AI și SMS' },

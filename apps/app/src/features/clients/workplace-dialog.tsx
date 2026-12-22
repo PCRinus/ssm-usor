@@ -14,6 +14,7 @@ import {
   workplaceKindLabels,
   workplaceKinds,
 } from '@ssm-usor/contracts';
+import type { HelpTopic } from '@ssm-usor/help-topics/topics';
 import { Button } from '@ssm-usor/ui/components/button';
 import { Checkbox } from '@ssm-usor/ui/components/checkbox';
 import {
@@ -65,14 +66,20 @@ import {
 
 // Section I of the sheet posted at the workplace (OMAI 163/2007 annex 1), whose examples are
 // the placeholders.
-const sheetTexts = [
+const sheetTexts: readonly {
+  name: 'combustibleMaterials' | 'ignitionSources' | 'fireRiskEquipment' | 'specificMeasures';
+  id: string;
+  label: string;
+  placeholder: string;
+  optional: boolean;
+  help?: HelpTopic;
+}[] = [
   {
     name: 'combustibleMaterials',
     id: 'workplace-combustible-materials',
     label: 'Materiale combustibile',
     placeholder: 'de exemplu, produse finite din lemn, lacuri, solvenți',
     optional: false,
-    help: 'detalii.fisa-loc-de-munca',
   },
   {
     name: 'ignitionSources',
@@ -80,7 +87,6 @@ const sheetTexts = [
     label: 'Surse de aprindere',
     placeholder: 'de natură electrică, termică, autoaprindere',
     optional: false,
-    help: 'detalii.fisa-loc-de-munca',
   },
   {
     name: 'fireRiskEquipment',
@@ -88,7 +94,6 @@ const sheetTexts = [
     label: 'Echipamente și mijloace de lucru',
     placeholder: 'motoare electrice, instalații de ventilație, scule',
     optional: false,
-    help: 'detalii.fisa-loc-de-munca',
   },
   {
     name: 'specificMeasures',
@@ -98,7 +103,7 @@ const sheetTexts = [
     optional: true,
     help: 'detalii.masuri-specifice',
   },
-] as const;
+];
 
 // `null` is closed, 'new' adds a workplace, and a workplace edits it.
 export type WorkplaceEditing = Workplace | 'new' | null;
@@ -110,9 +115,9 @@ const officeNeedsWorkplaceMessage =
   'Clientul nu are alt punct de lucru activ. Adaugă întâi punctul de lucru în care se desfășoară activitatea.';
 
 const officeHasEmployeesMessage = (count: number) =>
-  `La sediul social lucrează ${countOf(count, 'angajat actual', 'angajați actuali')}. ${
+  `La sediul social lucrează ${countOf(count, 'lucrător actual', 'lucrători actuali')}. ${
     count === 1 ? 'Mută-l' : 'Mută-i'
-  } întâi, din fișa angajatului, la punctul de lucru unde lucrează.`;
+  } întâi, din pagina lucrătorului, la punctul de lucru unde lucrează.`;
 
 export type WorkplaceDraft = {
   values: WorkplaceFormValues;
@@ -320,7 +325,6 @@ function WorkplaceForm({
             id="workplace-name"
             label="Denumire"
             mark="required"
-            help="detalii.denumire-punct"
             error={errors.name}
             className="sm:col-span-2"
           >
@@ -354,7 +358,6 @@ function WorkplaceForm({
                 )}
               />
               <Label htmlFor="workplace-registered-office">Este sediul social</Label>
-              <HelpLink topic="detalii.sediu-social" label="Ajutor: Este sediul social" />
             </div>
             {errors.isRegisteredOffice && (
               <p
@@ -416,7 +419,6 @@ function WorkplaceForm({
             id="workplace-county"
             label="Județ"
             mark="optional"
-            help="detalii.adresa-punct"
             error={errors.countyCode}
             className="sm:col-span-2"
           >
@@ -444,7 +446,6 @@ function WorkplaceForm({
             id="workplace-locality"
             label="Localitate"
             mark="optional"
-            help="detalii.adresa-punct"
             error={errors.locality}
             className="sm:col-span-2"
           >
@@ -470,7 +471,6 @@ function WorkplaceForm({
             id="workplace-address"
             label="Adresă"
             mark="optional"
-            help="detalii.adresa-punct"
             error={errors.addressLine}
             className="sm:col-span-2"
           >
@@ -504,14 +504,7 @@ function WorkplaceForm({
                 </p>
               </div>
               <fieldset className="grid gap-3 sm:col-span-2">
-                <legend className="mb-2 text-sm leading-none">
-                  Anexe igienico-sanitare
-                  <HelpLink
-                    topic="detalii.anexe-sanitare"
-                    label="Ajutor: Anexe igienico-sanitare"
-                    className="ml-1"
-                  />
-                </legend>
+                <legend className="mb-2 text-sm leading-none">Anexe igienico-sanitare</legend>
                 <Controller
                   control={form.control}
                   name="sanitaryFacilities"
@@ -590,10 +583,7 @@ function WorkplaceForm({
                 />
               </Field>
               <div className="grid gap-2 sm:col-span-2">
-                <div className="text-sm leading-none">
-                  <span>Iluminat</span>
-                  <HelpLink topic="detalii.iluminat" label="Ajutor: Iluminat" className="ml-1" />
-                </div>
+                <div className="text-sm leading-none">Iluminat</div>
                 <div className="grid gap-2 sm:flex sm:flex-wrap sm:gap-3">
                   <Controller
                     control={form.control}
@@ -639,14 +629,7 @@ function WorkplaceForm({
               </div>
               {kind !== 'mobile_site' && (
                 <div className="grid gap-3 sm:col-span-2">
-                  <div className="text-sm leading-none">
-                    <span>Dimensiunile încăperii</span>
-                    <HelpLink
-                      topic="detalii.dimensiuni-incapere"
-                      label="Ajutor: Dimensiunile încăperii"
-                      className="ml-1"
-                    />
-                  </div>
+                  <div className="text-sm leading-none">Dimensiunile încăperii</div>
                   {!roomSizeVaries && (
                     <div className="grid grid-cols-3 gap-3 sm:max-w-md">
                       {(
@@ -727,7 +710,6 @@ function WorkplaceForm({
               <Field
                 id="workplace-activity"
                 label="Activitatea"
-                help="detalii.activitate"
                 error={errors.activity}
                 className="sm:col-span-2"
               >
@@ -766,7 +748,6 @@ function WorkplaceForm({
                   <Field
                     id="workplace-floor-area"
                     label="Suprafața utilă (m²)"
-                    help="detalii.suprafata-utila"
                     error={errors.floorAreaM2}
                   >
                     <Input
@@ -821,7 +802,6 @@ function WorkplaceForm({
               <Field
                 id="workplace-assembly-point"
                 label="Punctul de adunare"
-                help="detalii.punct-de-adunare"
                 error={errors.assemblyPoint}
                 className="sm:col-span-2"
               >

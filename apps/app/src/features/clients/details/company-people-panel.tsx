@@ -169,7 +169,6 @@ export function CompanyPeoplePanel({
         )}
         <SummaryRow
           label="Reprezentant legal"
-          help="detalii.reprezentant-legal"
           testId="legal-representative-row"
           action={
             saved &&
@@ -224,7 +223,6 @@ export function CompanyPeoplePanel({
         </SummaryRow>
         <SummaryRow
           label="Persoană de contact"
-          help="detalii.persoana-de-contact"
           testId="contact-row"
           action={
             !readOnly &&

@@ -1,23 +1,15 @@
 ---
 title: Firmă și puncte de lucru
-description: Pagina Firmă și puncte de lucru a clientului, parte cu parte, cu datele firmei, reprezentantul legal, persoana de contact, notițele și importurile AI, și documentele care le folosesc.
+description: Datele firmei, reprezentantul legal, persoana de contact, notițele și importurile AI de pe pagina Firmă și puncte de lucru.
 topics:
   - id: detalii.date-firma
     heading: Datele firmei
   - id: detalii.reprezentant-legal
     heading: Reprezentantul legal
-  - id: detalii.nume-reprezentant
-    heading: Numele și prenumele
-  - id: detalii.functia-reprezentantului
-    heading: Funcția
   - id: detalii.reprezentant-angajat
     heading: Administratorul este și lucrător al firmei
   - id: detalii.persoana-de-contact
     heading: Persoana de contact
-  - id: detalii.contact-email
-    heading: Emailul
-  - id: detalii.contact-telefon
-    heading: Telefonul
   - id: detalii.notite
     heading: Notițele
   - id: detalii.importuri
@@ -51,94 +43,55 @@ sources:
   - supabase/migrations/20261022100000_legal_representative_employee.sql
 ---
 
-**Firmă și puncte de lucru** ține ce știi despre firmă: datele ei, reprezentantul legal și persoana de contact, sediul și punctele de lucru și, pentru admini, notițele. Fiecare parte se modifică separat: **Modifică** deschide pe loc câmpurile ei, iar unde nu e încă nimic completat butonul se numește **Adaugă**.
+Pagina **Firmă și puncte de lucru** ține datele firmei, reprezentantul legal, persoana de contact, punctele de lucru și, pentru admini, notițele. Pe un client arhivat, pagina se poate doar citi (vezi [Un client arhivat](/clienti/#un-client-arhivat)).
 
-Pe un client arhivat pagina se poate doar citi (vezi [Un client arhivat](/clienti/#un-client-arhivat)).
+Despre sediu și punctele de lucru, vezi [Sediul și punctele de lucru](/clienti/detalii/puncte-de-lucru/).
 
 ## Datele firmei
 
-Panoul **Date firmă și persoane** arată, rând cu rând:
-
-- **Nr. Reg. Com.**, numărul din Registrul Comerțului;
-- **Cod CAEN**, cu denumirea activității dedesubt;
-- **Sediul social**, adresa, localitatea și județul, pe un singur rând;
-- **Plătitor de TVA**, „Da” sau „Nu”;
-- **Client din**, ziua în care clientul a fost adăugat sau, pentru o ofertă transformată în client, ziua transformării;
-- **Reprezentant legal** și **Persoană de contact**, fiecare cu butonul lui (vezi mai jos).
-
-Denumirea și CUI-ul sunt în capul paginii clientului, așa că panoul nu le mai repetă. Le modifici tot de aici: **Modifică datele firmei** deschide pe loc câmpurile firmei, cu denumirea și CUI-ul, numărul din Registrul Comerțului, codul CAEN și sediul social, inclusiv **Caută la ANAF**. Pe telefon butonul se numește doar **Modifică**. Câmpurile, căutarea la ANAF și regulile lor sunt explicate în [Adăugarea și modificarea unui client](/clienti/adaugare-si-modificare/#identificare).
+Denumirea și CUI-ul apar în capul paginii clientului. Le modifici tot de aici, cu **Modifică datele firmei**, împreună cu numărul din Registrul Comerțului, codul CAEN, sediul social și **Caută la ANAF**. Regulile câmpurilor și ale căutării la ANAF sunt în [Adăugarea și modificarea unui client](/clienti/adaugare-si-modificare/).
 
 ## Reprezentantul legal
 
-Persoana care reprezintă legal firma, de obicei administratorul. Pe rândul **Reprezentant legal** vezi numele, iar dedesubt funcția și, când e legat de un lucrător, „și lucrător al firmei” cu numele lucrătorului, care îi deschide pagina. **Modifică** de pe rând deschide câmpurile lui; cât timp nu are nici nume, nici funcție, butonul se numește **Adaugă**.
+Reprezentantul legal este persoana care reprezintă firma, de obicei administratorul. Numele și funcția se tipăresc exact cum le scrii în deciziile generate, în fișa obiectivului (7.1), în actul adițional privind semnarea electronică și în contractul de prestări servicii.
 
-Numele și funcția lui se tipăresc în deciziile generate, în alte documente din seturile SSM și SU, cum e fișa obiectivului (7.1), și în actul adițional privind semnarea electronică.
-
-Cât timp lipsește numele sau funcția, seturile de documente SSM și SU nu se pot genera, iar lucrătorii nu pot primi actul adițional în portal. Contractul de prestări servicii le cere și el.
-
-### Numele și prenumele
-
-Așa cum vrei să apară în documente, de exemplu „Ion Popescu”: documentele îl tipăresc exact cum îl scrii. Între 2 și 160 de caractere.
-
-### Funcția
-
-Funcția lui în firmă, de exemplu „Administrator” sau „Director general”. Între 2 și 80 de caractere.
+Fără numele și funcția reprezentantului legal nu poți genera documentațiile SSM și SU, nu poți genera contractul și lucrătorii nu pot primi actul adițional în portal.
 
 ### Administratorul este și lucrător al firmei
 
-Bifează căsuța când reprezentantul legal e și pe lista de lucrători a clientului, ca la o firmă cu un singur om, unde administratorul e și lucrător. Apoi alege-l din listă la **Lucrătorul**.
+Bifează opțiunea când reprezentantul legal apare și în lista lucrătorilor clientului, apoi alege-l din **Lucrătorul**.
 
-Cu legătura făcută, documentele îl numesc o singură dată, nu o dată ca administrator și încă o dată ca lucrător. Tot după ea aplicația îl deosebește pe administrator de lucrători, de exemplu când verifică dacă reprezentantul lucrătorilor nu e chiar reprezentantul legal.
+Cu legătura făcută, documentele îl numesc o singură dată, nu separat ca administrator și ca lucrător. Tot după ea aplicația îl deosebește de ceilalți lucrători, de exemplu când verifică dacă reprezentantul lucrătorilor nu este chiar reprezentantul legal. Fără legătură, aplicația compară numele, ceea ce poate încurca doi oameni cu același nume.
 
-Fără legătură, aplicația compară numele, fără să țină cont de litere mari, diacritice sau ordinea cuvintelor. Comparația poate să încurce doi oameni cu același nume, așa că fă legătura când reprezentantul e și lucrător.
-
-Ca să-ți fie mai ușor:
-
-- când bifezi căsuța și un singur lucrător are numele scris la **Nume și prenume**, aplicația îl alege singură;
-- când alegi lucrătorul și numele e încă gol, aplicația îl completează din numele lucrătorului.
-
-„Alege lucrătorul din listă sau debifează căsuța.” apare când ai bifat căsuța, dar nu ai ales niciun lucrător.
+Dacă bifezi opțiunea și un singur lucrător are același nume, aplicația îl alege singură. Dacă alegi lucrătorul cât timp **Nume și prenume** este gol, aplicația completează numele din fișa lui.
 
 ## Persoana de contact
 
-Omul cu care vorbești la client. Poate fi altcineva decât reprezentantul legal. Pe rândul **Persoană de contact** vezi numele, iar dedesubt emailul și telefonul, pe care le poți folosi direct. **Modifică** de pe rând, sau **Adaugă** cât timp rândul e gol, deschide câmpurile ei. Toate câmpurile sunt opționale: **Nume**, între 2 și 160 de caractere, **Email** și **Telefon**.
+Persoana cu care vorbești la client poate fi altcineva decât reprezentantul legal. Toate câmpurile ei sunt opționale.
 
-Fișa obiectivului din setul SU tipărește telefonul și emailul ca date de contact ale firmei. Dacă persoana de contact e chiar reprezentantul legal, cu același nume, fișa tipărește telefonul și ca telefon de serviciu al administratorului. Contractul de prestări servicii tipărește telefonul, iar documentul 14, lista locurilor de muncă cu riscuri profesionale și fișele factorilor de risc, îl tipărește în antetul fiecărei fișe, lângă adresa sediului. Fișa fiecărui lucrător pentru examenul medical, descărcată din pagina lui, le tipărește la fel.
+- Fișa obiectivului (7.1) tipărește telefonul și emailul ca date de contact ale firmei. Dacă numele coincide cu al reprezentantului legal, telefonul apare și ca telefon de serviciu al administratorului.
+- Contractul de prestări servicii, documentul **14** și fișa lucrătorului pentru examenul medical tipăresc telefonul.
 
-Persoana de contact nu are acces în portal. Lucrătorii intră în portal cu emailul și telefonul lor, din pagina fiecăruia.
-
-### Emailul
-
-O adresă de email validă, cel mult 254 de caractere. Altfel vezi „Introdu o adresă de email validă.”
-
-### Telefonul
-
-Scrie-l cum vrei să apară pe documente, de exemplu „0721 000 000”. Aplicația nu verifică numărul, doar îi cere între 5 și 20 de caractere; altfel vezi „Telefonul are cel puțin 5 caractere.”
+Persoana de contact nu are acces în portal. Lucrătorii intră în portal cu emailul și telefonul din pagina fiecăruia.
 
 ## Notițele
 
-Notițele le văd doar adminii organizației. Aici ții discuțiile, prețurile și pașii următori cu clientul, în cel mult 5000 de caractere. Notițele nu apar în niciun document și nici în portal.
-
-Pe pagina **Firmă și puncte de lucru** notițele se citesc ca text. **Modifică**, sau **Adaugă** cât timp nu ai scris nimic, deschide câmpul. **Salvează** le păstrează și închide câmpul, iar **Renunță** îl închide fără să schimbe nimic.
-
-Pe pagina unei oferte câmpul notițelor e mereu deschis: scrii direct în el și salvezi cu **Salvează notițele**. Până atunci vezi „Modificări nesalvate”. Un client care a fost întâi ofertă își păstrează notițele de atunci.
+Notițele le văd doar adminii organizației. Nu apar în niciun document și nici în portal. Un client transformat dintr-o ofertă păstrează notițele scrise acolo.
 
 ## Importurile AI
 
-Cât timp un import al clientului are instrucțiuni proprii sau evaluări de risc pe care nu le-ai confirmat, pagina începe cu ele, iar pagina clientului le arată primele la **Ce e de făcut**. Titlul spune câte părți mai ai de verificat și până când, de exemplu „2 părți de verificat până pe 26 noiembrie”: le poți confirma în cele 14 zile de după crearea sau completarea clientului, iar ziua din titlu e prima la care expiră una dintre ele. O parte care încă se citește sau a cărei citire s-a oprit nu intră în număr, fiindcă nu e încă gata de verificat; cât timp nicio parte nu e gata, titlul e „Ce mai ai de făcut până pe …”. Dedesubt vezi importul, cu ziua, cine l-a pornit și câte fișiere a avut, apoi părțile, de exemplu **IPSSM**, **IPSU** sau **Evaluări de risc**, fiecare cu starea ei. **Verifică importul** deschide pagina importului, de unde ajungi la fiecare parte. După ce le confirmi pe toate sau trece termenul, panoul dispare.
+Cât timp un import al clientului are instrucțiuni proprii sau evaluări de risc neconfirmate, acesta apare sus pe pagină cel mult 14 zile de la crearea sau completarea clientului. Apasă **Verifică importul** ca să le confirmi.
 
-Celelalte importuri confirmate sunt la sfârșitul paginii, sub **Importuri AI**, cel mai nou primul: ziua, cine l-a pornit, dacă a creat sau a completat clientul, câte fișiere a avut și cum s-a încheiat, **Încheiat** sau, când a trecut termenul, „Instrucțiunile au expirat” ori „Evaluările au expirat”. Un import cu părți de verificat nu apare și aici, ca să nu-l vezi de două ori. Rândul deschide pagina importului, cu fișierele lui și cu instrucțiunile și evaluările de risc din pachet. Totul despre import e în [După crearea clientului](/clienti/import/#după-crearea-clientului).
+Importurile încheiate sau expirate rămân în partea de jos a paginii, sub **Importuri AI**, cu legătură spre fișierele și propunerile lor (vezi [După crearea clientului](/clienti/import/#după-crearea-clientului)).
 
 ## Când documentele cer date de aici
 
-Când generezi documentele, lista datelor lipsă te trimite aici pentru:
+Lista datelor lipsă la generare te aduce direct la câmpul care lipsește pentru:
 
-- „Numele reprezentantului legal” și „Funcția reprezentantului legal”, la documentele SSM și SU;
-- „Datele SU ale locurilor de muncă”, la documentele SU (vezi [Datele SU](/clienti/detalii/puncte-de-lucru/#datele-su));
-- „Adresa sediului” și „Telefonul persoanei de contact”, la documentul 14, care le tipărește în antetul fiecărei fișe;
-- adresa sediului, telefonul persoanei de contact și reprezentantul legal, la fișa lucrătorului pentru examenul medical, iar codul CAEN doar când descarci și fișa de solicitare a examenului medical;
+- numele și funcția reprezentantului legal, la documentațiile SSM și SU;
+- [datele SU ale punctelor de lucru](/clienti/detalii/puncte-de-lucru/#datele-su), la documentația SU;
+- adresa sediului, telefonul persoanei de contact și [condițiile de la punctele de lucru](/clienti/detalii/puncte-de-lucru/#fișa-pentru-medicina-muncii), la documentul **14**;
+- adresa sediului, telefonul persoanei de contact, reprezentantul legal și, pentru fișa de solicitare, codul CAEN, la fișa lucrătorului pentru examenul medical;
 - numărul din Registrul Comerțului, adresa sediului și reprezentantul legal, la contractul de prestări servicii.
 
-Linkul deschide pe loc câmpurile de completat, cu cursorul în câmpul care lipsește. După salvare, mesajul de confirmare îți oferă **Înapoi la generare** sau **Înapoi la contract**, ca să revii de unde ai plecat.
-
-Despre sediu și punctele de lucru, vezi [Sediul și punctele de lucru](/clienti/detalii/puncte-de-lucru/).
+După salvare, apasă **Înapoi la generare** sau **Înapoi la contract** ca să revii de unde ai plecat.
