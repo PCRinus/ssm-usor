@@ -69,7 +69,7 @@ Anexa are 16 puncte, iar în unele se poate regăsi și o firmă mică. Pe list�
 - activitățile cu riscuri electrice la înaltă tensiune;
 - activitățile cu risc potențial de expunere la agenți toxici și foarte toxici;
 - producerea băuturilor distilate și a substanțelor inflamabile;
-- activitățile în care lucrătorii pot fi expuși unui risc din cauza atmosferelor explozive.
+- activitățile în care lucrătorii pot fi expuși unui risc din cauza atmosferelor explozive, reglementate separat.
 
 Citește anexa înainte să te înscrii la curs. Dacă ai o firmă de pază cu cinci oameni, nu te poți ocupa singur de SSM nici după cursul de 40 de ore, pentru că activitatea ta e pe listă. Îți rămân lucrătorul desemnat, serviciul intern și serviciul extern.
 
@@ -102,7 +102,7 @@ Din serviciu fac parte lucrători cu cel puțin nivel mediu de pregătire și, d
 
 O diplomă de master sau de doctorat în SSM ține loc de curs și de programul postuniversitar. Studiile universitare din domeniile cerute rămân obligatorii.
 
-Treci în regulamentul intern sau în regulamentul de organizare și funcționare activitățile pe care serviciul le poate face și pentru care are mijloacele potrivite (art. 24 alin. 3). Îi dai resursele materiale și oamenii de care are nevoie. Dacă ai mai multe puncte de lucru, organizezi serviciul astfel încât să le acopere pe toate (art. 25 și art. 26).
+Treci în regulamentul intern sau în regulamentul de organizare și funcționare activitățile de prevenire și protecție pe care serviciul le poate face și pentru care are mijloacele potrivite (art. 24 alin. 3). Îi dai resursele materiale și oamenii de care are nevoie. Dacă ai mai multe puncte de lucru, organizezi serviciul astfel încât să le acopere pe toate (art. 25 și art. 26).
 
 Dacă te apropii de 50 de lucrători și ai activități din anexa nr. 5, caută din timp conducătorul serviciului: lui i se cere cea mai multă pregătire.
 
@@ -116,10 +116,10 @@ Serviciul extern trebuie să aibă acces la toate informațiile de care are nevo
 
 ## Ce amenzi riști
 
-Două dintre amenzile din Legea nr. 319/2006 privesc direct lucrătorii desemnați și serviciile externe (art. 39):
+Două dintre amenzile din Legea nr. 319/2006 privesc direct lucrătorii desemnați și serviciile externe:
 
-- **3.500–7.000 de lei** dacă încalci art. 8 din lege, adică regulile despre lucrătorii desemnați și obligația de a apela la servicii externe când nu ai personal competent (alin. 5);
-- **3.000–6.000 de lei** dacă încalci art. 9 alin. 1 din lege: lucrătorii desemnați au nevoie de capacitatea necesară și de mijloace adecvate, serviciile externe de aptitudinile necesare și de mijloace personale și profesionale adecvate, iar și unii, și ceilalți trebuie să fie în număr suficient (alin. 6 lit. a).
+- **3.500–7.000 lei** dacă încalci art. 8 din lege, care cuprinde, între altele, regulile despre lucrătorii desemnați și obligația de a apela la servicii externe când nu ai personal competent (art. 39 alin. 5);
+- **3.000–6.000 lei** dacă încalci art. 9 alin. 1 din lege: lucrătorii desemnați au nevoie de capacitatea necesară și de mijloace adecvate, serviciile externe de aptitudinile necesare și de mijloace personale și profesionale adecvate, iar și unii, și ceilalți trebuie să fie în număr suficient (art. 39 alin. 6 lit. a).
 
 ## De unde începi
 
