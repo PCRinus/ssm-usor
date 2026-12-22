@@ -315,7 +315,7 @@ describe('requests issued when a training is saved', () => {
       [managerAccount, 'portal', 2],
       [mariaAccount, 'portal', 1],
     ]);
-    expect(queued[0]).toMatchObject({ actor: { id: user.id, platformAdmin: false } });
+    expect(queued[0]).toMatchObject({ actorId: user.id });
   });
 
   it('tells each signer once, with a count, by email where there is one and in the place they sign', async () => {
@@ -631,7 +631,7 @@ describe('requests issued when a training is saved', () => {
       {
         kind: 'training_sheet_row',
         recordId: ionRecord,
-        actor: { id: user.id, platformAdmin: false },
+        actorId: user.id,
       },
     ]);
     const [, sheets] = callsTo('/rest/v1/training_records');

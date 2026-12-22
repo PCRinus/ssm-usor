@@ -37,7 +37,8 @@ export function invalidateTrainings(queryClient: QueryClient, clientId: string) 
 
 // The API brings the stored sheets up to date from a queue once the save has answered, and a
 // download link names a version: without another look the page would offer the PDF from before.
-const sheetRefreshDelays = [5_000, 20_000];
+// The last is for a row the queue had to try again, half a minute later.
+const sheetRefreshDelays = [5_000, 20_000, 60_000];
 
 export function refreshSheetsAfterSave(
   queryClient: QueryClient,

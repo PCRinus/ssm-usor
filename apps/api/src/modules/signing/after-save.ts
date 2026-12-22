@@ -1,7 +1,7 @@
 import type { Context } from 'hono';
 import { z } from 'zod';
 
-import { type AdminClient, adminClient, auditActorOf } from '../../lib/admin-db';
+import { type AdminClient, adminClient } from '../../lib/admin-db';
 import { everyRowOf, idBatches } from '../../lib/db';
 import type { ApiEnv } from '../../lib/env';
 import { ApiError, failureLabel } from '../../lib/errors';
@@ -11,20 +11,18 @@ import { notifySigner } from './notify';
 import { backupProducerFor } from './pdf-publication';
 import { signerContact } from './signers';
 
-const actorSchema = z.object({ id: z.uuid(), platformAdmin: z.boolean() });
-
 export const signatureNoticeSchema = z.object({
   kind: z.literal('signature_notice'),
   accountId: z.uuid(),
   place: z.enum(['portal', 'app']),
   requestIds: z.array(z.uuid()).min(1),
-  actor: actorSchema,
+  actorId: z.uuid(),
 });
 
 export const trainingSheetRowSchema = z.object({
   kind: z.literal('training_sheet_row'),
   recordId: z.uuid(),
-  actor: actorSchema,
+  actorId: z.uuid(),
 });
 
 type SignatureNotice = z.infer<typeof signatureNoticeSchema>;
@@ -34,19 +32,19 @@ const sendBatchSize = 100;
 
 export async function sendAfterSave(
   c: Context<ApiEnv>,
-  messages: (Omit<SignatureNotice, 'actor'> | Omit<TrainingSheetRow, 'actor'>)[]
+  messages: (Omit<SignatureNotice, 'actorId'> | Omit<TrainingSheetRow, 'actorId'>)[]
 ) {
   if (messages.length === 0) return;
   const queue = c.env.REGENERATION_QUEUE;
   if (!queue) throw new Error('REGENERATION_QUEUE is not configured');
-  const actor = auditActorOf(c)!;
+  const actorId = c.get('user').id;
   const batches: Promise<unknown>[] = [];
   for (let start = 0; start < messages.length; start += sendBatchSize) {
     batches.push(
       queue.sendBatch(
         messages
           .slice(start, start + sendBatchSize)
-          .map((message) => ({ body: { ...message, actor } }))
+          .map((message) => ({ body: { ...message, actorId } }))
       )
     );
   }
@@ -59,7 +57,9 @@ export async function consumeAfterSave(
   env: ApiEnv['Bindings'],
   message: SignatureNotice | TrainingSheetRow
 ) {
-  const admin = adminClient(env, undefined, message.actor);
+  // Never as a platform admin: the audit log would name whom they impersonate now, who may not be
+  // the member the save was made as.
+  const admin = adminClient(env, undefined, { id: message.actorId, platformAdmin: false });
   const background: Promise<unknown>[] = [];
   const later = (work: Promise<unknown>) => void background.push(work);
   try {

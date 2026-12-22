@@ -11,7 +11,6 @@ import type {
 } from '@ssm-usor/contracts';
 import { z } from 'zod';
 
-import type { AuditActor } from './admin-db';
 import { ApiError } from './errors';
 import type { ImpersonationRow } from './impersonation';
 import type { Membership } from './membership';
@@ -25,9 +24,9 @@ export type RegenerationMessage =
       accountId: string;
       place: 'portal' | 'app';
       requestIds: string[];
-      actor: AuditActor;
+      actorId: string;
     }
-  | { kind: 'training_sheet_row'; recordId: string; actor: AuditActor };
+  | { kind: 'training_sheet_row'; recordId: string; actorId: string };
 
 // Not the Workers `Queue` type: the Node scripts that import this file do not know it.
 export type RegenerationQueue = {

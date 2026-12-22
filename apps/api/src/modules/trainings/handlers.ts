@@ -444,36 +444,31 @@ async function afterSave(
   db: DataClient,
   input: { clientId: string; trainingId: string; plan: SignaturePlan }
 ) {
-  const issued = issueSignatureRequests(c, db, input).catch((error: unknown) => {
+  try {
+    await issueSignatureRequests(c, db, input);
+  } catch (error) {
     console.error(
       `Signature requests of training ${input.trainingId} not issued or not announced: ${failureLabel(error)}`
     );
-  });
+  }
   try {
-    const recordIds = await recordsOnSheets(c, db, input.trainingId);
-    // A row's note says whether anyone was asked to sign it electronically.
-    await issued;
+    const { data, error } = await db
+      .from('training_records')
+      .select('id')
+      .eq('training_id', input.trainingId);
+    if (error) throw fromDatabaseError(error, 'records of a saved training');
+    const onSheets = await supabaseSheetStore(createLastingAdminClient(c)).recordsWithSheet(
+      data.map((record) => record.id)
+    );
     await sendAfterSave(
       c,
-      recordIds.map((recordId) => ({ kind: 'training_sheet_row', recordId }))
+      onSheets.map((recordId) => ({ kind: 'training_sheet_row', recordId }))
     );
   } catch (error) {
     console.error(
       `Signed sheet rows of training ${input.trainingId} not brought up to date: ${failureLabel(error)}`
     );
   }
-  await issued;
-}
-
-async function recordsOnSheets(c: Context<ApiEnv>, db: DataClient, trainingId: string) {
-  const { data, error } = await db
-    .from('training_records')
-    .select('id')
-    .eq('training_id', trainingId);
-  if (error) throw fromDatabaseError(error, 'records of a saved training');
-  return supabaseSheetStore(createLastingAdminClient(c)).recordsWithSheet(
-    data.map((record) => record.id)
-  );
 }
 
 export const createTraining: RouteHandler<typeof createTrainingRoute, ApiEnv> = async (c) => {

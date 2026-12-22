@@ -18,7 +18,7 @@ async function deliver(env = testEnv({ SUPABASE_SECRET_KEY: testSecretKey })) {
     body: {
       kind: 'training_sheet_row',
       recordId,
-      actor: { id: testUser.id, platformAdmin: false },
+      actorId: testUser.id,
     },
     attempts: 1,
     ack: vi.fn(),

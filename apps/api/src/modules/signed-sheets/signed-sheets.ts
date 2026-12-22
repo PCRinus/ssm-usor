@@ -502,7 +502,7 @@ async function currentValues(
  * One version for any number of rows of one sheet; each row's digest once the version stands. The
  * values are read after the version they go on: of two writes that overlap, the one that lands
  * last has then read last, and an edit is never undone by the write of the save before it. A row
- * voided meanwhile is refused: filling it would write over its "anulat".
+ * voided meanwhile is left out: filling it would write over its "anulat".
  */
 async function fillRows(
   ctx: SignedSheetContext,
@@ -518,9 +518,10 @@ async function fillRows(
   });
   const { after } = await rewriteSheet(ctx, sheetId, async (sheet, bytes, stored) => {
     const live = new Set(stored.flatMap((row) => (row.voidedAt ? [] : [row.id])));
-    if (rows.some(({ row }) => !live.has(row.id))) throw sheetBusy();
+    const standing = rows.filter(({ row }) => live.has(row.id));
+    if (standing.length === 0) throw sheetBusy();
     filled = await Promise.all(
-      rows.map(async ({ row, placeable }) => ({
+      standing.map(async ({ row, placeable }) => ({
         row,
         values: await currentValues(ctx, placeable, row.rowKey, sheet),
       }))
