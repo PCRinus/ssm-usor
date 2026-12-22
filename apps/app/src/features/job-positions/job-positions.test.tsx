@@ -522,6 +522,9 @@ describe("a client's job positions", () => {
 
     await openRowMenu(user, 'Manager magazin');
     await user.click(await screen.findByTestId('job-position-remove'));
+    expect((await screen.findByTestId('job-position-remove-dialog')).textContent).toContain(
+      'se șterg definitiv și fișa lui de evaluare'
+    );
     await user.click(await screen.findByTestId('job-position-remove-confirm'));
     await waitFor(() => expect(bodiesOf(`${listPath}/${manager.id}`, 'DELETE')).toHaveLength(1));
     expect(await screen.findByText(/a fost șters\./)).toBeTruthy();

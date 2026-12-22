@@ -320,7 +320,7 @@ export function JobPositionsCard({
           <span className="font-medium text-foreground">{removing.name}</span>
           {removing.employeeCount > 0
             ? ` este ocupat acum: ${employeeCountLabel(removing.employeeCount).toLowerCase()}. Un post se poate șterge doar după ce oamenii de pe el trec pe alt post sau pleacă.`
-            : ' nu va mai apărea în listă și nu va mai putea fi ales pentru un lucrător. Dacă niciun fost lucrător nu îl avea la plecare, se șterg definitiv și fișa lui de evaluare, echipamentul, instrucțiunile aplicate și răspunsurile pentru medicina muncii. Altfel, postul rămâne în istoricul foștilor lucrători.'}
+            : ' nu va mai apărea în listă și nu va mai putea fi ales pentru un lucrător. Dacă un fost lucrător îl are în evidență, postul se arhivează. Altfel, se șterg definitiv și fișa lui de evaluare, echipamentul și răspunsurile pentru medicina muncii. Instrucțiunile rămân în bibliotecă.'}
         </ConfirmDialog>
       )}
     </div>

@@ -40,25 +40,33 @@ Tot pe această pagină evaluezi [grupurile sensibile și alte persoane expuse](
 
 Completează cele cinci secțiuni de pe pagina postului, inclusiv la un post fără lucrători, pentru că și el intră în documente.
 
-| Secțiunea                         | Este completă când                                                        | Documentele în care ajunge             |
-| --------------------------------- | ------------------------------------------------------------------------- | -------------------------------------- |
-| **Echipament de protecție**       | are cel puțin un articol sau ai ales **Postul nu necesită echipament**    | 6, 13 și 14 SSM                        |
-| **Instrucțiuni specifice SSM**    | are cel puțin o instrucțiune                                              | 3.1, 4.1 și 13 SSM                     |
-| **Instrucțiuni specifice SU**     | are cel puțin o instrucțiune                                              | 2.1 și 3.1 SU                          |
-| **Fișa de evaluare a riscurilor** | are cel puțin un factor și toate măsurile, termenele și persoanele cerute | 9.1 și 10 SSM, iar prin zone 9.2 și 13 |
-| **Fișa pentru medicina muncii**   | ai răspuns la toate întrebările postului                                  | 14 SSM                                 |
+| Secțiunea                         | Este completă când                                                         | Documentele în care ajunge                                       |
+| --------------------------------- | -------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| **Echipament de protecție**       | are cel puțin un articol sau ai ales **Postul nu necesită echipament**     | 6, 13 și 14 SSM                                                  |
+| **Instrucțiuni specifice SSM**    | are cel puțin o instrucțiune                                               | 3.1, 4.1 și 13 SSM                                               |
+| **Instrucțiuni specifice SU**     | are cel puțin o instrucțiune                                               | 2.1 și 3.1 SU                                                    |
+| **Fișa de evaluare a riscurilor** | are cel puțin un factor și toate măsurile, termenele și persoanele cerute  | 9.1 SSM, iar o parte din factori și măsuri în 2.1, 9.2, 10 și 13 |
+| **Fișa pentru medicina muncii**   | ai răspuns la întrebările postului și ale punctelor de lucru potrivite lui | 14 SSM                                                           |
 
-Un singur post incomplet oprește generarea:
+Când generezi toată documentația, ajunge un singur post incomplet ca să oprească:
 
 - documentația SU, dacă îi lipsesc instrucțiunile SU;
-- documentația SSM, dacă îi lipsesc echipamentul, instrucțiunile SSM sau evaluarea;
+- documentația SSM, dacă îi lipsesc instrucțiunile SSM, evaluarea sau răspunsul despre echipament;
 - doar documentul **14**, dacă îi lipsesc răspunsuri din fișa pentru medicina muncii.
 
 ### Posturile de stabilit
 
-**De stabilit** arată câte posturi au cel puțin o secțiune neîncepută sau întrebări fără răspuns în **Fișa pentru medicina muncii**. O fișă de evaluare fără factori se numără și ea.
+**De stabilit** numără posturile cărora le lipsește cel puțin una dintre acestea:
 
-Un post nu se mai numără chiar dacă în fișa lui de evaluare lipsesc măsuri, termene sau persoane care răspund. Documentația SSM le cere totuși (vezi [Ce cer documentele 9.1, 9.2 și 10](/evaluari-de-risc/#ce-cer-documentele-91-92-și-10)).
+- răspunsul despre echipament;
+- o instrucțiune SSM sau una SU;
+- un factor în fișa de evaluare;
+- un răspuns la întrebările postului din **Fișa pentru medicina muncii**.
+
+Două lipsuri nu se numără aici, dar opresc documentele:
+
+- măsurile, termenele și persoanele care răspund, cerute de documentația SSM (vezi [Ce cer documentele 9.1, 9.2 și 10](/evaluari-de-risc/#ce-cer-documentele-91-92-și-10));
+- răspunsurile despre punctele de lucru, cerute de documentul 14.
 
 ## Când faci un post separat
 
@@ -75,23 +83,23 @@ O altă funcție în contract sau o altă adresă nu cere singură un post nou (
 ### Cum împarți sau unești posturi
 
 1. Dacă postul potrivit nu există, apasă **Adaugă un post**.
-2. Pe pagina lui, apasă **Copiază de la alt post** la echipament, la instrucțiuni și la fișa pentru medicina muncii.
-3. În fișa de evaluare, apasă **Copiază de la altă fișă**, apoi adaptează tot ce ai copiat.
+2. Pe pagina lui, apasă **Copiază de la alt post** la echipament, la instrucțiuni și la fișa pentru medicina muncii. Dacă fișa pentru medicina muncii este deja începută, butonul este **Completează din nou…**.
+3. În fișa de evaluare, apasă **Copiază de la altă fișă**. Factorii copiați se adaugă la cei existenți. Adaptează tot ce ai copiat.
 4. Pe pagina fiecărui lucrător mutat, apasă [**Schimbă postul…**](/clienti/angajati/adaugare-si-editare/#schimbarea-postului).
 5. Dacă postul vechi nu mai este folosit, [șterge-l](#ștergerea-unui-post).
 6. [Generează din nou](/clienti/documente-ssm/#actualizare-și-emitere-în-bloc) documentele SSM și SU, apoi emite-le.
 
 ## Categoria de personal
 
-Categoria decide la ce interval și de către cine este instruit lucrătorul:
+Categoria decide intervalul instruirii și cine apare ca instructor în documente:
 
 - **Intervalul SSM** este cel al categoriei, dacă postul nu are unul propriu. **Intervalul SU** este întotdeauna cel al categoriei. Le stabilești în [programul de instruire](/clienti/instruire/).
-- **Cine face instruirea SSM**, în tematica 4.1: conducătorul locului de muncă la **Personal de execuție** și specialistul care generează documentul la **Tehnico-administrativ și conducători de locuri de muncă**.
-- **În documentele SU**, posturile apar grupate pe categorii în tematica 3.1 și în graficul 3.2.
+- **În tematica SSM (4.1)**, instruirea o fac conducătorii locurilor de muncă la **Personal de execuție** și specialistul care generează documentul la **Tehnico-administrativ și conducători de locuri de muncă**.
+- **În documentele SU**, posturile apar grupate pe categorii în decizia 1.2, tematica 3.1, graficul 3.2 și raportul 7.2.
 
-Un conducător al locului de muncă nu se instruiește singur. Dacă este singurul lucrător de pe un post de execuție, în 4.1 apare alt conducător, reprezentantul legal sau specialistul, în această ordine.
+Un conducător al locului de muncă nu se instruiește singur. Dacă este singurul lucrător de pe un post de execuție, în 4.1 apar ceilalți conducători. Dacă nu există alții, apare reprezentantul legal, iar dacă este aceeași persoană, specialistul.
 
-Dacă nu ești sigur ce categorie se potrivește, alege **Personal de execuție**, care are intervalul maxim mai scurt.
+Când schimbi categoria, verifică și **Interval de instruire**. Dacă noua categorie nu permite intervalul propriu al postului, postul îl preia pe cel al categoriei.
 
 ### Intervalul propriu al postului
 
@@ -99,7 +107,7 @@ Intervalul ales la **Interval de instruire** este valabil doar pentru SSM. Apare
 
 ## Zona de lucru și activitățile
 
-**Zona de lucru** apare ca loc de muncă în documentele SSM, de exemplu în tematica 4.1, și pe [fișele de instruire](/clienti/angajati/adaugare-si-editare/#punctul-de-lucru). Scrie-o la fel la toate posturile din același loc: factorii inacceptabili ai acestor posturi intră atunci în aceeași sugestie de zonă cu risc.
+**Zona de lucru** apare ca loc de muncă în documentele SSM, de exemplu în tematica 4.1, și pe [fișele de instruire](/clienti/angajati/adaugare-si-editare/#punctul-de-lucru). Scrie-o la fel la toate posturile din același loc, pentru că după ea grupează aplicația factorii inacceptabili în [sugestiile de zone cu risc](/evaluari-de-risc/#zonele-cu-risc-ridicat-și-specific).
 
 **Activități desfășurate** este opțional, dar textul devine „Sarcina de muncă” în evaluarea riscurilor (9.1) și apare în lista de dotare (6). Dacă îl lași gol, în ambele documente se tipărește „—”.
 
@@ -115,9 +123,9 @@ Instruirile înregistrate păstrează numele vechi al postului.
 
 Poți șterge doar un post fără lucrători actuali. Ce se păstrează depinde de foștii lucrători:
 
-- **Niciun fost lucrător nu avea postul la plecare**: postul se șterge definitiv, împreună cu fișa de evaluare, echipamentul, instrucțiunile aplicate și răspunsurile pentru medicina muncii.
-- **Cel puțin unul îl avea la plecare**: postul se arhivează. Dispare din listă și din documentele viitoare, dar rămâne în evidența acelui lucrător. Nu îl poți reactiva.
+- **Niciun fost lucrător nu are postul în evidență**: postul se șterge definitiv, împreună cu fișa de evaluare, echipamentul și răspunsurile pentru medicina muncii.
+- **Cel puțin un fost lucrător îl are**: postul se arhivează. Dispare din listă și din documentele viitoare, dar rămâne în evidența acelui lucrător. Nu îl poți reactiva.
 
-Documentele emise și instruirile înregistrate rămân neschimbate în ambele cazuri. Instrucțiunile rămân și ele în bibliotecă.
+În ambele cazuri, documentele emise și instruirile înregistrate rămân neschimbate, iar instrucțiunile rămân în bibliotecă.
 
-Dacă mai ai nevoie de evaluare, deschide fișa ei și apasă **Salvează în bibliotecă…** înainte să ștergi postul.
+Dacă mai ai nevoie de factorii din evaluare, deschide fișa și apasă **Salvează în bibliotecă…** înainte să ștergi postul. După ștergere, verifică [zonele cu risc](/evaluari-de-risc/#zonele-cu-risc-ridicat-și-specific): o zonă rămasă fără măsuri oprește documentul 9.2.
