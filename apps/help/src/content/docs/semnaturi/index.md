@@ -35,7 +35,7 @@ Pagina arată doar semnăturile tale, nu și pe ale lucrătorilor ori colegilor,
 
 Raportul semestrial pentru ITM apare pe un rând propriu când un admin pornește semnarea și te alege semnatar. Îl semnezi cu același cod ca instruirile (vezi [Raportul semestrial pentru ITM](/organizatie/raport-itm/#semnarea-și-trimiterea)).
 
-Când un lucrător nu are actul adițional semnat, rândul arată un avertisment, cum ar fi **Act adițional nesemnat** sau **Act adițional așteaptă angajatorul**. Avertismentul nu blochează semnarea: discută cu clientul înainte să semnezi (vezi [Actul adițional privind semnarea electronică](/clienti/angajati/portal-si-act-aditional/)).
+Când un lucrător nu are actul adițional semnat, rândul arată un avertisment, cum ar fi **Act adițional nesemnat** sau **Act adițional așteaptă angajatorul**. Avertismentul nu blochează semnarea: discută cu clientul înainte să semnezi (vezi [Actul adițional privind semnarea electronică](/clienti/angajati/act-aditional/)).
 
 Caută după numele unui lucrător, nu după CNP. Filtrele, ordonarea și păstrarea selecției între pagini urmează [Căutarea, filtrele și ordinea](/cum-functioneaza/cautare/).
 

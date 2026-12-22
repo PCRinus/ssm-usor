@@ -18,7 +18,6 @@ export function PortalGettingStarted({
       data-testid="portal-getting-started"
       className="gap-4"
       title="Pornește portalul pentru acest client"
-      help="portal.pornire"
       longTitle
       description="Doi pași și îi faci pe amândoi. Începe cu administratorul, ca să poată pregăti portalul la client."
     >

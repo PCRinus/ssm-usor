@@ -62,7 +62,7 @@ Fișa se întocmește ca PDF la descărcare, din ultimul document 13 emis. O cio
 
 ### Fișa semnată pe hârtie
 
-Fișa atribuțiilor se semnează pe hârtie, chiar și pentru lucrătorii care semnează electronic instruirile, pentru că [actul adițional](/clienti/angajati/portal-si-act-aditional/#actul-adițional-privind-semnarea-electronică) nu acoperă fișa postului.
+Fișa atribuțiilor se semnează pe hârtie, chiar și pentru lucrătorii care semnează electronic instruirile, pentru că [actul adițional](/clienti/angajati/act-aditional/) nu acoperă fișa postului.
 
 1. Apasă **Descarcă fișa pentru semnare pe hârtie** și dă-o lucrătorului să o semneze.
 2. Apasă **Înregistrează fișa semnată pe hârtie…**.

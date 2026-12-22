@@ -46,7 +46,7 @@ Din ziua în care îl treci la foști:
 
 Instruirile, rezultatele testelor, fișierele și cele două fișe individuale rămân neschimbate și le poți descărca oricând de la **Foști**, cât timp clientul există. Poți modifica în continuare datele lucrătorului și poți înregistra o instruire de pe o fișă pe hârtie mai veche.
 
-Accesul la portal rămâne, ca lucrătorul să își poată vedea instruirile și fișele. Dacă angajatorul cere, revocă-l din **Acces la portal**, pe tabul **Portal** (vezi [Revocarea](/clienti/angajati/portal-si-act-aditional/#revocarea)).
+Accesul la portal rămâne, ca lucrătorul să își poată vedea instruirile și fișele. Dacă angajatorul cere, revocă-l din **Acces la portal**, pe tabul **Portal** (vezi [Revocarea accesului](/clienti/angajati/portal/#revocarea-accesului)).
 
 ## Anularea trecerii la foști
 
@@ -62,7 +62,7 @@ Dacă un fost lucrător revine după o pauză, adaugă-l ca lucrător nou, cu da
 
 Poți scrie același CNP și, dacă clientul o păstrează, aceeași marcă. Ele sunt unice doar printre lucrătorii actuali.
 
-Dacă fostul rând are încă acces la portal, revocă-l pe tabul **Portal** al fostului rând înainte să inviți rândul nou la aceeași adresă (vezi [Revocarea](/clienti/angajati/portal-si-act-aditional/#revocarea)).
+Dacă fostul rând are încă acces la portal, revocă-l pe tabul **Portal** al fostului rând înainte să inviți rândul nou la aceeași adresă (vezi [Revocarea accesului](/clienti/angajati/portal/#revocarea-accesului)).
 
 ## Un lucrător nu se șterge
 

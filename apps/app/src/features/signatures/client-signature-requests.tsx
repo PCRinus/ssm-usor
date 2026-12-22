@@ -20,7 +20,6 @@ import { openedHere } from '@/app/opener';
 import { CellNote } from '@/components/data-table/cell-note';
 import { createDataTableColumns } from '@/components/data-table/columns';
 import { DataTable } from '@/components/data-table/data-table';
-import { HelpLink } from '@/components/help-link';
 import { LoadFailed } from '@/components/load-failed';
 import { Masked } from '@/components/replay';
 import { formatDate, formatDay } from '@/lib/dates';
@@ -166,11 +165,6 @@ export function ClientSignatureRequests({
         >
           {count === 0 ? 'Semnături în așteptare' : pendingLabel(count)}
         </h2>
-        <HelpLink
-          topic="portal.semnaturi"
-          label="Ajutor: Semnături în așteptare"
-          className="ml-1"
-        />
       </div>
       <div className="overflow-hidden rounded-lg border bg-card">
         {requests.isError ? (

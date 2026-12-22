@@ -74,7 +74,7 @@ Cât timp un accident ușor are declarații neanulate, **S-au luat declarațiile
 
 Dacă un lucrător aduce un certificat medical cu cod „accident de muncă”, alege **De la un certificat medical** la **Cum începe dosarul** și încarcă-l. Cere o declarație scrisă despre data, locul, modul și împrejurările evenimentului (HG 1425/2006, art. 134 alin. (1)).
 
-- **Cere declarația**: lucrătorul semnează în portal după ce [actul adițional](/clienti/angajati/portal-si-act-aditional/#actul-adițional-privind-semnarea-electronică) pentru declarații intră în vigoare.
+- **Cere declarația**: lucrătorul semnează în portal după ce [actul adițional](/clienti/angajati/act-aditional/) pentru declarații intră în vigoare.
 - **Încarcă declarația pe hârtie**: păstrează originalul semnat. Doar această opțiune apare pentru persoane din afară, foști lucrători, lucrători fără email sau telefon ori care și-au retras acordul. În perioada de probă, ia declarația pe hârtie dacă codul ar pleca doar prin SMS.
 
 Apasă **Arhivează declarația** dacă evenimentul nu a avut loc în niciuna dintre aceste situații:
