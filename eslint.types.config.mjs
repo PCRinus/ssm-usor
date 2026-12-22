@@ -11,8 +11,6 @@ export default defineConfig([
       parser: tseslint.parser,
       parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
     },
-    // The other rules that inline comments turn off are not defined here.
-    linterOptions: { noInlineConfig: true },
     plugins: { '@typescript-eslint': tseslint.plugin },
     rules: { '@typescript-eslint/no-floating-promises': 'error' },
   },

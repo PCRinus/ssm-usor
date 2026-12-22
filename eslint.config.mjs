@@ -28,7 +28,7 @@ const orderedImports = {
 };
 
 const generatedDatabaseTypes = {
-  group: ['**/database.types'],
+  group: ['**/database.types', '**/database.types.*'],
   message: 'Import from src/database.ts, which types the columns as the database enforces them.',
 };
 
