@@ -10,6 +10,7 @@ import { Notice } from '@ssm-usor/ui/components/notice';
 import { Switch } from '@ssm-usor/ui/components/switch';
 import { cn } from '@ssm-usor/ui/lib/utils';
 import { useQueryClient } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
 import { useId } from 'react';
 
 import {
@@ -18,76 +19,74 @@ import {
   useGetPortalMe,
   useSetPortalAnalyticsChoice,
 } from '@/api/generated/api';
-import { cardClass } from '@/components/page';
+import { rowClass, RowContent, Rows, Section } from '@/components/rows';
 import { useAuth } from '@/features/auth/auth-context';
 import { privacyPolicyUrl } from '@/features/participation/privacy-notice';
 import { useApiRequest } from '@/lib/request';
 
 export function AnalyticsChoicesSection() {
+  const { t } = useLingui();
   const me = useGetPortalMe({ request: useApiRequest() });
   const choices = me.data?.analyticsChoices;
 
   return (
-    <section
-      aria-labelledby="analytics-title"
-      data-testid="account-analytics"
-      className={cn(cardClass, 'divide-y px-4 sm:px-5')}
-    >
-      <div className="grid gap-1 py-4">
-        <h2 data-replay-copy id="analytics-title" className="font-semibold">
-          <Trans>Confidențialitate</Trans>
-        </h2>
-        <p data-replay-copy className="text-sm leading-relaxed text-muted-foreground">
-          <Trans>
-            Alegi ce poate vedea echipa SSM Ușor ca să îmbunătățească portalul. Ce vedem este legat
-            de contul tău, ca să putem găsi și repara mai repede o problemă pe care o întâmpini.
-            Poți opri oricând una sau pe amândouă, iar instruirile, testele și semnarea merg la fel.
-          </Trans>
-        </p>
-      </div>
-      {choices ? (
-        analyticsPurposes.map((purpose) => (
-          <PurposeChoice key={purpose} purpose={purpose} choices={choices} />
-        ))
-      ) : (
-        <div className="py-4">
-          <Notice
-            variant="destructive"
-            data-testid="account-analytics-unread"
-            action={
-              <Button
-                data-replay-copy
-                variant="outline"
-                className="h-11"
-                disabled={me.isFetching}
-                onClick={() => void me.refetch()}
-              >
-                <Trans>Încearcă din nou</Trans>
-              </Button>
-            }
-          >
-            <span data-replay-copy>
-              <Trans>Nu am putut citi alegerile tale.</Trans>
-            </span>
-          </Notice>
-        </div>
+    <Section title={t`Confidențialitate`} testId="account-analytics">
+      {!choices && (
+        <Notice
+          variant="destructive"
+          data-testid="account-analytics-unread"
+          action={
+            <Button
+              data-replay-copy
+              variant="outline"
+              className="h-11"
+              disabled={me.isFetching}
+              onClick={() => void me.refetch()}
+            >
+              <Trans>Încearcă din nou</Trans>
+            </Button>
+          }
+        >
+          <span data-replay-copy>
+            <Trans>Nu am putut citi alegerile tale.</Trans>
+          </span>
+        </Notice>
       )}
-      <p data-replay-copy className="py-4 text-sm text-muted-foreground">
-        <Trans>
-          Mai multe găsești în{' '}
+      <Rows>
+        {choices &&
+          analyticsPurposes.map((purpose) => (
+            <PurposeChoice key={purpose} purpose={purpose} choices={choices} />
+          ))}
+        <li>
+          <Link
+            to="/contul-meu/ce-vedem"
+            data-testid="account-analytics-about"
+            className={cn(rowClass, 'min-h-14')}
+          >
+            <RowContent replayCopy title={t`Ce vedem și de ce`} />
+          </Link>
+        </li>
+        <li>
+          <Link
+            to="/informare"
+            data-testid="account-privacy-notice"
+            className={cn(rowClass, 'min-h-14')}
+          >
+            <RowContent replayCopy title={t`Cum folosim datele tale`} />
+          </Link>
+        </li>
+        <li>
           <a
             href={privacyPolicyUrl}
             target="_blank"
             rel="noreferrer"
-            data-replay-copy
-            className="font-medium text-foreground underline underline-offset-4"
+            className={cn(rowClass, 'min-h-14')}
           >
-            politica de confidențialitate
+            <RowContent replayCopy title={t`Politica de confidențialitate`} />
           </a>
-          .
-        </Trans>
-      </p>
-    </section>
+        </li>
+      </Rows>
+    </Section>
   );
 }
 
@@ -103,7 +102,8 @@ function PurposeChoice({
   const queryClient = useQueryClient();
   const { auth, session } = useAuth();
   const accountId = session?.user.id;
-  const id = useId();
+  const aboutId = useId();
+  const title = purpose === 'analytics' ? t`Analiza utilizării` : t`Înregistrarea sesiunilor`;
   const save = useSetPortalAnalyticsChoice({
     request,
     mutation: {
@@ -127,16 +127,26 @@ function PurposeChoice({
     : choiceAllows(choices, purpose, currentAnalyticsNoticeVersion);
 
   return (
-    <div className="grid gap-1 pt-1.5 pb-4">
+    <li>
       {/* The whole line is the target: the switch alone is too small for a thumb. */}
-      <label className="flex min-h-11 cursor-pointer items-center justify-between gap-4 font-medium">
-        <span data-replay-copy id={`${id}-label`}>
-          {purpose === 'analytics' ? t`Analiza utilizării` : t`Înregistrarea sesiunilor`}
-        </span>
+      <label className={cn(rowClass, 'cursor-pointer')}>
+        <RowContent
+          replayCopy
+          title={title}
+          description={
+            <span data-replay-copy id={aboutId}>
+              {purpose === 'analytics'
+                ? t`Ce pagini deschizi și ce erori apar`
+                : t`Ce faci pe ecran, fără datele tale`}
+            </span>
+          }
+          trailing={null}
+        />
         <Switch
           data-testid={`account-${purpose}-switch`}
-          aria-labelledby={`${id}-label`}
-          aria-describedby={`${id}-about`}
+          aria-label={title}
+          aria-describedby={aboutId}
+          className="h-6.5 w-11 *:data-[slot=switch-thumb]:size-5 *:data-[slot=switch-thumb]:data-[state=checked]:translate-x-5"
           checked={granted}
           onCheckedChange={(next) =>
             !save.isPending &&
@@ -147,41 +157,13 @@ function PurposeChoice({
           }
         />
       </label>
-      <div
-        id={`${id}-about`}
-        className="grid gap-1 text-sm leading-relaxed text-muted-foreground sm:pr-14"
-      >
-        {purpose === 'analytics' ? (
-          <p data-replay-copy>
-            <Trans>
-              Vedem ce pagini deschizi, ce butoane apeși și ce erori tehnice apar, ca să știm ce
-              avem de îmbunătățit.
-            </Trans>
-          </p>
-        ) : (
-          <>
-            <p data-replay-copy>
-              <Trans>
-                Putem revedea ce s-a întâmplat pe ecranul tău, ca să aflăm unde se blochează
-                oamenii. Numele, datele personale și ce scrii sunt ascunse.
-              </Trans>
-            </p>
-            <p data-replay-copy>
-              <Trans>
-                Înregistrările le vede doar echipa SSM Ușor. Nu evaluăm pe nimeni după ele și nu le
-                arătăm angajatorului sau prestatorului SSM.
-              </Trans>
-            </p>
-          </>
-        )}
-      </div>
       {save.isError && (
-        <p data-replay-copy role="alert" className="text-sm text-destructive">
+        <p data-replay-copy role="alert" className="px-4 pb-3 text-sm text-destructive">
           <Trans>
             Nu am putut salva alegerea. Verifică conexiunea la internet și încearcă din nou.
           </Trans>
         </p>
       )}
-    </div>
+    </li>
   );
 }

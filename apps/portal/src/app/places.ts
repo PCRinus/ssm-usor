@@ -1,6 +1,6 @@
 import type { MessageDescriptor } from '@lingui/core';
 import { msg } from '@lingui/core/macro';
-import { GraduationCap, House, IdCard, type LucideIcon, UsersRound } from 'lucide-react';
+import { GraduationCap, House, type LucideIcon, UsersRound } from 'lucide-react';
 
 import {
   isAdministrator,
@@ -8,7 +8,7 @@ import {
 } from '@/features/participation/participation-context';
 
 export type Place = {
-  to: '/' | '/instruiri' | '/datele-mele' | '/angajati';
+  to: '/' | '/instruiri' | '/angajati';
   testId: string;
   label: MessageDescriptor;
   icon: LucideIcon;
@@ -21,12 +21,6 @@ const trainings: Place = {
   label: msg`Instruiri`,
   icon: GraduationCap,
 };
-const myData: Place = {
-  to: '/datele-mele',
-  testId: 'datele-mele',
-  label: msg`Datele mele`,
-  icon: IdCard,
-};
 const employees: Place = {
   to: '/angajati',
   testId: 'angajati',
@@ -35,7 +29,7 @@ const employees: Place = {
 };
 
 export function placesOf(participation: Participation): Place[] {
-  if (!isAdministrator(participation)) return [home, trainings, myData];
+  if (!isAdministrator(participation)) return [home, trainings];
   if (participation.employeeId === null) return [home, employees];
-  return [home, employees, trainings, myData];
+  return [home, employees, trainings];
 }

@@ -135,7 +135,7 @@ describe('the picker', () => {
       { participantId: participation().participantId, data: { language: 'en' } },
       expect.anything()
     );
-    expect(await screen.findByRole('heading', { level: 1, name: 'My account' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Settings' })).toBeTruthy();
     expect(within(row).getByText('Language')).toBeTruthy();
     expect(screen.getByText('You sign in with')).toBeTruthy();
   });

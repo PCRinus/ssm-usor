@@ -1,6 +1,8 @@
 import type { MessageDescriptor } from '@lingui/core';
 import { msg } from '@lingui/core/macro';
 
+import { spacedPhone } from '@/lib/format';
+
 import type { SignInAddress } from './auth-store';
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -37,6 +39,6 @@ export async function parseSignInAddress(input: string): Promise<ParsedAddress> 
   return {
     ok: true,
     address: { phone },
-    shown: phone.replace(/^(\+40)(\d{3})(\d{3})/, '$1 $2 $3 '),
+    shown: spacedPhone(phone),
   };
 }

@@ -9,10 +9,15 @@ import {
   SheetTrigger,
 } from '@ssm-usor/ui/components/sheet';
 import { useIsPhone } from '@ssm-usor/ui/hooks/use-mobile';
+import { cn } from '@ssm-usor/ui/lib/utils';
 import { Check, ChevronDown, type LucideIcon, X } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 
-const triggerClass =
+import { rowClass } from './rows';
+
+export type PickerLook = 'pill' | 'row';
+
+const pillClass =
   'inline-flex h-11 shrink-0 items-center gap-2 rounded-full border bg-card px-3 text-[0.9375rem] font-medium transition-colors hover:bg-secondary focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none data-[state=open]:bg-secondary';
 
 export interface PickerOption<Value extends string> {
@@ -24,6 +29,7 @@ export interface PickerOption<Value extends string> {
 }
 
 export function Picker<Value extends string>({
+  look,
   testId,
   label,
   title,
@@ -33,6 +39,7 @@ export function Picker<Value extends string>({
   onChoose,
   children,
 }: {
+  look: PickerLook;
   testId: string;
   label: string;
   title: string;
@@ -51,10 +58,12 @@ export function Picker<Value extends string>({
       data-replay-copy
       data-testid={testId}
       aria-label={label}
-      className={triggerClass}
+      className={look === 'row' ? cn(rowClass, 'min-h-14') : pillClass}
     >
       {children}
-      <ChevronDown aria-hidden="true" className="size-4 text-muted-foreground" />
+      {look === 'pill' && (
+        <ChevronDown aria-hidden="true" className="size-4 text-muted-foreground" />
+      )}
     </button>
   );
   const list = (

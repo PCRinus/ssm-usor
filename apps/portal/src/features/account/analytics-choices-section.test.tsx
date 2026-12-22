@@ -159,6 +159,15 @@ describe('the privacy choices on Contul meu', () => {
     expect(await isOn(analytics)).toBe(true);
   });
 
+  it('are explained in full one tap away', async () => {
+    const { person } = open();
+    await person.click(await screen.findByRole('link', { name: 'Ce vedem și de ce' }));
+    const page = await screen.findByTestId('analytics-about-page');
+    expect(page.textContent).toContain('Ce vedem este legat de contul tău');
+    expect(page.textContent).toContain('Numele, datele personale și ce scrii sunt ascunse.');
+    expect(page.textContent).toContain('Nu evaluăm pe nimeni după ele');
+  });
+
   it('read in English for a participant who chose it', async () => {
     readMe = () => me(agreed, { language: 'en' });
     const { person } = open();

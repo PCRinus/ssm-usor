@@ -69,12 +69,16 @@ export function useFormatDuration() {
   };
 }
 
+export const spacedPhone = (phone: string) => phone.replace(/^(\+40)(\d{3})(\d{3})/, '$1 $2 $3 ');
+
 // Supabase keeps a phone without its plus sign.
 export function formatSignInAddress(user: { email?: string; phone?: string }) {
   if (user.email) return user.email;
-  if (user.phone) return user.phone.startsWith('+') ? user.phone : `+${user.phone}`;
+  if (user.phone) return spacedPhone(user.phone.startsWith('+') ? user.phone : `+${user.phone}`);
   return '';
 }
+
+export const phoneHref = (phone: string) => `tel:${phone.replace(/[^\d+]/g, '')}`;
 
 export function initialsOf(fullName: string) {
   return fullName

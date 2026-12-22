@@ -35,7 +35,7 @@ afterEach(disposeRuntimes);
 
 describe('Documentele și datele tale', () => {
   it('renders in the side column after the data cards with a full-width download button', async () => {
-    mountPortal(signedIn(), '/datele-mele');
+    mountPortal(signedIn(), '/contul-meu/date-personale');
 
     const data = await screen.findByTestId('my-data');
     const card = screen.getByTestId('my-data-archive');
@@ -61,7 +61,7 @@ describe('Documentele și datele tale', () => {
           resolveArchive = resolve;
         })
     );
-    mountPortal(signedIn(), '/datele-mele');
+    mountPortal(signedIn(), '/contul-meu/date-personale');
 
     const button = await screen.findByTestId('my-data-archive-download');
     await userEvent.click(button);
@@ -91,7 +91,7 @@ describe('Documentele și datele tale', () => {
         reason: 'pdf_unavailable',
       })
     );
-    mountPortal(signedIn(), '/datele-mele');
+    mountPortal(signedIn(), '/contul-meu/date-personale');
 
     const button = await screen.findByTestId('my-data-archive-download');
     await userEvent.click(button);
@@ -117,7 +117,7 @@ describe('Documentele și datele tale', () => {
         reason: 'archive_too_large',
       })
     );
-    mountPortal(signedIn(), '/datele-mele');
+    mountPortal(signedIn(), '/contul-meu/date-personale');
 
     await userEvent.click(await screen.findByTestId('my-data-archive-download'));
 
@@ -138,7 +138,7 @@ describe('Documentele și datele tale', () => {
         },
       ],
     });
-    mountPortal(signedIn(), '/datele-mele');
+    mountPortal(signedIn(), '/contul-meu/date-personale');
 
     const extra = await screen.findByTestId('my-data-archive-accident');
     expect(extra.textContent).toBe('Accident — proces-verbal, FIAM și declarația ta.');

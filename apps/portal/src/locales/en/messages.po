@@ -128,7 +128,7 @@ msgstr "{hours, plural, one {# hour} other {# hours}}"
 msgid "{hoursText} și {minutesText}"
 msgstr "{hoursText} and {minutesText}"
 
-#: src/features/my-data/my-data-page.tsx
+#: src/features/my-data/employee-facts.ts
 msgid "{minutes, plural, one {# minut} few {# minute} other {# de minute}}"
 msgstr "{minutes, plural, one {# minute} other {# minutes}}"
 
@@ -136,7 +136,7 @@ msgstr "{minutes, plural, one {# minute} other {# minutes}}"
 msgid "{more, plural, one {încă unul} few {încă #} other {încă #}}"
 msgstr "{more, plural, one {one more} other {# more}}"
 
-#: src/features/home/ask-provider.tsx
+#: src/components/ask-provider.tsx
 msgid "{name}, specialistul tău SSM"
 msgstr "{name}, your work safety specialist"
 
@@ -163,6 +163,10 @@ msgstr "{position} of {total}"
 #: src/features/home/home-page.tsx
 msgid "{position} și administrator în portal la {firm}"
 msgstr "{position} and portal administrator at {firm}"
+
+#: src/features/account/account-page.tsx
+msgid "{position}, marca {number}"
+msgstr "{position}, employee no. {number}"
 
 #: src/features/work-accidents/statement-id-photo.tsx
 msgid "{remaining, plural, one {Mai ai o încercare.} few {Mai ai # încercări.} other {Mai ai # de încercări.}}"
@@ -282,10 +286,6 @@ msgstr "Passed"
 msgid "admite la lucru"
 msgstr "admits to work"
 
-#: src/features/account/account-page.tsx
-msgid "Adresa cu care intri în portal și clientul pe care îl vezi."
-msgstr "The address you sign in with and the client you are viewing."
-
 #: src/features/auth/sign-in-address.ts
 msgid "Adresa de email nu pare scrisă corect."
 msgstr "The email address does not look right."
@@ -294,9 +294,13 @@ msgstr "The email address does not look right."
 msgid "Adresa nu duce nicăieri în portal."
 msgstr "This address does not lead anywhere in the portal."
 
-#: src/features/my-data/my-data-page.tsx
+#: src/features/my-data/employee-facts.ts
 msgid "Adresa unde locuiești"
 msgstr "Where you live"
+
+#: src/features/my-data/my-data-pages.tsx
+msgid "Adresa unde locuiești nu apare pe fișă."
+msgstr "The address where you live is not on the sheet."
 
 #: src/features/participation/participation-picker.tsx
 msgid "Ai acces la mai multe firme. Alege una; o poți schimba oricând din meniu."
@@ -328,7 +332,7 @@ msgstr "You’ve used all your attempts. Enter the details manually."
 msgid "Ai nevoie de actul adițional care acoperă declarațiile, semnat și de angajator."
 msgstr "You need the addendum that covers statements, signed by the employer too."
 
-#: src/features/home/ask-provider.tsx
+#: src/components/ask-provider.tsx
 msgid "Ai o întrebare?"
 msgstr "Do you have a question?"
 
@@ -421,7 +425,7 @@ msgstr "Choose your language"
 msgid "Alegi"
 msgstr "Choose"
 
-#: src/features/account/analytics-choices-section.tsx
+#: src/features/account/analytics-about-page.tsx
 msgid "Alegi ce poate vedea echipa SSM Ușor ca să îmbunătățească portalul. Ce vedem este legat de contul tău, ca să putem găsi și repara mai repede o problemă pe care o întâmpini. Poți opri oricând una sau pe amândouă, iar instruirile, testele și semnarea merg la fel."
 msgstr "You choose what the SSM Ușor team can see to improve the portal. What we see is linked to your account, so we can find and fix a problem you run into faster. You can turn off either or both at any time, and your training, tests and signing work the same."
 
@@ -473,12 +477,13 @@ msgstr "We sent a new code. Use the most recent one."
 msgid "Am trimis un cod prin SMS la <0>{hint}</0>."
 msgstr "We sent a code by text message to <0>{hint}</0>."
 
+#: src/features/account/analytics-about-page.tsx
 #: src/features/account/analytics-choices-section.tsx
 #: src/features/analytics-consent/analytics-consent-page.tsx
 msgid "Analiza utilizării"
 msgstr "Usage analytics"
 
-#: src/features/my-data/my-data-page.tsx
+#: src/features/my-data/employee-facts.ts
 msgid "Angajat din"
 msgstr "Employed since"
 
@@ -514,9 +519,17 @@ msgstr "Apt."
 msgid "Arhiva e prea mare pentru o singură descărcare. Cere documentele angajatorului."
 msgstr "The archive is too large for a single download. Ask your employer for the documents."
 
+#: src/features/my-data/my-data-pages.tsx
+msgid "Așa apar pe fișele tale"
+msgstr "As they appear on your sheets"
+
 #: src/features/theme/theme-picker.tsx
 msgid "Aspect: {name}"
 msgstr "Appearance: {name}"
+
+#: src/features/theme/theme-picker.tsx
+msgid "Aspectul"
+msgstr "Appearance"
 
 #: src/features/training/training-records-list.tsx
 msgid "Așteaptă semnătura ta ({roles})."
@@ -535,11 +548,15 @@ msgstr "Waiting for: {people}."
 msgid "Automat"
 msgstr "Automatic"
 
-#: src/features/my-data/my-data-page.tsx
+#: src/features/my-data/employee-facts.ts
 msgid "Autorizații"
 msgstr "Authorizations"
 
-#: src/features/my-data/my-data-page.tsx
+#: src/features/my-data/employee-facts.ts
+msgid "autorizațiile"
+msgstr "authorizations"
+
+#: src/features/my-data/employee-facts.ts
 msgid "Bicicletă sau trotinetă"
 msgstr "Bicycle or scooter"
 
@@ -595,9 +612,13 @@ msgstr "Same as your device"
 msgid "Ca să semnezi declarația, ai nevoie de actul adițional care acoperă și declarațiile. Semnează-l mai întâi."
 msgstr "To sign the statement, you need the addendum that also covers statements. Sign it first."
 
-#: src/features/my-data/my-data-page.tsx
+#: src/features/my-data/employee-facts.ts
 msgid "Calificare"
 msgstr "Qualification"
+
+#: src/features/my-data/employee-facts.ts
+msgid "calificarea"
+msgstr "qualification"
 
 #: src/features/home/todo-panel.tsx
 msgid "Când ai ceva nou de făcut, apare aici."
@@ -623,9 +644,17 @@ msgstr "What you ticked stays here, waiting for you."
 msgid "Ce ai de făcut"
 msgstr "What you have to do"
 
+#: src/features/account/analytics-choices-section.tsx
+msgid "Ce faci pe ecran, fără datele tale"
+msgstr "What you do on the screen, without your data"
+
 #: src/features/work-accidents/statement-correction-dialog.tsx
 msgid "Ce nu e corect?"
 msgstr "What is wrong?"
+
+#: src/features/account/analytics-choices-section.tsx
+msgid "Ce pagini deschizi și ce erori apar"
+msgstr "Which pages you open and which errors appear"
 
 #: src/features/work-accidents/statement-form.tsx
 msgid "Ce s-a întâmplat"
@@ -643,10 +672,6 @@ msgstr "What you sign"
 msgid "Ce ți-am spus la prima intrare în portal."
 msgstr "What we told you the first time you signed in to the portal."
 
-#: src/features/my-data/my-data-page.tsx
-msgid "Ce tipăresc fișele tale de instruire, așa cum le ține angajatorul."
-msgstr "What your training sheets print, as your employer keeps it."
-
 #: src/features/work-accidents/statement-correction-dialog.tsx
 msgid "Ce trebuie corectat"
 msgstr "What needs correcting"
@@ -658,6 +683,11 @@ msgstr "What you need to know"
 #: src/features/analytics-consent/analytics-consent-page.tsx
 msgid "Ce vedem este legat de contul tău și nu ajunge la angajator sau la prestatorul SSM. Te poți răzgândi oricând în Contul meu."
 msgstr "What we see is linked to your account and does not reach your employer or the SSM provider. You can change your mind at any time in My account."
+
+#: src/features/account/analytics-about-page.tsx
+#: src/features/account/analytics-choices-section.tsx
+msgid "Ce vedem și de ce"
+msgstr "What we see and why"
 
 #: src/features/signing/signing-code-step.tsx
 msgid "Cere un cod nou"
@@ -679,7 +709,7 @@ msgstr "Asked for by {requester}"
 msgid "Ceva din listă nu mai așteaptă semnătura ta. Am actualizat lista; verifică-o și cere din nou codul."
 msgstr "Something on the list no longer waits for your signature. We updated the list; check it and ask for the code again."
 
-#: src/features/my-data/provider-box.tsx
+#: src/features/my-data/my-data-section.tsx
 #: src/features/work-accidents/statement-form.tsx
 msgid "Ceva nu e corect?"
 msgstr "Something not right?"
@@ -695,10 +725,6 @@ msgstr "ID card reading is unavailable. Enter the details manually."
 #: src/features/signing/agreement-section.tsx
 msgid "Clauza este în contractul tău de muncă."
 msgstr "The clause is in your employment contract."
-
-#: src/features/account/account-page.tsx
-msgid "Clientul"
-msgstr "Client"
 
 #: src/features/work-accidents/statement-form.tsx
 msgid "CNP"
@@ -814,7 +840,6 @@ msgstr "This account has no access to the portal"
 
 #: src/app/account-menu.tsx
 #: src/app/portal-menu.tsx
-#: src/features/account/account-page.tsx
 msgid "Contul meu"
 msgstr "My account"
 
@@ -838,7 +863,7 @@ msgid "Cu un cod semnezi cel mult 30 de documente. Debifează câteva și cere d
 msgstr "One code signs at most 30 documents. Untick a few and ask for the code again."
 
 #: src/app/portal-footer.tsx
-#: src/features/account/account-page.tsx
+#: src/features/account/analytics-choices-section.tsx
 #: src/features/participation/privacy-notice-page.tsx
 #: src/features/participation/privacy-notice.tsx
 msgid "Cum folosim datele tale"
@@ -870,7 +895,11 @@ msgstr "If the number has a portal account, you get the code by SMS at <0>{0}</0
 msgid "Data nașterii"
 msgstr "Date of birth"
 
-#: src/features/my-data/my-data-page.tsx
+#: src/features/my-data/employee-facts.ts
+msgid "data și locul nașterii"
+msgstr "date and place of birth"
+
+#: src/features/my-data/employee-facts.ts
 msgid "Data și locul nașterii"
 msgstr "Date and place of birth"
 
@@ -882,16 +911,13 @@ msgstr "Date and time"
 msgid "Data următoarei instruiri nu e stabilită."
 msgstr "The date of the next training is not set."
 
-#: src/features/my-data/my-data-page.tsx
+#: src/features/my-data/my-data-pages.tsx
+#: src/features/my-data/my-data-section.tsx
 msgid "Date personale"
 msgstr "Personal details"
 
-#: src/features/my-data/my-data-page.tsx
-msgid "Datele le ține angajatorul tău; specialistul SSM le corectează."
-msgstr "Your employer keeps this data; the SSM specialist corrects it."
-
-#: src/app/places.ts
-#: src/features/my-data/my-data-page.tsx
+#: src/features/account/account-page.tsx
+#: src/features/my-data/my-data-section.tsx
 msgid "Datele mele"
 msgstr "My data"
 
@@ -1039,19 +1065,31 @@ msgstr "The document could not be prepared. Try again in a few minutes."
 msgid "Documentul nu poate fi întocmit încă. Spune-i specialistului."
 msgstr "The document cannot be drawn up yet. Tell your specialist."
 
-#: src/features/my-data/my-data-page.tsx
+#: src/features/my-data/employee-facts.ts
 msgid "Domiciliu"
 msgstr "Home address"
+
+#: src/features/my-data/employee-facts.ts
+msgid "domiciliul"
+msgstr "home address"
 
 #: src/features/work-accidents/statement-form.tsx
 msgid "Domiciliul"
 msgstr "Home address"
 
-#: src/features/my-data/my-data-page.tsx
+#: src/features/my-data/my-data-section.tsx
+msgid "Domiciliul, studiile și calificarea"
+msgstr "Home address, education and qualification"
+
+#: src/features/my-data/my-data-pages.tsx
 msgid "Drumul tău obișnuit între casă și muncă. Un accident pe acest traseu, în durata lui normală, poate fi accident de muncă."
 msgstr "Your usual way between home and work. An accident on this route, within its normal duration, can be a work accident."
 
-#: src/features/my-data/my-data-page.tsx
+#: src/features/my-data/employee-facts.ts
+msgid "durata"
+msgstr "duration"
+
+#: src/features/my-data/employee-facts.ts
 msgid "Durata"
 msgstr "Duration"
 
@@ -1119,6 +1157,10 @@ msgstr "Every training session you took part in, the most recent first. The shee
 #: src/features/participation/privacy-notice.tsx
 msgid "Fiind și lucrător, vezi și instruirile tale, fișele tale și datele tale de identificare."
 msgstr "As you are also an employee, you also see your own training sessions, sheets and identification details."
+
+#: src/features/account/account-page.tsx
+msgid "Firma"
+msgstr "Company"
 
 #: src/features/signing/signing-messages.ts
 msgid "Firma nu mai este activă în aplicație, așa că nu se mai semnează nimic pentru ea."
@@ -1246,7 +1288,7 @@ msgstr "Photograph your ID card"
 msgid "Funcția"
 msgstr "Position"
 
-#: src/features/my-data/my-data-page.tsx
+#: src/features/my-data/employee-facts.ts
 msgid "Funcția din contract"
 msgstr "Contract title"
 
@@ -1255,7 +1297,11 @@ msgstr "Contract title"
 msgid "Gata"
 msgstr "Done"
 
-#: src/features/my-data/my-data-page.tsx
+#: src/features/my-data/employee-facts.ts
+msgid "grupa sanguină"
+msgstr "blood group"
+
+#: src/features/my-data/employee-facts.ts
 msgid "Grupa sanguină"
 msgstr "Blood group"
 
@@ -1284,6 +1330,12 @@ msgstr "Back"
 #: src/features/signing/signing-page.tsx
 msgid "Înapoi la Acasă"
 msgstr "Back to Home"
+
+#: src/features/account/analytics-about-page.tsx
+#: src/features/my-data/my-data-pages.tsx
+#: src/features/participation/privacy-notice-page.tsx
+msgid "Înapoi la Contul meu"
+msgstr "Back to My account"
 
 #: src/features/work-accidents/statement-page.tsx
 msgid "Înapoi la declarație"
@@ -1319,12 +1371,13 @@ msgstr "Start the test"
 msgid "Închide"
 msgstr "Close"
 
+#: src/features/account/analytics-about-page.tsx
 #: src/features/account/analytics-choices-section.tsx
 #: src/features/analytics-consent/analytics-consent-page.tsx
 msgid "Înregistrarea sesiunilor"
 msgstr "Session recordings"
 
-#: src/features/account/analytics-choices-section.tsx
+#: src/features/account/analytics-about-page.tsx
 msgid "Înregistrările le vede doar echipa SSM Ușor. Nu evaluăm pe nimeni după ele și nu le arătăm angajatorului sau prestatorului SSM."
 msgstr "Only the SSM Ușor team sees the recordings. We never use them to evaluate anyone, and we do not show them to the employer or the SSM provider."
 
@@ -1440,7 +1493,8 @@ msgstr "You started it; you carry on where you left off."
 msgid "L-ai semnat pe {0}. Așteaptă semnătura angajatorului."
 msgstr "You signed it on {0}. Waiting for the employer's signature."
 
-#: src/features/my-data/my-data-page.tsx
+#: src/features/my-data/my-data-pages.tsx
+#: src/features/my-data/my-data-section.tsx
 msgid "La locul de muncă"
 msgstr "At work"
 
@@ -1448,7 +1502,7 @@ msgstr "At work"
 msgid "La zi"
 msgstr "Up to date"
 
-#: src/features/account/account-page.tsx
+#: src/features/language/language-picker.tsx
 msgid "Limba"
 msgstr "Language"
 
@@ -1459,6 +1513,14 @@ msgstr "Language: {name}"
 #: src/components/file-link-button.tsx
 msgid "Linkul nu s-a putut pregăti. Apasă ca să încerci din nou."
 msgstr "The link could not be prepared. Tap to try again."
+
+#: src/features/my-data/employee-facts.ts
+msgid "Lipsesc {names}"
+msgstr "Missing: {names}"
+
+#: src/features/my-data/employee-facts.ts
+msgid "Lipsește {names}"
+msgstr "Missing: {names}"
 
 #: src/features/work-accidents/statement-form.tsx
 msgid "Localitatea"
@@ -1510,7 +1572,7 @@ msgstr "Something still needs filling in before you sign."
 msgid "Mai multe despre cum sunt păstrate și protejate datele găsești în <0>politica de confidențialitate</0>."
 msgstr "You can read more about how the data is kept and protected in the <0>privacy policy</0>."
 
-#: src/features/account/analytics-choices-section.tsx
+#: src/features/account/analytics-about-page.tsx
 msgid "Mai multe găsești în <0>politica de confidențialitate</0>."
 msgstr "Read more in the <0>privacy policy</0>."
 
@@ -1522,11 +1584,15 @@ msgstr "Less"
 msgid "Mama, prenumele"
 msgstr "Mother's first name"
 
-#: src/features/my-data/my-data-page.tsx
+#: src/features/my-data/employee-facts.ts
+msgid "marca"
+msgstr "employee number"
+
+#: src/features/my-data/employee-facts.ts
 msgid "Marca"
 msgstr "Employee no."
 
-#: src/features/my-data/my-data-page.tsx
+#: src/features/my-data/employee-facts.ts
 msgid "Mașina personală"
 msgstr "Own car"
 
@@ -1550,7 +1616,7 @@ msgstr "Menu"
 msgid "Mergi la pagina principală"
 msgstr "Go to the home page"
 
-#: src/features/my-data/my-data-page.tsx
+#: src/features/my-data/employee-facts.ts
 msgid "Mijloace de transport"
 msgstr "Means of transport"
 
@@ -1727,7 +1793,7 @@ msgstr "We have no email or phone to send you a signing code. The specialist wil
 msgid "nu e cazul"
 msgstr "not applicable"
 
-#: src/features/my-data/my-data-page.tsx
+#: src/features/my-data/employee-facts.ts
 msgid "Nu faci navetă"
 msgstr "You do not commute"
 
@@ -1775,7 +1841,7 @@ msgstr "The number does not look right. Write it with a leading 0, for example 0
 msgid "Nume"
 msgstr "Name"
 
-#: src/features/my-data/my-data-page.tsx
+#: src/features/my-data/employee-facts.ts
 msgid "Nume și prenume"
 msgstr "Full name"
 
@@ -1823,7 +1889,7 @@ msgstr "The statement shows your identification details: name, personal numeric 
 msgid "Pe declarație apar numele tău, angajatorul și funcția ta, pe care angajatorul le are deja."
 msgstr "The statement shows your name, your employer and your job title, which your employer already holds."
 
-#: src/features/my-data/my-data-page.tsx
+#: src/features/my-data/employee-facts.ts
 msgid "Pe jos"
 msgstr "On foot"
 
@@ -1848,6 +1914,7 @@ msgid "Poate a fost scos din evidența companiei."
 msgstr "They may have been removed from the company's records."
 
 #: src/app/portal-footer.tsx
+#: src/features/account/analytics-choices-section.tsx
 #: src/features/analytics-consent/analytics-consent-page.tsx
 msgid "Politica de confidențialitate"
 msgstr "Privacy policy"
@@ -1872,7 +1939,7 @@ msgstr "The portal opens with the email address or phone number your invitation 
 msgid "Portalul SSM Ușor"
 msgstr "SSM Ușor portal"
 
-#: src/features/my-data/my-data-page.tsx
+#: src/features/my-data/employee-facts.ts
 msgid "Post de lucru"
 msgstr "Job position"
 
@@ -1908,10 +1975,6 @@ msgstr "Too many attempts. Wait a little and try again."
 msgid "Pregătim fișierul…"
 msgstr "Preparing the file…"
 
-#: src/features/account/account-page.tsx
-msgid "Prestator SSM"
-msgstr "SSM provider"
-
 #. placeholder {0}: item.organizationName
 #. placeholder {0}: participation.organizationName
 #: src/app/portal-footer.tsx
@@ -1935,15 +1998,16 @@ msgstr "Profession"
 msgid "Promovat"
 msgstr "Passed"
 
-#: src/features/my-data/my-data-page.tsx
+#: src/features/my-data/employee-facts.ts
 msgid "Punct de lucru"
 msgstr "Workplace"
 
+#: src/features/my-data/employee-facts.ts
 #: src/lib/labels.ts
 msgid "punctul de lucru"
 msgstr "workplace"
 
-#: src/features/account/analytics-choices-section.tsx
+#: src/features/account/analytics-about-page.tsx
 msgid "Putem revedea ce s-a întâmplat pe ecranul tău, ca să aflăm unde se blochează oamenii. Numele, datele personale și ce scrii sunt ascunse."
 msgstr "We can play back what happened on your screen, to find where people get stuck. Names, personal data and what you type are hidden."
 
@@ -2012,11 +2076,11 @@ msgstr "Result"
 msgid "Rezultatul este înregistrat și apare în fișa ta individuală."
 msgstr "The result is recorded and appears on your individual sheet."
 
-#: src/features/my-data/my-data-page.tsx
+#: src/features/my-data/employee-facts.ts
 msgid "Rh negativ"
 msgstr "Rh negative"
 
-#: src/features/my-data/my-data-page.tsx
+#: src/features/my-data/employee-facts.ts
 msgid "Rh pozitiv"
 msgstr "Rh positive"
 
@@ -2024,7 +2088,11 @@ msgstr "Rh positive"
 msgid "Rubrica era deja semnată."
 msgstr "The field was already signed."
 
-#: src/features/my-data/my-data-page.tsx
+#: src/features/my-data/employee-facts.ts
+msgid "ruta"
+msgstr "route"
+
+#: src/features/my-data/employee-facts.ts
 msgid "Ruta"
 msgstr "Route"
 
@@ -2045,13 +2113,16 @@ msgstr "Entr."
 msgid "Scadentă"
 msgstr "Due"
 
+#: src/features/account/account-page.tsx
+msgid "Schimbă"
+msgstr "Change"
+
 #: src/features/signing/signing-page.tsx
 msgid "Schimbă ce semnezi"
 msgstr "Change what you sign"
 
 #: src/app/account-menu.tsx
 #: src/app/portal-menu.tsx
-#: src/features/account/account-page.tsx
 msgid "Schimbă firma"
 msgstr "Change company"
 
@@ -2289,6 +2360,10 @@ msgstr "The signing session has expired. Ask for a new code."
 msgid "Sesiunea ta în portal a expirat. Ieși din cont și intră din nou."
 msgstr "Your portal session has expired. Sign out and sign in again."
 
+#: src/features/account/account-page.tsx
+msgid "Setări"
+msgstr "Settings"
+
 #: src/lib/labels.ts
 msgid "Situații de urgență (SU)"
 msgstr "Emergency situations (SU)"
@@ -2305,13 +2380,9 @@ msgstr "The specialist must first add an email or a phone for you, where you rec
 msgid "Spune-i specialistului SSM de la {organizationName}"
 msgstr "Tell your SSM specialist at {organizationName}"
 
-#: src/features/my-data/provider-box.tsx
+#: src/features/my-data/my-data-section.tsx
 msgid "Spune-i specialistului SSM: {name}"
 msgstr "Tell the SSM specialist: {name}"
-
-#: src/features/my-data/provider-box.tsx
-msgid "Spune-i specialistului SSM: {name}, <0>{phone}</0>."
-msgstr "Tell the SSM specialist: {name}, <0>{phone}</0>."
 
 #: src/features/signing/sms-refusal-notice.tsx
 msgid "Spune-i specialistului SSM."
@@ -2333,17 +2404,25 @@ msgstr "The training state of each employee; open one for their training session
 msgid "Strada"
 msgstr "Street"
 
-#: src/features/my-data/my-data-page.tsx
+#: src/features/my-data/employee-facts.ts
 msgid "Studii"
 msgstr "Education"
+
+#: src/features/my-data/employee-facts.ts
+msgid "studiile"
+msgstr "education"
 
 #: src/lib/labels.ts
 msgid "SU"
 msgstr "SU"
 
-#: src/features/home/ask-provider.tsx
+#: src/components/ask-provider.tsx
 msgid "Sună"
 msgstr "Call"
+
+#: src/features/my-data/my-data-section.tsx
+msgid "Sună la {name}, {phone}"
+msgstr "Call {name}, {phone}"
 
 #: src/features/tests/tests-section.tsx
 msgid "Susține testul"
@@ -2457,11 +2536,11 @@ msgstr "All employees"
 msgid "Transcrisă de pe fișă. Semnată pe hârtie."
 msgstr "Transcribed from the paper sheet. Signed on paper."
 
-#: src/features/my-data/my-data-page.tsx
+#: src/features/my-data/employee-facts.ts
 msgid "Transport asigurat de angajator"
 msgstr "Transport provided by the employer"
 
-#: src/features/my-data/my-data-page.tsx
+#: src/features/my-data/employee-facts.ts
 msgid "Transport public"
 msgstr "Public transport"
 
@@ -2469,7 +2548,8 @@ msgstr "Public transport"
 msgid "traseul de deplasare"
 msgstr "commute route"
 
-#: src/features/my-data/my-data-page.tsx
+#: src/features/my-data/my-data-pages.tsx
+#: src/features/my-data/my-data-section.tsx
 msgid "Traseul de deplasare"
 msgstr "Commute"
 
@@ -2490,9 +2570,17 @@ msgstr "Send to the specialist"
 msgid "Trimite testul"
 msgstr "Submit the test"
 
-#: src/features/my-data/my-data-page.tsx
-msgid "Un câmp necompletat apare gol și pe fișă, în afară de traseul de deplasare, pe care fișa SSM îl cere."
-msgstr "A field left empty is also blank on the sheet, except the commute, which the SSM sheet requires."
+#: src/features/my-data/my-data-pages.tsx
+msgid "Un câmp necompletat apare gol și pe fișă, în afară de punctul de lucru, pe care fișa îl poate cere."
+msgstr "A field left empty is also blank on the sheet, except the workplace, which the sheet may require."
+
+#: src/features/my-data/my-data-pages.tsx
+msgid "Un câmp necompletat apare gol și pe fișă, în afară de rută, pe care fișa SSM o cere."
+msgstr "A field left empty is also blank on the sheet, except the route, which the work safety sheet requires."
+
+#: src/features/my-data/my-data-pages.tsx
+msgid "Un câmp necompletat apare gol și pe fișă."
+msgstr "A field left empty is also blank on the sheet."
 
 #: src/features/tests/test-result.tsx
 msgid "Unde ai greșit"
@@ -2506,7 +2594,7 @@ msgstr "Next: {day}"
 msgid "Următorul test anual: {nextAnnual}"
 msgstr "Next annual test: {nextAnnual}"
 
-#: src/features/account/analytics-choices-section.tsx
+#: src/features/account/analytics-about-page.tsx
 msgid "Vedem ce pagini deschizi, ce butoane apeși și ce erori tehnice apar, ca să știm ce avem de îmbunătățit."
 msgstr "We see which pages you open, which buttons you press and which technical errors occur, so we know what to improve."
 

@@ -15,8 +15,8 @@ the portal has no password.
 | `/`                             | _Acasă_; for a client administrator also the client's responsible persons     |
 | `/instruiri`                    | _Instruiri_: the participant's records and the two individual training sheets |
 | `/instruiri/test/$domain/$test` | A knowledge test: the study card, the sitting and the result                  |
-| `/datele-mele`                  | _Datele mele_: the identification data the sheets print                       |
-| `/contul-meu`                   | _Contul meu_: the sign-in address, the client, the provider, sign out         |
+| `/contul-meu`                   | _Contul meu_: the person's data, the settings, the privacy choices, sign out  |
+| `/contul-meu/…`                 | _Datele mele_ in three pages, and what the analytics choices let us see       |
 | `/informare`                    | The privacy notice, read-only                                                 |
 | `/angajati`                     | The client's employees with a filter by name, for a client administrator      |
 | `/angajati/$employeeId`         | One employee's records and sheets, for a client administrator                 |
@@ -41,8 +41,9 @@ null or older than `currentPrivacyNoticeVersion` (`packages/contracts/src/partic
 participant reads it again. It links the privacy policy at `https://ssmusor.ro/confidentialitate`.
 
 **The analytics choices** of [ADR 056](architecture/adr-056-analytics-and-session-replay.md) are the
-_Confidențialitate_ card of _Contul meu_ (`src/features/account/analytics-choices-section.tsx`):
-usage analytics and session replay, each saved at once. They belong to the account, not to one
+_Confidențialitate_ section of _Contul meu_ (`src/features/account/analytics-choices-section.tsx`):
+usage analytics and session replay, each a switch with a short description, saved at once. The full
+explanation is one tap away, on `/contul-meu/ce-vedem`. They belong to the account, not to one
 participation, and are separate from "Am înțeles": no page depends on them. The notice only says
 that they exist and where to change them. Whatever has no answer yet is asked once per visit, on a
 screen after the notice (`src/features/analytics-consent/analytics-consent-page.tsx`), which the
@@ -60,8 +61,16 @@ job title, workplace and roles open under the name. An administrator who is also
 their own training too. The privacy notice tells an administrator that they see the employees'
 records and sheets on the employer's behalf, under the same laws.
 
+**Contul meu** (`src/features/account/`) carries the person's name as its title. Below it, a worker,
+also one who is an administrator, has _Datele mele_ (`src/features/my-data/`): three rows, each
+opening a page of facts and saying what is inside or, in the warning tone, which fields are not
+filled in, and a row that calls the provider about a mistake. The fields, their values and how a
+sentence names a missing one are defined once, in `employee-facts.ts`. _Setări_ has the sign-in
+address and the firm, with _Schimbă_ when there are several; below 1024 px also the language and the
+appearance, whose buttons on a desktop are in the header.
+
 **The shell** (`src/app/portal-shell.tsx`) is a header, the page and a quiet footer. The places
-come from `src/app/places.ts`: an employee has _Acasă_, _Instruiri_ and _Datele mele_; a client
+come from `src/app/places.ts`: an employee has _Acasă_ and _Instruiri_; a client
 administrator _Acasă_ and _Lucrători_, plus an employee's own places when they are one too. The
 header (`src/app/portal-header.tsx`) shows them in two ways:
 
@@ -88,7 +97,7 @@ Pages lay out in a 64 rem column with 20 px gutters on a phone and 32 px from 64
 (`pageColumn` in `src/components/page.tsx`), in two columns from 1024 px: _Acasă_ with a side
 column of 25 rem, _Instruiri_ and an
 employee's page 8 + 4 (the sheets stick in the right column; on a phone they come first, as
-compact rows), _Datele mele_ 8 + 4. The footer names the provider and links the notice, the
+compact rows), _Contul meu_ in two equal ones. The footer names the provider and links the notice, the
 privacy policy and the commit version. The public pages, sign-in, `/alege`, the first-sign-in
 privacy notice, no access and not found, render inside the portal's own `PublicFrame`
 (`src/app/public-frame.tsx`): the logo and the language button on top, a card, and behind it an

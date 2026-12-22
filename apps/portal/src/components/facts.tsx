@@ -64,11 +64,14 @@ export function FactRows({
   return (
     <dl data-testid={testId} className={cn(cardClass, 'divide-y overflow-hidden')}>
       {facts.map(({ label, value }) => (
-        <div key={label} className="flex justify-between gap-4 px-4 py-3 text-[0.9375rem]">
+        <div
+          key={label}
+          className="flex flex-wrap justify-between gap-x-4 px-4 py-3 text-[0.9375rem]"
+        >
           <dt data-replay-copy className="shrink-0 text-muted-foreground">
             {label}
           </dt>
-          <dd className="min-w-0 text-right font-medium wrap-anywhere">{value ?? <NotFilled />}</dd>
+          <dd className="grow text-right font-medium wrap-anywhere">{value ?? <NotFilled />}</dd>
         </div>
       ))}
     </dl>

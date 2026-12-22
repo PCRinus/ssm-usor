@@ -9,7 +9,8 @@ import {
   useSetPortalLanguage,
 } from '@/api/generated/api';
 import { type Locale, useRequestedLocale } from '@/app/i18n';
-import { Picker, type PickerOption } from '@/components/picker';
+import { Picker, type PickerLook, type PickerOption } from '@/components/picker';
+import { RowContent } from '@/components/rows';
 import type { Participation } from '@/features/participation/participation-context';
 import { useApiRequest } from '@/lib/request';
 
@@ -21,13 +22,20 @@ const options: PickerOption<Locale>[] = [
   { value: 'en', label: 'English', lang: 'en' },
 ];
 
-function LanguagePicker({ onChoose }: { onChoose: (locale: Locale) => void }) {
+function LanguagePicker({
+  look = 'pill',
+  onChoose,
+}: {
+  look?: PickerLook;
+  onChoose: (locale: Locale) => void;
+}) {
   const { t, i18n } = useLingui();
   const requested = useRequestedLocale() ?? i18n.locale;
   const selected = options.find(({ value }) => value === requested) ?? options[0]!;
   const name = selected.label;
   return (
     <Picker
+      look={look}
       testId="language"
       label={t`Limba: ${name}`}
       title={t`Alege limba`}
@@ -42,8 +50,14 @@ function LanguagePicker({ onChoose }: { onChoose: (locale: Locale) => void }) {
       value={selected.value}
       onChoose={onChoose}
     >
-      <Globe aria-hidden="true" className="size-4.5" />
-      <span className="max-[22.5rem]:hidden">{name}</span>
+      {look === 'row' ? (
+        <RowContent replayCopy title={t`Limba`} value={<span data-replay-copy>{name}</span>} />
+      ) : (
+        <>
+          <Globe aria-hidden="true" className="size-4.5" />
+          <span className="max-[22.5rem]:hidden">{name}</span>
+        </>
+      )}
     </Picker>
   );
 }
@@ -52,7 +66,13 @@ export function DeviceLanguagePicker() {
   return <LanguagePicker onChoose={chooseDeviceLocale} />;
 }
 
-export function ParticipantLanguagePicker({ participation }: { participation: Participation }) {
+export function ParticipantLanguagePicker({
+  participation,
+  look = 'pill',
+}: {
+  participation: Participation;
+  look?: PickerLook;
+}) {
   const apiRequest = useApiRequest();
   const queryClient = useQueryClient();
   const save = useSetPortalLanguage({ request: apiRequest });
@@ -85,5 +105,5 @@ export function ParticipantLanguagePicker({ participation }: { participation: Pa
     );
   }
 
-  return <LanguagePicker onChoose={choose} />;
+  return <LanguagePicker look={look} onChoose={choose} />;
 }

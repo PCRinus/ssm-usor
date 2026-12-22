@@ -6,6 +6,7 @@ import {
   useListPortalClientSignatureRequests,
   useListPortalResponsiblePersons,
 } from '@/api/generated/api';
+import { AskProvider } from '@/components/ask-provider';
 import { Page, PageHeader, PageLoading } from '@/components/page';
 import {
   isAdministrator,
@@ -15,7 +16,6 @@ import {
 import { AccidentDocuments } from '@/features/work-accidents/accident-documents';
 import { useApiRequest } from '@/lib/request';
 
-import { AskProvider } from './ask-provider';
 import { OwnTraining } from './own-training';
 import { ResponsiblePersons } from './responsible-persons';
 import { useTodos } from './todo';

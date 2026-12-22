@@ -1,6 +1,6 @@
 import '@/test/api-mock';
 
-import { screen, within } from '@testing-library/react';
+import { act, cleanup, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { record } from 'posthog-js/rrweb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -19,12 +19,14 @@ import {
   useListPortalTrainingRecords,
 } from '@/api/generated/api';
 import { portalReplay } from '@/app/observability/posthog';
+import { chooseTheme } from '@/features/theme/theme';
 import {
   disposeRuntimes,
   employeeData,
   fakeAuthClient,
   fakeSession,
   mockFailure,
+  mockPending,
   mockQuery,
   mountPortal,
   participation,
@@ -95,7 +97,7 @@ describe('Acasă', () => {
 
   it('names the provider to ask, with a button that calls them', async () => {
     mountPortal(signedIn(), '/');
-    const ask = await screen.findByTestId('home-ask');
+    const ask = await screen.findByTestId('ask-provider');
     expect(ask.textContent).toContain(employeeData().provider.name);
     expect(within(ask).getByRole('link', { name: 'Sună' }).getAttribute('href')).toBe(
       'tel:0722000111'
@@ -108,7 +110,7 @@ describe('Acasă', () => {
       provider: { ...employeeData().provider, phone: null },
     });
     mountPortal(signedIn(), '/');
-    expect(within(await screen.findByTestId('home-ask')).queryByRole('link')).toBeNull();
+    expect(within(await screen.findByTestId('ask-provider')).queryByRole('link')).toBeNull();
   });
 
   it('keeps what there is to do in view when the employee data cannot be read', async () => {
@@ -118,7 +120,7 @@ describe('Acasă', () => {
     expect(await screen.findByTestId('home-todo')).toBeTruthy();
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Pop Ana');
     expect(within(screen.getByTestId('home-training')).getByRole('button')).toBeTruthy();
-    expect(screen.queryByTestId('home-ask')).toBeNull();
+    expect(screen.queryByTestId('ask-provider')).toBeNull();
   });
 
   it('counts a worker once, overdue before due, and opens the one worker it names', async () => {
@@ -443,64 +445,142 @@ describe('Instruiri', () => {
 });
 
 describe('Datele mele', () => {
+  const open = async (path: string) => {
+    mountPortal(signedIn(), `/contul-meu/${path}`);
+    const data = await screen.findByTestId('my-data');
+    return (label: string) => within(data).queryByText(label)?.nextElementSibling?.textContent;
+  };
+  const note = () => screen.getByTestId('my-data-note').textContent;
+
   it('keeps the form labels readable in replay without employee or medical details', async () => {
-    mountPortal(signedIn(), '/datele-mele');
-    await screen.findByTestId('my-data');
     const events: unknown[] = [];
-    const stop = record({ ...portalReplay, emit: (event) => events.push(event) });
-    stop?.();
+    for (const path of ['', '/la-locul-de-munca', '/date-personale', '/traseul-de-deplasare']) {
+      const { dispose } = mountPortal(signedIn(), `/contul-meu${path}`);
+      await screen.findByText(path ? 'Ai o întrebare?' : 'Ceva nu e corect?');
+      record({ ...portalReplay, emit: (event) => events.push(event) })?.();
+      dispose();
+      cleanup();
+    }
 
     const replay = JSON.stringify(events);
     expect(replay).toContain('Nume și prenume');
     expect(replay).toContain('Grupa sanguină');
-    expect(replay).not.toMatch(/Pop Ana|M-17|Atelierul din Lugoj|Timișoara|Rh pozitiv/);
+    expect(replay).not.toMatch(
+      /Pop Ana|M-17|Tâmplar|Atelierul din Lugoj|Timișoara|Rh pozitiv|strada Lungă|15 minute|0722|ana@/
+    );
   });
 
-  it('shows the identification data as the sheets print it and who corrects it', async () => {
-    mountPortal(signedIn(), '/datele-mele');
+  it('opens each part of the data from Contul meu, with what is inside or what is missing', async () => {
+    mountPortal(signedIn(), '/contul-meu');
 
-    const data = await screen.findByTestId('my-data');
-    const fact = (label: string) =>
-      within(data).getByText(label).nextElementSibling?.textContent ?? '';
-    expect(
-      within(data)
-        .getAllByRole('heading', { level: 2 })
-        .map((heading) => heading.textContent)
-    ).toEqual(['La locul de muncă', 'Date personale', 'Traseul de deplasare']);
+    const work = await screen.findByTestId('my-data-work');
+    expect(work.textContent).toBe('La locul de muncăTâmplar, Atelierul din Lugoj');
+    expect(screen.getByTestId('my-data-personal').textContent).toBe(
+      'Date personaleLipsesc autorizațiile'
+    );
+    expect(screen.getByTestId('my-data-commute').textContent).toBe(
+      'Traseul de deplasare15 minute, pe jos'
+    );
+
+    await userEvent.click(work);
+    expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe(
+      'La locul de muncă'
+    );
+    await userEvent.click(screen.getByRole('link', { name: 'Înapoi la Contul meu' }));
+    expect(await screen.findByTestId('account-page')).toBeTruthy();
+  });
+
+  it('names every field the page shows as not filled', async () => {
+    const data = employeeData();
+    Object.assign(data.employee, {
+      workplace: null,
+      birthDate: null,
+      birthPlace: null,
+      homeAddress: null,
+      bloodGroup: null,
+      rhFactor: null,
+      education: null,
+      commuteRoute: null,
+      commuteMinutes: null,
+    });
+    mockQuery(useGetPortalEmployeeData, data);
+    mountPortal(signedIn(), '/contul-meu');
+
+    expect((await screen.findByTestId('my-data-work')).textContent).toContain(
+      'Lipsește punctul de lucru'
+    );
+    expect(screen.getByTestId('my-data-personal').textContent).toContain(
+      'Lipsesc data și locul nașterii, domiciliul, grupa sanguină și încă 2'
+    );
+    expect(screen.getByTestId('my-data-commute').textContent).toContain('Lipsesc ruta și durata');
+  });
+
+  it('says what the personal data holds when nothing is missing', async () => {
+    const data = employeeData();
+    data.employee.authorizations = 'Stivuitorist';
+    mockQuery(useGetPortalEmployeeData, data);
+    mountPortal(signedIn(), '/contul-meu');
+
+    expect((await screen.findByTestId('my-data-personal')).textContent).not.toContain('Lips');
+  });
+
+  it('calls the provider about a mistake, or only names them without a phone', async () => {
+    const { dispose } = mountPortal(signedIn(), '/contul-meu');
+    const correction = await screen.findByTestId('my-data-correction');
+    expect(correction.getAttribute('href')).toBe('tel:0722000111');
+    expect(correction.textContent).toContain('Sună la Prevenție Vest S.R.L., 0722 000 111');
+    dispose();
+    cleanup();
+
+    const data = employeeData();
+    data.provider.phone = null;
+    mockQuery(useGetPortalEmployeeData, data);
+    mountPortal(signedIn(), '/contul-meu');
+    const named = await screen.findByTestId('my-data-correction');
+    expect(named.tagName).not.toBe('A');
+    expect(named.textContent).toContain('Spune-i specialistului SSM: Prevenție Vest S.R.L.');
+  });
+
+  it('shows the data about the work', async () => {
+    const fact = await open('la-locul-de-munca');
     expect(fact('Nume și prenume')).toBe('Pop Ana');
     expect(fact('Marca')).toBe('M-17');
+    expect(fact('Post de lucru')).toBe('Tâmplar');
+    expect(fact('Funcția din contract')).toBe('Tâmplar universal');
     expect(fact('Punct de lucru')).toBe('Atelierul din Lugoj');
     expect(fact('Angajat din')).toBe('15 februarie 2024');
-    expect(fact('Data și locul nașterii')).toBe('4 mai 1990, Timișoara');
-    expect(fact('Grupa sanguină')).toBe('A(II), Rh pozitiv');
-    expect(fact('Autorizații')).toBe('Necompletat');
-    expect(within(data).queryByText('Adresa unde locuiești')).toBeNull();
-    expect(fact('Ruta')).toBe('Pe jos, pe strada Lungă');
-    expect(fact('Mijloace de transport')).toBe('Pe jos');
-    expect(fact('Durata')).toBe('15 minute');
-    expect(data.textContent).toContain('accident de muncă');
-
-    const correction = screen.getByTestId('my-data-correction');
-    expect(correction.textContent).toContain('Ceva nu e corect?');
-    expect(correction.textContent).toContain(
-      'Spune-i specialistului SSM: Prevenție Vest S.R.L., 0722 000 111.'
-    );
-    expect(within(correction).getByRole('link', { name: '0722 000 111' })).toHaveProperty(
-      'href',
-      'tel:0722000111'
-    );
+    expect(note()).toBe('Un câmp necompletat apare gol și pe fișă.');
   });
 
-  it('shows where the worker lives when the specialist wrote an address apart from the domicile', async () => {
+  it('does not say that a sheet leaves an unfilled workplace empty', async () => {
+    const data = employeeData();
+    data.employee.workplace = null;
+    mockQuery(useGetPortalEmployeeData, data);
+    const fact = await open('la-locul-de-munca');
+    expect(fact('Punct de lucru')).toBe('Necompletat');
+    expect(note()).toContain('în afară de punctul de lucru');
+  });
+
+  it('shows the personal data and who to ask about it', async () => {
+    const fact = await open('date-personale');
+    expect(fact('Data și locul nașterii')).toBe('4 mai 1990, Timișoara');
+    expect(fact('Domiciliu')).toBe('Str. Lungă 5, Lugoj');
+    expect(fact('Grupa sanguină')).toBe('A(II), Rh pozitiv');
+    expect(fact('Studii')).toBe('Liceu');
+    expect(fact('Calificare')).toBe('Tâmplar');
+    expect(fact('Autorizații')).toBe('Necompletat');
+    expect(fact('Adresa unde locuiești')).toBeUndefined();
+    expect(note()).toBe('Un câmp necompletat apare gol și pe fișă.');
+    expect(screen.getByRole('link', { name: 'Sună' }).getAttribute('href')).toBe('tel:0722000111');
+  });
+
+  it('shows where the worker lives when the specialist wrote an address apart from the domicile, and that no sheet prints it', async () => {
     const data = employeeData();
     data.employee.residenceAddress = 'Str. Florilor 9, Timișoara';
     mockQuery(useGetPortalEmployeeData, data);
-    mountPortal(signedIn(), '/datele-mele');
-
-    const facts = await screen.findByTestId('my-data');
-    expect(within(facts).getByText('Adresa unde locuiești').nextElementSibling?.textContent).toBe(
-      'Str. Florilor 9, Timișoara'
-    );
+    const fact = await open('date-personale');
+    expect(fact('Adresa unde locuiești')).toBe('Str. Florilor 9, Timișoara');
+    expect(note()).toContain('Adresa unde locuiești nu apare pe fișă.');
   });
 
   it('lists the means of transport by name, the one typed apart last', async () => {
@@ -508,12 +588,11 @@ describe('Datele mele', () => {
     data.employee.commuteMeans = ['public_transport', 'on_foot'];
     data.employee.commuteMeansOther = 'Bacul de pe Mureș';
     mockQuery(useGetPortalEmployeeData, data);
-    mountPortal(signedIn(), '/datele-mele');
-
-    const facts = await screen.findByTestId('my-data');
-    expect(within(facts).getByText('Mijloace de transport').nextElementSibling?.textContent).toBe(
-      'Pe jos, Transport public, Bacul de pe Mureș'
-    );
+    const fact = await open('traseul-de-deplasare');
+    expect(fact('Ruta')).toBe('Pe jos, pe strada Lungă');
+    expect(fact('Mijloace de transport')).toBe('Pe jos, Transport public, Bacul de pe Mureș');
+    expect(fact('Durata')).toBe('15 minute');
+    expect(screen.getByTestId('my-data-page').textContent).toContain('accident de muncă');
   });
 
   it('marks an empty commute as not filled, since the SSM sheet needs it', async () => {
@@ -522,28 +601,67 @@ describe('Datele mele', () => {
     data.employee.commuteMeans = [];
     data.employee.commuteMinutes = 25;
     mockQuery(useGetPortalEmployeeData, data);
-    mountPortal(signedIn(), '/datele-mele');
+    const fact = await open('traseul-de-deplasare');
+    expect(fact('Ruta')).toBe('Necompletat');
+    expect(fact('Durata')).toBe('25 de minute');
+    expect(fact('Mijloace de transport')).toBeUndefined();
+    expect(note()).toContain('în afară de rută, pe care fișa SSM o cere');
+  });
 
-    const facts = await screen.findByTestId('my-data');
-    expect(within(facts).getByText('Ruta').nextElementSibling?.textContent).toBe('Necompletat');
-    expect(within(facts).getByText('Durata').nextElementSibling?.textContent).toBe('25 de minute');
-    expect(within(facts).queryByText('Mijloace de transport')).toBeNull();
+  it('sends an administrator without an employee row back to the account', async () => {
+    mockQuery(
+      useGetPortalMe,
+      portalMe(participation({ kind: 'client_administrator', employeeId: null }))
+    );
+    const runtime = mountPortal(signedIn(), '/contul-meu/date-personale');
+    expect(await screen.findByTestId('account-page')).toBeTruthy();
+    expect(runtime.router.state.location.pathname).toBe('/contul-meu');
   });
 });
 
 describe('Contul meu', () => {
-  it('shows the address signed in with, the client and the provider', async () => {
+  const heading = () => screen.getByRole('heading', { level: 1 });
+
+  it('names the worker, their position and number, the address signed in with and the firm', async () => {
     mountPortal(signedIn({ email: '', phone: '40721234567' }), '/contul-meu');
 
-    expect((await screen.findByTestId('account-address')).textContent).toBe('+40721234567');
+    expect((await screen.findByTestId('account-address')).textContent).toBe('+40 721 234 567');
+    expect(heading().textContent).toBe('Pop Ana');
+    expect(heading().nextElementSibling?.textContent).toBe('Tâmplar, marca M-17');
     expect(screen.getByTestId('account-client').textContent).toBe('Mobilă Bună S.A.');
-    expect(screen.getByTestId('account-provider').textContent).toBe('Prevenție Vest S.R.L.');
     expect(screen.queryByTestId('account-switch')).toBeNull();
     expect(screen.getByTestId('account-privacy-notice').getAttribute('href')).toBe('/informare');
     expect(screen.getByTestId('sign-out')).toBeTruthy();
   });
 
-  it('offers to switch the client when there are several', async () => {
+  it('names the role of an administrator, with their own data only when they are a worker too', async () => {
+    const administrator = { kind: 'client_administrator' as const };
+    mockQuery(useGetPortalMe, portalMe(participation(administrator)));
+    const { dispose } = mountPortal(signedIn(), '/contul-meu');
+    expect(await screen.findByTestId('account-my-data')).toBeTruthy();
+    expect(heading().nextElementSibling?.textContent).toBe('Administrator în portal');
+    dispose();
+    cleanup();
+
+    mockQuery(useGetPortalMe, portalMe(participation({ ...administrator, employeeId: null })));
+    mockPending(useGetPortalEmployeeData);
+    mountPortal(signedIn(), '/contul-meu');
+    expect(await screen.findByTestId('account-address')).toBeTruthy();
+    expect(screen.queryByText('Datele mele')).toBeNull();
+    expect(screen.queryByTestId('page-loading')).toBeNull();
+  });
+
+  it('keeps the settings and signing out when the data cannot be read', async () => {
+    mockFailure(useGetPortalEmployeeData, 500);
+    mountPortal(signedIn(), '/contul-meu');
+
+    expect(await screen.findByTestId('page-error')).toBeTruthy();
+    expect(heading().textContent).toBe('Pop Ana');
+    expect(screen.getByTestId('account-address')).toBeTruthy();
+    expect(screen.getByTestId('sign-out')).toBeTruthy();
+  });
+
+  it('offers to switch the firm when there are several', async () => {
     mockQuery(
       useGetPortalMe,
       portalMe(
@@ -555,6 +673,28 @@ describe('Contul meu', () => {
     mountPortal(signedIn(), '/contul-meu');
 
     expect((await screen.findByTestId('account-switch')).getAttribute('href')).toBe('/alege');
+  });
+
+  it('changes the appearance from its row, and leaves both rows to the header on a desktop', async () => {
+    const { dispose } = mountPortal(signedIn(), '/contul-meu');
+    const row = await screen.findByTestId('account-theme');
+    expect(row.textContent).toBe('AspectulAutomat');
+    await userEvent.click(within(row).getByRole('button', { name: 'Aspect: Automat' }));
+    await userEvent.click(await screen.findByTestId('theme-dark'));
+    expect(row.textContent).toBe('AspectulÎntunecat');
+    act(() => chooseTheme('auto'));
+    dispose();
+    cleanup();
+
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query === '(width >= 64rem)',
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    mountPortal(signedIn(), '/contul-meu');
+    expect(await screen.findByTestId('account-address')).toBeTruthy();
+    expect(screen.queryByTestId('account-theme')).toBeNull();
+    expect(screen.queryByTestId('account-language')).toBeNull();
   });
 
   it('shows the privacy notice again, read-only', async () => {

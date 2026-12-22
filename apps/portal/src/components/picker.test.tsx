@@ -14,6 +14,7 @@ it('opens as a sheet on a phone and gives the focus back to its button', async (
   const onChoose = vi.fn();
   render(
     <Picker
+      look="pill"
       testId="size"
       label="Size: Small"
       title="Choose the size"
