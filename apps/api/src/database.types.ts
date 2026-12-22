@@ -11470,6 +11470,10 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      admin_business_numbers: {
+        Args: { p_include_tests?: boolean; p_now?: string };
+        Returns: Json;
+      };
       admin_list_imports: {
         Args: {
           p_has_copy?: boolean;

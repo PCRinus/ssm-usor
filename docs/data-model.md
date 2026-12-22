@@ -2805,6 +2805,15 @@ and `employees`, oldest first: the employees of the organization's active client
 ones left out, hired by the month's last day and not left by it, the current month counted up
 to today.
 
+## Business numbers
+
+`admin_business_numbers(include_tests default false, now default now())`
+(`20261222150000_admin_business_numbers`), for the secret key only, returns the totals of the admin
+area's Numbers page as one `jsonb`, computed at each call and stored nowhere. It is a security
+definer function because it reads `audit.events`, which no API role can. `now` lets the tests pin
+the time. What each number counts, and which organizations are tests, is in
+[ADR 056](architecture/adr-056-analytics-and-session-replay.md#amendment-2026-12-22-the-business-numbers-and-how-each-is-counted).
+
 ## Working with the schema
 
 ```bash

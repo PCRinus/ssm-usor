@@ -11,6 +11,7 @@ import {
   mockAdminApi,
   mountAdmin,
 } from '@/test/admin-app';
+import { noNumbers } from '@/test/numbers';
 
 function fakeClient(initial: Session | null, afterSignIn: Session, afterVerify: Session) {
   let current = initial;
@@ -237,12 +238,14 @@ describe('the admin sections', () => {
     ['imports', 'No import matches these filters.', ['nav-imports']],
     ['legislation', 'No change matches these filters.', ['nav-legislation', 'tab-changes']],
     ['members', 'No members yet.', ['nav-members']],
+    ['numbers', 'No code was sent in this period.', ['nav-numbers']],
   ])('opens %s from the home page and marks it current', async (section, empty, current) => {
     mockAdminApi((url) => {
       if (url.pathname === '/api/legislation/changes') return Response.json({ items: [] });
       if (['/api/imports', '/api/members', '/api/impersonations'].includes(url.pathname)) {
         return Response.json(emptyPage);
       }
+      if (url.pathname === '/api/numbers') return Response.json(noNumbers);
       return undefined;
     });
     const runtime = mountAdmin('/');

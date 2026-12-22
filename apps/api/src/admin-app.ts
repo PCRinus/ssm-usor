@@ -23,6 +23,7 @@ import {
   recordVerifiedForm,
   resolveNoImpact,
 } from './modules/admin-legislation/handlers';
+import { getNumbers } from './modules/admin-numbers/handlers';
 
 // Served only by the Admin entrypoint, which the admin Worker reaches through a service binding;
 // the public `fetch` never mounts it (ADR 038). No CORS: the browser calls the admin Worker's
@@ -52,6 +53,7 @@ export function createAdminApp() {
   app.get('/legislation/acts', listActs);
   app.put('/legislation/acts/:id/verified-form', recordVerifiedForm);
   app.get('/legislation/runs', listRuns);
+  app.get('/numbers', getNumbers);
 
   app.notFound((c) =>
     c.json(

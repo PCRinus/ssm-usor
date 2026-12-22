@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root';
 import { Route as IndexRouteImport } from './routes/index';
 import { Route as EnrolRouteImport } from './routes/enrol';
 import { Route as MembersRouteImport } from './routes/members';
+import { Route as NumbersRouteImport } from './routes/numbers';
 import { Route as SignInRouteImport } from './routes/sign-in';
 import { Route as VerifyRouteImport } from './routes/verify';
 import { Route as ImportsIndexRouteImport } from './routes/imports/index';
@@ -34,6 +35,11 @@ const EnrolRoute = EnrolRouteImport.update({
 const MembersRoute = MembersRouteImport.update({
   id: '/members',
   path: '/members',
+  getParentRoute: () => rootRouteImport,
+} as any);
+const NumbersRoute = NumbersRouteImport.update({
+  id: '/numbers',
+  path: '/numbers',
   getParentRoute: () => rootRouteImport,
 } as any);
 const SignInRoute = SignInRouteImport.update({
@@ -81,6 +87,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute;
   '/enrol': typeof EnrolRoute;
   '/members': typeof MembersRoute;
+  '/numbers': typeof NumbersRoute;
   '/sign-in': typeof SignInRoute;
   '/verify': typeof VerifyRoute;
   '/imports/$id': typeof ImportsIdRoute;
@@ -94,6 +101,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute;
   '/enrol': typeof EnrolRoute;
   '/members': typeof MembersRoute;
+  '/numbers': typeof NumbersRoute;
   '/sign-in': typeof SignInRoute;
   '/verify': typeof VerifyRoute;
   '/imports/$id': typeof ImportsIdRoute;
@@ -108,6 +116,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute;
   '/enrol': typeof EnrolRoute;
   '/members': typeof MembersRoute;
+  '/numbers': typeof NumbersRoute;
   '/sign-in': typeof SignInRoute;
   '/verify': typeof VerifyRoute;
   '/imports/$id': typeof ImportsIdRoute;
@@ -123,6 +132,7 @@ export interface FileRouteTypes {
     | '/'
     | '/enrol'
     | '/members'
+    | '/numbers'
     | '/sign-in'
     | '/verify'
     | '/imports/$id'
@@ -136,6 +146,7 @@ export interface FileRouteTypes {
     | '/'
     | '/enrol'
     | '/members'
+    | '/numbers'
     | '/sign-in'
     | '/verify'
     | '/imports/$id'
@@ -149,6 +160,7 @@ export interface FileRouteTypes {
     | '/'
     | '/enrol'
     | '/members'
+    | '/numbers'
     | '/sign-in'
     | '/verify'
     | '/imports/$id'
@@ -163,6 +175,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute;
   EnrolRoute: typeof EnrolRoute;
   MembersRoute: typeof MembersRoute;
+  NumbersRoute: typeof NumbersRoute;
   SignInRoute: typeof SignInRoute;
   VerifyRoute: typeof VerifyRoute;
   ImportsIdRoute: typeof ImportsIdRoute;
@@ -194,6 +207,13 @@ declare module '@tanstack/react-router' {
       path: '/members';
       fullPath: '/members';
       preLoaderRoute: typeof MembersRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    '/numbers': {
+      id: '/numbers';
+      path: '/numbers';
+      fullPath: '/numbers';
+      preLoaderRoute: typeof NumbersRouteImport;
       parentRoute: typeof rootRouteImport;
     };
     '/sign-in': {
@@ -259,6 +279,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   EnrolRoute: EnrolRoute,
   MembersRoute: MembersRoute,
+  NumbersRoute: NumbersRoute,
   SignInRoute: SignInRoute,
   VerifyRoute: VerifyRoute,
   ImportsIdRoute: ImportsIdRoute,

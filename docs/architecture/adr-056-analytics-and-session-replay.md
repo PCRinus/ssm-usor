@@ -5,6 +5,7 @@
 - Amended 2026-12-21, [below](#amendment-2026-12-21-everyone-answers-before-they-enter): both choices are off until answered, and a screen asks for both answers. It ends the default of the 2026-12-17 amendment.
 - Amended 2026-12-21 also on [how long events are kept](#amendment-2026-12-21-events-are-kept-24-months).
 - Amended 2026-12-21 also on [the marketing site](#amendment-2026-12-21-a-cookie-card-on-the-marketing-site), which now asks about cookies.
+- Amended 2026-12-22 on [the business numbers](#amendment-2026-12-22-the-business-numbers-and-how-each-is-counted): what each measure counts, now that the admin area shows them.
 - Amends [ADR 009](adr-009-problem-report-intake.md) on PostHog startup, identity, URLs, Support and event retention, and [ADR 022](adr-022-participants-and-the-portal.md) on the scope of the portal notice.
 - Related: [#179](https://github.com/PCRinus/ssm-usor/issues/179) for external members and [#1544](https://github.com/PCRinus/ssm-usor/issues/1544) for marketing cookies.
 
@@ -200,3 +201,20 @@ The site, the app and the portal send to one PostHog project. PostHog names its 
 ### What does not change
 
 No profiles, replay, autocapture or surveys on the site, and nobody is identified there.
+
+## Amendment 2026-12-22: the business numbers and how each is counted
+
+The four measures are on the admin area's [Numbers page](../admin.md#the-numbers-page). One database function, `admin_business_numbers`, answers them live and stores nothing. It returns totals only: no breakdown by organization, member or place, so none of them can single anyone out.
+
+| Measure                          | Counts                                                                                                                                                                                                                                                                                                        | Over                                                                     |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| Do new organizations get started | Organizations whose first document revision was written within 7 days of creation, of those at least 7 days old                                                                                                                                                                                               | The last 12 weeks, by week from Monday in Bucharest                      |
+| Do organizations come back       | Of the organizations that did something 31 to 60 days ago, those that did it again in the last 30 days: a document written, a training held in the app, a knowledge test finished in the portal, an electronic signature, an AI import confirmed, or any of these                                             | Rolling 30 days, not calendar months, so no month is judged half through |
+| Do trials convert                | Trials whose first payment came by 7 days after their end. The first charge falls on the trial's last day and can wait for a bank confirmation, so "by trial end" would miss most of them. Later payments are shown apart                                                                                     | Trials that ended 7 to 97 days ago                                       |
+| Is signing reliable              | Signing sessions by outcome: everything signed, some of it, nothing though the code was accepted, a wrong code three times, a code that expired. A session is one code sent, so signing tried again in it counts once. A session still open is left out, and so is one whose items went with a deleted client | Codes sent in the last 30 days                                           |
+
+**Sources.** Work is read from the [audit log](adr-033-audit-log.md), which outlives a deleted client and names an impersonation, so what an admin did as a member is left out. Imports are not audited: theirs are compared with the times of the impersonations. Paper records typed in are left out, since they show data entry and not use. The log starts on 2026-11-01.
+
+**Test organizations** are left out unless the admin asks for them: an organization that is or ever was a tester's (`tester_allowances`, or a change of its subscription that says so), one with a platform admin among its members, and one without a subscription row, which is seeded or older than billing. The page says how many there are.
+
+**What it does not show.** A code that could not be sent leaves no session, and why an item failed to sign goes only to the API's log. Once organizations are deleted 30 days after their access ends ([#1657](https://github.com/PCRinus/ssm-usor/issues/1657)), the ones that never paid would vanish from the trials and the new organizations and make both look better, so that work must keep a count of them.
