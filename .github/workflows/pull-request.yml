@@ -219,6 +219,9 @@ jobs:
       - name: Start the local Supabase stack and build the PDF converter in the background
         shell: bash
         run: |
+          # The stack's ports are in the range Linux gives to outgoing connections, so one of the
+          # image downloads can hold 54322 when the database asks for it.
+          sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
           # shellcheck disable=SC2016
           nohup bash -c '
             supabase start -x studio,imgproxy,mailpit,postgres-meta,edge-runtime,logflare,vector,supavisor,realtime \
@@ -357,6 +360,7 @@ jobs:
       - name: Start the local Supabase stack in the background
         shell: bash
         run: |
+          sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
           # shellcheck disable=SC2016
           nohup bash -c '
             supabase start -x studio,imgproxy,mailpit,postgres-meta,edge-runtime,logflare,vector,supavisor,realtime \
