@@ -47,7 +47,7 @@ sources:
 O organizație cu mai multe semnale apare o singură dată.
 
 - **Angajează**: loc de muncă liber la ANOFM. Semnalul apare pentru angajatori cu cel mult 2 angajați în ultimul bilanț sau pentru posturi în alt județ decât sediul. Apare și pentru firme înființate în ultimele 24 de luni cu cel mult 9 angajați ori număr necunoscut. București și Ilfov contează ca un singur județ. Rămâne cât timp anunțul este deschis.
-- **Firmă nouă**: societate înregistrată în ultimele 90 de zile, din datele ONRC. Pot trece câteva săptămâni până când o firmă nou înregistrată apare în Radar. Semnalul rămâne 90 de zile de la înregistrare.
+- **Firmă nouă**: societate înregistrată în ultimele 90 de zile, din datele ONRC. Pot trece câteva săptămâni până când o firmă nou înregistrată apare în Radar.
 - **Personal în creștere**: firma a trecut de la 0 angajați într-un bilanț anual la cel puțin 1 în următorul, din bilanțurile Ministerului Finanțelor. Bilanțurile fără număr completat nu intră în comparație. Rămâne 12 luni.
 - **Achiziție publică SSM/SU**: instituție publică care a cumpărat servicii SSM sau SU, din datele SEAP. Rămâne 12 luni.
 
@@ -85,13 +85,13 @@ Dacă același număr apare la mai multe organizații cu semnale active în Rada
 
 ## Zona și sursele
 
-Zona este lista județelor în care cauți clienți, comună tuturor adminilor. La început este județul firmei tale.
+Zona este lista județelor în care cauți clienți, comună tuturor adminilor. Inițial este județul organizației tale.
 
-O organizație apare în zona ta după sediu. Un loc de muncă din alt județ o aduce în județul în care se lucrează, cu localitatea și distanța punctului de lucru. În județul sediului apare doar dacă are și alt semnal. O firmă din București care angajează în Ilfov, sau invers, apare în ambele. Dacă firma are semnale în mai multe localități, vezi localitatea semnalului aflat mai sus în [ordinea din listă](#ordinea-din-listă). La același fel de semnal, vezi localitatea cea mai apropiată.
+O organizație apare în zona ta după sediu. Un loc de muncă din alt județ o aduce în județul în care se lucrează, cu localitatea și distanța punctului de lucru. În județul sediului apare doar dacă are și alt semnal. Excepție: o firmă din București care angajează în Ilfov, sau invers, apare în ambele. Dacă firma are semnale în mai multe localități, o vezi pe cea a primului semnal din [ordinea din listă](#ordinea-din-listă), iar la același semnal pe cea mai apropiată.
 
-Din **Zona și sursele** alegi județele și semnalele. Un tip oprit dispare din listă și din **Filtre**. Dacă oprești **Firmă nouă**, dispare și butonul **Firme noi**.
+Din **Zona și sursele** alegi județele și semnalele. Un tip oprit dispare din listă și din **Filtre**.
 
-Distanța se măsoară în linie dreaptă de la centrul localității din datele organizației tale. Dacă Radar nu cunoaște localitatea, nu arată distanțe. Filtrul **Distanță față de birou**, între 10 și 100 km, exclude organizațiile fără poziție și păstrează zona. Vezi [Căutarea, filtrele și ordinea](/cum-functioneaza/cautare/).
+Distanța se măsoară în linie dreaptă de la centrul localității din datele organizației tale. Dacă Radar nu cunoaște localitatea, nu arată distanțe. Filtrul **Distanță față de birou** exclude organizațiile fără poziție cunoscută.
 
 ## Harta
 

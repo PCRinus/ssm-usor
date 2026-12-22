@@ -54,9 +54,9 @@ Când nu ai scris nimic, vezi **Deschise recent**: ultimele 5 pagini sau înregi
 - Cu **1–2 caractere**, găsești doar **Pagini** și **Ajutor**.
 - De la **3 caractere**, apar în ordine **Clienți**, **Oferte**, **Lucrători**, **Pagini** și **Ajutor**. **Clienți** și **Oferte** se caută după denumire, CUI sau localitate, iar **Lucrători** după nume, prenume sau marcă.
 
-Specialiștii nu văd **Oferte**. Pe pagina unui client apar și secțiunile lui, iar pe pagina unui lucrător, taburile lui. Fiecare grup arată cel mult 5 rezultate. Când există mai multe la **Clienți**, **Oferte** sau **Lucrători**, ultimul rând deschide lista cu textul completat.
+Specialiștii nu văd **Oferte**. Pe pagina unui client apar și secțiunile lui, iar pe pagina unui lucrător, taburile lui. Fiecare grup arată cel mult 5 rezultate. La **Clienți**, **Oferte** și **Lucrători**, când există mai multe, ultimul rând deschide lista cu textul completat.
 
-Apar și clienții și ofertele arhivate, precum și foștii lucrători, cu etichetele **Arhivat**, **Arhivată**, **Fost lucrător** și **Client arhivat**. CNP-ul, emailul, telefonul și adresa poștală nu intră în căutare.
+Apar și clienții și ofertele arhivate, precum și foștii lucrători, cu etichetele lor. CNP-ul, emailul, telefonul și adresa poștală nu intră în căutare.
 
 ## Cum se potrivește textul
 
