@@ -15,7 +15,7 @@ Simplified technical Romanian: short sentences, one idea in each, one word for o
 - Say what to do rather than what to avoid. A legal prohibition stays a prohibition.
 - „este”, not „e”. The other short forms of standard Romanian stay: „nu-l”, „scrie-l”, „într-o”.
 - No em dash, no sentences chained with a semicolon. Parentheses hold a citation, a link, a document's number or an abbreviation at its first use.
-- Quotes are „…”. Before a noun, numbers from 20 up take „de”: „30 de zile”.
+- Quotes are „…”. Before a noun, a number takes „de” when its last two digits are 00 or 20 to 99: „30 de zile”, „100 de lucrători”, but „15 zile”, „101 lucrători”.
 
 ## One word for one thing
 
@@ -68,19 +68,19 @@ The „?” at **Noxe cancerigene**. The old section had 350 words and explained
 
 > Un „fără” sau „non” se referă la toate pulberile numite după el, până la un cuvânt care schimbă sensul: „dar”, „însă”, „cu”, „conține” sau „inclusiv”. Așa, „fără azbest și cuarț” și „fără urme de azbest” nu opresc răspunsul […]
 
-The new one has 130 and keeps every rule:
+The new one has about 150:
 
-> Alege **Nu este cazul** când la locul de muncă nu există agenți cancerigeni. Altfel, scrie-i aici.
+> Apasă **Nu este cazul** când la locul de muncă nu există agenți cancerigeni. Altfel, scrie care sunt.
 >
-> Nu poți alege **Nu este cazul** dacă ai bifat un agent chimic cancerigen sau ai scris la pulberi:
+> La salvare, aplicația șterge răspunsul **Nu este cazul** dacă ai bifat un agent chimic cancerigen sau ai scris la pulberi:
 >
 > - azbest;
 > - silice cristalină, de exemplu cuarț sau siliciu liber, ori silice fără formă precizată;
 > - fibre ceramice refractare (HG 1218/2006, anexa 4, nr. 25);
 > - praf de lemn, cu excepția celui provenit numai din rășinoase.
 >
-> Dacă lemnul este numai de rășinoase, scrie specia, de exemplu „praf de lemn de brad”. Dacă silicea este amorfă, scrie „silice amorfă”.
+> Silicea amorfă, fumul de silice, carbura de siliciu, siliciul metalic și silicații, în afară de azbest, nu șterg răspunsul. Scrie-le cu numele lor. Dacă lemnul este numai de rășinoase, scrie specia, de exemplu „praf de lemn de brad”.
 >
 > Praful de lemn de esență tare este cancerigen (HG 1093/2006, anexa 1, pct. A.5; HG 1218/2006, anexa 4, nr. 18). Dacă este amestecat cu alt praf de lemn, valoarea-limită a esenței tari se aplică întregului amestec (HG 1218/2006, anexa 4, nota 3).
 
-It works because the answer comes first, the block is said in terms of what the reader typed, and the matching rules became two instructions.
+What stayed: the answer first, every substance that counts, every citation, and what does not count. What went: the synonyms the app also recognises, the list of softwood species, and how it reads „fără” and „non”. Those became two instructions about what to write.

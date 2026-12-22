@@ -32,12 +32,12 @@ Everything else stays out, however true it is:
 | How it worked before a change, internal or test accounts                       | Nothing                                                                                                           |
 | A rule another article states                                                  | One sentence and a link                                                                                           |
 
-A field whose section could only repeat its label gets neither a section nor a "?".
+A field whose section could only repeat its label gets neither a section nor a "?". Where the code requires a topic for every field, change that type rather than write a section to satisfy it.
 
 ## Tidy
 
-- **One home per rule.** Before writing a rule, search the articles for it. If it has a home, write one sentence and link there, legal rules included. A rule that two articles need lives in the article about the thing it governs: credits in Abonamentul, not in each import.
-- **One article per page of the app**, in the sidebar area of that page. A job that crosses several pages, such as an import, has its own article. A part that belongs to another page moves there, with its topics.
+- **One home per rule.** Before writing a rule, search the articles for it. If it has a home, write one sentence and link there, legal rules included. Check first that the home states every condition and exception of the copy you remove, and add there what is missing. A rule that two articles need lives in the article about the thing it governs: credits in Abonamentul, not in each import.
+- **One article per page of the app**, in the sidebar area of that page. A job that crosses several pages, such as an import, has its own article. A part that belongs to another page moves there, with its topics and `sources`. The pages under Cum funcționează cover what the whole app shares.
 - **A section has one subject and at most 150 words**, not counting the heading and citations. Longer means two sections or text to cut. One field that has both effects in the documents and a legal basis from several acts may reach 250. Headings are `##` and `###` only: the page's contents list shows no deeper level.
 - **An article past about 1,000 words** usually holds a second article. A form whose fields each open from a "?" and a single legal procedure may run longer.
 - **New text replaces old text.** Reread the whole article on every change. Rewrite the section the change touches instead of adding a paragraph after it, and take out what the change made false or needless. An article that only ever grows is going wrong.
@@ -51,10 +51,10 @@ Steps are numbered, one action each, at most seven; a longer task has named stag
 
 ## What never changes
 
-Shortening cuts explanations, never rules. In the rule's one home, these stay exactly as they were:
+Shortening cuts explanations, never rules. This list wins over everything above: a rare exception of a legal rule stays, even when the app explains it. In the rule's one home, these stay:
 
 - who has the duty, the deadline, the number, the condition and the exception of a legal rule;
-- the act, article and paragraph, attached to the rule they support;
+- the same act, article and paragraph, attached to the rule they support and written in the format of `wording.md`;
 - a warning that the specialist answers for something, or that the app does not cover something the law asks;
 - the names of buttons, fields and statuses, in bold, as they stand on the screen today.
 
@@ -65,8 +65,8 @@ A legal statement that looks wrong is checked against the law and listed in the 
 1. **Read the screen's code, the article's `sources` and the whole article**, not only the section. Done when every button, field and status you name traces to a string in the app, and every effect you state (what is printed, counted, hidden or locked) traces to the code or the ADR that decides it.
 2. **Sort each section** by the five questions: keep, shorten, move, link or cut. When shortening an existing article, write down every legal statement and citation first; that list is what step 5 checks.
 3. **Write** by `wording.md`.
-4. **Keep the links working.** Before renaming, moving or cutting a heading, search `apps/app` for its topic id and `apps/help` for links to its anchor. A reworded or moved heading keeps its topic id. A cut section goes together with its topic and its "?". A topic without a "?" is still in use: the app's search lists it. Then run `pnpm generate:help-topics` and `pnpm --filter @ssm-usor/help build`.
-5. **Compare with the old text.** Go through the list of legal statements one by one: each is still there, linked to its home in a named article or section, or cut for a reason given in the pull request.
+4. **Keep the links working.** Before renaming, moving or cutting a heading, search `apps/app` for its topic id and `apps/help` for links to its anchor. A reworded or moved heading keeps its topic id. A cut section goes together with its topic and its "?". A topic without a "?" is still in use: the app's search lists it. Then run `pnpm generate:help-topics`, `pnpm --filter @ssm-usor/help build` and `pnpm --filter @ssm-usor/app typecheck`. They check the topics and the app's links, not the links between articles: follow those yourself.
+5. **Compare with the old text.** Go through the list of legal statements one by one: each is still there or linked to its home in a named article or section. One is cut only when it is wrong or no longer in force, checked against the law and listed in the pull request.
 6. **Get a native read.** Another agent reads the Romanian as an editor, with `wording.md` and the text only. Its corrections may change the wording, never a fact.
 
 The pull request gives each article's word count before and after, and lists the legal statements for Mircea to check.
