@@ -77,13 +77,7 @@ type TableColumns = {
 
 type ViewColumns = {
   client_list: { county_code: CountyCode };
-  client_workplace_list: {
-    county_code: CountyCode;
-    lighting_kind: LightingKind;
-    sanitary_facilities: SanitaryFacility[];
-  };
   documents_behind: { newest_kind: TemplateVersionKind };
-  employee_duty_acknowledgement_states: { state: DutiesAcknowledgementStatus };
   employee_list: {
     duties_acknowledgement_state: DutiesAcknowledgementStatus;
     portal_channel: ParticipantChannel;
@@ -95,10 +89,7 @@ type ViewColumns = {
     su_interval_source: NonNullable<TrainingStatus['intervalSource']>;
   };
   lead_list: { county_code: CountyCode };
-  signature_list: {
-    kind: SignatureListItem['kind'];
-    slots: Generated['Enums']['signer_slot'][];
-  };
+  signature_list: { kind: SignatureListItem['kind'] };
   training_list: { signature_state: TrainingSignatureState };
 };
 
@@ -158,6 +149,3 @@ export type Database = Omit<GeneratedDatabase, 'public'> & {
     Functions: Functions;
   };
 };
-
-export type Tables<Name extends keyof Database['public']['Tables']> =
-  Database['public']['Tables'][Name]['Row'];
