@@ -50,7 +50,7 @@ Taburile **Instruire SSM** și **Instruire SU** ale unui lucrător strâng stare
 
 Lista **Instruiri** arată fiecare instruire a lucrătorului în acel domeniu. O instruire cu mai mulți participanți poartă eticheta **Instruire de grup**, care duce la ea pe pagina **Instruiri ținute** a clientului.
 
-Starea semnăturilor poate fi **De semnat**, **Semnată**, când instruirea are semnături electronice și este înghețată, sau **Semnată de mână**. Pe **Instruiri ținute**, **N de semnat** numără rubricile nesemnate ale participanților plus fiecare rubrică a instruirii fără semnătură, inclusiv cele fără semnatar, nemarcate pe hârtie sau anulate.
+Starea semnăturilor poate fi **De semnat**, **Semnată**, când instruirea are semnături electronice și este înghețată, sau **Semnată de mână**. Pe **Instruiri ținute**, **N de semnat** numără rubricile nesemnate ale participanților și fiecare rubrică a instruirii fără semnătură. Intră aici și rubricile fără semnatar, nemarcate pe hârtie sau anulate.
 
 Pentru căutarea după numele unui participant, filtre și ordonare, vezi [Căutarea, filtrele și ordinea](/cum-functioneaza/cautare/).
 
@@ -70,7 +70,7 @@ Intervalul vine din locuri diferite în cele două domenii:
 - **SSM**: intervalul propriu al postului, dacă există, sau intervalul din programul de instruire al clientului pentru categoria de personal a postului.
 - **SU**: întotdeauna intervalul din programul de instruire SU al clientului, pentru categoria de personal a postului. Un post nu are interval propriu pentru SU.
 
-În SSM, intervalul se stabilește prin programul de instruire-testare și nu poate depăși 6 luni, iar pentru personalul tehnico-administrativ cel mult 12 luni (HG 1425/2006, art. 96 alin. (2), (2¹) și (3)). Dacă intervalul apare **Nestabilit**, apasă **Stabilește intervalul** ca să îl completezi în pagina **Program de instruire și responsabili** a clientului.
+În SSM, intervalul se stabilește prin programul de instruire-testare și este de cel mult 6 luni. Pentru personalul tehnico-administrativ este de cel mult 12 luni (HG 1425/2006, art. 96 alin. (2), (2¹) și (3)). Dacă intervalul apare **Nestabilit**, apasă **Stabilește intervalul** ca să îl completezi în pagina **Program de instruire și responsabili** a clientului.
 
 ## Înregistrarea unei instruiri
 
@@ -98,7 +98,7 @@ Pe fișa SSM, instruirile suplimentare au tabel propriu. Pe fișa SU apar în ta
 
 ## Instruirile de pe fișa pe hârtie
 
-Pentru instruirile ținute anterior pe hârtie, bifează **Transcrisă de pe fișa pe hârtie** în fereastra de înregistrare. Ce lipsește pe fișa originală lași gol: o instruire transcrisă se salvează și fără durată, material sau instructor. În aplicație și în portal, lipsurile apar ca „necompletată pe fișă”, „necompletat pe fișă” sau „nume neînscris pe fișă”, iar pe fișa individuală rubricile rămân goale.
+Pentru instruirile ținute anterior pe hârtie, bifează **Transcrisă de pe fișa pe hârtie** în fereastra de înregistrare. Ce lipsește pe fișa originală lași gol: o instruire transcrisă se salvează și fără durată, material sau instructor. O instruire ținută în aplicație le cere pe toate. În aplicație și în portal, lipsurile apar ca „necompletată pe fișă”, „necompletat pe fișă” sau „nume neînscris pe fișă”. Pe fișa individuală, rubricile lor rămân goale.
 
 Pentru termene corecte ajung instruirile la angajare și ultima instruire periodică. Semnăturile rămân pe fișa pe hârtie, așa că aplicația nu cere semnături electronice și nici [testul la angajare](/clienti/angajati/teste/#după-o-instruire-de-pe-fișa-pe-hârtie).
 
@@ -110,7 +110,7 @@ Poți transcrie astfel și instruirile unui fost lucrător. Scanul fișei pe hâ
 
 O instruire cu semnături electronice nu se poate modifica sau șterge. Ca să o modifici, anulează întâi semnăturile cu **Anulează semnăturile** și scrie un motiv. O instruire care are orice semnătură, chiar anulată sau marcată pe hârtie, nu se mai poate șterge, pentru că semnăturile rămân în evidență.
 
-O instruire transcrisă de pe fișa pe hârtie nu are semnături electronice de anulat. La prima semnătură electronică pe fișa SSM sau SU a lucrătorului, instruirile transcrise din acel domeniu se tipăresc definitiv pe fișă și nu se mai pot modifica sau șterge. Verifică-le înainte de prima semnătură electronică.
+O instruire transcrisă de pe fișa pe hârtie nu are semnături electronice de anulat. La prima semnătură electronică pe fișa SSM sau SU, instruirile transcrise din acel domeniu se tipăresc definitiv pe fișă. De atunci nu se mai pot modifica sau șterge. Verifică-le înainte de prima semnătură electronică.
 
 ## Semnăturile unei instruiri
 

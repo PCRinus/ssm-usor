@@ -75,15 +75,15 @@ Fără email și fără telefon nu poți trimite invitația. Apasă **Adaugă em
 
 După un import din fișe, secțiunea de pe pagina **Lucrători** oferă butonul **Invită în portal lucrătorii din fișe** cât timp mai există lucrători importați neinvitați. Cu **Ascunde** o ascunzi în browserul curent pentru acel import.
 
-Lucrătorii cu email sau telefon primesc invitația automat, pe email dacă le au pe amândouă. Pentru cei fără contact, scrie un email sau un telefon din România. Adresele trimise cu succes se salvează în datele lucrătorilor. Un rând lăsat gol rămâne neinvitat fără să îi oprească pe ceilalți. Foștii lucrători și cei deja invitați sau în portal nu primesc invitație nouă.
+Lucrătorii cu email sau telefon primesc invitația automat, pe email dacă le au pe amândouă. Pentru cei fără contact, scrie un email sau un telefon din România. Adresele trimise se salvează în datele lucrătorilor, iar o adresă refuzată nu se salvează. Un rând lăsat gol rămâne neinvitat fără să îi oprească pe ceilalți. Foștii lucrători și cei deja invitați sau în portal nu primesc invitație nouă.
 
-La prima intrare, lucrătorii văd informarea despre evidența instruirilor, care este o obligație legală a angajatorului, aleg opțiunile de confidențialitate, apoi găsesc actul adițional și instruirile viitoare. Instruirile transcrise rămân semnate pe hârtie, doar de citit.
+La prima intrare, lucrătorii văd informarea despre evidența instruirilor, obligație legală a angajatorului, și aleg opțiunile de confidențialitate. Găsesc apoi actul adițional și instruirile viitoare. Instruirile transcrise rămân semnate pe hârtie, doar de citit.
 
 ## Revocarea accesului
 
 **Revocă invitația** anulează o invitație neacceptată. **Revocă accesul** îl oprește pe lucrător să mai intre în portal. Instruirile, fișele și celelalte date rămân la client, iar lucrătorul poate fi invitat din nou oricând.
 
-Un lucrător care pleacă își păstrează accesul la portal, ca să își poată vedea evidența. Revocă accesul doar dacă angajatorul cere. Pe tabul **Portal** al unui fost lucrător nu mai poți trimite sau retrimite invitații: rămân doar **Revocă accesul** și, pentru o invitație încă deschisă, **Revocă invitația**.
+Un lucrător care pleacă își păstrează accesul la portal, ca să își poată vedea evidența. Revocă accesul doar dacă angajatorul cere. Pe tabul **Portal** al unui fost lucrător nu mai poți trimite sau retrimite invitații. Rămân doar **Revocă accesul** și, pentru o invitație încă deschisă, **Revocă invitația**.
 
 ## Administratorul clientului
 
@@ -93,7 +93,7 @@ Un client are un singur administrator. **Invită administratorul** propune numel
 
 ## Lucrătorii și accesul la portal
 
-Lista de pe pagina **Portal și semnături** arată toți lucrătorii actuali ai clientului și starea fiecăruia: **Are acces**, **Invitat**, **Invitație expirată**, **Fără invitație** sau **Acces revocat**, fie că ai revocat accesul, fie o invitație neacceptată. Foștii lucrători nu apar în această listă.
+Lista de pe **Portal și semnături** arată lucrătorii actuali și starea fiecăruia: **Are acces**, **Invitat**, **Invitație expirată**, **Fără invitație** sau **Acces revocat**. Starea **Acces revocat** apare atât după revocarea accesului, cât și după revocarea unei invitații. Foștii lucrători nu apar în această listă.
 
 Pentru căutare, filtre, ordonare și păstrarea selecției între pagini, vezi [Căutarea, filtrele și ordinea](/cum-functioneaza/cautare/).
 
@@ -101,6 +101,6 @@ La un client arhivat, pagina este doar pentru citire: nu mai inviți și nu mai 
 
 ### Invitarea mai multor lucrători
 
-Bifează lucrătorii de pe una sau mai multe pagini și apasă **Invită selectați**. Fără nimic bifat, **Invită lucrători** filtrează lista la **Fără invitație** și alege automat până la 1.000 de lucrători de pe toate paginile.
+Bifează lucrătorii de pe una sau mai multe pagini și apasă **Invită selectați**, care deschide aceeași fereastră ca [invitarea lucrătorilor din fișe](#invitarea-lucrătorilor-din-fișe). Fără nimic bifat, **Invită lucrători** filtrează lista la **Fără invitație** și alege automat până la 1.000 de lucrători de pe toate paginile.
 
 **Invită lucrători** nu îi alege pe cei cu **Invitație expirată** sau **Acces revocat**: trimite-le din nou invitația din rândul fiecăruia sau bifează-i manual. Un lucrător ales care primește între timp acces sau o invitație iese automat din selecție.

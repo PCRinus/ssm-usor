@@ -26,13 +26,13 @@ sources:
   - apps/app/src/features/duties-acknowledgements/duties-format.ts
 ---
 
-Fiecare lucrător are două fișe individuale de instruire, de SSM și de SU, și, pe tabul **Instruire SSM**, fișa de luare la cunoștință a atribuțiilor SSM.
+Fiecare lucrător are două fișe individuale de instruire, de SSM și de SU. Pe tabul **Instruire SSM** se află și fișa de luare la cunoștință a atribuțiilor SSM.
 
 ## Fișa individuală de instruire
 
 Fișa de instruire individuală SSM urmează modelul anexei 11 (HG 1425/2006, art. 81 alin. (1)), iar fișa individuală de instructaj în domeniul situațiilor de urgență urmează anexa dispozițiilor generale (OMAI 712/2005, art. 46).
 
-Fișa nu face parte din setul de documente al clientului, nu are versiuni și nu se editează. Până la prima semnătură electronică, se întocmește ca PDF la fiecare descărcare sau previzualizare, din datele și instruirile actuale ale lucrătorului.
+Fișa nu face parte din setul de documente al clientului, nu are versiuni și nu se editează. Până la prima semnătură electronică, se întocmește ca PDF la fiecare descărcare sau previzualizare, din datele și instruirile actuale. Cuprinde datele lucrătorului, instruirile la angajare, blocul **Admis la lucru**, instruirile periodice și rânduri goale până la capătul paginii.
 
 Instruirile transcrise apar pe fișă cu mențiunea „transcris; semnat pe hârtie”. Cât timp fișa are cel puțin un astfel de rând, sub titlu apare nota că originalul semnat pe hârtie se păstrează la angajator. Fișa din aplicație nu înlocuiește fișa pe hârtie.
 
@@ -56,20 +56,20 @@ Când fișa se umple și continuă pe o fișă nouă, apar două opțiuni:
 
 ## Fișa de luare la cunoștință a atribuțiilor SSM
 
-Fișa de luare la cunoștință este exemplarul lucrătorului din [documentul 13](/clienti/documente-ssm/#atribuțiile-ssm-ale-posturilor). Ea cuprinde anexa postului lui și atribuțiile rolurilor pe care le are: conducător al locului de muncă, prim ajutor, pericol grav și iminent sau reprezentant al lucrătorilor. Sub ele, lucrătorul semnează că le-a primit și le-a înțeles.
+Fișa de luare la cunoștință este exemplarul lucrătorului din [documentul 13](/clienti/documente-ssm/#atribuțiile-ssm-ale-posturilor). Cuprinde anexa postului și atribuțiile rolurilor lucrătorului: conducător al locului de muncă, prim ajutor, pericol grav și iminent ori reprezentant al lucrătorilor. Lucrătorul semnează că le-a primit și le-a înțeles.
 
 Fișa se întocmește ca PDF la descărcare, din ultimul document 13 emis. O ciornă nu contează. Dacă textul atribuțiilor din documentul 13 se schimbă după emitere, nu mai poți descărca fișa până nu generezi și emiți din nou documentul 13.
 
 ### Fișa semnată pe hârtie
 
-Fișa atribuțiilor se semnează pe hârtie, chiar și pentru lucrătorii care semnează electronic instruirile, pentru că [actul adițional](/clienti/angajati/act-aditional/) nu acoperă fișa postului.
+Fișa atribuțiilor se semnează pe hârtie, chiar și de lucrătorii care semnează electronic instruirile, pentru că [actul adițional](/clienti/angajati/act-aditional/) nu acoperă fișa postului.
 
-1. Apasă **Descarcă fișa pentru semnare pe hârtie** și dă-o lucrătorului să o semneze.
+1. Apasă **Descarcă fișa pentru semnare pe hârtie** și dă-o lucrătorului la semnat.
 2. Apasă **Înregistrează fișa semnată pe hârtie…**.
-3. Alege **Data semnării**, care nu poate fi în viitor și nici înaintea emiterii documentului 13.
-4. Opțional, atașează scanul fișei. Un scan nou se salvează în tabul **Documente** al lucrătorului. Nu poți alege fișierul altui lucrător sau o pagină dintr-un import.
+3. Alege **Data semnării**, cel mult azi și cel devreme ziua emiterii documentului 13.
+4. Opțional, atașează scanul fișei. Un scan nou se salvează în **Documente**, la lucrător. Nu poți alege fișierul altui lucrător sau o pagină dintr-un import.
 
-Dacă între timp documentul 13 a fost emis din nou sau lucrătorul a trecut pe alt post, descarcă fișa nouă. O înregistrare greșită o ștergi cu **Șterge înregistrarea…**, iar scanul rămâne în **Documente**.
+Dacă între timp documentul 13 a fost emis din nou ori lucrătorul a schimbat postul, descarcă fișa nouă. O înregistrare greșită o ștergi cu **Șterge înregistrarea…**. Scanul rămâne în **Documente**.
 
 În lista lucrătorilor, filtrul **Atribuții SSM** îi găsește pe cei de semnat: **Noi, nesemnate** înseamnă **De semnat din nou**, iar **Postul lipsește din doc. 13** arată posturile fără anexă. Fără documentul 13 emis, filtrul nu găsește pe nimeni.
 

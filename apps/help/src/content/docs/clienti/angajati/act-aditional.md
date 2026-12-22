@@ -28,7 +28,7 @@ sources:
   - apps/app/src/features/signatures/signature-format.ts
 ---
 
-Pe tabul **Portal** al lucrătorului, secțiunea **Actul adițional privind semnarea electronică** ține evidența acordului prin care lucrătorul acceptă să semneze electronic fișele de instruire și declarațiile date în cercetarea unui eveniment.
+Pe tabul **Portal** al lucrătorului, secțiunea **Actul adițional privind semnarea electronică** ține evidența acordului de semnare electronică. Prin acest act, lucrătorul acceptă să semneze electronic fișele de instruire și declarațiile date în cercetarea unui eveniment.
 
 ## Actul adițional privind semnarea electronică
 
@@ -38,7 +38,7 @@ Procedura semnării electronice a fișei de instruire trebuie cuprinsă în cont
 
 ### Fără act semnat și declarațiile de accident
 
-Fără actul adițional semnat, lucrătorul poate semna în continuare instruirile. Lipsa apare ca avertisment, **Act adițional nesemnat** sau **Act adițional așteaptă angajatorul**, pe pagina lucrătorului, pe tabul **Portal** și în listele de semnături. Avertismentul din capul paginii nu apare la un lucrător neinvitat în portal, după revenirea la semnarea de mână, la un fost lucrător sau la un client arhivat.
+Fără actul adițional semnat, lucrătorul poate semna în continuare instruirile. Lipsa apare ca avertisment, **Act adițional nesemnat** sau **Act adițional așteaptă angajatorul**, pe pagina lucrătorului, pe tabul **Portal** și în listele de semnături. Avertismentul din capul paginii nu apare la un lucrător fără acces și fără invitație în portal. Nu apare nici după revenirea la semnarea de mână, la un fost lucrător sau la un client arhivat.
 
 Pentru declarațiile din cercetarea unui eveniment, lucrătorul poate semna electronic numai după ce intră în vigoare versiunea 2, care le acoperă. Dacă un act vechi acoperă doar instruirile, portalul îi oferă versiunea nouă doar când are o declarație cerută. Până contrasemnează administratorul clientului, actul vechi rămâne în vigoare și apare rândul **Versiunea nouă**. Dacă lucrătorul a retras acordul, ia declarația pe hârtie.
 
@@ -85,6 +85,6 @@ Revenirea produce efecte din momentul în care o înregistrezi, nu din data cere
 
 Angajatorul stabilește în regulamentul intern dacă fișele de instruire se semnează electronic (HG 1425/2006, art. 81 alin. (3¹)). În [Documentația SSM](/clienti/documente-ssm/#documentele-care-nu-se-aplică), documentul **15** are acest rol pentru orice client cu participanți în portal sau cu o invitație neexpirată.
 
-Anexa acoperă și declarațiile din cercetarea unui eveniment: le semnează cel care dă declarația, iar rubrica **Dată în fața mea/noastră** și copia certificată le semnează un membru al comisiei sau, la un accident ușor fără comisie, persoana care a luat declarația.
+Anexa acoperă și declarațiile din cercetarea unui eveniment, pe care le semnează cel care dă declarația. Rubrica **Dată în fața mea/noastră** și copia certificată le semnează un membru al comisiei ori, fără comisie la un accident ușor, cine a luat declarația.
 
 Până emiți documentul **15**, secțiunea actului adițional afișează un avertisment. Emite anexa odată cu actele adiționale.

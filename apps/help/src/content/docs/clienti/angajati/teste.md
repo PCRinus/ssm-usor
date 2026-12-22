@@ -50,7 +50,7 @@ Un test nu se trimite manual. El îl așteaptă pe lucrător automat, de îndat�
 
 O instruire la angajare transcrisă de pe fișa pe hârtie s-a încheiat deja cu testul consemnat pe fișă (HG 1425/2006, art. 89 alin. (2)), așa că aplicația nu mai cere testul la angajare în portal.
 
-Dacă cea mai recentă instruire la angajare din domeniu este transcrisă și nu există niciun test promovat înregistrat, starea este **Neverificat pe fișă**. Testul nu apare în portal și nu dă avertisment. Dacă pe original scrie că testul a fost promovat, înregistrează rezultatul de pe hârtie.
+Dacă cea mai recentă instruire la angajare din domeniu este transcrisă și nu există niciun test promovat înregistrat, starea este **Neverificat pe fișă**. Testul nu apare în portal, nu se numără pe **Dashboard** și nu dă avertisment. Dacă pe original scrie că testul a fost promovat, înregistrează rezultatul de pe hârtie.
 
 Dacă ții ulterior în aplicație o nouă instruire la angajare, testul îl așteaptă din nou normal. Testul anual SU este cerut la 12 luni de la ultimul test SU promovat, indiferent cum a fost înregistrată instruirea.
 
@@ -66,14 +66,14 @@ Pentru un lucrător fără portal, tipărește testul din documentația clientul
 
 Pentru un test consemnat pe o fișă veche fără examinator, lasă goale numele și funcția: rezultatul apare cu „nume neînscris pe fișă”. Dacă scrii una dintre ele, completeaz-o și pe cealaltă.
 
-Butonul apare cât timp testul la angajare este **De susținut** sau **Neverificat pe fișă** și, în SU, pentru testul anual după primul test promovat sau cât timp starea este **Neverificat pe fișă**. Un test nepromovat nu se înregistrează.
+Butonul apare cât timp testul la angajare este **De susținut** sau **Neverificat pe fișă**. În SU, apare și pentru testul anual, după primul test promovat ori cât timp starea este **Neverificat pe fișă**. Un test nepromovat nu se înregistrează.
 
 ## Examinatorul
 
 Examinatorul se tipărește pe fișa individuală, în rândul rezultatului. Aplicația îl propune automat:
 
-- în SSM: pe cel care a ținut instruirea introductiv-generală, pentru un test în portal, sau pe specialistul SSM al organizației, pentru un rezultat de pe hârtie;
-- în SU: pe cadrul tehnic PSI al organizației sau, pentru un test în portal când acesta nu este numit, pe cel care a ținut instruirea introductiv-generală.
+- în SSM: pe cel care a ținut instruirea introductiv-generală, pentru un test în portal. Pentru un rezultat de pe hârtie propune specialistul SSM al organizației;
+- în SU: pe cadrul tehnic PSI al organizației. În portal, dacă acesta nu este numit, propune persoana care a ținut instruirea introductiv-generală.
 
 Dacă aplicația nu are pe cine propune, apare „nenumit încă” și butonul **Numește examinatorul**. Poți schimba examinatorul cu **Modifică examinatorul** până când acesta semnează fișa de test, electronic sau pe hârtie.
 

@@ -50,7 +50,7 @@ Accesul la portal rămâne, ca lucrătorul să își poată vedea instruirile ș
 
 ## Anularea trecerii la foști
 
-Apasă **Anulează trecerea la foști…** de pe pagina fostului lucrător sau din meniul rândului de la **Foști** ca să îl readuci la lucrătorii actuali și să ștergi data încetării.
+Apasă **Anulează trecerea la foști…** de pe pagina fostului lucrător sau din meniul rândului de la **Foști**. Lucrătorul revine la cei actuali, iar data încetării se șterge.
 
 Folosește această acțiune doar pentru o trecere făcută din greșeală sau cu o dată greșită. Pentru o dată greșită, anulează trecerea, apoi trece-l din nou la foști cu data corectă.
 
