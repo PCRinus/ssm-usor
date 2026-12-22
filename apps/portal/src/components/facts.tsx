@@ -80,7 +80,7 @@ export function FactRows({
 
 export function NotFilled() {
   return (
-    <span className="text-warning-foreground">
+    <span className="font-normal text-muted-foreground">
       <Trans>Necompletat</Trans>
     </span>
   );

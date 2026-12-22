@@ -63,11 +63,11 @@ records and sheets on the employer's behalf, under the same laws.
 
 **Contul meu** (`src/features/account/`) carries the person's name as its title. Below it, a worker,
 also one who is an administrator, has _Datele mele_ (`src/features/my-data/`): three rows, each
-opening a page of facts and saying what is inside or, in the warning tone, which fields are not
-filled in, and a row that calls the provider about a mistake. The fields, their values and how a
-sentence names a missing one are defined once, in `employee-facts.ts`. _Setări_ has the sign-in
-address and the firm, with _Schimbă_ when there are several; below 1024 px also the language and the
-appearance, whose buttons on a desktop are in the header.
+opening a page of facts and saying what is inside or which fields are not filled in, and a row that
+calls the provider about a mistake. The fields, their values and how a sentence names a missing one
+are defined once, in `employee-facts.ts`. _Setări_ has the sign-in address and the firm, with
+_Schimbă_ when there are several; below 1024 px also the language and the appearance, whose buttons
+on a desktop are in the header.
 
 **The shell** (`src/app/portal-shell.tsx`) is a header, the page and a quiet footer. The places
 come from `src/app/places.ts`: an employee has _Acasă_ and _Instruiri_; a client

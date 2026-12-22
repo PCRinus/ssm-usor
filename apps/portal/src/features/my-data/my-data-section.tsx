@@ -82,17 +82,7 @@ function DataRow({
   return (
     <li>
       <Link to={to} data-testid={testId} className={rowClass}>
-        <RowContent
-          replayCopy
-          title={title}
-          description={
-            missing ? (
-              <span className="font-semibold text-warning-foreground">{missing}</span>
-            ) : (
-              summary
-            )
-          }
-        />
+        <RowContent replayCopy title={title} description={missing ?? summary} />
       </Link>
     </li>
   );
