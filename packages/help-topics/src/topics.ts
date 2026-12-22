@@ -1411,11 +1411,29 @@ export const helpTopics = {
     title: 'Setările',
     heading: 'Autentificare în doi pași',
   },
+  'organizatie.cadru-tehnic-psi': {
+    path: '/organizatie/abilitari/',
+    anchor: 'cadrul-tehnic-psi',
+    title: 'Abilitările',
+    heading: 'Cadrul tehnic PSI',
+  },
+  'organizatie.certificat-abilitare': {
+    path: '/organizatie/abilitari/',
+    anchor: 'certificatul-de-abilitare-ssm',
+    title: 'Abilitările',
+    heading: 'Certificatul de abilitare SSM',
+  },
   'organizatie.colegii': {
     path: '/organizatie/abonament/',
     anchor: 'ce-văd-colegii',
     title: 'Abonamentul',
     heading: 'Ce văd colegii',
+  },
+  'organizatie.conducator-serviciu-extern': {
+    path: '/organizatie/abilitari/',
+    anchor: 'conducătorul-serviciului-extern',
+    title: 'Abilitările',
+    heading: 'Conducătorul serviciului extern',
   },
   'organizatie.confidentialitate': {
     path: '/organizatie/setari/',
@@ -1435,6 +1453,18 @@ export const helpTopics = {
     title: 'Consum, credite AI și SMS',
     heading: 'Creditele AI',
   },
+  'organizatie.date-firma': {
+    path: '/organizatie/date-firma/',
+    anchor: 'ce-date-cere-fiecare-document',
+    title: 'Datele firmei',
+    heading: 'Ce date cere fiecare document',
+  },
+  'organizatie.date-firma-corectare': {
+    path: '/organizatie/date-firma/',
+    anchor: 'dacă-se-schimbă-datele-firmei',
+    title: 'Datele firmei',
+    heading: 'Dacă se schimbă datele firmei',
+  },
   'organizatie.doar-citire': {
     path: '/organizatie/abonament/',
     anchor: 'contul-doar-pentru-citire',
@@ -1446,6 +1476,12 @@ export const helpTopics = {
     anchor: 'locurile-din-plan',
     title: 'Echipa',
     heading: 'Locurile din plan',
+  },
+  'organizatie.evaluator-riscuri': {
+    path: '/organizatie/abilitari/',
+    anchor: 'evaluatorul-de-riscuri',
+    title: 'Abilitările',
+    heading: 'Evaluatorul de riscuri',
   },
   'organizatie.export-date': {
     path: '/organizatie/export-date/',
@@ -1542,6 +1578,12 @@ export const helpTopics = {
     anchor: 'marcat-ca-trimis',
     title: 'Raportul semestrial pentru ITM',
     heading: 'Marcat ca trimis',
+  },
+  'organizatie.reinnoire-certificat': {
+    path: '/organizatie/abilitari/',
+    anchor: 'când-reînnoiești-certificatul',
+    title: 'Abilitările',
+    heading: 'Când reînnoiești certificatul',
   },
   'organizatie.roluri': {
     path: '/organizatie/echipa/',
@@ -1813,8 +1855,10 @@ export const helpArticles = [
   { path: '/legislatie/', title: 'Legislație' },
   { path: '/oferte/', title: 'Oferte' },
   { path: '/oferte/radar/', title: 'Radar' },
+  { path: '/organizatie/abilitari/', title: 'Abilitările' },
   { path: '/organizatie/abonament/', title: 'Abonamentul' },
   { path: '/organizatie/credite-si-sms/', title: 'Consum, credite AI și SMS' },
+  { path: '/organizatie/date-firma/', title: 'Datele firmei' },
   { path: '/organizatie/echipa/', title: 'Echipa' },
   { path: '/organizatie/export-date/', title: 'Exportul de date' },
   { path: '/organizatie/raport-itm-coloane/', title: 'Coloanele raportului pentru ITM' },

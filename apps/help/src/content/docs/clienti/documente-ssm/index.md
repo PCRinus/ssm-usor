@@ -93,7 +93,7 @@ Un document poate avea mai multe stări în același timp.
 
 Trei stări arată că documentul trebuie refăcut cu **Generează din nou**:
 
-- **Date modificate**: datele clientului s-au schimbat după ce a fost generată ciorna.
+- **Date modificate**: datele clientului sau ale firmei tale s-au schimbat după ce a fost generată ciorna.
 - **Șablon actualizat**: șablonul are o versiune nouă cu o modificare legislativă sau o corectură. Pune cursorul pe stare ca să vezi ce s-a schimbat. Apare atât la ciorne, cât și la documente emise.
 - **Instrucțiuni actualizate**: apare la instrucțiunile proprii și la tematică când o instrucțiune are o versiune nouă în bibliotecă sau posturile aplică alte instrucțiuni. Generează din nou întâi instrucțiunile proprii, apoi tematica, pentru că tematica citează instrucțiunile proprii generate.
 

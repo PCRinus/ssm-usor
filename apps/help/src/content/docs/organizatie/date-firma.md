@@ -1,0 +1,62 @@
+---
+title: Datele firmei
+description: Ce date ale firmei tale cer documentația, contractul de prestări servicii și facturile și ce se schimbă când le corectezi.
+topics:
+  - id: organizatie.date-firma
+    heading: Ce date cere fiecare document
+  - id: organizatie.date-firma-corectare
+    heading: Dacă se schimbă datele firmei
+sources:
+  - docs/architecture/adr-007-leads-and-service-contracts.md
+  - docs/architecture/adr-029-billing-plans-and-trials.md
+  - apps/app/src/features/organization/company-details-card.tsx
+  - apps/app/src/features/clients/use-company-lookup.ts
+  - apps/api/src/modules/document-data/handlers.ts
+  - apps/api/src/modules/documents/context.ts
+  - apps/api/src/modules/documents/fire-safety.ts
+  - apps/api/src/modules/documents/present.ts
+  - apps/api/src/modules/documents/site-sheet.ts
+  - apps/api/src/modules/service-contracts/facts.ts
+  - apps/api/src/modules/service-contracts/context.ts
+  - apps/api/src/modules/work-accidents/fiam.ts
+  - apps/api/src/modules/billing/store.ts
+  - apps/portal/src/features/my-data/provider-box.tsx
+---
+
+În **Organizație** › **Date firmă** scrii datele firmei tale de servicii SSM, nu pe ale clienților. Le văd toți membrii, dar le modifică doar adminii (vezi [Rolurile](/organizatie/echipa/#rolurile)).
+
+## Ce date cere fiecare document
+
+Poți salva pagina incompletă. Un document din tabel nu se generează însă până nu completezi datele de pe rândul lui:
+
+| Document                        | Din **Date firmă**                                                                                                                            | Din **Abilitări**                                                     |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Documentația SSM                | denumirea juridică, numele și funcția reprezentantului legal                                                                                  |                                                                       |
+| Documentația SU                 | denumirea juridică                                                                                                                            | numele și certificatul cadrului tehnic PSI                            |
+| Contractul de prestări servicii | denumirea juridică, CUI-ul, numărul de la registrul comerțului, sediul, telefonul, numele și funcția reprezentantului legal, IBAN-ul și banca | certificatul de abilitare, numele și certificatul cadrului tehnic PSI |
+
+Documentația SSM cere și **Titlu profesional** din [profilul](/organizatie/setari/#profil) celui care o generează. Plata unui abonament cere denumirea juridică și CUI-ul. Raportul semestrial pentru ITM se poate descărca și cu date lipsă, dar are nevoie de aproape toată pagina (vezi [Antetul](/organizatie/raport-itm/#antetul)).
+
+## Căutarea la ANAF
+
+**Caută la ANAF** înlocuiește denumirea, opțiunea **Plătitor de TVA**, numărul de la registrul comerțului și adresa. Telefonul și IBAN-ul se schimbă doar dacă ANAF le are. Reprezentantul legal, emailul, codul poștal și data înregistrării le completezi tu.
+
+## Plătitor de TVA
+
+Bifează opțiunea dacă firma ta este înregistrată în scopuri de TVA. Pe contractul de prestări servicii apar atunci CUI-ul cu prefixul RO și mențiunea „Prețurile nu includ TVA”. Dacă nu o bifezi, apare „Prestatorul nu este plătitor de TVA”.
+
+De opțiune depind și sumele afișate la [facturile abonamentului](/organizatie/abonament/#plata-și-facturile).
+
+## Telefon
+
+Scrie numărul la care te pot suna clienții și lucrătorii lor. Apare în contract, în raportul pentru ITM și în formularul de accident (FIAM). În fișa obiectivului (7.1) este telefonul de serviciu al cadrului tehnic PSI. Lucrătorii îl văd în portal, ca să te sune dacă datele lor sunt greșite.
+
+## Dacă se schimbă datele firmei
+
+Documentele emise, contractele emise și facturile primite rămân cu datele vechi. Aplicația nu le marchează.
+
+Ciornele generate pe care apare data schimbată primesc starea **Date modificate**, la toți clienții. Pentru ciorne și pentru documentele emise, vezi [Stările unui document](/clienti/documente-ssm/#stările-unui-document).
+
+Dacă se schimbă denumirea sau sediul social, trebuie reînnoit și certificatul de abilitare (vezi [Când reînnoiești certificatul](/organizatie/abilitari/#când-reînnoiești-certificatul)).
+
+Numele organizației, ales la crearea ei, nu se schimbă odată cu **Denumire juridică**. Echipa ta îl vede în aplicație, iar lucrătorii în portal și în invitații. Deocamdată nu se poate schimba din aplicație.
