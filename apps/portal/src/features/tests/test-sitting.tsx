@@ -33,9 +33,9 @@ function failureOf(cause: unknown, finishing: boolean): MessageDescriptor {
 
 export function TestSitting({
   participantId,
-  title,
   attempt: startedAttempt,
-  initialIndex,
+  index,
+  onQuestion: setIndex,
   initialError = null,
   saveController,
   onAbandonedSettle,
@@ -43,9 +43,9 @@ export function TestSitting({
   onFinished,
 }: {
   participantId: string;
-  title: string;
   attempt: Attempt;
-  initialIndex: number;
+  index: number;
+  onQuestion: (index: number) => void;
   initialError?: unknown | null;
   saveController: AttemptSaveController;
   onAbandonedSettle?: () => void;
@@ -57,7 +57,6 @@ export function TestSitting({
   const [answers, setAnswers] = useState(() =>
     startedAttempt.questions.map((question) => question.chosen)
   );
-  const [index, setIndex] = useState(initialIndex);
   const [submitting, setSubmitting] = useState(false);
   const [sending, setSending] = useState(false);
   const [submitGuarded, setSubmitGuarded] = useState(false);
@@ -85,9 +84,10 @@ export function TestSitting({
     apiRequest,
     setReloadContext,
     onAbandonedSettle,
+    setIndex,
   });
   useEffect(() => {
-    callbacksRef.current = { apiRequest, setReloadContext, onAbandonedSettle };
+    callbacksRef.current = { apiRequest, setReloadContext, onAbandonedSettle, setIndex };
   });
 
   const clearSubmitGuard = () => {
@@ -110,7 +110,7 @@ export function TestSitting({
       onSaveError: (questionIndex, cause) => {
         if (!isClientOutdatedError(cause)) {
           setFailure(failureOf(cause, false));
-          setIndex(questionIndex);
+          callbacksRef.current.setIndex(questionIndex);
         }
       },
       onAbandonedSettle: () => callbacksRef.current.onAbandonedSettle?.(),
@@ -127,7 +127,8 @@ export function TestSitting({
   }, [participantId, saveController, startedAttempt.id]);
 
   useEffect(() => {
-    headingRef.current?.focus();
+    window.scrollTo(0, 0);
+    headingRef.current?.focus({ preventScroll: true });
   }, [index]);
 
   const toggle = (option: number) => {
@@ -205,48 +206,20 @@ export function TestSitting({
   }
 
   return (
-    <div className="grid gap-6" data-testid="test-sitting" data-index={index}>
-      <div className="grid gap-3">
-        <h1 data-replay-copy className="text-sm font-medium text-muted-foreground">
-          {title}
-        </h1>
-        <div className="grid gap-2">
-          <p
-            data-replay-copy
-            data-testid="test-counter"
-            className="text-[0.9375rem] font-semibold tabular-nums"
-            aria-live="polite"
-          >
-            {t`${position} din ${total}`}
-          </p>
-          <ol className="flex gap-1" aria-hidden="true">
-            {startedAttempt.questions.map((each, at) => (
-              <li
-                key={each.questionId}
-                className={cn(
-                  'h-1.5 flex-1 rounded-full bg-muted',
-                  (answers[at]?.length ?? 0) > 0 && 'bg-primary',
-                  at === index && 'bg-brand-lime'
-                )}
-              />
-            ))}
-          </ol>
-        </div>
-      </div>
-
-      <div role="group" aria-labelledby={questionId} className="grid gap-4">
+    <div className="grid gap-5" data-testid="test-sitting" data-index={index}>
+      <div role="group" aria-labelledby={questionId} className="grid gap-5">
         <div className="grid gap-1.5">
-          <h2
+          <h1
             id={questionId}
             ref={headingRef}
             tabIndex={-1}
             data-replay-copy
             data-testid="test-question"
-            className="text-[1.1875rem] leading-snug font-semibold tracking-tight break-words outline-none sm:text-xl"
+            className="text-[1.3125rem] leading-snug font-semibold tracking-tight wrap-anywhere outline-none"
           >
             {question.text}
-          </h2>
-          <p data-replay-copy className="text-sm text-muted-foreground">
+          </h1>
+          <p data-replay-copy className="text-[0.9375rem] text-muted-foreground">
             <Trans>Pot fi corecte unul sau mai multe răspunsuri.</Trans>
           </p>
         </div>
@@ -258,7 +231,7 @@ export function TestSitting({
                 <label
                   data-testid="test-option"
                   className={cn(
-                    'relative flex min-h-14 cursor-pointer items-start gap-3.5 rounded-xl border bg-card px-4 py-3.5 transition-colors has-[:disabled]:cursor-default has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50 sm:px-5',
+                    'relative flex min-h-14 cursor-pointer items-start gap-3.5 rounded-xl border bg-card p-4 transition-colors has-[:disabled]:cursor-default has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50',
                     'has-[:checked]:border-primary has-[:checked]:bg-(--panel) hover:not-has-[:checked]:bg-muted/50'
                   )}
                 >
@@ -273,14 +246,11 @@ export function TestSitting({
                   />
                   <span
                     aria-hidden="true"
-                    className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-md border border-input bg-card peer-checked:border-primary peer-checked:bg-primary peer-checked:text-primary-foreground peer-checked:[&>svg]:visible"
+                    className="grid size-6.5 shrink-0 place-items-center rounded-[0.4375rem] border border-input bg-card peer-checked:border-primary peer-checked:bg-primary peer-checked:text-primary-foreground peer-checked:[&>svg]:visible"
                   >
-                    <Check className="invisible size-4" />
+                    <Check className="invisible size-4.5" />
                   </span>
-                  <span
-                    data-replay-copy
-                    className="min-w-0 flex-1 text-[0.9375rem] leading-relaxed break-words"
-                  >
+                  <span data-replay-copy className="min-w-0 flex-1 leading-normal wrap-anywhere">
                     {option.text}
                   </span>
                 </label>
@@ -296,12 +266,12 @@ export function TestSitting({
         </Notice>
       )}
 
-      <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-3 sm:flex sm:justify-between">
+      <div className="grid grid-cols-[6.875rem_minmax(0,1fr)] gap-3 sm:flex sm:justify-between">
         <Button
           data-replay-copy
-          variant="outline"
+          variant="secondary"
           data-testid="test-back"
-          className="h-12 px-5 text-base"
+          className="h-12 border border-input text-base sm:w-30"
           disabled={submitting}
           onClick={() => {
             clearSubmitGuard();
@@ -314,7 +284,7 @@ export function TestSitting({
         <Button
           data-replay-copy
           data-testid={last ? 'test-submit' : 'test-next'}
-          className="h-12 text-base sm:px-8"
+          className="h-12 text-base sm:w-50"
           disabled={submitting || chosen.length === 0 || (last && submitGuarded)}
           onClick={(event) => void next(event.detail)}
         >

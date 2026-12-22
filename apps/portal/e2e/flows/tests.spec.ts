@@ -7,7 +7,6 @@ import {
   api,
   cleanUp,
   createProvider,
-  expectOpenPlace,
   inviteByEmail,
   openPlace,
   signIn,
@@ -24,7 +23,7 @@ const sheets = Boolean(
 test.afterAll(cleanUp);
 
 async function answer(page: Page, key: Map<string, string[]>, position: number) {
-  await expect(page.getByTestId('test-counter')).toHaveText(`${position} din 10`);
+  await expect(page.getByTestId('focus-step')).toHaveText(`${position} din 10`);
   const question = (await page.getByTestId('test-question').textContent())!.trim();
   const correct = key.get(question);
   expect(correct, `the bank holds "${question}"`).toBeDefined();
@@ -73,10 +72,8 @@ test('an employee with an awaiting hiring test reads the study card, answers ten
   await awaiting.click();
 
   await expect(page).toHaveURL(/\/instruiri\/test\/ssm\/hiring$/);
-  await expectOpenPlace(page, 'instruiri');
-  await expect(page.getByTestId('test-page').getByRole('heading', { level: 1 })).toHaveText(
-    'Testul la angajare SSM'
-  );
+  await expect(page.getByTestId('menu')).toHaveCount(0);
+  await expect(page.getByRole('banner')).toContainText('Testul la angajare SSM');
   await expect(page.getByTestId('study-card-explanation').first()).toBeVisible();
   await expect(page.getByTestId('test-material-missing')).toContainText(
     'Materialul de instruire nu este emis încă'
@@ -85,7 +82,7 @@ test('an employee with an awaiting hiring test reads the study card, answers ten
   await page.getByTestId('test-start').click();
 
   for (let position = 1; position <= 5; position += 1) await answer(page, key, position);
-  await expect(page.getByTestId('test-counter')).toHaveText('6 din 10');
+  await expect(page.getByTestId('focus-step')).toHaveText('6 din 10');
 
   await page.reload();
   await expect(page.getByTestId('test-start')).toHaveText('Continuă testul');
@@ -95,12 +92,17 @@ test('an employee with an awaiting hiring test reads the study card, answers ten
   const result = page.getByTestId('test-result');
   await expect(result).toHaveAttribute('data-passed', 'true');
   await expect(result.getByRole('heading', { level: 1 })).toHaveText('Ai promovat testul');
-  await expect(page.getByTestId('test-score')).toHaveText('10 din 10 răspunsuri corecte');
-  await expect(page.getByTestId('test-result-sheet')).toContainText(
-    'Fișa de test, cu întrebările și răspunsurile tale, așteaptă semnătura ta la Semnături.'
-  );
+  await expect(page.getByTestId('test-score')).toHaveText('10 din 10 răspunsuri corecte.');
+  if (sheets) {
+    await expect(page.getByTestId('test-result-sheet')).toHaveAttribute(
+      'href',
+      /\/files\/download\?/
+    );
+    await expect(page.getByTestId('test-result-sign')).toHaveAttribute('href', '/semneaza');
+  }
 
-  await page.getByTestId('test-result-trainings').click();
+  await page.getByTestId('test-result-later').click();
+  await openPlace(page, 'instruiri');
   const row = page.getByTestId('training-item').filter({ hasText: 'test' });
   await expect(row).toHaveCount(1);
   await expect(row).toContainText(

@@ -1,5 +1,5 @@
 import { msg } from '@lingui/core/macro';
-import { Trans, useLingui } from '@lingui/react/macro';
+import { useLingui } from '@lingui/react/macro';
 import {
   isKnowledgeTestOf,
   type KnowledgeTest,
@@ -9,9 +9,8 @@ import {
   trainingDomainSchema,
 } from '@ssm-usor/contracts';
 import { useQueryClient } from '@tanstack/react-query';
-import { Link, Navigate } from '@tanstack/react-router';
-import { ChevronLeft } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { Navigate } from '@tanstack/react-router';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 
 import {
   getGetPortalTestsQueryKey,
@@ -21,7 +20,8 @@ import {
   useGetPortalTestStudyCard,
 } from '@/api/generated/api';
 import { apiErrorReason } from '@/api/http';
-import { Page, PageFailed, PageHeader, PageLoading } from '@/components/page';
+import { FocusPage, StepHeading } from '@/components/focus-page';
+import { PageFailed, PageLoading } from '@/components/page';
 import { useParticipation } from '@/features/participation/participation-context';
 import { invalidateSigningQueries } from '@/features/signing/signing-items';
 import { testTitleMessage } from '@/lib/labels';
@@ -29,7 +29,7 @@ import { useApiRequest } from '@/lib/request';
 
 import { type Attempt, attemptSaveControllerFor, resumeIndexOf } from './attempt';
 import { StudyCard } from './study-card';
-import { TestResult } from './test-result';
+import { FailedResult, PassedResult } from './test-result';
 import { TestSitting } from './test-sitting';
 
 type Screen =
@@ -51,14 +51,12 @@ export function TestPage(params: { domain: string; test: string }) {
   const knowledgeTest = testOf(params.domain, params.test);
   if (!knowledgeTest) return <Navigate to="/instruiri" replace />;
   return (
-    <Page testId="test-page" className="max-w-[44rem]">
-      <KnowledgeTestFlow
-        key={`${knowledgeTest.domain}-${knowledgeTest.test}`}
-        participantId={participation.participantId}
-        domain={knowledgeTest.domain}
-        test={knowledgeTest.test}
-      />
-    </Page>
+    <KnowledgeTestFlow
+      key={`${knowledgeTest.domain}-${knowledgeTest.test}`}
+      participantId={participation.participantId}
+      domain={knowledgeTest.domain}
+      test={knowledgeTest.test}
+    />
   );
 }
 
@@ -123,7 +121,7 @@ function KnowledgeTestFlow({
       setStartFailure(
         i18n._(
           notAwaiting
-            ? msg`Testul nu te mai așteaptă.`
+            ? msg`Nu mai ai de susținut testul.`
             : msg`Nu am putut porni testul. Verifică conexiunea la internet și încearcă din nou.`
         )
       );
@@ -139,14 +137,30 @@ function KnowledgeTestFlow({
     if (mountedRef.current) setScreen({ kind: 'result', outcome });
   }
 
+  function goToQuestion(index: number) {
+    setScreen((current) => (current.kind === 'sitting' ? { ...current, index } : current));
+  }
+
+  const page = (progress: { at: number; of: number } | undefined, children: ReactNode) => (
+    <FocusPage
+      testId="test-page"
+      title={title}
+      progress={progress && { ...progress, label: t`${progress.at} din ${progress.of}` }}
+      screen={screen.kind}
+    >
+      {children}
+    </FocusPage>
+  );
+
   if (screen.kind === 'sitting') {
-    return (
+    return page(
+      { at: screen.index + 1, of: screen.attempt.questions.length },
       <TestSitting
         key={screen.attempt.id}
         participantId={participantId}
-        title={title}
         attempt={screen.attempt}
-        initialIndex={screen.index}
+        index={screen.index}
+        onQuestion={goToQuestion}
         initialError={screen.initialError}
         saveController={saveController}
         onAbandonedSettle={() => invalidateTests()}
@@ -159,38 +173,34 @@ function KnowledgeTestFlow({
     );
   }
 
+  const domainTests = tests.data?.[domain];
+
   if (screen.kind === 'result') {
-    return (
-      <TestResult
-        title={title}
-        outcome={screen.outcome}
-        retaking={starting}
-        retakeFailure={startFailure}
-        onRetake={() => void start()}
-        onStudy={() => setScreen({ kind: 'card' })}
-      />
+    const { outcome } = screen;
+    return page(
+      undefined,
+      outcome.passed ? (
+        <PassedResult
+          participantId={participantId}
+          outcome={outcome}
+          result={domainTests?.results.find((result) => result.attemptId === outcome.id)}
+        />
+      ) : (
+        <FailedResult
+          outcome={outcome}
+          retaking={starting}
+          retakeFailure={startFailure}
+          onRetake={() => void start()}
+          onStudy={() => setScreen({ kind: 'card' })}
+        />
+      )
     );
   }
 
-  const domainTests = tests.data?.[domain];
-  return (
+  return page(
+    undefined,
     <>
-      <div className="grid gap-3">
-        <Link
-          to="/instruiri"
-          data-replay-copy
-          data-testid="test-page-trainings"
-          className="-ml-1 inline-flex min-h-10 w-fit items-center gap-1 rounded-md px-1 text-sm font-medium text-muted-foreground hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
-        >
-          <ChevronLeft aria-hidden="true" className="size-4" />
-          <Trans>Instruiri</Trans>
-        </Link>
-        <PageHeader
-          replayCopy
-          title={title}
-          description={t`Citește ce trebuie să știi, apoi răspunde la întrebări, câte una pe ecran.`}
-        />
-      </div>
+      <StepHeading title={t`Ce trebuie să știi`} />
       {card.isPending || tests.isPending ? (
         <PageLoading />
       ) : card.isError || tests.isError || !card.data || !domainTests ? (

@@ -8,14 +8,12 @@ import {
 } from '@ssm-usor/contracts';
 import { Button } from '@ssm-usor/ui/components/button';
 import { Notice } from '@ssm-usor/ui/components/notice';
-import { cn } from '@ssm-usor/ui/lib/utils';
 import { FileText, LoaderCircle } from 'lucide-react';
 
 import { getPortalMaterialLink, type TestStudyCard } from '@/api/generated/api';
 import { apiErrorReason } from '@/api/http';
-import { FileLinkButton } from '@/components/file-link-button';
-import { cardClass, SectionLabel } from '@/components/page';
-import { romanianDayOf, useFormatDate } from '@/lib/format';
+import { DocumentRow } from '@/components/document-opening';
+import { Rows } from '@/components/rows';
 import { useApiRequest } from '@/lib/request';
 
 const passScore = testPassScore(testSittingSize);
@@ -41,35 +39,29 @@ export function StudyCard({
 }) {
   const { t } = useLingui();
   return (
-    <div className="grid gap-6">
-      <section aria-labelledby="study-card-title" className="grid gap-2.5">
-        <SectionLabel replayCopy id="study-card-title">{t`Ce trebuie să știi`}</SectionLabel>
-        {card.explanations.length > 0 ? (
-          <ul
-            data-testid="study-card-explanations"
-            className={cn(cardClass, 'divide-y overflow-hidden')}
-          >
-            {card.explanations.map((explanation, index) => (
-              <li
-                key={index}
-                className="px-4 py-3 text-[0.9375rem] leading-relaxed sm:px-5"
-                data-testid="study-card-explanation"
-              >
-                {explanation}
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p data-replay-copy className="text-[0.9375rem] leading-relaxed text-foreground/80">
-            <Trans>Testul nu are explicații pe scurt.</Trans>
-          </p>
-        )}
-      </section>
+    <>
+      {card.explanations.length > 0 ? (
+        <Rows testId="study-card-explanations">
+          {card.explanations.map((explanation, index) => (
+            <li
+              key={index}
+              className="px-4 py-3.5 leading-normal wrap-anywhere"
+              data-testid="study-card-explanation"
+            >
+              {explanation}
+            </li>
+          ))}
+        </Rows>
+      ) : (
+        <p data-replay-copy>
+          <Trans>Testul nu are explicații pe scurt.</Trans>
+        </p>
+      )}
       <MaterialRow participantId={participantId} domain={domain} material={card.material} />
       {awaiting ? (
-        <div className="grid gap-3">
-          <p data-replay-copy className="text-sm leading-relaxed text-muted-foreground">
-            {t`Zece întrebări, fără limită de timp. Promovezi cu cel puțin ${passScore} răspunsuri corecte și poți relua testul oricând.`}
+        <>
+          <p data-replay-copy className="text-[0.9375rem] text-muted-foreground">
+            {t`Zece întrebări. Promovezi cu cel puțin ${passScore} răspunsuri corecte și poți relua oricând.`}
           </p>
           {startFailure && (
             <Notice variant="destructive" data-testid="test-start-error">
@@ -79,22 +71,22 @@ export function StudyCard({
           <Button
             data-replay-copy
             data-testid="test-start"
-            className="h-12 w-full text-base sm:w-fit sm:px-8"
+            className="h-12 text-base"
             disabled={starting}
             onClick={onStart}
           >
             {starting && <LoaderCircle aria-hidden="true" className="animate-spin" />}
             {inProgress ? t`Continuă testul` : t`Începe testul`}
           </Button>
-        </div>
+        </>
       ) : (
         <Notice variant="info" data-testid="test-not-awaiting">
           <span data-replay-copy>
-            <Trans>Testul nu te așteaptă acum. Când va fi de susținut, apare pe Acasă.</Trans>
+            <Trans>Nu ai de susținut testul acum. Când va fi nevoie, apare pe Acasă.</Trans>
           </span>
         </Notice>
       )}
-    </div>
+    </>
   );
 }
 
@@ -109,7 +101,6 @@ function MaterialRow({
 }) {
   const { t } = useLingui();
   const apiRequest = useApiRequest();
-  const formatDate = useFormatDate();
   const link = useFileLink({
     queryKey: ['test-material-link', participantId, domain, material?.revisionId],
     load: (signal) => getPortalMaterialLink(participantId, domain, { ...apiRequest, signal }),
@@ -120,11 +111,7 @@ function MaterialRow({
 
   if (!material || apiErrorReason(link.error) === testErrorReasons.materialNotIssued) {
     return (
-      <p
-        data-replay-copy
-        data-testid="test-material-missing"
-        className="text-sm leading-relaxed text-foreground/80"
-      >
+      <p data-replay-copy data-testid="test-material-missing">
         {domain === 'ssm'
           ? t`Materialul de instruire nu este emis încă; îl găsești aici după ce îl emite specialistul.`
           : t`Instrucțiunile proprii SU nu sunt emise încă; le găsești aici după ce le emite specialistul.`}
@@ -132,33 +119,15 @@ function MaterialRow({
     );
   }
 
-  const issuedOn = formatDate(romanianDayOf(material.issuedAt), 'short');
   return (
-    <section
-      aria-labelledby="test-material-title"
-      data-testid="test-material"
-      className={cn(cardClass, 'grid gap-3 px-4 py-3.5 sm:px-5')}
-    >
-      <div className="flex items-start gap-3">
-        <FileText aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
-        <div className="grid gap-0.5">
-          <h2 id="test-material-title" className="text-[0.9375rem] font-semibold">
-            {material.title}
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            {t`Materialul complet, emis pe ${issuedOn}.`}
-          </p>
-        </div>
-      </div>
-      <FileLinkButton
-        variant="outline"
-        data-replay-copy
-        data-testid="test-material-open"
-        className="h-11 w-full sm:w-fit"
-        link={link}
-      >
-        <Trans>Deschide PDF</Trans>
-      </FileLinkButton>
-    </section>
+    <Rows>
+      <DocumentRow
+        opening={{ kind: 'link', link }}
+        icon={FileText}
+        title={material.title}
+        description={t`Materialul complet, PDF`}
+        testId="test-material-open"
+      />
+    </Rows>
   );
 }

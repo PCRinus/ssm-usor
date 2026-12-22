@@ -3,7 +3,12 @@ import { useCanGoBack, useRouter } from '@tanstack/react-router';
 import { Check, X } from 'lucide-react';
 import { type ReactNode, useEffect, useRef } from 'react';
 
-type Progress = { at: number; of: number };
+type Progress = {
+  at: number;
+  of: number;
+  /** Instead of „Pasul 2 din 3”. */
+  label?: string;
+};
 
 /**
  * A screen with one thing to do, on a route with `staticData.focusPage`, which leaves out the
@@ -80,11 +85,12 @@ function FocusHeader({ title, progress }: { title: string; progress?: Progress }
           aria-live="polite"
           className="shrink-0 pr-3 text-sm text-muted-foreground tabular-nums"
         >
-          {progress && (
-            <Trans>
-              Pasul {progress.at} din {progress.of}
-            </Trans>
-          )}
+          {progress &&
+            (progress.label ?? (
+              <Trans>
+                Pasul {progress.at} din {progress.of}
+              </Trans>
+            ))}
         </p>
       </div>
       {progress && (
