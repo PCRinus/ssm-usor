@@ -49,15 +49,21 @@ Pornește din **Clienți**, cu **Adaugă cu AI**, de pe pagina unui client, cu *
 
 Dacă apar documente ale altei firme, folosește **Importă separat**. În **Fișierele importului**, poți adăuga fișiere lăsate deoparte cu **Include în citirea clientului**. Pentru costul în credite și blocarea peste treapta de lucrători, vezi [Creditele AI](/organizatie/credite-si-sms/#creditele-ai) și [Cât folosești](/organizatie/credite-si-sms/#cât-folosești).
 
-## Verificarea și ce scrie confirmarea
+## Verificarea propunerii
 
-Propunerea împarte datele pe 7 secțiuni. Lângă fiecare valoare, **Vezi în document** deschide pasajul din fișierul sursă. Compară propunerea cu originalele, mai ales pentru paginile scanate.
+Propunerea împarte datele pe 7 secțiuni. Lângă fiecare valoare, **Vezi în document** deschide pasajul din fișierul sursă. Compară propunerea cu originalele, inclusiv valorile fără avertisment, mai ales la paginile scanate.
 
 Datele lipsă obligatorii și alegerile nerezolvate blochează confirmarea. Avertismentele **De verificat** nu o blochează.
 
-La un client existent, valorile din aplicație rămân neschimbate dacă nu alegi **În documente**. La punctele de lucru, verifică **Destinație la client** sau alege **Adaugă un punct de lucru nou**. Un client poate avea un singur sediu social. Un punct de lucru oprit nu cere alegeri și nu preia mijloacele lui.
+Unele elemente au un comutator. Cât timp este oprit, elementul nu se preia. Dacă oprești un punct de lucru, nu mai ai nimic de ales la el și nu se preiau nici mijloacele lui de stingere.
 
-Confirmarea scrie datele firmei, punctele de lucru, posturile, responsabilii, programul de instruire, datele SU și echipamentul de protecție. Documentele încărcate ajung în **Alte documente**, în „Dosar importat pe …” (vezi [Dosarele importate](/clienti/fisiere/#dosarele-importate)). Fotografiile fișelor de instruire găsite în dosar rămân pregătite pentru [importul lucrătorilor](/clienti/import/angajati/#fișele-găsite-în-documentație).
+La un client existent, valorile din aplicație rămân, dacă nu alegi **În documente**. La punctele de lucru, verifică **Destinație la client** sau alege **Adaugă un punct de lucru nou**. Un client poate avea un singur sediu social.
+
+### Ce scrie confirmarea
+
+Confirmarea scrie datele firmei, punctele de lucru, posturile, responsabilii și programul de instruire. Scrie și datele SU, mijloacele de stingere, instalațiile, substanțele periculoase, echipamentul de protecție și lucrătorii ceruți de un rol, de exemplu reprezentantul legal.
+
+Documentele încărcate ajung în **Alte documente**, în „Dosar importat pe …” (vezi [Dosarele importate](/clienti/fisiere/#dosarele-importate)). Fotografiile fișelor de instruire găsite în dosar rămân pregătite pentru [importul lucrătorilor](/clienti/import/angajati/#fișele-găsite-în-documentație).
 
 ## Ce hotărăști tu în propunere
 
@@ -65,44 +71,60 @@ Confirmarea scrie datele firmei, punctele de lucru, posturile, responsabilii, pr
 
 Când textul din documente este scris cu majuscule sau fără diacritice, aplicația propune **Scrierea corectată** și păstrează **Ca în document** ca opțiune. Numele, codurile și adresele rămân ca în documente.
 
-Dacă ANAF are altă denumire pentru CUI-ul găsit, este aleasă denumirea de la ANAF. Dacă alegi **În documente** pentru denumirea altei firme, **Identitatea clientului** rămâne **De verificat**. Verifică întâi CUI-ul.
+Dacă ANAF are altă denumire pentru CUI-ul găsit, este aleasă denumirea de la ANAF. Poți alege **În documente**. Dacă documentele numesc altă firmă decât ANAF, verifică întâi CUI-ul, altfel secțiunea **Identitatea clientului** rămâne **De verificat**.
 
 Când documentele dau valori diferite pentru același câmp, nume sau telefon, alege o variantă sau scrie alta la **Altă valoare**.
 
-Unele elemente sunt propuse oprite: **Posturi menționate doar în instrucțiuni**, reprezentantul legal ca lucrător și posturile doar de conducere. La fel sunt pasajele copiate de la altă firmă și echipamentul posturilor oprite. Pornește-le doar dacă există la client.
+Unele elemente au comutatorul oprit din start:
+
+- **Posturi menționate doar în instrucțiuni**;
+- reprezentantul legal ca lucrător și posturile doar de conducere;
+- ce apare doar în pasaje copiate de la altă firmă;
+- echipamentul posturilor pe care nu le preiei.
+
+Pornește-le doar dacă există la client.
 
 ### Mijloacele de stingere și instalațiile
 
 Același stingător apare des în mai multe documente, așa că aplicația nu adună numerele. Când documentele dau numere diferite pentru același tip de mijloc, alege numărul actual în **Câte mijloace de stingere sunt**. Confirmarea rămâne blocată până alegi.
 
-Un mijloc fără loc de muncă intră la singurul punct de lucru cu activitate. Dacă schimbi sediul la **Cu activitate**, mută-l manual dacă aparține sediului. La mai multe puncte de lucru, alegi numărul și apoi locul fiecărui mijloc. Un mijloc fără cantitate se preia ca o bucată.
+Un mijloc pentru care documentele nu dau locul ajunge la punctul de lucru cu activitate, dacă este unul singur. Dacă alegi apoi **Cu activitate** la sediu și mijlocul este acolo, mută-l tu. Când sunt mai multe puncte de lucru, alegi pentru aceste mijloace numărul, apoi locul fiecăruia. Un mijloc fără cantitate se preia ca o bucată.
 
-Dacă la același punct de lucru ajung mijloace de același fel din documente diferite, oprește dublurile. Când același total apare la două puncte de lucru fără loc clar, alege **Confirmă punctul de lucru** sau oprește rândul în plus.
+Dacă la un punct de lucru ajung mijloace de același fel din documente diferite, păstrează rândurile dintr-un singur document. Dacă același total apare la două puncte de lucru și locul nu este clar, alege **Confirmă punctul de lucru** când sunt mijloace diferite. Când sunt aceleași, oprește rândul în plus.
 
-### Punctul de adunare, fumatul și substanțele periculoase
+### Punctul de adunare și fumatul
 
 Punctul de adunare și locul pentru fumat nu se preiau automat, pentru că dosarele le copiază des de la alți clienți. Păstrează valoarea citită, scrie **Altă valoare** sau alege **Lasă necompletat**. Confirmarea cere o alegere. Locul pentru fumat se cere doar când fumatul este permis în locuri amenajate.
 
-La **Substanțe periculoase**, aplicația propune doar substanțe numite ca folosite sau păstrate, nu deșeuri ori combustibili de instalații. Dacă documentele nu spun nimic, răspunsul rămâne **Nedecis**. Poți confirma importul, dar documentele SU nu se generează până răspunzi pe pagina clientului.
+### Substanțele periculoase
 
-Dacă documentele se contrazic despre existența substanțelor, confirmarea cere alegerea ta. Substanțele preluate intră doar cu denumirea, marcate **Incompletă**, fără a dubla substanțe deja existente. Completează clasificarea și cantitatea în [Mijloace de apărare](/clienti/mijloace-de-aparare/#substanțele-periculoase).
+La **Substanțe periculoase**, aplicația propune doar substanțele pe care documentele le numesc ca folosite sau păstrate la client. Nu propune deșeurile și nici combustibilul unei instalații, pomenit în treacăt. Dacă documentele nu spun nimic, răspunsul rămâne **Nedecis**. Poți confirma importul, dar documentele SU nu se generează până răspunzi pe pagina clientului.
 
-### Sugestiile din activitate și sediul fără activitate
+Dacă documentele se contrazic despre existența substanțelor, confirmarea cere alegerea ta. Substanțele preluate intră doar cu denumirea, marcate **Incompletă**. Cele pe care clientul le are deja nu se adaugă a doua oară. Completează clasificarea și cantitatea în [Mijloace de apărare](/clienti/mijloace-de-aparare/#substanțele-periculoase).
 
-Pentru punctele de lucru fără date SU în documente, **Sugestii din activitate** propune textele lipsă din activitatea firmei. Aplicația nu propune suprafețe, numere, date, nume, adrese sau norma unui șantier mobil. Poți modifica ori goli orice valoare, apoi alegi **Păstrează valorile de mai sus** sau **Lasă-le necompletate**. Confirmarea cere alegerea.
+### Sugestiile din activitate
 
-Dacă documentele numesc alt punct de lucru și nu pun nimic la sediul social, aplicația propune sediu fără activitate. Sugestia nu apare la un client cu un singur punct de lucru și nici la un sediu existent. Păstrează sugestia sau alege **Cu activitate**.
+Când documentele nu scriu o valoare SU a unui punct de lucru, de exemplu sursele de aprindere, aplicația o poate propune din activitatea firmei, la **Sugestii din activitate**. Nu propune suprafețe, numere, date, nume, adrese, locuri sau norma unui șantier mobil. Poți modifica ori goli orice valoare, apoi alegi **Păstrează valorile de mai sus** sau **Lasă-le necompletate**. Confirmarea cere alegerea.
 
-Păstrată, sugestia preia sediul fără date SU, punct de adunare ori mijloace de stingere. Mijloacele trecute la sediu nu se preiau. Pentru efectele în documente, vezi [La sediul social se desfășoară activitate](/clienti/detalii/puncte-de-lucru/#la-sediul-social-se-desfășoară-activitate).
+### Sediul social fără activitate
+
+Dacă documentele numesc alt punct de lucru și nu pun nimic la sediul social, aplicația propune un sediu fără activitate. Sugestia nu apare dacă sediul este singurul punct de lucru sau dacă există deja în aplicație. Păstrează sugestia sau alege **Cu activitate**.
+
+Dacă păstrezi sugestia, sediul se preia fără date SU, fără punct de adunare și fără mijloace de stingere, nici măcar cele trecute de documente la sediu. Pentru efectele în documente, vezi [La sediul social se desfășoară activitate](/clienti/detalii/puncte-de-lucru/#la-sediul-social-se-desfășoară-activitate).
 
 ### Programul de instruire
 
-Secțiunea **Instruire** arată doar categoriile de personal cu cel puțin un post inclus. Fără interval în documente, aplicația propune 6 și 12 luni la [Instruire SSM](/clienti/instruire/#instruire-ssm) și 3 și 6 luni la [Instruire SU](/clienti/instruire/#instruire-su). Pentru un program SU nou propune și durata de 2 ore și calendarul SSM.
+Secțiunea **Instruire** arată doar categoriile de personal cu cel puțin un post inclus. Când documentele nu dau intervalul, aplicația îl propune:
 
-Confirmarea cere să aprobi fiecare interval propus sau să alegi **Alt interval**. O durată care nu este în listă apare ca **Nu e în listă** și trebuie aleasă din opțiunile acceptate. Un interval SSM propriu unui post rămâne la acel post. La un client existent, diferența față de programul din aplicație nu blochează confirmarea.
+- la [Instruire SSM](/clienti/instruire/#instruire-ssm), 6 luni pentru execuție și 12 luni pentru tehnico-administrativ;
+- la [Instruire SU](/clienti/instruire/#instruire-su), intervalul SSM din documente, dacă este permis și la SU. Altfel propune 3 luni pentru execuție și 6 luni pentru tehnico-administrativ.
+
+Pentru un program SU nou propune și durata de 2 ore și lunile și zilele de la SSM.
+
+Confirmarea cere să aprobi fiecare interval propus sau să alegi **Alt interval**. O durată din documente care nu este printre cele acceptate apare ca **Nu e în listă**. Alege una dintre cele din listă. Un interval SSM propriu unui post rămâne la acel post. La un client existent, diferența față de programul din aplicație nu blochează confirmarea.
 
 ## Ce nu face importul și ce urmează
 
 Dacă pachetul are instrucțiuni proprii sau evaluări de risc, le confirmi separat, în cel mult **14 zile** de la crearea sau completarea clientului (vezi [Instrucțiuni proprii și evaluări de risc](/clienti/import/instructiuni-si-evaluari/)).
 
-Importul de client nu aduce lucrătorii și nu generează documentele. Nu completează clasificarea ori cantitatea substanțelor periculoase și nu leagă automat **Risc acoperit** de factorii de risc. După confirmare, importă lucrătorii din [fișele lor de instruire](/clienti/import/angajati/) și completează datele rămase pe pagina clientului.
+Importul de client nu citește fișele de instruire și nu generează documentele. Devin lucrători doar persoanele pe care un rol le cere lucrători, dacă le pornești. Importul nu completează clasificarea ori cantitatea substanțelor periculoase și nu leagă automat **Risc acoperit** de factorii de risc. După confirmare, importă lucrătorii din [fișele lor de instruire](/clienti/import/angajati/) și completează datele rămase pe pagina clientului.

@@ -40,7 +40,7 @@ Același dosar al unui client poate conține instrucțiuni proprii (IPSSM, IPSU)
 
 ## Termenul de 14 zile și reluarea citirii
 
-Poți deschide și verifica instrucțiunile și evaluările de îndată ce sunt citite, dar nu te opresc să creezi clientul. Confirmarea lor devine disponibilă abia după confirmarea clientului, pentru că se aplică la posturile lui.
+Poți verifica instrucțiunile și evaluările imediat ce sunt citite. Nu trebuie să le verifici ca să creezi clientul, dar le confirmi abia după el, pentru că se aplică la posturile lui.
 
 Ai **14 zile** de la crearea sau completarea clientului ca să confirmi fiecare parte. Până atunci revii la ele din **Importuri AI** sau de pe [Firmă și puncte de lucru](/clienti/detalii/#importurile-ai). După 14 zile, părțile neconfirmate expiră, nu se mai pot schimba ori reciti și trebuie adăugate manual în biblioteci.
 
@@ -48,11 +48,14 @@ Dacă o citire se oprește, primești creditele înapoi și poți apăsa **Cite�
 
 ## Instrucțiunile proprii din documente
 
-IPSSM și IPSU apar separat, fiecare cu starea lui. Confirmarea adaugă instrucțiunile noi în [Instrucțiuni proprii](/instructiuni/) și le aplică posturilor alese, fără dubluri. Confirmă și când starea este **Nimic nou**, ca instrucțiunile existente din bibliotecă să se aplice la posturi.
+IPSSM și IPSU apar separat, fiecare cu starea lui. Confirmarea adaugă instrucțiunile noi în [Instrucțiuni proprii](/instructiuni/) și le aplică posturilor alese, fără dubluri. Confirmă și când starea este **Nimic nou**, ca instrucțiunile existente din bibliotecă să se aplice la posturi. Ai 14 zile de la crearea sau completarea clientului.
 
-- **Textul și finalul**: compară textul cu originalul prin **Vezi în document**, mai ales pentru scanări ori avertismente. La **Finalul instrucțiunii**, alege **Include capitolul** sau **Încheie la art. …**. Dacă ai folosit **Editează textul**, alege întâi **Revino la textul din pachet**, care șterge corecturile.
-- **Asemănătoare cu biblioteca**: deschide **Vezi ce diferă** și alege **Cea din bibliotecă** ori **Cea din pachet**.
-- **Posturi**: la **Posturi de verificat**, deschide **Vezi tematica** și **Alege instrucțiunile** care se aplică integral. Fără posturi, instrucțiunea intră doar în bibliotecă. O instrucțiune oprită nu intră nicăieri.
+### Ce verifici la instrucțiuni
+
+- Textul: compară-l cu originalul prin **Vezi în document**, mai ales pentru scanări ori avertismente.
+- Finalul: când apare **Finalul instrucțiunii**, alege **Include capitolul** sau **Încheie la art. …**. Fără această alegere nu poți confirma. Ca să schimbi finalul după ce ai corectat textul, deschide **Editează textul** și alege **Revino la textul din pachet**. Corecturile se pierd.
+- O instrucțiune asemănătoare cu una din bibliotecă: deschide **Vezi ce diferă** și alege **Cea din bibliotecă** ori **Cea din pachet**.
+- Posturile: la **Posturi de verificat**, deschide **Vezi tematica** și **Alege instrucțiunile** care se aplică integral. Fără posturi, instrucțiunea intră doar în bibliotecă. O instrucțiune cu comutatorul oprit nu intră nicăieri.
 
 ### Instrucțiuni nepreluate și limite
 
@@ -62,24 +65,31 @@ O instrucțiune poate avea cel mult 200 de caractere în titlu, 400 de articole 
 
 ## Evaluările de risc din documente
 
-Evaluările și planul de prevenire din pachet se citesc pentru biblioteca [Evaluări de risc](/evaluari-de-risc/) și pentru fișele clientului. Starea **Nimic nou** apare doar când confirmarea nu ar scrie nimic nici în bibliotecă, nici la client.
+Evaluările și planul de prevenire din pachet se citesc pentru biblioteca [Evaluări de risc](/evaluari-de-risc/) și pentru fișele clientului. Starea **Nimic nou** apare doar când confirmarea nu ar scrie nimic nici în bibliotecă, nici la client. Confirmă în 14 zile de la crearea sau completarea clientului.
 
-Aplicația folosește metoda I.N.C.D.P.M. Dacă documentul folosește altă metodă sau metoda nu este clară, primești avertisment, iar factorii vin fără clase și opriți până îi completezi cu **Schimbă**.
+Aplicația folosește metoda I.N.C.D.P.M. Dacă documentul folosește altă metodă sau metoda nu este clară, primești avertisment, iar factorii vin fără clase. Nu se preiau până nu îi completezi cu **Schimbă**.
 
-- **Posturi și fișe existente**: alege posturile sau lasă evaluarea **Doar în bibliotecă**. Fișa grupurilor sensibile și celelalte fișe în afara posturilor intră doar la client, nu în bibliotecă. Când un post are deja fișă, alege **Lasă cum e**, **Adaugă după cei existenți** sau **Înlocuiește**.
-- **În bibliotecă**: numele trebuie să fie unic, inclusiv față de evaluările arhivate. Pentru o evaluare asemănătoare, deschide **Ce diferă** și alege **Folosește ce ai** ori **Adaugă ca nouă**.
+### Ce alegi la evaluări
 
-### Avertismentele pe factori și rândurile din plan
+- Posturile: alege-le sau lasă evaluarea **Doar în bibliotecă**. Fișa grupurilor sensibile și celelalte fișe în afara posturilor intră doar la client, nu în bibliotecă.
+- Un post care are deja fișă: este ales **Lasă cum e**, deci pe fișă nu se scrie nimic. Alege **Adaugă după cei existenți** sau **Înlocuiește** dacă vrei factorii din document.
+- Numele în bibliotecă: trebuie să fie unic, inclusiv față de evaluările arhivate. Pentru o evaluare asemănătoare, deschide **Ce diferă** și alege **Folosește ce ai** ori **Adaugă ca nouă**.
+
+### Avertismentele pe factori
 
 Clasele de gravitate și probabilitate rămân cum le-a scris evaluatorul, dar verifică avertismentele:
 
 - nivel tipărit diferit de grila metodei, unde fișa preia nivelul grilei, sau gravitate și probabilitate inversate în document;
 - factor inacceptabil fără măsură de prevenire;
-- factor transcris dintr-un PDF, marcat **Verifică**;
+- factor transcris dintr-un PDF, marcat **Verifică: citit dintr-un PDF**;
 - o persoană numită în câmpurile planului, care rămâne doar pe fișa clientului, nu în bibliotecă.
 
-Un factor fără clasă, componentă ori grupă rămâne oprit până îl completezi cu **Schimbă**.
+Un factor fără clasă, componentă ori grupă nu se preia până nu îl completezi cu **Schimbă**.
+
+### Rândurile din plan
 
 Sub **Rânduri fără factor** apar rândurile din plan nelegate de un factor. Verifică-le cu **Vezi în document** și alege **Schimbă factorul de pe fișă**, **Adaugă ca factor** ori lasă-le în document. Rândurile de sub **Rânduri pe care nu le preluăm** le poți adăuga manual după confirmare.
 
-La confirmare, evaluările noi intră în bibliotecă, iar factorii incluși se scriu pe fișele clientului, cu legătura **Unde este folosită**. Documentele 9.1 și 10 se marchează pentru actualizare.
+### Ce scrie confirmarea evaluărilor
+
+La confirmare, evaluările noi intră în bibliotecă, iar factorii incluși se scriu pe fișele clientului, cu legătura **Unde este folosită**. Evaluarea riscurilor (9.1) și planul de prevenire și protecție (10) ale clientului apar apoi ca documente de actualizat.

@@ -861,9 +861,9 @@ export const helpTopics = {
   },
   'import.angajat-existent': {
     path: '/clienti/import/angajati/',
-    anchor: 'lucrători-existenți-plecați-sau-reangajați',
+    anchor: 'lucrătorii-pe-care-clientul-îi-are-deja',
     title: 'Importul lucrătorilor din fișe',
-    heading: 'Lucrători existenți, plecați sau reangajați',
+    heading: 'Lucrătorii pe care clientul îi are deja',
   },
   'import.angajati': {
     path: '/clienti/import/angajati/',
@@ -891,9 +891,9 @@ export const helpTopics = {
   },
   'import.confirmare': {
     path: '/clienti/import/angajati/',
-    anchor: 'confirmarea-originalele-și-ce-urmează',
+    anchor: 'confirmarea-și-ce-urmează',
     title: 'Importul lucrătorilor din fișe',
-    heading: 'Confirmarea, originalele și ce urmează',
+    heading: 'Confirmarea și ce urmează',
   },
   'import.evaluari-de-risc': {
     path: '/clienti/import/instructiuni-si-evaluari/',
@@ -939,9 +939,9 @@ export const helpTopics = {
   },
   'import.randuri': {
     path: '/clienti/import/angajati/',
-    anchor: 'rândurile-de-instruire-și-testul-anual-su',
+    anchor: 'rândurile-de-instruire',
     title: 'Importul lucrătorilor din fișe',
-    heading: 'Rândurile de instruire și testul anual SU',
+    heading: 'Rândurile de instruire',
   },
   'import.salvare': {
     path: '/clienti/import/',

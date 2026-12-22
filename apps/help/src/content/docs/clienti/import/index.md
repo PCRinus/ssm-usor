@@ -42,7 +42,7 @@ Sunt două importuri, în această ordine: întâi [importul clientului din docu
 
 Pe **Importuri AI**, sub **Clienții tăi** în meniul lateral, vezi toate importurile echipei, inclusiv pe cele pornite de colegi. Tabul **Clienți** arată importurile din documentație, iar tabul **Lucrători** pe cele din fișe.
 
-Numărul de lângă fiecare tab și de lângă **Importuri AI** arată câte importuri așteaptă verificarea. Sub titlu vezi creditele AI disponibile: cele ale lunii sau ale probei, creditele de bun venit și creditele extra. Pentru costul fiecărui import, soldul sub zero și returnări, vezi [Creditele AI](/organizatie/credite-si-sms/#creditele-ai).
+Numărul de lângă fiecare tab și de lângă **Importuri AI** arată câte importuri așteaptă verificarea. Sub titlu vezi câte credite AI îți rămân. Pentru costul fiecărui import, soldul sub zero și returnări, vezi [Creditele AI](/organizatie/credite-si-sms/#creditele-ai).
 
 ## De unde pornești un import
 
@@ -53,17 +53,17 @@ Pe **Deschise**, apasă **Import nou**:
 
 Poți porni un import și din **Clienți**, cu **Adaugă cu AI**, ori de pe pagina clientului, cu **Importă cu AI**. Pentru lucrători, apasă **Adaugă cu AI din fișe** pe pagina **Lucrători**.
 
-După încărcarea fișierelor poți închide pagina. Citirea continuă în fundal, iar dacă ai pornit tu importul primești notificare când este gata sau când s-a oprit. Un client nou apare în lista **Clienți** abia după confirmare.
+După încărcarea fișierelor poți închide pagina. Citirea continuă în fundal. Dacă ai pornit tu importul și lucrezi pe altă pagină din aplicație, primești o notificare când este gata sau când s-a oprit. Un client nou apare în lista **Clienți** abia după confirmare.
 
 ## Importurile deschise
 
 Pe fiecare tab, **Deschise** grupează importurile la care mai ai ceva de făcut:
 
 - **De verificat**: propuneri gata de verificat și clienți confirmați cu instrucțiuni proprii ori evaluări de risc deschise. Rândul arată termenul de păstrare și butonul de verificare: **Verifică propunerea**, **Verifică persoanele** sau **Verifică părțile**.
-- **Se citesc**: importuri în curs de încărcare sau citire și clienți confirmați ale căror părți de bibliotecă încă se citesc.
-- **S-au oprit**: citiri oprite cu motiv, încărcări neterminate a căror citire nu a pornit și părți de bibliotecă necitite, fiecare cu **Vezi importul**.
+- **Se citesc**: importuri în curs de încărcare sau citire. Aici sunt și clienții confirmați la care încă se citesc instrucțiunile proprii sau evaluările de risc, numite „părți”.
+- **S-au oprit**: citiri oprite cu motiv, încărcări neterminate, a căror citire nu a pornit, și instrucțiuni sau evaluări care nu s-au putut citi. Deschide-le cu **Vezi importul**.
 
-Un client confirmat cu părți de verificat rămâne și la **Deschise** cel mult 14 zile de la confirmare.
+După confirmarea unui client, instrucțiunile și evaluările neconfirmate îl țin în **Deschise** cel mult 14 zile.
 
 ## Importurile încheiate
 
@@ -78,7 +78,7 @@ Alegerile din verificare se salvează imediat în propunere, fără să modifice
 - Un import deschis la care nu lucrezi se păstrează **14 zile** de la ultima modificare, apoi se oprește.
 - După **Renunță la import** sau după oprire, fișierele încărcate se șterg după **14 zile**.
 - La un import confirmat, propunerea temporară se șterge după **30 de zile**. Documentele rămân în **Alte documente**, iar fotografiile fișelor rămân în **Documente** la fiecare lucrător.
-- Separat, păstrăm o copie a fiecărui import **12 luni** de la încheierea lui ori a părții de bibliotecă. Copia îmbunătățește citirea conform acordului de prelucrare a datelor, iar acces are doar echipa noastră.
+- Separat, păstrăm o copie a fiecărui import **12 luni** de la încheierea lui. Pentru instrucțiuni și evaluări, cele 12 luni curg de la încheierea lor. Folosim copia ca să îmbunătățim citirea, conform acordului de prelucrare a datelor. Are acces doar echipa noastră.
 
 ## O problemă cu importul
 

@@ -88,7 +88,7 @@ Când se termină codurile incluse, iar **Extra** este oprit sau a ajuns la plaf
 
 Fiecare citire AI consumă:
 
-- **Importul unui client din documente**: 25 de credite pentru text, indiferent de lungime, plus 1 credit pe fotografie și pe pagină scanată din PDF, inclusiv coperta și paginile fără date. O pagină citită și pentru evaluări se numără o dată.
+- **Importul unui client din documente**: 25 de credite pentru documentele cu text, oricât de lungi sunt, plus 1 credit pe fotografie și pe pagină scanată din PDF, inclusiv coperta și paginile fără date. O pagină citită și pentru evaluări se numără o dată.
 - **Instrucțiunile proprii din import**: 25 de credite pentru IPSSM și 10 pentru IPSU, la fiecare citire.
 - **Evaluările de risc din import**: 15 credite la fiecare citire.
 - **Importul lucrătorilor din fișe**: 1 credit pe fotografie și pe pagină a unui PDF.
@@ -111,7 +111,7 @@ La importul lucrătorilor, dacă PDF-urile au mai puține pagini decât s-au num
 
 ### Soldul sub zero
 
-Un import de client pornit nu se oprește pentru pagini scanate, instrucțiuni sau evaluări. Când creditele nu ajung și **Extra** este pornit, aplicația cumpără pachete extra în limita plafonului. Ce rămâne neacoperit coboară soldul până la **−150** și se scade luna următoare. Un sold sub zero nu se acoperă cu pachete extra.
+Un import de client pornit nu se oprește pentru pagini scanate, instrucțiuni sau evaluări. Când creditele nu ajung și **Extra** este pornit, aplicația cumpără pachete extra în limita plafonului. Ce rămâne neacoperit coboară soldul sub zero, cel mult până la **−150**, și se scade din creditele lunii următoare. Un sold deja sub zero nu se acoperă cu pachete extra.
 
 Cât soldul este sub zero, pornești un import nou doar dacă **Extra** este pornit și plafonul mai permite pachete.
 

@@ -19,13 +19,13 @@ topics:
   - id: import.cnp
     heading: Datele obligatorii și CNP-ul
   - id: import.angajat-existent
-    heading: Lucrători existenți, plecați sau reangajați
+    heading: Lucrătorii pe care clientul îi are deja
   - id: import.randuri
-    heading: Rândurile de instruire și testul anual SU
+    heading: Rândurile de instruire
   - id: import.test-verificat-pe-fisa
     heading: Testul la angajare verificat pe fișă
   - id: import.confirmare
-    heading: Confirmarea, originalele și ce urmează
+    heading: Confirmarea și ce urmează
 sources:
   - docs/architecture/adr-032-employees-imported-from-training-sheets.md
   - docs/architecture/adr-042-paper-history-as-written.md
@@ -69,7 +69,7 @@ Dacă dosarul clientului a conținut fotografii de fișe, ele apar la **Adaugă 
 
 ### Ce fotografiezi
 
-Fotografiază pentru fiecare lucrător, câte o pagină întreagă și clară cu rubricile de semnătură vizibile:
+Fă câte o fotografie pentru fiecare pagină, întreagă și clară, cu rubricile de semnătură vizibile. Pentru fiecare lucrător ai nevoie de:
 
 - fișa SSM și fișa SU, față și verso;
 - fiecare pagină de continuare a instruirilor periodice;
@@ -85,7 +85,9 @@ Limitele sunt **500 de fotografii sau pagini PDF**, **25 MB** pe fișier și **1
 
 O pagină de continuare fără nume, CNP sau marcă se așază după funcție ori după ordinea încărcării. Primește avertismentul **O pagină pusă după funcție** sau **O pagină pusă după ordine**. Verifică pe fotografie dacă aparține acelei persoane.
 
-Paginile pe care aplicația nu le poate lega de nimeni apar în **Fotografii neatribuite**. Atribuie-le unei persoane sau lasă-le deoparte, caz în care nu ajung în fișierele nimănui. O zi de preluare scrisă de mână pe fișă apare ca notă informativă **Preluare consemnată pe fișă**.
+Paginile pe care aplicația nu le poate lega de nimeni apar în **Fotografii neatribuite**. Atribuie-le unei persoane sau lasă-le deoparte, caz în care nu ajung în fișierele nimănui.
+
+Dacă pe fișă este scrisă de mână ziua în care un nou serviciu de prevenire a preluat clientul, vezi nota **Preluare consemnată pe fișă**. Ea nu blochează nimic.
 
 ## Postul de lucru și locul de muncă
 
@@ -95,21 +97,27 @@ La un client cu mai multe puncte de lucru poți alege și **Fără loc de muncă
 
 ## Datele obligatorii și CNP-ul
 
-Crearea cere nume, prenume, funcția din contract, data angajării și un post. Emailul și telefonul sunt opționale până la invitația în portal. Data angajării se ia de pe fișa SSM ori din declarația de traseu. Data de admitere de pe fișa SU intră la angajare doar fără altă dată pe celelalte pagini. Rămâne oricum pe instruirea SU la locul de muncă.
+Crearea cere nume, prenume, funcția din contract, data angajării și un post. Emailul și telefonul sunt opționale până la invitația în portal. Data angajării se ia de pe fișa SSM ori din declarația de traseu. Data de pe fișa SU devine data angajării doar dacă nicio altă pagină nu dă o dată. Ea rămâne oricum la instruirea SU la locul de muncă, ca dată a admiterii la lucru.
 
-CNP-ul se verifică după cifra de control și data nașterii. Dacă lipsește o cifră lămurită de data nașterii, aplicația propune corectarea. Altfel îl scrii tu sau alegi **Lasă fără CNP**. Un CNP invalid nu grupează pagini și nu potrivește un lucrător existent.
+CNP-ul se verifică după cifra de control și data nașterii. Când o cifră nu se citește și data nașterii o lămurește, aplicația propune CNP-ul corectat. Altfel îl scrii tu sau alegi **Lasă fără CNP**. Un CNP cu cifra de control greșită nu este folosit la gruparea paginilor și nici la găsirea unui lucrător existent.
 
-## Lucrători existenți, plecați sau reangajați
+## Lucrătorii pe care clientul îi are deja
 
-Un lucrător existent identificat după CNP valid ori nume și data nașterii nu se dublează. Câmpurile goale se completează, valorile diferite păstrează aplicația dacă nu alegi **Folosește valoarea de pe fișă**, iar instruirile deja existente nu se dublează. O potrivire doar după nume cere confirmarea ta. Două persoane din import nu pot completa același lucrător.
+Un lucrător pe care clientul îl are deja, găsit după CNP ori după nume și data nașterii, nu se creează a doua oară. Se completează câmpurile goale. Unde fișa spune altceva, rămâne valoarea din aplicație, dacă nu alegi **Folosește valoarea de pe fișă**. Instruirile existente nu se adaugă a doua oară.
 
-O fișă cu data încetării este propusă oprită. Pornește comutatorul dacă vrei să preiei persoana ca fost lucrător, ori șterge data încetării pentru un lucrător actual.
+Dacă fișa nu are CNP valid și nici data nașterii, iar numele se potrivește, confirmă tu că este același lucrător. Două persoane din import nu pot completa același lucrător.
 
-La o potrivire cu un fost lucrător reangajat după plecare, importul nu reactivează fostul lucrător (vezi [Reangajarea](/clienti/angajati/plecare/#reangajarea)). Creează-l ca lucrător nou, corectează data angajării sau lasă-l deoparte. La crearea nouă, CNP-ul și marca fostului lucrător nu se copiază automat. Dacă ești peste treapta de lucrători de peste o lună, lasă deoparte lucrătorii noi ca să confirmi completarea celor existenți (vezi [Cât folosești](/organizatie/credite-si-sms/#cât-folosești)).
+### Persoanele plecate sau reangajate
 
-## Rândurile de instruire și testul anual SU
+Dacă fișa are o dată a încetării, comutatorul persoanei este oprit și ea nu se preia. Pornește-l ca să o preiei ca fost lucrător. Dacă este lucrător actual, șterge data încetării.
 
-Se preiau toate instruirile de pe fișă, cu lipsurile păstrate goale. **Doar luna pe fișă** folosește prima zi a lunii. **Nesemnat pe fișă** este propus oprit și se preia doar dacă îl pornești. La **Semnătura nu se vede clar**, verifică fotografia.
+Dacă persoana este un fost lucrător reangajat, importul nu îl trece înapoi la lucrătorii actuali (vezi [Reangajarea](/clienti/angajati/plecare/#reangajarea)). Creează-l ca lucrător nou, corectează data angajării sau lasă-l deoparte. CNP-ul și marca fostului lucrător nu se copiază automat.
+
+Dacă ești peste treapta de lucrători de peste o lună, lasă deoparte lucrătorii noi ca să confirmi completarea celor existenți (vezi [Cât folosești](/organizatie/credite-si-sms/#cât-folosești)).
+
+## Rândurile de instruire
+
+Se preiau toate instruirile de pe fișă, iar ce lipsește rămâne gol. La **Doar luna pe fișă**, data devine prima zi a lunii. Un rând **Nesemnat pe fișă** are comutatorul oprit și se preia doar dacă îl pornești. La **Semnătura nu se vede clar**, verifică fotografia.
 
 Sunt semnalate fără blocaj:
 
@@ -119,20 +127,34 @@ Sunt semnalate fără blocaj:
 - SU periodică sub 2 ore (OMAI 712/2005, art. 21) sau SU suplimentară sub 15 minute;
 - o instruire periodică ori suplimentară cu data înaintea angajării.
 
-O dată viitoare, o dată lipsă ori o instruire suplimentară fără motiv blochează confirmarea. Testul anual SU din tabel devine rezultat de test (OMAI 712/2005, art. 30). Dacă apare pe același rând cu instruirea periodică, amândouă se propun separat.
+O dată viitoare, o dată lipsă ori o instruire suplimentară fără motiv blochează confirmarea.
 
-Rândurile mai multor persoane cu aceleași date de instruire, instructor, funcție, verificator, durată, material și motiv devin o singură instruire în **Instruiri ținute**.
+Când mai multe persoane au același domeniu, fel de instruire, dată, instructor, verificator, durată, material și motiv, aplicația creează o singură instruire în **Instruiri ținute**. Și funcțiile instructorului și verificatorului trebuie să fie aceleași.
+
+### Testul anual SU
+
+În SU se face anual o verificare pe bază de test, consemnată în fișa individuală (OMAI 712/2005, art. 30). Testul anual din tabel devine rezultat de test. Dacă stă pe același rând cu instruirea periodică, se preiau și instruirea, și testul. Fără un test anual pe fișă, lucrătorul poate apărea cu **Anual scadent** imediat după import.
 
 ### Testul la angajare verificat pe fișă
 
-Instruirea la angajare se încheie cu verificarea pe bază de test (HG 1425/2006, art. 89 alin. (1) și (2); OMAI 712/2005, art. 14 și 20). Când semnătura din rubrica „Verificat” se vede, importul înregistrează testul promovat pe hârtie cu acel examinator. Altfel, pornește **Testul la angajare: verificat pe fișă** dacă originalul este semnat ori lasă starea **Neverificat pe fișă** (vezi [După o instruire de pe fișa pe hârtie](/clienti/angajati/teste/#după-o-instruire-de-pe-fișa-pe-hârtie)).
+Instruirea introductiv-generală SSM se încheie cu o verificare pe bază de teste, iar rezultatul se consemnează în fișă (HG 1425/2006, art. 89 alin. (1) și (2)). În SU, verificarea se face la sfârșitul instructajului introductiv general și înainte de admiterea definitivă la lucru (OMAI 712/2005, art. 14 și 20).
 
-## Confirmarea, originalele și ce urmează
+Când semnătura din rubrica „Verificat” se vede, importul înregistrează testul promovat pe hârtie cu acel examinator. Altfel, pornește **Testul la angajare: verificat pe fișă** dacă originalul este semnat ori lasă starea **Neverificat pe fișă** (vezi [După o instruire de pe fișa pe hârtie](/clienti/angajati/teste/#după-o-instruire-de-pe-fișa-pe-hârtie)).
+
+## Confirmarea și ce urmează
 
 Apasă **Creează lucrătorii…** după ce ai verificat cel puțin o persoană. Persoanele neverificate sau oprite rămân în afara importului și pot fi aduse într-un import nou.
 
 Fiecare lucrător primește fotografiile lui în **Documente**. Un PDF cu mai multe persoane se împarte pe lucrători ca imagini și rămâne întreg în **Alte documente**.
 
-Instruirile intră ca **Transcrisă de pe fișă**, fără cereri de semnare (vezi [Instruirile de pe fișa pe hârtie](/clienti/angajati/instruire/#instruirile-de-pe-fișa-pe-hârtie) și [Fișa individuală](/clienti/angajati/fise-si-atributii/#fișa-individuală-de-instruire)). Instruirea introductiv-generală se face la angajare, detașare, delegare ori pentru lucrătorul pus la dispoziție de un agent de muncă temporar, nu la schimbarea prestatorului (HG 1425/2006, art. 83).
+Instruirile intră ca **Transcrisă de pe fișă**, fără cereri de semnare (vezi [Instruirile de pe fișa pe hârtie](/clienti/angajati/instruire/#instruirile-de-pe-fișa-pe-hârtie) și [Fișa individuală](/clienti/angajati/fise-si-atributii/#fișa-individuală-de-instruire)).
 
-Fișele pe hârtie rămân originalele semnate. Conducătorul locului de muncă le păstrează la client până la încetarea raporturilor de muncă (HG 1425/2006, art. 81 alin. (4) și (5); OMAI 712/2005, art. 50). După import, completează traseele lipsă și invită lucrătorii cu **Invită în portal lucrătorii din fișe** (vezi [Portalul](/clienti/angajati/portal/#invitarea-lucrătorilor-din-fișe) și [Actul adițional](/clienti/angajati/act-aditional/)).
+### Fără instruiri de refăcut
+
+Lucrătorii importați lucrează deja la client, așa că nu li se cere din nou instruirea la angajare. Instruirea introductiv-generală se face la angajare, la detașare, la delegare și pentru lucrătorul pus la dispoziție de un agent de muncă temporară (HG 1425/2006, art. 83). Schimbarea prestatorului SSM sau transcrierea fișelor nu este unul dintre aceste cazuri.
+
+### Originalele și portalul
+
+Fișele pe hârtie rămân originalele semnate. Fișa SSM o păstrează conducătorul locului de muncă, la client, de la angajare până la încetarea raporturilor de muncă (HG 1425/2006, art. 81 alin. (4) și (5)). Conducătorul locului de muncă răspunde și de păstrarea fișei SU (OMAI 712/2005, art. 50).
+
+După import, completează traseele lipsă și invită lucrătorii cu **Invită în portal lucrătorii din fișe** (vezi [Portalul](/clienti/angajati/portal/#invitarea-lucrătorilor-din-fișe) și [Actul adițional](/clienti/angajati/act-aditional/)).
