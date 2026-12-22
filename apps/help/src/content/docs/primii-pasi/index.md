@@ -11,13 +11,13 @@ sources:
   - docs/architecture/adr-028-help-site.md
 ---
 
-Ajutorul explică fiecare ecran al aplicației: la ce folosește, ce înseamnă câmpurile care cer mai mult decât eticheta lor și ce reguli aplică aplicația când salvezi sau generezi documente. Pentru fiecare regulă găsești și motivul ei, ce vezi când nu e îndeplinită și cum o rezolvi.
+Ajutorul explică ce nu se vede direct pe ecran: ce înseamnă câmpurile care cer mai mult decât eticheta lor, ce ajunge în documente, de ce se blochează ceva și cum rezolvi.
 
 Articolele sunt așezate ca meniul aplicației, așa că un articol se află unde ai găsi și ecranul: datele unui client, lucrătorii, posturile, evaluările de risc, documentele SSM și SU, testele, semnăturile și legislația.
 
 ## Deschide ajutorul din aplicație
 
-Lângă un câmp care are o explicație vezi un mic semn al întrebării, după eticheta lui. Apasă-l și se deschide, într-o filă separată, exact secțiunea care explică acel câmp. Formularul rămâne cum l-ai lăsat. Ajutorul are o singură filă: data următoare se deschide tot în ea, chiar dacă lucrezi în mai multe file ale aplicației.
+Lângă unele câmpuri și titluri vezi un mic semn al întrebării. Apasă-l și se deschide, într-o filă separată, secțiunea care le explică. Pentru restul, caută în ajutor. Formularul rămâne cum l-ai lăsat. Ajutorul are o singură filă: data următoare se deschide tot în ea, chiar dacă lucrezi în mai multe file ale aplicației.
 
 Unele mesaje din aplicație se încheie cu un link **De ce?**, care duce la regula din spatele mesajului. Ajutorul întreg îl deschizi din **Ajutor**, în partea de jos a meniului.
 

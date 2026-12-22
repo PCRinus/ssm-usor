@@ -60,6 +60,7 @@ describe('leakedMetadata', () => {
 
 describe('brokenLinks', () => {
   const target = '<h2 id="când-lipsește">Când lipsește</h2>';
+  const noFile = () => false;
 
   it('accepts links to pages, to headings, to the page itself and to other sites', () => {
     const page =
@@ -70,7 +71,8 @@ describe('brokenLinks', () => {
         new Map([
           ['/a/', page],
           ['/b/', target],
-        ])
+        ]),
+        noFile
       )
     ).toEqual([]);
   });
@@ -82,11 +84,19 @@ describe('brokenLinks', () => {
         new Map([
           ['/a/', page],
           ['/b/', target],
-        ])
+        ]),
+        noFile
       )
     ).toEqual([
-      '/a/ links to /c/, which is not a page.',
+      '/a/ links to /c/, which is not a page or a file.',
       '/a/ links to /b/#filtrele, which has no such heading.',
+    ]);
+  });
+
+  it('accepts a link to a file that is not a page', () => {
+    const pages = new Map([['/a/', '<a href="/model.pdf">m</a><a href="/lipsa.pdf">l</a>']]);
+    expect(brokenLinks(pages, (path) => path === '/model.pdf')).toEqual([
+      '/a/ links to /lipsa.pdf, which is not a page or a file.',
     ]);
   });
 });

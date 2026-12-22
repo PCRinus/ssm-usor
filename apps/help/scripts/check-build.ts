@@ -1,5 +1,5 @@
 import console from 'node:console';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 import process from 'node:process';
 
@@ -26,7 +26,10 @@ try {
       })
   );
   const problems = [
-    ...brokenLinks(pages),
+    ...brokenLinks(
+      pages,
+      (path) => statSync(join(distDirectory, path), { throwIfNoEntry: false })?.isFile() ?? false
+    ),
     ...missingAnchors(topics, (path) => {
       const file = join(distDirectory, path, 'index.html');
       return existsSync(file) ? readFileSync(file, 'utf8') : undefined;

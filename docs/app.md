@@ -209,8 +209,9 @@ tab.
 - The sidebar footer's "Ajutor" opens the help site's home.
 
 When an area's articles land, its hints are reread. A hint keeps only what to type: a format, an
-example, a unit, a limit. The why, the rule and its consequences go to the topic, and the field
-gets `help`. A hint that only explains is removed, and never before its topic exists.
+example, a unit, a limit. The why, the rule and its consequences go to the topic. The field gets
+`help` only when the `help-articles` skill's rule for the "?" says so. A hint that only explains is
+removed, and never before its topic exists.
 
 ## Routes and providers
 

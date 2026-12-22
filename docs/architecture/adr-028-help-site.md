@@ -108,7 +108,7 @@ When an area's articles land, that area's hints are reread, under these rules:
 - The why, the rule and its consequences move to the topic, and the field gets the "?" link.
 - A field whose hint is nothing but an explanation loses the hint.
 
-(Amended 2026-12-22.) A topic no longer brings a "?" with it. The mark stays only where the app asks for or shows something from its own model, where the answer is a legal judgement, and on complex fields and pages; the `help-articles` skill has the rule. The other topics are reached from the search and from the articles.
+(Amended 2026-12-22.) A topic no longer brings a "?" with it. The mark stays only where the app asks for or shows something from its own model, where the answer is a legal judgement or part of a rarely met legal procedure, and on complex fields and pages; the `help-articles` skill has the rule. The other topics are reached from the search and from the articles.
 
 No hint is removed before its topic exists.
 
