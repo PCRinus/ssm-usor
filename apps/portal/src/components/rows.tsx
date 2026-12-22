@@ -68,28 +68,28 @@ export function RowContent({
   state?: { text: string; tone: Tone; testId?: string };
   trailing?: LucideIcon | null;
 }) {
-  const titleFills = Boolean(description) || !value;
+  const valueWraps = Boolean(value) && !description;
   return (
     <>
       {Icon && <Icon aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />}
       <span
-        className={cn('grid gap-0.5', titleFills ? 'min-w-0 flex-1 wrap-anywhere' : 'shrink-0')}
+        className={cn(
+          'flex min-w-0 flex-1 items-center gap-x-3 wrap-anywhere',
+          valueWraps && 'flex-wrap'
+        )}
       >
-        <span data-replay-copy={replayCopy || undefined} className="font-medium">
-          {title}
+        <span className={cn('grid min-w-0 gap-0.5', !valueWraps && 'flex-1')}>
+          <span data-replay-copy={replayCopy || undefined} className="font-medium">
+            {title}
+          </span>
+          {description && <span className="text-sm text-muted-foreground">{description}</span>}
         </span>
-        {description && <span className="text-sm text-muted-foreground">{description}</span>}
+        {value && (
+          <span className={cn('text-[0.9375rem]', valueWraps ? 'grow text-right' : 'shrink-0')}>
+            {value}
+          </span>
+        )}
       </span>
-      {value && (
-        <span
-          className={cn(
-            'text-[0.9375rem]',
-            titleFills ? 'shrink-0' : 'min-w-0 flex-1 text-right wrap-anywhere'
-          )}
-        >
-          {value}
-        </span>
-      )}
       {state && (
         <span
           data-testid={state.testId}
