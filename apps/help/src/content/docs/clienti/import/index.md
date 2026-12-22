@@ -51,7 +51,7 @@ Pe **Deschise**, apasă **Import nou**:
 - pe tabul **Clienți**, alege **Client nou din documente** sau **Client existent din documente**;
 - pe tabul **Lucrători**, alege clientul și încarcă fotografiile fișelor lui.
 
-Poți porni un import și din **Clienți**, cu **Adaugă cu AI**, ori de pe pagina clientului, cu **Importă cu AI**. Pentru lucrători, apasă **Adaugă cu AI din fișe** pe pagina **Lucrători**.
+Poți porni un import și din **Clienți**, cu **Adaugă cu AI**, ori de pe pagina clientului, cu **Importă cu AI**. Pentru lucrători, apasă **Adaugă cu AI din fișe** sau **Adaugă cu AI din fotografii noi** pe pagina **Lucrători**.
 
 După încărcarea fișierelor poți închide pagina. Citirea continuă în fundal. Dacă ai pornit tu importul și lucrezi pe altă pagină din aplicație, primești o notificare când este gata sau când s-a oprit. Un client nou apare în lista **Clienți** abia după confirmare.
 

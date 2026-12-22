@@ -121,7 +121,7 @@ Secțiunea **Instruire** arată doar categoriile de personal cu cel puțin un po
 
 Pentru un program SU nou propune și durata de 2 ore, iar prima lună și zilele le ia de la SSM.
 
-Confirmarea cere să aprobi fiecare interval de 3, 6 sau 12 luni propus de aplicație ori să alegi **Alt interval**. Intervalul preluat de la SSM nu cere aprobare, dar îl poți schimba. O durată din documente care nu este printre cele acceptate apare ca **Nu e în listă**. Alege una dintre cele din listă. Un interval SSM propriu unui post rămâne la acel post. La un client existent, diferența față de programul din aplicație nu blochează confirmarea.
+Confirmarea cere să aprobi fiecare interval de 3, 6 sau 12 luni propus de aplicație ori să alegi **Alt interval**. Intervalul preluat de la SSM nu cere aprobare. O durată din documente care nu este printre cele acceptate apare ca **Nu e în listă**. Alege una din listă. Un interval SSM propriu unui post rămâne la acel post. La un client existent, diferența față de programul din aplicație nu blochează confirmarea.
 
 ## Ce nu face importul și ce urmează
 
