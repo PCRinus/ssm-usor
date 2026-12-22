@@ -31,7 +31,7 @@ export function PublicFrame({
       className="relative isolate flex min-h-svh flex-col overflow-clip bg-(--entry-sky)"
     >
       <EntryScene />
-      <div className="flex h-18 shrink-0 items-center justify-between gap-2 px-4 sm:h-26 sm:px-10">
+      <div className="flex min-h-18 shrink-0 flex-wrap items-center justify-between gap-2 px-4 sm:min-h-26 sm:px-10">
         <Logo alt="SSM Ușor" className="h-9 w-auto sm:h-12" />
         <div className="flex gap-2">
           <ThemePicker />

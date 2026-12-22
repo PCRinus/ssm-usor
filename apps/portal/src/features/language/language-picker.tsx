@@ -43,7 +43,7 @@ function LanguagePicker({ onChoose }: { onChoose: (locale: Locale) => void }) {
       onChoose={onChoose}
     >
       <Globe aria-hidden="true" className="size-4.5" />
-      {name}
+      <span className="max-[22.5rem]:hidden">{name}</span>
     </Picker>
   );
 }

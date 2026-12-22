@@ -27,13 +27,19 @@ function apply() {
   for (const listener of listeners) listener();
 }
 
+let watched: MediaQueryList | null = null;
+
 function subscribe(listener: () => void) {
-  const media = system();
+  if (!watched) {
+    watched = system();
+    watched.addEventListener('change', apply);
+  }
   listeners.add(listener);
-  media.addEventListener('change', apply);
   return () => {
     listeners.delete(listener);
-    media.removeEventListener('change', apply);
+    if (listeners.size > 0) return;
+    watched?.removeEventListener('change', apply);
+    watched = null;
   };
 }
 

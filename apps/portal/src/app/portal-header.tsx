@@ -46,7 +46,7 @@ export function PortalHeader({
                   data-testid={`portal-bar-${testId}`}
                   className="group flex h-full flex-col items-center justify-center gap-1 px-1 text-[0.6875rem] text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none focus-visible:ring-inset data-[status=active]:font-semibold data-[status=active]:text-foreground sm:px-3.5 sm:text-[0.9375rem] sm:data-[status=active]:shadow-[inset_0_-3px_0_var(--brand-lime)]"
                 >
-                  <span className="grid h-7 w-12 place-items-center rounded-full group-data-[status=active]:bg-accent sm:hidden">
+                  <span className="grid h-7 w-12 place-items-center rounded-full group-data-[status=active]:bg-accent group-data-[status=active]:text-accent-foreground sm:hidden">
                     <Icon aria-hidden="true" className="size-5" />
                   </span>
                   {i18n._(label)}

@@ -83,8 +83,8 @@ compact rows), _Datele mele_ 8 + 4. The footer names the provider and links the 
 privacy policy and the commit version. The public pages, sign-in, `/alege`, the first-sign-in
 privacy notice, no access and not found, render inside the portal's own `PublicFrame`
 (`src/app/public-frame.tsx`): the logo and the language button on top, a card, and behind it an
-animated building site (`src/app/entry-scene.tsx`). The scene is two SVG files, one drawn for a
-phone and one for wider screens, each by day and by night, written by
+animated building site (`src/app/entry-scene.tsx`). The scene is four SVG files, one for a phone
+and one for wider screens, each by day and by night, written by
 `node designs/portal-entry-scene/build.mjs`. It stands still for a reader who asks their device for
 reduced motion.
 

@@ -13,7 +13,7 @@ import { Check, ChevronDown, type LucideIcon, X } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 
 const triggerClass =
-  'inline-flex h-11 shrink-0 items-center gap-2 rounded-full border bg-card px-3.5 text-[0.9375rem] font-medium transition-colors hover:bg-secondary focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none data-[state=open]:bg-secondary';
+  'inline-flex h-11 shrink-0 items-center gap-2 rounded-full border bg-card px-3 text-[0.9375rem] font-medium transition-colors hover:bg-secondary focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none data-[state=open]:bg-secondary';
 
 export interface PickerOption<Value extends string> {
   value: Value;
@@ -71,7 +71,7 @@ export function Picker<Value extends string>({
             setOpen(false);
             if (option.value !== value) onChoose(option.value);
           }}
-          className="flex h-14 w-full items-center gap-3 rounded-md px-4 text-left text-[1.0625rem] font-medium transition-colors hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none aria-pressed:bg-secondary aria-pressed:font-semibold"
+          className="flex min-h-14 w-full items-center gap-3 rounded-md px-4 py-1.5 text-left text-[1.0625rem] font-medium transition-colors hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none aria-pressed:bg-secondary aria-pressed:font-semibold"
         >
           {option.icon && <option.icon aria-hidden="true" className="size-5" />}
           <span className="grid flex-1">
@@ -110,7 +110,7 @@ export function Picker<Value extends string>({
         side="bottom"
         showCloseButton={false}
         {...(!subtitle && { 'aria-describedby': undefined })}
-        className="gap-4 rounded-t-[1.25rem] bg-card px-3 pt-5 pb-[calc(env(safe-area-inset-bottom)+1.5rem)]"
+        className="max-h-svh gap-4 overflow-y-auto rounded-t-[1.25rem] bg-card px-3 pt-5 pb-[calc(env(safe-area-inset-bottom)+1.5rem)]"
       >
         <div className="flex items-center pl-4">
           <div className="grid flex-1 gap-0.5">
@@ -125,7 +125,7 @@ export function Picker<Value extends string>({
           </div>
           <SheetClose
             aria-label={close}
-            className="grid size-11 place-items-center rounded-lg transition-colors hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+            className="grid size-11 place-items-center rounded-lg transition-colors hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none"
           >
             <X aria-hidden="true" className="size-5" />
           </SheetClose>

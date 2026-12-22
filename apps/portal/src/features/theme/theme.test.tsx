@@ -12,15 +12,19 @@ const darkQuery = '(prefers-color-scheme: dark)';
 const page = document.documentElement;
 let systemChanged: () => void;
 let systemIsDark = false;
+let watching = 0;
 
 beforeEach(() => {
   systemIsDark = false;
+  watching = 0;
   vi.stubGlobal('matchMedia', (query: string) => ({
     get matches() {
       return query === darkQuery && systemIsDark;
     },
     addEventListener: (_: string, listener: () => void) => {
-      if (query === darkQuery) systemChanged = listener;
+      if (query !== darkQuery) return;
+      systemChanged = listener;
+      watching += 1;
     },
     removeEventListener: vi.fn(),
   }));
@@ -48,6 +52,13 @@ describe('the light and dark setting', () => {
 
     expect(page.classList.contains('dark')).toBe(true);
     expect(screen.getByAltText('SSM Ușor').getAttribute('src')).toBe('/brand/logo-dark.png');
+  });
+
+  it('listens to the device once, however many buttons and pictures ask', async () => {
+    mountPortal(fakeAuthClient(), '/sign-in');
+    await screen.findByTestId('theme');
+
+    expect(watching).toBe(1);
   });
 
   it('keeps the choice over the device and remembers it', async () => {
