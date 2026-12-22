@@ -119,7 +119,8 @@ export function ContractReturnPage() {
         title="Linkul nu mai este valabil"
         description={
           <>
-            Linkul pentru {contractLine(contract)} a fost valabil 60 de zile.
+            Linkul pentru {contractLine(contract)} nu mai primește exemplare. Un link este valabil
+            cel mult 60 de zile de la trimitere.
             <WriteTo contract={contract} />
           </>
         }

@@ -733,7 +733,7 @@ export const contractMissingData: Record<
   'provider.fireSafetyTechnician': {
     place: 'authorizations',
     label: 'Cadrul tehnic PSI',
-    detail: 'Numele și certificatul lui, pentru un contract care cuprinde și SU.',
+    detail: 'Numele și certificatul lui. Contractul cuprinde și servicii SU.',
     target: () => to.authorizations('fire-safety-technician'),
   },
   'client.tradeRegisterNumber': {

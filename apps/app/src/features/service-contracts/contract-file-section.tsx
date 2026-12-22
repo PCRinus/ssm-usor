@@ -510,6 +510,9 @@ export function ContractFileSection({
           onClose={() => setConfirming(null)}
         >
           {confirmations[confirming].text}
+          {(confirming === 'issue' || confirming === 'issueUnfilled') &&
+            document?.issued?.hasSignedCopy &&
+            ` După emitere nu mai poți deschide exemplarul semnat al reviziei ${document.issued.revision}. Ca să îl păstrezi, salvează-l înainte.`}
         </ConfirmDialog>
       )}
     </>

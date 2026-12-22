@@ -733,6 +733,27 @@ describe('the signed copy', () => {
     expect(requestsTo(`/documents/${documentId}/signed-copy`, 'DELETE')).toHaveLength(1);
   });
 
+  it.each([true, false])(
+    'warns before a new revision that hides a signed copy: %s',
+    async (hasSignedCopy) => {
+      mockApi({
+        get: () =>
+          Response.json(
+            state({
+              document: { ...issued(hasSignedCopy), draft: revision({ revision: 2 }) },
+            })
+          ),
+      });
+      mount();
+      await userEvent.setup().click(await screen.findByTestId('contract-issue'));
+      expect(
+        (await screen.findByTestId('contract-action-dialog')).textContent?.includes(
+          'nu mai poți deschide exemplarul semnat al reviziei 1'
+        )
+      ).toBe(hasSignedCopy);
+    }
+  );
+
   it('is not offered before the contract is issued', async () => {
     mockApi({ get: () => Response.json(state({ document: contractDocument() })) });
     mount();
