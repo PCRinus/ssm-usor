@@ -11,6 +11,7 @@ import {
   setPortalAnalyticsChoice,
   useGetPortalMe,
 } from '@/api/generated/api';
+import { chooseLanguage } from '@/test/language';
 import {
   disposeRuntimes,
   fakeAuthClient,
@@ -224,10 +225,8 @@ describe('the analytics questions on the way into the portal', () => {
     readFails = 500;
     await readAgain(queryClient);
 
-    await person.click(screen.getByTestId('language-en'));
-    await waitFor(() =>
-      expect(screen.getByTestId('language-en').getAttribute('aria-pressed')).toBe('true')
-    );
+    await chooseLanguage(person, 'en');
+    await waitFor(() => expect(screen.getByTestId('language').textContent).toBe('English'));
     expect(queryClient.getQueryState(getGetPortalMeQueryKey())?.status).toBe('error');
   });
 

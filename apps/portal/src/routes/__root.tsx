@@ -26,7 +26,7 @@ function NotFound() {
       title={t`Pagina nu a fost găsită`}
       description={t`Adresa nu duce nicăieri în portal.`}
     >
-      <Link to="/" className="text-center font-medium underline underline-offset-4">
+      <Link to="/" className="font-medium underline underline-offset-4">
         {t`Mergi la pagina principală`}
       </Link>
     </PublicFrame>

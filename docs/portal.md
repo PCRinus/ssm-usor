@@ -74,7 +74,6 @@ too, whose _Datele mele_ is then a card on _Acasă_. One list of places
   and `aria-current="page"` on the current one) and the account menu on the right
   (`src/app/account-menu.tsx`): the initials, the name and the client, then _Schimbă clientul_
   when there are several, _Contul meu_ and _Ieși din cont_. _Contul meu_ leaves the list there.
-  The language switch will sit left of the menu.
 
 Pages lay out in a 64 rem column with 20 px gutters on a phone and 32 px from 640 px
 (`pageColumn` in `src/components/page.tsx`), on a 12-column grid from 1024 px: _Acasă_ 7 + 5
@@ -82,8 +81,11 @@ Pages lay out in a 64 rem column with 20 px gutters on a phone and 32 px from 64
 employee's page 8 + 4 (the sheets stick in the right column; on a phone they come first, as
 compact rows), _Datele mele_ 8 + 4. The footer names the provider and links the notice, the
 privacy policy and the commit version. The public pages, sign-in, `/alege`, the first-sign-in
-privacy notice, no access and not found, render inside the `PublicFrame` of `@ssm-usor/ui`
-that the app's login pages use too, with the portal's own version line as its footer.
+privacy notice, no access and not found, render inside the portal's own `PublicFrame`
+(`src/app/public-frame.tsx`): the logo and the language button on top, a card, and behind it an
+animated building site (`src/app/entry-scene.tsx`). The scene is two SVG files, one drawn for a
+phone and one for wider screens, written by `node designs/portal-entry-scene/build.mjs`. It stands
+still for a reader who asks their device for reduced motion.
 
 A stored sheet, its originals, a signed agreement, a stored test sheet and the issued test
 material are real anchors to `GET /files/download`
@@ -174,10 +176,10 @@ The locale is chosen in this order (`src/features/language/locale.ts`):
    otherwise.
 
 `activateLocale` loads the English catalog on demand (Romanian is bundled statically) and sets the
-catalog, `<html lang>` and the tab title, without a reload. The switch
-(`src/features/language/language-switch.tsx`, "RO | EN") sits in the header beside the account
-menu from 640 px, as a row of _Contul meu_ for the phone, and under the card of every page in the
-public frame (sign-in, the client picker, the privacy notice), above the version line. Where a
+catalog, `<html lang>` and the tab title, without a reload. The language button
+(`src/features/language/language-picker.tsx`: a globe and the language's own name) opens a list,
+or a sheet on a phone. It sits in the header beside the account menu from 640 px, in a row of
+_Contul meu_ for the phone, and at the top of every page in the public frame. Where a
 participation is chosen it saves the language on it (`PUT
 /portal/participants/{participantId}/language`) and updates the cached `/portal/me`; it also
 remembers the choice on the device, which is all the sign-in page does. The Playwright configs

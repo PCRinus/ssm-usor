@@ -10,7 +10,7 @@ import { Notice } from '@ssm-usor/ui/components/notice';
 
 import { getGetPortalMeQueryKey, setPortalAnalyticsChoice } from '@/api/generated/api';
 import { PublicFrame } from '@/app/public-frame';
-import { ParticipantLanguageSwitch } from '@/features/language/language-switch';
+import { ParticipantLanguagePicker } from '@/features/language/language-picker';
 import type { Participation } from '@/features/participation/participation-context';
 import { privacyPolicyUrl } from '@/features/participation/privacy-notice';
 import { useApiRequest } from '@/lib/request';
@@ -51,7 +51,8 @@ export function AnalyticsConsentPage({
   return (
     <PublicFrame
       testId="analytics-consent"
-      languageSwitch={<ParticipantLanguageSwitch participation={participation} />}
+      width="questions"
+      languagePicker={<ParticipantLanguagePicker participation={participation} />}
       title={t`Ne ajuți să îmbunătățim portalul?`}
       description={t`Instruirile, testele și semnarea merg la fel, orice răspunzi.`}
     >

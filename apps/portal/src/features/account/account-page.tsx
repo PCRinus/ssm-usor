@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 
 import { cardClass, Page, PageGrid, PageHeader } from '@/components/page';
 import { useAuth } from '@/features/auth/auth-context';
-import { ParticipantLanguageSwitch } from '@/features/language/language-switch';
+import { ParticipantLanguagePicker } from '@/features/language/language-picker';
 import { useParticipations } from '@/features/participation/participation-context';
 import { SignOutButton } from '@/features/participation/sign-out-button';
 import { AgreementSection } from '@/features/signing/agreement-section';
@@ -63,7 +63,7 @@ export function AccountPage() {
                 <Trans>Limba</Trans>
               </dt>
               <dd>
-                <ParticipantLanguageSwitch participation={participation} />
+                <ParticipantLanguagePicker participation={participation} />
               </dd>
             </div>
           </dl>

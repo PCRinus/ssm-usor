@@ -34,5 +34,9 @@ export async function parseSignInAddress(input: string): Promise<ParsedAddress> 
       message: msg`Codurile prin SMS pleacă doar spre numere din România (+40). Intră cu adresa de email la care ai primit invitația sau spune-i specialistului SSM să-ți adauge una.`,
     };
   }
-  return { ok: true, address: { phone }, shown: phone };
+  return {
+    ok: true,
+    address: { phone },
+    shown: phone.replace(/^(\+40)(\d{3})(\d{3})/, '$1 $2 $3 '),
+  };
 }

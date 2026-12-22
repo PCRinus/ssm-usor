@@ -248,6 +248,21 @@ describe('the participant shell', () => {
     await waitFor(() => expect(runtime.router.state.location.pathname).toBe('/'));
   });
 
+  it('tells two firms of the same name apart by their provider', async () => {
+    const other = participation({
+      participantId: '6f0c3e43-0c1b-4f4b-8a1e-000000000002',
+      organizationName: 'Siguranță Est S.R.L.',
+    });
+    mockQuery(useGetPortalMe, portalMe(participation(), other));
+    mountPortal(signedIn(), '/');
+
+    const options = await screen.findAllByTestId('participation-option');
+    expect(options.map((option) => option.textContent)).toEqual([
+      expect.stringContaining('Prevenție Vest S.R.L.'),
+      expect.stringContaining('Siguranță Est S.R.L.'),
+    ]);
+  });
+
   it('opens the remembered client straight away', async () => {
     const other = participation({
       participantId: '6f0c3e43-0c1b-4f4b-8a1e-000000000002',

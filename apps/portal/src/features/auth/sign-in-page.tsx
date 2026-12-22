@@ -82,27 +82,13 @@ export function SignInPage() {
               // The same words whether the number has an account, was refused by the SMS hook or
               // was texted: anything else would say which numbers have an account.
               <Trans>
-                Dacă numărul are cont în portal, codul vine prin SMS în câteva minute la{' '}
-                <span
-                  data-testid="sign-in-code-target"
-                  className="block font-medium wrap-anywhere text-foreground"
-                >
-                  {target.shown}
-                </span>
-                <span className="mt-2 block">
-                  Dacă nu primești nimic, cere-i specialistului SSM să-ți trimită invitația pe
-                  email.
-                </span>
+                Dacă numărul are cont în portal, primești codul prin SMS la{' '}
+                <CodeTarget>{target.shown}</CodeTarget>.
               </Trans>
             ) : (
               <Trans>
-                Dacă adresa este cunoscută, un cod este pe drum spre{' '}
-                <span
-                  data-testid="sign-in-code-target"
-                  className="block font-medium wrap-anywhere text-foreground"
-                >
-                  {target.shown}
-                </span>
+                Dacă adresa are cont în portal, primești codul pe email la{' '}
+                <CodeTarget>{target.shown}</CodeTarget>.
               </Trans>
             )}
           </span>
@@ -110,6 +96,7 @@ export function SignInPage() {
       >
         <CodeStep
           key={target.shown}
+          texted={'phone' in target.address}
           secondsLeft={secondsLeft}
           requesting={requesting}
           captchaRef={captchaRef}
@@ -129,7 +116,7 @@ export function SignInPage() {
     <PublicFrame
       testId="sign-in-page"
       title={t`Intră în portal`}
-      description={t`Scrie adresa de email sau numărul de telefon la care ai primit invitația. Îți trimitem acolo un cod de intrare.`}
+      description={t`Scrie emailul sau telefonul la care ai primit invitația. Îți trimitem un cod de intrare.`}
     >
       <form className="grid gap-5" noValidate onSubmit={(event) => void submitAddress(event)}>
         <div className="grid gap-2">
@@ -164,7 +151,7 @@ export function SignInPage() {
             </p>
           )}
         </div>
-        <div ref={captchaRef} />
+        <div ref={captchaRef} className="empty:hidden" />
         <Button
           type="submit"
           data-testid="sign-in-request"
@@ -178,7 +165,16 @@ export function SignInPage() {
   );
 }
 
+function CodeTarget({ children }: { children: string }) {
+  return (
+    <span data-testid="sign-in-code-target" className="font-medium wrap-anywhere text-foreground">
+      {children}
+    </span>
+  );
+}
+
 function CodeStep({
+  texted,
   secondsLeft,
   requesting,
   captchaRef,
@@ -187,6 +183,7 @@ function CodeStep({
   onVerify,
   onSignedIn,
 }: {
+  texted: boolean;
   secondsLeft: number;
   requesting: boolean;
   captchaRef: Ref<HTMLDivElement>;
@@ -291,29 +288,34 @@ function CodeStep({
           <Trans>Am cerut un cod nou. Folosește-l pe cel mai recent.</Trans>
         </Notice>
       )}
-      <div ref={captchaRef} />
-      <div className="grid gap-1">
+      <div ref={captchaRef} className="empty:hidden" />
+      <div className="flex justify-between gap-4">
         <Button
           type="button"
-          variant="outline"
+          variant="link"
           data-testid="sign-in-resend"
-          className="h-12 w-full"
+          className="h-11 px-0 text-[0.9375rem] tabular-nums underline disabled:text-muted-foreground disabled:no-underline disabled:opacity-100"
           disabled={secondsLeft > 0 || requesting || verifying}
           onClick={() => void resend()}
         >
-          {secondsLeft > 0 ? t`Trimite alt cod în ${secondsLeft} s` : t`Trimite alt cod`}
+          {secondsLeft > 0 ? t`Alt cod în ${secondsLeft} s` : t`Trimite alt cod`}
         </Button>
         <Button
           type="button"
-          variant="ghost"
+          variant="link"
           data-testid="sign-in-change-address"
-          className="h-12 w-full"
+          className="h-11 px-0 text-[0.9375rem] underline"
           disabled={verifying}
           onClick={onChangeAddress}
         >
-          <Trans>Folosește altă adresă</Trans>
+          <Trans>Altă adresă</Trans>
         </Button>
       </div>
+      {texted && (
+        <p className="text-sm text-muted-foreground">
+          <Trans>Nu primești nimic? Cere-i specialistului SSM invitația pe email.</Trans>
+        </p>
+      )}
     </>
   );
 }

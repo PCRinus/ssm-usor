@@ -11,6 +11,7 @@ import {
   useGetPortalTests,
   useSetPortalLanguage,
 } from '@/api/generated/api';
+import { chooseLanguage } from '@/test/language';
 import {
   disposeRuntimes,
   fakeAuthClient,
@@ -56,7 +57,7 @@ describe('the browser rule', () => {
     expect(await screen.findByRole('heading', { name: 'Sign in to the portal' })).toBeTruthy();
     expect(document.documentElement.lang).toBe('en');
     expect(document.title).toBe('SSM Ușor portal');
-    expect(screen.getByTestId('language-en').getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByTestId('language').textContent).toBe('English');
   });
 
   it('lets a choice made on the sign-in page win over the browser', async () => {
@@ -79,7 +80,7 @@ describe('the browser rule', () => {
   });
 });
 
-describe('the switch', () => {
+describe('the picker', () => {
   it('in the header saves the language on the participation and shows the portal in English', async () => {
     const person = userEvent.setup();
     mountPortal(signedIn(), '/');
@@ -87,8 +88,8 @@ describe('the switch', () => {
     expect(screen.getByTestId('training-due-ssm').textContent).toBe('12 mar. 2027');
 
     const header = screen.getByTestId('portal-bar').closest('header')!;
-    const group = within(header).getByRole('group', { name: 'Limba' });
-    await person.click(within(group).getByRole('button', { name: 'English' }));
+    expect(within(header).getByRole('button', { name: 'Limba: Română' })).toBeTruthy();
+    await chooseLanguage(person, 'en', header);
 
     expect(mutate).toHaveBeenCalledWith(
       { participantId: participation().participantId, data: { language: 'en' } },
@@ -100,10 +101,7 @@ describe('the switch', () => {
     expect(screen.getByRole('heading', { name: 'Your training' })).toBeTruthy();
     expect(screen.getByTestId('training-state-su').textContent).toBe('Overdue');
     expect(screen.getByTestId('portal-bar-home').textContent).toBe('Home');
-    expect(within(header).getByRole('group', { name: 'Language' })).toBeTruthy();
-    expect(
-      within(group).getByRole('button', { name: 'English' }).getAttribute('aria-pressed')
-    ).toBe('true');
+    expect(within(header).getByRole('button', { name: 'Language: English' })).toBeTruthy();
     expect(localStorage.getItem('ssm-usor.portal.language')).toBe('en');
   });
 
@@ -115,8 +113,7 @@ describe('the switch', () => {
     const me = portalMe(participation());
     queryClient.setQueryData<PortalMeResponse>(key, me);
 
-    const group = within(screen.getByTestId('portal-bar').closest('header')!);
-    await person.click(group.getByRole('button', { name: 'English' }));
+    await chooseLanguage(person, 'en');
     const refused = {
       granted: false,
       noticeVersion: '2026-12-17',
@@ -136,7 +133,7 @@ describe('the switch', () => {
 
     const row = await screen.findByTestId('account-language');
     expect(within(row).getByText('Limba')).toBeTruthy();
-    await person.click(within(row).getByRole('button', { name: 'English' }));
+    await chooseLanguage(person, 'en', row);
 
     expect(mutate).toHaveBeenCalledWith(
       { participantId: participation().participantId, data: { language: 'en' } },
@@ -152,7 +149,7 @@ describe('the switch', () => {
     mountPortal(fakeAuthClient(), '/sign-in');
 
     await person.type(await screen.findByTestId('sign-in-address'), 'ana@example.ro');
-    await person.click(screen.getByRole('button', { name: 'English' }));
+    await chooseLanguage(person, 'en');
 
     expect(await screen.findByRole('heading', { name: 'Sign in to the portal' })).toBeTruthy();
     expect(screen.getByTestId('sign-in-address')).toHaveProperty('value', 'ana@example.ro');
@@ -164,7 +161,7 @@ describe('the switch', () => {
       await screen.findByRole('heading', { name: 'Enter the code you received' })
     ).toBeTruthy();
     await person.type(screen.getByTestId('sign-in-code'), '123');
-    await person.click(screen.getByRole('button', { name: 'Română' }));
+    await chooseLanguage(person, 'ro');
 
     expect(await screen.findByRole('heading', { name: 'Scrie codul primit' })).toBeTruthy();
     expect(screen.getByTestId('sign-in-code-target').textContent).toBe('ana@example.ro');
