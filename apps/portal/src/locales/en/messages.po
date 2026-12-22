@@ -25,7 +25,7 @@ msgstr "{0, plural, one {one person} other {# people}}"
 #. placeholder {0}: employees.length
 #: src/features/home/todo-panel.tsx
 msgid "{0, plural, one {Semnează un act adițional} few {Semnează # acte adiționale} other {Semnează # de acte adiționale}}"
-msgstr ""
+msgstr "{0, plural, one {Sign an addendum} other {Sign # addenda}}"
 
 #. placeholder {0}: signed.length
 #: src/features/signing/client-signatures-page.tsx

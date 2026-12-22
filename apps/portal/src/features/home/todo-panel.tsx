@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 
 import type { SigningItem } from '@/features/signing/signing-items';
-import { intlLocaleOf, romanianDayOf, useFormatDate, useFormatNames } from '@/lib/format';
+import { romanianDayOf, useFormatConjunction, useFormatDate, useFormatNames } from '@/lib/format';
 import { testTodoMessage } from '@/lib/labels';
 
 import type { Todo, useTodos } from './todo';
@@ -163,8 +163,7 @@ const Badge = ({ icon: Icon, className }: { icon: LucideIcon; className: string 
 function useSigningText() {
   const { t, i18n } = useLingui();
   const names = useFormatNames();
-  const list = (parts: string[]) =>
-    new Intl.ListFormat(intlLocaleOf(i18n.locale), { type: 'conjunction' }).format(parts);
+  const list = useFormatConjunction();
 
   return (items: SigningItem[]) => {
     const employees = items.flatMap((item) =>

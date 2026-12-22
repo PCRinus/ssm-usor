@@ -1,6 +1,11 @@
 import { useLingui } from '@lingui/react/macro';
 
-import { useGetPortalEmployeeData } from '@/api/generated/api';
+import {
+  useGetPortalEmployeeData,
+  useListPortalClientEmployees,
+  useListPortalClientSignatureRequests,
+  useListPortalResponsiblePersons,
+} from '@/api/generated/api';
 import { Page, PageHeader, PageLoading } from '@/components/page';
 import {
   isAdministrator,
@@ -26,7 +31,7 @@ export function HomePage() {
   );
 }
 
-const columns = 'grid gap-6 lg:grid-cols-[minmax(0,1fr)_25rem] lg:gap-x-6 lg:gap-y-7';
+const columns = 'grid gap-6 lg:grid-cols-[minmax(0,1fr)_25rem] lg:gap-y-7';
 
 function EmployeeHome({ participation }: { participation: Participation }) {
   const { t } = useLingui();
@@ -72,6 +77,9 @@ function AdministratorHome({ participation }: { participation: Participation }) 
     query: { enabled: employed },
   });
   const todos = useTodos(participation);
+  const workers = useListPortalClientEmployees(participantId, { request: apiRequest });
+  const requests = useListPortalClientSignatureRequests(participantId, { request: apiRequest });
+  const persons = useListPortalResponsiblePersons(participantId, { request: apiRequest });
   const position = data.data?.employee.position;
 
   return (
@@ -92,7 +100,8 @@ function AdministratorHome({ participation }: { participation: Participation }) 
           <div className={`${columns} lg:grid-rows-[auto_auto_1fr] lg:*:col-start-1`}>
             <TodoPanel {...todos} />
             <WorkersSummary
-              participantId={participantId}
+              workers={workers}
+              requests={requests}
               className="lg:col-start-2! lg:row-span-3 lg:row-start-1"
             />
             {employed && (
@@ -101,7 +110,7 @@ function AdministratorHome({ participation }: { participation: Participation }) 
                 <AccidentDocuments participation={participation} />
               </div>
             )}
-            <ResponsiblePersons participantId={participantId} />
+            <ResponsiblePersons persons={persons} />
           </div>
         </>
       )}

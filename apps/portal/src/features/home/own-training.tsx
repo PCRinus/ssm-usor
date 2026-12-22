@@ -2,7 +2,7 @@ import { useLingui } from '@lingui/react/macro';
 import { trainingDomains, type TrainingState } from '@ssm-usor/contracts';
 import { Link } from '@tanstack/react-router';
 
-import type { PortalTrainingRecordsResponse } from '@/api/generated/api';
+import type { PortalEmployeeDataResponse } from '@/api/generated/api';
 import { PageFailed } from '@/components/page';
 import { rowClass, RowContent, Rows, Section, type Tone } from '@/components/rows';
 import { useFormatDate } from '@/lib/format';
@@ -19,13 +19,13 @@ export function OwnTraining({
   training,
   refetch,
 }: {
-  training: PortalTrainingRecordsResponse['training'] | undefined;
+  training: PortalEmployeeDataResponse['training'] | undefined;
   refetch: () => void;
 }) {
   const { t, i18n } = useLingui();
   const formatDate = useFormatDate();
 
-  function dueText({ state, dueOn }: PortalTrainingRecordsResponse['training']['ssm']) {
+  function dueText({ state, dueOn }: PortalEmployeeDataResponse['training']['ssm']) {
     if (state === 'untrained') return t`Instruirea la angajare nu e înregistrată încă.`;
     if (!dueOn) return t`Data următoarei instruiri nu e stabilită.`;
     const day = formatDate(dueOn);

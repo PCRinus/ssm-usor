@@ -1,6 +1,6 @@
 import '@/test/api-mock';
 
-import { cleanup, screen, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { record } from 'posthog-js/rrweb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -93,20 +93,16 @@ describe('Acasă', () => {
     expect(su.textContent).toContain('Instruirea la angajare nu e înregistrată încă.');
   });
 
-  it('names the provider to ask, with a call button only when they have a phone', async () => {
-    mockQuery(useGetPortalEmployeeData, {
-      ...employeeData(),
-      provider: { ...employeeData().provider, phone: '0722 123 456' },
-    });
-    const { dispose } = mountPortal(signedIn(), '/');
+  it('names the provider to ask, with a button that calls them', async () => {
+    mountPortal(signedIn(), '/');
     const ask = await screen.findByTestId('home-ask');
     expect(ask.textContent).toContain(employeeData().provider.name);
     expect(within(ask).getByRole('link', { name: 'Sună' }).getAttribute('href')).toBe(
-      'tel:0722123456'
+      'tel:0722000111'
     );
-    dispose();
-    cleanup();
+  });
 
+  it('offers no call to a provider without a phone', async () => {
     mockQuery(useGetPortalEmployeeData, {
       ...employeeData(),
       provider: { ...employeeData().provider, phone: null },

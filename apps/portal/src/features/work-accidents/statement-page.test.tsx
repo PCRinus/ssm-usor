@@ -167,7 +167,6 @@ describe('Acasă', () => {
   });
 
   it('shows nothing when no statement waits', async () => {
-    mockQuery(useListPortalStatements, { items: [] });
     mountPortal(signedIn());
     await screen.findByTestId('home-todo');
     expect(screen.queryByTestId('home-statement')).toBeNull();

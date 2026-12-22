@@ -8,7 +8,6 @@ import {
   getGetPortalMeQueryKey,
   type PortalMeResponse,
   useGetPortalMe,
-  useGetPortalTests,
   useSetPortalLanguage,
 } from '@/api/generated/api';
 import { chooseLanguage } from '@/test/language';
@@ -20,7 +19,6 @@ import {
   mountPortal,
   participation,
   portalMe,
-  portalTests,
   stubEmployeePortal,
 } from '@/test/portal';
 
@@ -30,7 +28,6 @@ const mutate = vi.fn();
 
 beforeEach(() => {
   stubEmployeePortal();
-  mockQuery(useGetPortalTests, portalTests());
   mutate.mockReset();
   vi.mocked(useSetPortalLanguage).mockReturnValue({ mutate } as never);
 });

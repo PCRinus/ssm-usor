@@ -1,22 +1,24 @@
 import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { cn } from '@ssm-usor/ui/lib/utils';
+import type { UseQueryResult } from '@tanstack/react-query';
 import { ChevronDown } from 'lucide-react';
 
 import {
+  type PortalResponsiblePersonsResponse,
   type PortalResponsiblePersonsResponseItemsItem,
-  useListPortalResponsiblePersons,
 } from '@/api/generated/api';
 import { PageFailed, PageLoading } from '@/components/page';
 import { rowClass, RowContent, Rows, Section } from '@/components/rows';
 import { useFormatList } from '@/lib/format';
 import { responsiblePersonRoleMessages } from '@/lib/labels';
-import { useApiRequest } from '@/lib/request';
 
-export function ResponsiblePersons({ participantId }: { participantId: string }) {
+export function ResponsiblePersons({
+  persons,
+}: {
+  persons: UseQueryResult<PortalResponsiblePersonsResponse>;
+}) {
   const { t } = useLingui();
-  const apiRequest = useApiRequest();
-  const persons = useListPortalResponsiblePersons(participantId, { request: apiRequest });
   return (
     <Section title={t`Persoane responsabile`} testId="responsible-persons">
       {persons.isPending ? (

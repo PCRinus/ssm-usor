@@ -31,18 +31,24 @@ export function useFormatList() {
     new Intl.ListFormat(intlLocaleOf(i18n.locale), { style: 'short', type: 'unit' }).format(items);
 }
 
+export function useFormatConjunction() {
+  const { i18n } = useLingui();
+  return (items: string[]) =>
+    new Intl.ListFormat(intlLocaleOf(i18n.locale), { type: 'conjunction' }).format(items);
+}
+
 const namesShown = 3;
 
 export function useFormatNames() {
-  const { t, i18n } = useLingui();
+  const { t } = useLingui();
+  const conjunction = useFormatConjunction();
   return (names: string[]) => {
     const more = names.length - namesShown;
+    if (more <= 0) return conjunction(names);
     const others = t({
       message: plural(more, { one: 'încă unul', few: 'încă #', other: 'încă #' }),
     });
-    return new Intl.ListFormat(intlLocaleOf(i18n.locale), { type: 'conjunction' }).format(
-      more > 0 ? [...names.slice(0, namesShown), others] : names
-    );
+    return conjunction([...names.slice(0, namesShown), others]);
   };
 }
 

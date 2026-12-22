@@ -11,7 +11,6 @@ import {
   useGetPortalMe,
   useGetPortalSigningAgreementState,
   useGetPortalTests,
-  useListPortalStatements,
   useRecordPortalNotice,
 } from '@/api/generated/api';
 import {
@@ -211,7 +210,6 @@ describe('the participant shell', () => {
       useGetPortalTests,
       portalTests({ ssm: { status: testStatus({ state: 'pending', awaitingTest: 'hiring' }) } })
     );
-    mockQuery(useListPortalStatements, { items: [] });
     const runtime = mountPortal(signedIn(), '/instruiri');
 
     expect(
