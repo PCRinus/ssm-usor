@@ -129,6 +129,7 @@ describe('a confirmed client import with parts still open', () => {
     expect(partsOf('import-done-part')).toEqual(['instructions_su']);
     const done = screen.getByTestId('import-done-part');
     expect(done.textContent).toContain('Confirmate pe 7 noiembrie.');
+    expect(done.querySelector('[data-help-topic]')).toBeNull();
     expect(within(done).getByTestId('import-done-part-open').getAttribute('href')).toBe(
       `/clienti/import/${importId}/instructiuni/su`
     );
