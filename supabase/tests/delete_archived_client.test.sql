@@ -1,5 +1,5 @@
 begin;
-select plan(36);
+select plan(40);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
 select v.id::uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', v.email, '', now(), '{"provider":"email"}', '{}', now(), now()
@@ -132,9 +132,22 @@ insert into public.test_attempt_keys (attempt_id, key) values
 insert into public.test_results (id, organization_id, client_id, employee_id, domain, test, taken_on, material, examiner_name, examiner_job_title, source, attempt_id) values
   ('7e7e7e7e-0000-4000-8000-000000000001', '11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000001', 'e1e1e1e1-0000-4000-8000-000000000001', 'ssm', 'hiring', '2026-10-21', 'Test la angajare', 'Ana SPECIALIST', 'Inspector SSM', 'portal', 'a7a7a7a7-0000-4000-8000-000000000001');
 
-insert into public.test_sheets (organization_id, client_id, employee_id, test_result_id, storage_path, digest) values
-  ('11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000001', 'e1e1e1e1-0000-4000-8000-000000000001', '7e7e7e7e-0000-4000-8000-000000000001',
+insert into public.test_sheets (id, organization_id, client_id, employee_id, test_result_id, storage_path, digest) values
+  ('75757575-0000-4000-8000-000000000001', '11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000001', 'e1e1e1e1-0000-4000-8000-000000000001', '7e7e7e7e-0000-4000-8000-000000000001',
    '11111111-0000-4000-8000-000000000001/test-sheets/c1c1c1c1-0000-4000-8000-000000000001/e1e1e1e1-0000-4000-8000-000000000001/7e7e7e7e-0000-4000-8000-000000000001/v1-a.pdf', repeat('a', 64));
+
+insert into public.signature_requests (id, organization_id, client_id, test_sheet_id, slot, signer_account_id) values
+  ('9a9a9a9a-0000-4000-8000-000000000002', '11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000001', '75757575-0000-4000-8000-000000000001', 'examiner', null);
+insert into public.test_sheet_signatures (organization_id, client_id, test_sheet_id, slot, request_id, method, signer_name, marked_by) values
+  ('11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000001', '75757575-0000-4000-8000-000000000001', 'examiner',
+   '9a9a9a9a-0000-4000-8000-000000000002', 'paper', 'Ana SPECIALIST', 'aaaaaaaa-0000-4000-8000-000000000001');
+
+insert into public.client_participants (id, organization_id, client_id, kind, employee_id, full_name, user_id) values
+  ('88888888-0000-4000-8000-000000000003', '11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000002', 'employee', 'e2e2e2e2-0000-4000-8000-000000000001', null, 'dddddddd-0000-4000-8000-000000000002');
+insert into public.test_attempts (id, organization_id, client_id, employee_id, participant_id, domain, test, questions, total, score, passed, finished_at) values
+  ('a7a7a7a7-0000-4000-8000-000000000002', '11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000002', 'e2e2e2e2-0000-4000-8000-000000000001', '88888888-0000-4000-8000-000000000003', 'ssm', 'hiring', '[{"text": "Ce?", "options": [{"text": "Da"}], "chosen": [0]}]', 1, 1, true, now());
+insert into public.test_results (id, organization_id, client_id, employee_id, domain, test, taken_on, material, examiner_name, examiner_job_title, source, attempt_id) values
+  ('7e7e7e7e-0000-4000-8000-000000000002', '11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000002', 'e2e2e2e2-0000-4000-8000-000000000001', 'ssm', 'hiring', '2026-10-21', 'Test la angajare', 'Ana SPECIALIST', 'Inspector SSM', 'portal', 'a7a7a7a7-0000-4000-8000-000000000002');
 
 insert into public.client_documents (id, organization_id, client_id, type_key, title) values
   ('d0d0d0d0-0000-4000-8000-000000000001', '11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000001', 'own_instructions', 'Instrucțiuni proprii'),
@@ -294,7 +307,30 @@ select throws_ok(
   '42501', null,
   'a member cannot call it, even an owner: the API decides who may'
 );
+
+select set_config('private.deleting_client', 'c1c1c1c1-0000-4000-8000-000000000002', true);
+select throws_ok(
+  $$ delete from public.test_results where id = '7e7e7e7e-0000-4000-8000-000000000002' $$,
+  'TST06', 'result_from_attempt',
+  'a member who names their own client as being deleted still deletes no evidence'
+);
 select pg_temp.act_as_postgres();
+
+select set_config('private.deleting_client', 'c1c1c1c1-0000-4000-8000-000000000001', true);
+select throws_ok(
+  $$ delete from public.test_results where id = '7e7e7e7e-0000-4000-8000-000000000002' $$,
+  'TST06', 'result_from_attempt',
+  'while one client is deleted, another''s evidence stays protected'
+);
+select set_config('private.deleting_client', '', true);
+
+create function pg_temp.blocking_locks() returns table (relation regclass, mode text) language sql as $$
+  select l.relation::regclass, l.mode from pg_locks l
+  join pg_class t on t.oid = l.relation
+  where l.pid = pg_backend_pid() and t.relnamespace = 'public'::regnamespace
+    and l.mode in ('ShareLock', 'ShareRowExclusiveLock', 'ExclusiveLock', 'AccessExclusiveLock');
+$$;
+create temporary table locks_before as select * from pg_temp.blocking_locks();
 
 set constraints all immediate;
 set constraints public.client_documents_work_accident_statement deferred;
@@ -379,23 +415,18 @@ select is((select count(*) from public.signed_sheet_rows where client_id = 'c1c1
 
 select is(
   (select count(*) from public.employees where client_id = 'c1c1c1c1-0000-4000-8000-000000000002')
-    + (select count(*) from public.client_documents where client_id = 'c1c1c1c1-0000-4000-8000-000000000002'),
-  2::bigint,
+    + (select count(*) from public.client_documents where client_id = 'c1c1c1c1-0000-4000-8000-000000000002')
+    + (select count(*) from public.test_results where client_id = 'c1c1c1c1-0000-4000-8000-000000000002'),
+  3::bigint,
   'another client of the organization keeps its rows'
 );
 
-select is(
-  (select count(*) from pg_trigger
-   where tgname in (
-     'training_signatures_written_once', 'agreement_signatures_written_once',
-     'test_sheet_signatures_written_once', 'test_sheets_kept', 'test_attempts_frozen',
-     'test_attempt_keys_frozen', 'test_results_protect_from_attempt',
-     'employee_signing_agreements_retain_recorded', 'work_accident_cases_protect_state',
-     'work_accident_cases_remove_document_rows', 'work_accident_evidence_verify_state', 'protect_statement'
-   ) and tgenabled = 'O'),
-  12::bigint,
-  'the evidence triggers are enabled again'
+select is_empty(
+  $$ select * from pg_temp.blocking_locks() except select * from locks_before $$,
+  'no table is locked against the writes of other organizations'
 );
+select is(current_setting('private.deleting_client', true), '', 'and evidence is protected again');
+select lives_ok($$ set constraints all immediate $$, 'no row left behind names a deleted one');
 
 select ok(
   exists (select 1 from storage.objects where bucket_id = 'documents' and name like '%/c1c1c1c1-0000-4000-8000-000000000001/%'),
