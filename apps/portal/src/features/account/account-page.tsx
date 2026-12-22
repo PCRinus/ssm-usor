@@ -31,7 +31,8 @@ export function AccountPage() {
     request: useApiRequest(),
     query: { enabled: employed },
   });
-  const employee = isAdministrator(participation) ? undefined : data.data?.employee;
+  const employee =
+    data.isSuccess && !isAdministrator(participation) ? data.data.employee : undefined;
   const position = employee?.position;
   const number = employee?.employeeNumber;
 
@@ -50,7 +51,7 @@ export function AccountPage() {
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="grid content-start gap-6 lg:gap-7">
           {employed &&
-            (data.data ? (
+            (data.isSuccess ? (
               <MyDataSection data={data.data} />
             ) : (
               <Section title={t`Datele mele`}>

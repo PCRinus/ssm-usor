@@ -473,21 +473,19 @@ describe('Datele mele', () => {
   it('opens each part of the data from Contul meu, with what is inside or what is missing', async () => {
     mountPortal(signedIn(), '/contul-meu');
 
-    const work = await screen.findByTestId('my-data-work');
-    expect(work.textContent).toBe('La locul de muncăTâmplar, Atelierul din Lugoj');
-    expect(screen.getByTestId('my-data-personal').textContent).toBe(
-      'Date personaleLipsesc autorizațiile'
-    );
-    expect(screen.getByTestId('my-data-commute').textContent).toBe(
-      'Traseul de deplasare15 minute, pe jos'
-    );
-
-    await userEvent.click(work);
-    expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe(
-      'La locul de muncă'
-    );
-    await userEvent.click(screen.getByRole('link', { name: 'Înapoi la Contul meu' }));
-    expect(await screen.findByTestId('account-page')).toBeTruthy();
+    for (const [row, title, inside] of [
+      ['my-data-work', 'La locul de muncă', 'Tâmplar, Atelierul din Lugoj'],
+      ['my-data-personal', 'Date personale', 'Lipsesc autorizațiile'],
+      ['my-data-commute', 'Traseul de deplasare', '15 minute, pe jos'],
+    ] as const) {
+      const link = await screen.findByTestId(row);
+      expect(link.textContent).toBe(`${title}${inside}`);
+      await userEvent.click(link);
+      expect(await screen.findByRole('heading', { level: 1, name: title })).toBeTruthy();
+      const back = screen.getByRole('link', { name: 'Înapoi la Contul meu' });
+      expect(back.getAttribute('aria-current')).toBeNull();
+      await userEvent.click(back);
+    }
   });
 
   it('names every field the page shows as not filled', async () => {
@@ -521,7 +519,9 @@ describe('Datele mele', () => {
     mockQuery(useGetPortalEmployeeData, data);
     mountPortal(signedIn(), '/contul-meu');
 
-    expect((await screen.findByTestId('my-data-personal')).textContent).not.toContain('Lips');
+    expect((await screen.findByTestId('my-data-personal')).textContent).toBe(
+      'Date personaleDomiciliul, studiile și calificarea'
+    );
   });
 
   it('calls the provider about a mistake, or only names them without a phone', async () => {
@@ -652,11 +652,13 @@ describe('Contul meu', () => {
   });
 
   it('keeps the settings and signing out when the data cannot be read', async () => {
-    mockFailure(useGetPortalEmployeeData, 500);
+    mockFailure(useGetPortalEmployeeData, 500, employeeData());
     mountPortal(signedIn(), '/contul-meu');
 
     expect(await screen.findByTestId('page-error')).toBeTruthy();
+    expect(screen.queryByTestId('account-my-data')).toBeNull();
     expect(heading().textContent).toBe('Pop Ana');
+    expect(heading().nextElementSibling?.textContent).toBe('Lucrător');
     expect(screen.getByTestId('account-address')).toBeTruthy();
     expect(screen.getByTestId('sign-out')).toBeTruthy();
   });

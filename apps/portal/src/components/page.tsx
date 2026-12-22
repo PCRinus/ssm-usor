@@ -92,6 +92,7 @@ export function BackHeader({
     <header className="flex items-center gap-3">
       <Link
         to={to}
+        activeOptions={{ exact: true }}
         aria-label={backLabel}
         className="grid size-11 shrink-0 place-items-center self-start rounded-md bg-secondary transition-colors hover:bg-secondary/70 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
       >
