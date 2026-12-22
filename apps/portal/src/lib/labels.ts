@@ -16,7 +16,7 @@ import type { Participation } from '@/features/participation/participation-conte
 // The contracts' labels are Romanian strings; the portal keeps its own messages so that each
 // can be translated.
 export const trainingStateMessages: Record<TrainingState, MessageDescriptor> = {
-  untrained: msg`Neinstruit`,
+  untrained: msg`Fără instruire`,
   current: msg`La zi`,
   due: msg`Scadentă`,
   overdue: msg`Depășită`,
@@ -31,9 +31,9 @@ export const portalTestState = (state: TestState | null): PortalTestState | null
 
 export const testStateMessages: Record<PortalTestState, MessageDescriptor> = {
   none: msg`Fără test`,
-  pending: msg`De susținut`,
-  passed: msg`Promovat`,
-  annual_due: msg`Anual scadent`,
+  pending: msg`Test la angajare de susținut`,
+  passed: msg`Test promovat`,
+  annual_due: msg`Test anual de susținut`,
 };
 
 export const testNameMessages: Record<KnowledgeTest, MessageDescriptor> = {

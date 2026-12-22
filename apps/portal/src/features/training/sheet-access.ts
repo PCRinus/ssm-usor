@@ -12,7 +12,7 @@ import {
 } from '@/api/generated/api';
 import { useApiRequest } from '@/lib/request';
 
-import type { SheetAccess } from './use-sheet-actions';
+import type { SheetAccess } from './use-sheet-opening';
 
 export function useOwnSheetAccess(participantId: string) {
   const apiRequest = useApiRequest();
@@ -20,13 +20,7 @@ export function useOwnSheetAccess(participantId: string) {
   const sheets = useGetPortalTrainingSheets(participantId, { request: apiRequest });
   const access: SheetAccess = {
     sheets: sheets.data,
-    loadSheet: (domain, sequence) =>
-      getPortalTrainingSheet(
-        participantId,
-        domain,
-        sequence ? { sequence } : undefined,
-        apiRequest
-      ),
+    loadSheet: (domain) => getPortalTrainingSheet(participantId, domain, undefined, apiRequest),
     loadLink: (domain, sequence, signal) =>
       getPortalTrainingSheetLink(participantId, domain, { sequence }, { ...apiRequest, signal }),
     linkScope: [participantId],
@@ -46,14 +40,8 @@ export function useEmployeeSheetAccess(participantId: string, employeeId: string
   });
   const access: SheetAccess = {
     sheets: sheets.data,
-    loadSheet: (domain, sequence) =>
-      getPortalEmployeeTrainingSheet(
-        participantId,
-        employeeId,
-        domain,
-        sequence ? { sequence } : undefined,
-        apiRequest
-      ),
+    loadSheet: (domain) =>
+      getPortalEmployeeTrainingSheet(participantId, employeeId, domain, undefined, apiRequest),
     loadLink: (domain, sequence, signal) =>
       getPortalEmployeeTrainingSheetLink(
         participantId,
@@ -68,5 +56,10 @@ export function useEmployeeSheetAccess(participantId: string, employeeId: string
         queryKey: getGetPortalEmployeeTrainingSheetsQueryKey(participantId, employeeId),
       }),
   };
-  return { access, failed: sheets.isError };
+  return {
+    access,
+    isPending: sheets.isPending,
+    isError: sheets.isError,
+    refetch: () => void sheets.refetch(),
+  };
 }

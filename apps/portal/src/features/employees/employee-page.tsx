@@ -1,35 +1,30 @@
-import { Trans, useLingui } from '@lingui/react/macro';
-import { Link, Navigate } from '@tanstack/react-router';
-import { ChevronLeft } from 'lucide-react';
+import { useLingui } from '@lingui/react/macro';
+import { trainingDomains } from '@ssm-usor/contracts';
+import { Navigate } from '@tanstack/react-router';
 
 import {
   useListPortalClientEmployees,
-  useListPortalClientSignatureRequests,
   useListPortalEmployeeTrainingRecords,
 } from '@/api/generated/api';
 import { ApiHttpError } from '@/api/http';
-import { Page, PageGrid, PageHeader } from '@/components/page';
+import { BackHeader, Page, PageFailed, PageLoading } from '@/components/page';
+import { Section } from '@/components/rows';
+import { TrainingSheetRows } from '@/features/documents/training-sheet-rows';
 import { isAdministrator, useParticipation } from '@/features/participation/participation-context';
-import { pendingByRecord } from '@/features/training/pending-signatures';
+import { employeeNameOf } from '@/features/signing/signing-items';
+import { useFirmSignatures } from '@/features/signing/waiting-signatures';
 import { useEmployeeSheetAccess } from '@/features/training/sheet-access';
-import { TrainingRecordsSection } from '@/features/training/training-records-section';
-import { TrainingSheets } from '@/features/training/training-sheets';
 import { useApiRequest } from '@/lib/request';
 
-import { EmployeeTrainingStates } from './employee-training-states';
+import { EmployeeNotFound } from './employee-not-found';
+import { EmployeeStanding } from './employee-standing';
+import { EmployeeTrainings } from './employee-trainings';
 
 export function EmployeePage({ employeeId }: { employeeId: string }) {
   const participation = useParticipation();
   if (!isAdministrator(participation)) return <Navigate to="/" replace />;
   return (
     <Page testId="employee-page">
-      <Link
-        to="/angajati"
-        className="-mb-3 -ml-1 inline-flex min-h-11 w-fit items-center gap-1 rounded-sm px-1 text-sm font-medium focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none sm:-mb-5"
-      >
-        <ChevronLeft aria-hidden="true" className="size-4" />
-        <Trans>Lucrători</Trans>
-      </Link>
       <EmployeeDetail participantId={participation.participantId} employeeId={employeeId} />
     </Page>
   );
@@ -49,50 +44,71 @@ function EmployeeDetail({
     request: apiRequest,
   });
   const sheets = useEmployeeSheetAccess(participantId, employeeId);
-  const requests = useListPortalClientSignatureRequests(participantId, { request: apiRequest });
-  const employee = employees.data?.items.find((item) => item.id === employeeId);
+  const signatures = useFirmSignatures(participantId);
 
   if (records.error instanceof ApiHttpError && records.error.status === 404) {
-    return (
-      <PageHeader
-        title={t`Lucrătorul nu a fost găsit`}
-        description={t`Poate a fost scos din evidența companiei.`}
-      />
-    );
+    return <EmployeeNotFound />;
   }
+  if ([employees, records, sheets, signatures].some(({ isPending }) => isPending)) {
+    return <PageLoading />;
+  }
+
+  // Someone who left is no longer in the list, but a signature may still lead to their records.
+  const employee = employees.isError
+    ? undefined
+    : employees.data?.items.find(({ id }) => id === employeeId);
+  const trainings = records.isError ? null : (records.data?.items ?? []);
 
   return (
     <>
-      <PageHeader
-        title={employee ? `${employee.lastName} ${employee.firstName}` : t`Lucrător`}
+      <BackHeader
+        to="/angajati"
+        backLabel={t`Înapoi la Lucrători`}
+        title={employee ? employeeNameOf(employee) : t`Lucrător`}
         description={employee && [employee.position, employee.workplace].filter(Boolean).join(', ')}
-      >
-        {employee && (
-          <div className="pt-3">
-            <EmployeeTrainingStates employee={employee} />
-          </div>
+      />
+      {/* The last row takes the height the taller right column leaves over. */}
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22.5rem] lg:grid-rows-[auto_1fr] lg:gap-y-7 lg:*:col-start-1">
+        {(employees.isError || employee) && (
+          <Section title={t`Instruirea`} testId="employee-standing">
+            {employee ? (
+              <EmployeeStanding employee={employee} />
+            ) : (
+              <PageFailed onRetry={() => void employees.refetch()} />
+            )}
+          </Section>
         )}
-      </PageHeader>
-      <PageGrid>
-        <TrainingSheets
+        <Section
           title={t`Fișele individuale`}
-          className="lg:sticky lg:top-22 lg:col-span-4 lg:col-start-9 lg:row-start-1"
-          access={sheets.access}
-          records={records.isError ? null : records.data?.items}
-          failed={sheets.failed}
-        />
-        <TrainingRecordsSection
-          className="lg:col-span-8 lg:row-start-1"
-          title={t`Instruiri`}
-          records={records}
-          pending={
-            requests.data &&
-            pendingByRecord(
-              requests.data.items.filter((request) => request.employee.id === employeeId)
-            )
-          }
-        />
-      </PageGrid>
+          testId="employee-sheets"
+          className="lg:col-start-2! lg:row-span-2 lg:row-start-1"
+        >
+          {sheets.access.sheets && !sheets.isError ? (
+            <TrainingSheetRows
+              sheets={trainingDomains.map((domain) => ({
+                domain,
+                trainings:
+                  trainings && trainings.filter((record) => record.domain === domain).length,
+              }))}
+              access={{ ...sheets.access, sheets: sheets.access.sheets }}
+            />
+          ) : (
+            <PageFailed onRetry={sheets.refetch} />
+          )}
+        </Section>
+        <Section title={t`Instruiri`} testId="employee-trainings">
+          {trainings ? (
+            <EmployeeTrainings
+              employeeId={employeeId}
+              employeeName={employee && employeeNameOf(employee)}
+              records={trainings}
+              signatures={signatures}
+            />
+          ) : (
+            <PageFailed onRetry={() => void records.refetch()} />
+          )}
+        </Section>
+      </div>
     </>
   );
 }

@@ -8,20 +8,22 @@ the portal has no password.
 
 ## Pages
 
-| Route                           | What                                                                             |
-| ------------------------------- | -------------------------------------------------------------------------------- |
-| `/sign-in`                      | One field, email or phone, then the six-digit code                               |
-| `/alege`                        | Which client to open, for an account with several participations                 |
-| `/`                             | _Acasă_; for a client administrator also the client's responsible persons        |
-| `/instruiri`                    | _Instruiri_: what the worker has to do, then their trainings and tests           |
-| `/instruiri/$recordId`          | One training: what was taught, by whom and who signed                            |
-| `/instruiri/test/$domain/$test` | A knowledge test: the study card, the sitting and the result                     |
-| `/documente`                    | _Documente_: sheets, test sheets, the agreement, accident documents, all at once |
-| `/contul-meu`                   | _Contul meu_: the person's data, the settings, the privacy choices, sign out     |
-| `/contul-meu/…`                 | _Datele mele_ in three pages, and what the analytics choices let us see          |
-| `/informare`                    | The privacy notice, read-only                                                    |
-| `/angajati`                     | The client's employees with a filter by name, for a client administrator         |
-| `/angajati/$employeeId`         | One employee's records and sheets, for a client administrator                    |
+| Route                                       | What                                                                             |
+| ------------------------------------------- | -------------------------------------------------------------------------------- |
+| `/sign-in`                                  | One field, email or phone, then the six-digit code                               |
+| `/alege`                                    | Which client to open, for an account with several participations                 |
+| `/`                                         | _Acasă_; for a client administrator also the client's responsible persons        |
+| `/instruiri`                                | _Instruiri_: what the worker has to do, then their trainings and tests           |
+| `/instruiri/$recordId`                      | One training: what was taught, by whom and who signed                            |
+| `/instruiri/test/$domain/$test`             | A knowledge test: the study card, the sitting and the result                     |
+| `/documente`                                | _Documente_: sheets, test sheets, the agreement, accident documents, all at once |
+| `/contul-meu`                               | _Contul meu_: the person's data, the settings, the privacy choices, sign out     |
+| `/contul-meu/…`                             | _Datele mele_ in three pages, and what the analytics choices let us see          |
+| `/informare`                                | The privacy notice, read-only                                                    |
+| `/angajati`                                 | _Lucrători_: the client's workers with a search by name, for an administrator    |
+| `/angajati/$employeeId`                     | One worker: where the training stands, the sheets and the trainings              |
+| `/angajati/$employeeId/instruiri/$recordId` | One of the worker's trainings, as on `/instruiri/$recordId`                      |
+| `/angajati/semnaturi`                       | _Semnături_: the agreements to countersign and what the firm waits for           |
 
 Everything but `/sign-in` sits under `_participant` (a session, then `useGetPortalMe`; a `403`
 says the account has no access and offers to sign out) and, but `/alege`, under `_portal`
@@ -79,6 +81,23 @@ test sheets, the agreement, a section for each accident, and _Descarcă tot_, th
 the others. A row opens its document (`src/components/document-opening.tsx`); one that cannot open
 yet says what the specialist still has to fill in. The agreement's row also says where it stands
 beyond the worker's signature: it waits for the employer, for a newer text, or was withdrawn.
+
+**Lucrători** (`src/features/employees/`) is the client administrator's list. Below 1024 px
+_De rezolvat_ comes first, each worker with one line that says what is wrong: overdue, never
+trained, due, a test to take, a signature that waits, in that order (`worker-attention.ts`), then _La
+zi_. From 1024 px it is one table in the same order, except that signatures, which have no column,
+do not count. When the signature requests cannot be read the workers are still listed, under a
+notice, and nobody is called _La zi_. One worker's page has the state of the training and of the
+tests per domain, the sheets, drawn by the same rows as _Documente_, and the trainings by year. A
+training that waits for a signature says whose, unless it is only the worker's own; a test sheet
+appears there only while it waits, since the API gives an administrator no other. A signature that
+waits for the administrator themselves leads to `/semneaza`: the firm's list does not say which
+requests are the reader's, so `useFirmSignatures` (`src/features/signing/waiting-signatures.ts`)
+matches it with their own.
+
+**Semnături** (`src/features/signing/client-signatures-page.tsx`), reached from _Acasă_, lists the
+agreements that wait for the employer, signed one by one or all at once, those signed by both, drawn
+only when asked for, and every document of the firm that still waits for somebody's signature.
 
 **Contul meu** (`src/features/account/`) carries the person's name as its title. Below it, a worker,
 also one who is an administrator, has _Datele mele_ (`src/features/my-data/`): three rows, each
@@ -148,8 +167,8 @@ toolbar collapses and `vh` overflows under it.
 
 Pages lay out in a 64 rem column with 20 px gutters on a phone and 32 px from 640 px (`pageColumn`
 in `src/components/page.tsx`), in two columns from 1024 px: _Acasă_ with a side column of 25 rem,
-_Documente_ in two equal ones, an employee's page 8 + 4 (the sheets stick in the right column; on a
-phone they come first, as compact rows), _Contul meu_ in two equal ones. The footer names the
+_Documente_ in two equal ones, a worker's page and one training with a side column of 22.5 rem, for
+the sheets and the signatures, _Semnături_ 5 + 4, _Contul meu_ in two equal ones. The footer names the
 provider and links the notice, the privacy policy and the commit version. The public pages, sign-in, `/alege`,
 the first-sign-in privacy notice, no access and not found, render inside the portal's own
 `PublicFrame` (`src/app/public-frame.tsx`): the logo and the language button on top, a card, and
@@ -169,19 +188,18 @@ A stored sheet, its originals, a signed agreement, a stored test sheet, an accid
 issued test material are real anchors to `GET /files/download` (`useFileLink` in
 `@ssm-usor/api-http/file-link`, the link signed through the portal's `…/link` routes and renewed
 before it expires): the PDF is shown `inline`, in a tab of its own, which the in-app browser of a
-mail client can open where it cannot download; on an employee's page _Descarcă_ is an attachment. A
-sheet drawn up on the spot, the merged reading copy, an agreement nobody has signed yet and a test
+mail client can open where it cannot download. A sheet drawn up on the spot, the merged reading copy, an agreement nobody has signed yet and a test
 sheet the pass could not draw up have no stored file, so they still open as a PDF in a tab opened
-before the request, as the app's preview does, or are downloaded; a sheet that is not ready names
+before the request, as the app's preview does; a sheet that is not ready names
 what the specialist still has to fill.
 
 ## Knowledge tests
 
 The tests of [ADR 024](architecture/adr-024-knowledge-tests.md) live in `src/features/tests/`.
 _Acasă_ lists an awaiting test (`TodoPanel`), _Instruiri_ shows it under _De făcut_ and the results
-in the history, and the client administrator's _Angajați_ shows the two test states beside the
-training states. An `unverified` state, a hiring test from paper that could not be verified, shows
-nothing, since nothing awaits ([ADR 032](architecture/adr-032-employees-imported-from-training-sheets.md)). The test page is a page with one thing to do, and keeps its
+in the history, and the client administrator sees the tests in _Lucrători_ and on the worker's page.
+An `unverified` state, a hiring test from paper that could not be verified, shows nothing, since
+nothing awaits ([ADR 032](architecture/adr-032-employees-imported-from-training-sheets.md)). The test page is a page with one thing to do, and keeps its
 three screens in local state: the study card with the way to the full material, the sitting (one
 question a screen, which is the heading, with „3 din 10” in the header; every option a checkbox since several may be correct, `Continuă` advancing at once while saving answers in order
 in the background, jumping back to retry any answer whose save fails, and `Trimite testul`
@@ -355,7 +373,7 @@ app's two prompts, worded for a participant (`src/features/reload`, on the app's
   end of that minute.
 
 The portal does not keep typed text across the reload, as the app does: its only text fields
-are the sign-in address, the one-time codes, which expire, and the name filter of _Angajați_.
+are the sign-in address, the one-time codes, which expire, and the name search of _Lucrători_.
 
 PostHog receives `update_toast_shown`, `client_outdated_shown` (`client: 'portal'`, `cause`
 `426` or `code_file`) and `reload_clicked` (`prompt` `toast` or `dialog`).
@@ -371,7 +389,7 @@ Node with an in-memory mailbox on port 8797 and a preview build of the portal on
 creates the fixtures and the invitation through the API; the flow then signs in with the code
 read from the mailbox. `sign-in.spec.ts` follows an employee through their places,
 `administrator.spec.ts` a client administrator through _Acasă_ (the employee count and the
-responsible persons), _Angajați_ and one employee's records and sheets. It shares port 8797
+responsible persons), _Lucrători_ and one worker's trainings and sheets. It shares port 8797
 with the app's flows, so run the two one after the other.
 
 `signing.spec.ts` has an employee sign their agreement and a training with one code, read from

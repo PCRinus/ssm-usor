@@ -1,12 +1,13 @@
 import type { MessageDescriptor } from '@lingui/core';
 import { msg } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
+import type { SignatureRequestSlot } from '@ssm-usor/contracts';
 
 import { cardClass } from '@/components/page';
 import { RowContent, rowLayout, Rows, Section } from '@/components/rows';
 import { romanianDayOf, useFormatDate } from '@/lib/format';
 
-import type { TrainingRecord } from './training-items';
+import { slotNameOf, type TrainingRecord } from './training-items';
 
 type RecordSlot = TrainingRecord['slots'][number];
 
@@ -16,21 +17,23 @@ const roles: Record<Exclude<RecordSlot['slot'], 'trainee'>, MessageDescriptor> =
   admitter: msg`Admite la lucru`,
 };
 
-export function RecordSignatures({ record, trainee }: { record: TrainingRecord; trainee: string }) {
+export function RecordSignatures({
+  record,
+  trainee,
+  mine,
+}: {
+  record: TrainingRecord;
+  trainee: string;
+  mine: ReadonlySet<SignatureRequestSlot>;
+}) {
   const { t, i18n } = useLingui();
   const formatDate = useFormatDate();
   const slots = record.slots.filter(({ state }) => state !== 'unassigned' && state !== 'void');
   if (record.source !== 'paper' && slots.length === 0) return null;
 
-  // A signature still awaited names nobody, but the record says whose it is.
-  const names = {
-    trainer: record.trainer.name,
-    verifier: record.verifier?.name,
-    admitter: record.admission?.name,
-  };
   function textOf({ slot, state, signedAt, signerName }: RecordSlot) {
     const role = slot === 'trainee' ? null : i18n._(roles[slot]);
-    const name = slot === 'trainee' ? trainee : (signerName ?? names[slot]);
+    const name = slot === 'trainee' ? trainee : (signerName ?? slotNameOf(record, slot));
     const day = state === 'signed' && signedAt && formatDate(romanianDayOf(signedAt));
     if (!role || !name) {
       return {
@@ -68,10 +71,9 @@ export function RecordSignatures({ record, trainee }: { record: TrainingRecord; 
               <RowContent
                 {...textOf(slot)}
                 {...(slot.state === 'pending' && {
-                  state:
-                    slot.slot === 'trainee'
-                      ? { text: t`De semnat`, tone: 'warning' as const }
-                      : { text: t`Nu a semnat încă`, tone: 'muted' as const },
+                  state: mine.has(slot.slot)
+                    ? { text: t`De semnat`, tone: 'warning' as const }
+                    : { text: t`Nu a semnat încă`, tone: 'muted' as const },
                 })}
                 trailing={null}
               />

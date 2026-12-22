@@ -94,9 +94,9 @@ function WorkerRows({
           </WorkersLink>
         </li>
       )}
-      {waiting.length > 0 && (
-        <li>
-          <Link to="/angajati/semnaturi" data-testid="home-client-signatures" className={rowClass}>
+      <li>
+        <Link to="/angajati/semnaturi" data-testid="home-client-signatures" className={rowClass}>
+          {waiting.length > 0 ? (
             <RowContent
               title={t({
                 message: plural(waiting.length, {
@@ -107,9 +107,15 @@ function WorkerRows({
               })}
               description={names([...new Set(waiting.map(({ signerName }) => signerName))])}
             />
-          </Link>
-        </li>
-      )}
+          ) : (
+            <RowContent
+              replayCopy
+              title={t`Semnături`}
+              description={t`Actele adiționale ale lucrătorilor`}
+            />
+          )}
+        </Link>
+      </li>
       <li>
         <Link to="/angajati" data-testid="home-workers-all" className={rowClass}>
           <RowContent

@@ -991,9 +991,12 @@ describe('the client administrator', () => {
     mountPortal(signedIn(), '/angajati/semnaturi');
     const rows = await screen.findAllByTestId('agreement-row');
     expect(rows).toHaveLength(2);
-    expect(screen.getAllByTestId('client-pending-request')).toHaveLength(1);
-    expect(screen.getByTestId('client-pending-request').textContent).toContain(
-      'Așteaptă semnătura: Pop Ana (instruit), Ana Ionescu (instructor).'
+    const pending = screen.getByTestId('client-pending-document');
+    expect(pending.textContent).toContain(
+      'Așteaptă semnătura: Pop Ana și Ana Ionescu (instructor)'
+    );
+    expect(pending.getAttribute('href')).toBe(
+      `/angajati/${employeeId}/instruiri/${firstRecord.id}`
     );
 
     await user.click(within(rows[1]!).getByTestId('agreement-sign'));
@@ -1009,6 +1012,23 @@ describe('the client administrator', () => {
     );
   });
 
+  it('leads to sign the document that waits for the administrator too', async () => {
+    mockQuery(useListPortalSignatureRequests, { items: [requestA] });
+    mountPortal(signedIn(), '/angajati/semnaturi');
+    const pending = await screen.findByTestId('client-pending-document');
+    expect(pending.textContent).toContain('De semnat');
+    expect(pending.getAttribute('href')).toBe(`/semneaza?instruire=${firstRecord.id}`);
+  });
+
+  it('never says everything is signed when the pending requests cannot be read', async () => {
+    mockFailure(useListPortalClientSignatureRequests, 500, { items: [] });
+    mountPortal(signedIn(), '/angajati/semnaturi');
+    const section = await screen.findByTestId('client-pending-requests');
+    expect(within(section).getByRole('alert')).toBeTruthy();
+    expect(screen.queryByTestId('client-pending-none')).toBeNull();
+    expect(screen.getAllByTestId('agreement-row')).toHaveLength(2);
+  });
+
   it('shows the Romanian calendar day on employer signatures for late-night UTC timestamps', async () => {
     mockQuery(useListPortalSigningAgreements, {
       items: [
@@ -1021,7 +1041,7 @@ describe('the client administrator', () => {
     });
     mountPortal(signedIn(), '/angajati/semnaturi');
     const row = await screen.findByTestId('agreement-row');
-    expect(row.textContent).toContain('Semnat de lucrător pe 9 dec. 2026; așteaptă semnătura ta.');
+    expect(row.textContent).toContain('A semnat pe 9 decembrie 2026');
   });
 
   it('says in the past tense what the employer signed, and not of what failed', async () => {

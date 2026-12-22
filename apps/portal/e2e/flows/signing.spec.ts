@@ -138,7 +138,7 @@ test('an employee signs the agreement and a training with one code, and the clie
     signing ? 'Așteptăm o semnătură' : 'Așteptăm 2 semnături'
   );
   await page.getByTestId('home-client-signatures').click();
-  await expect(page.getByTestId('client-pending-employee')).toContainText('Pop Ana');
+  await expect(page.getByTestId('client-pending-document')).toContainText('Pop Ana');
 
   if (!signing) {
     await expect(page.getByTestId('agreements-none')).toBeVisible();
