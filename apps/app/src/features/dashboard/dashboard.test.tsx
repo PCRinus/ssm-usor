@@ -70,6 +70,9 @@ describe('the dashboard', () => {
     mount();
     expect(await screen.findByTestId('dashboard-todo')).toBeTruthy();
     expect(screen.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeTruthy();
+    expect(
+      screen.getByRole('link', { name: 'Ajutor: Dashboard' }).getAttribute('data-help-topic')
+    ).toBe('dashboard.ce-ai-de-facut');
     expect(screen.getByTestId('dashboard-greeting').textContent).toBe(
       'Bună ziua, Mircea. Ai 29 de lucruri de făcut, iar la clienți sunt 51 de instruiri depășite.'
     );
