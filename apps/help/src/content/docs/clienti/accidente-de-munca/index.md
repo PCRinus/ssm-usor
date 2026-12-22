@@ -19,28 +19,28 @@ sources:
   - apps/app/src/features/work-accidents/sending-dialog.tsx
 ---
 
+Aici ții dosarul accidentului pentru fiecare eveniment al clientului, de la comunicarea inițială până la înregistrare. Aplicația pregătește actele și calculează termenele. Tu trimiți actele, consemnezi trimiterile și urmărești răspunsurile.
+
 ## Deschide dosarul unui eveniment
 
-Din pagina clientului, mergi la **Lucrători și instruiri**, deschide **Accidente de muncă** și alege **Anunță un eveniment**. Completează data, ora, locul exact, persoanele implicate și ce se știe despre împrejurări. Dacă urmarea pentru o victimă e încă neclară, alege **Nu știm încă** și revino la datele victimei când ai o confirmare.
+Deschide **Accidente de muncă** din pagina clientului și apasă **Anunță un eveniment**. Completează data, ora, locul, persoanele implicate și ce știi despre eveniment. Dacă urmarea pentru o victimă nu este încă sigură, alege **Nu știm încă** și actualizeaz-o când ai o confirmare.
 
-În dosar vezi pașii pentru cazul ales, starea lor și următorul termen. Aplicația pregătește actele și calculează termenele pe baza datelor din dosar. Tu trimiți actele, consemnezi trimiterile și urmărești răspunsurile.
-
-Dacă ai primit un certificat medical cu cod **accident de muncă**, vezi [Declarația lucrătorului](/clienti/accidente-de-munca/cazuri-si-urmari-speciale/#declarația-lucrătorului) pentru pașii de la certificat până la comunicare sau arhivare.
+Dacă lucrătorul a adus un certificat medical cu cod „accident de muncă”, vezi [Declarația lucrătorului](/clienti/accidente-de-munca/cazuri-si-urmari-speciale/#declarația-lucrătorului).
 
 ## Comunicarea evenimentului
 
-Angajatorul comunică evenimentul de îndată, în cel mult **24 de ore de la producere**. Trimite comunicarea la inspectoratul teritorial de muncă (ITM), iar la confirmarea incapacității temporare de muncă, a invalidității sau a decesului, și la asigurător. După caz, comunică și organelor de urmărire penală (Legea nr. 319/2006, art. 27 alin. (1), și H.G. nr. 1425/2006, art. 2 pct. 16 și art. 108 alin. (1)).
+Angajatorul comunică orice eveniment de îndată, în cel mult 24 de ore de la producere. Comunicarea merge la inspectoratul teritorial de muncă (ITM), iar la confirmarea incapacității temporare de muncă, a invalidității sau a decesului, și la asigurător. După caz, se comunică și organelor de urmărire penală (Legea 319/2006, art. 27 alin. (1); HG 1425/2006, art. 2 pct. 16 și art. 108 alin. (1)).
 
-În **Comunicarea evenimentului** pregătești formularul din anexa nr. 13. Verifică datele cerute la art. 109 din H.G. nr. 1425/2006, inclusiv împrejurările cunoscute, ocupația și vechimea fiecărei victime, starea civilă, copiii și celelalte persoane în întreținere. Poți actualiza datele lucrătorilor din acest pas. Pentru o valoare care era alta la data evenimentului, folosește valoarea din dosar. Verifică și completează în document câmpurile care au rămas goale.
+În pasul **Comunicarea evenimentului** pregătești formularul din anexa 13. Verifică datele cerute de lege: împrejurările cunoscute, ocupația, vechimea, starea civilă, copiii și celelalte persoane în întreținere ale fiecărei victime (HG 1425/2006, art. 109).
 
-În pasul de comunicare, folosește linkul **Comunicare eveniment** din **Formularul online**, dacă este afișat. Dacă aplicația arată ITM-ul sediului fiindcă lipsește județul locului, completează județul în datele evenimentului și verifică destinatarul. După depunere, folosește **Înregistrează trimiterea** și trece data, destinatarul și numărul de înregistrare primit. Dacă sunt victime ale altor angajatori, vezi [Pe cine mai anunți și cui trimiți o copie](/clienti/accidente-de-munca/dosarul-de-cercetare/#pe-cine-mai-anunți-și-cui-trimiți-o-copie).
+Poți actualiza aici datele lucrătorului. Dacă o valoare era alta la data evenimentului, alege **Doar în acest dosar, ca la data accidentului**. Datele lipsă rămân goale în document și le completezi acolo.
+
+Trimite comunicarea prin linkul **Comunicare eveniment** din **Formularul online**, dacă apare. Dacă aplicația arată ITM-ul sediului pentru că lipsește județul locului, scrie județul în datele evenimentului și verifică destinatarul. După depunere, apasă **Înregistrează trimiterea** și scrie data, destinatarul și numărul de înregistrare. Dacă sunt victime ale altor angajatori, vezi [Pe cine mai anunți și cui trimiți o copie](/clienti/accidente-de-munca/dosarul-de-cercetare/#pe-cine-mai-anunți-și-cui-trimiți-o-copie).
 
 ## Ce urmează după comunicare
 
-- [Cine cercetează și cine înregistrează](/clienti/accidente-de-munca/cine-cerceteaza-si-cine-inregistreaza/), inclusiv când alegi **Cercetează ITM**.
-- [Termenele](/clienti/accidente-de-munca/termenele/), cu data de la care curge fiecare și când poți cere o prelungire.
-- [Dosarul de cercetare](/clienti/accidente-de-munca/dosarul-de-cercetare/), cu declarațiile, probele, opisul și copiile.
-- [FIAM și anexa](/clienti/accidente-de-munca/fiam-si-anexa/), cu verificarea înainte de semnare și destinatarii.
+- [Cine cercetează și cine înregistrează](/clienti/accidente-de-munca/cine-cerceteaza-si-cine-inregistreaza/), inclusiv când bifezi **Cercetează ITM** și când intră dosarul în registre.
+- [Termenele](/clienti/accidente-de-munca/termenele/), de când curge fiecare termen și cum ceri prelungirea cercetării.
+- [Dosarul de cercetare](/clienti/accidente-de-munca/dosarul-de-cercetare/), cu declarațiile, probele, opisul, copiile și [documentele lucrătorului în portal](/clienti/accidente-de-munca/dosarul-de-cercetare/#documentele-lucrătorului-după-un-accident).
+- [FIAM și anexa](/clienti/accidente-de-munca/fiam-si-anexa/), verificarea înainte de semnare și destinatarii.
 - [Cazuri și urmări speciale](/clienti/accidente-de-munca/cazuri-si-urmari-speciale/), pentru cercetarea ITM, accidentul ușor, certificatul medical și redeschidere.
-- [Registrele clientului](/clienti/accidente-de-munca/cine-cerceteaza-si-cine-inregistreaza/#registrele-clientului), ca să vezi când intră un caz în documentul 7.1.
-- [Documentele lucrătorului după un accident](/clienti/angajati/portal-si-act-aditional/#documentele-lucrătorului-după-un-accident), pentru ce poate descărca din portal.
