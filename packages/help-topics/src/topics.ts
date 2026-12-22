@@ -757,6 +757,12 @@ export const helpTopics = {
     title: 'Dashboard',
     heading: 'Graficul din Portofoliu',
   },
+  'dashboard.total': {
+    path: '/cum-functioneaza/dashboard/',
+    anchor: 'ce-nu-intră-în-total',
+    title: 'Dashboard',
+    heading: 'Ce nu intră în total',
+  },
   'detalii.adresa-diferita': {
     path: '/clienti/detalii/puncte-de-lucru/',
     anchor: 'când-adresa-sediului-diferă',

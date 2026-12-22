@@ -6,6 +6,8 @@ sidebar:
 topics:
   - id: dashboard.ce-ai-de-facut
     heading: Ce ai de făcut
+  - id: dashboard.total
+    heading: Ce nu intră în total
   - id: dashboard.date-lipsa
     heading: Clienții cu date lipsă
   - id: dashboard.ce-nu-apare
@@ -54,7 +56,9 @@ Pe lângă semnăturile de dat, aici se numără:
 
 O ciornă rămasă în urmă se numără de două ori: la documente de emis și la documente de actualizat. Actualizează întâi documentele, apoi emite-le. După actualizare rămân ciorne, care se numără la documente de emis până le emiți.
 
-Totalul nu cuprinde instruirile depășite, semnăturile și testele lucrătorilor sau contractele. De aceea **Totul e la zi** poate apărea și când ai instruiri depășite la **Situația clienților**.
+### Ce nu intră în total
+
+Totalul de la **Ce ai de făcut** nu cuprinde instruirile depășite, semnăturile și testele lucrătorilor sau contractele. De aceea **Totul e la zi** poate apărea și când ai instruiri depășite la **Situația clienților**.
 
 ## Clienții cu date lipsă
 
