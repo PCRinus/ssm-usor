@@ -68,7 +68,7 @@ Nu poți alege o treaptă sub numărul actual de lucrători. **Start** nu este d
 
 Apasă **Alege un plan** și plătește cu cardul, Apple Pay, Google Pay ori **Revolut Pay**. Factura necesită denumirea și CUI-ul organizației, completate în **Organizație** › **Date firmă**.
 
-Cu **Revolut Pay**, reînnoirile următoare și **Extra** se încasează automat din contul Revolut. Doar trecerea la un plan sau o treaptă mai mare pe abonament anual, care se plătește pe loc, cere o nouă confirmare în aplicația Revolut.
+Cu **Revolut Pay**, reînnoirile următoare și **Extra** se încasează automat din contul Revolut. Doar schimbările care se plătesc pe loc cer o nouă confirmare în aplicația Revolut. Acestea sunt trecerea la plata anuală și trecerea la un plan sau o treaptă mai mare pe abonament anual.
 
 Uneori abonamentul apare abia după un minut. Nu plăti din nou. Dacă o faci totuși, aplicația găsește abonamentul deja plătit și nu plătești a doua oară.
 
@@ -79,6 +79,10 @@ Din **Abonament**, apasă **Schimbă planul sau treapta**, **Treci la plata anua
 - **Treaptă mai mare sau Start spre Profesional**: se aplică pe loc, iar partea nefolosită se scade. Pe plan lunar diferența intră pe factura următoare, iar pe plan anual o plătești pe loc. Codurile SMS și creditele AI ale treptei noi sunt disponibile de azi.
 - **Lunar spre anual**: se aplică pe loc. Plătești anul atunci, minus partea nefolosită din luna curentă.
 - **Treaptă mai mică, Profesional spre Start sau anual spre lunar**: se aplică la următoarea reînnoire, fără returnare de bani. Treapta nu poate fi sub numărul actual de lucrători. Retrage o schimbare programată cu **Renunță la schimbare**.
+
+Dacă schimbi mai multe deodată, o treaptă sau un plan mai mic ori plata lunară amână toată schimbarea până la reînnoire.
+
+### Plată neconfirmată și trecerea pe Start
 
 Pe un plan anual, cât banca nu a confirmat plata unei schimbări, nu poți programa alta pentru reînnoire.
 
@@ -100,7 +104,7 @@ Dacă o reînnoire este refuzată, reîncercăm plata automat. Ai acces complet 
 
 Adminul și adresa de la **Email pentru facturi** primesc un email la prima plată nereușită. Mai primesc un memento cu 3 zile înainte de termen și un email dacă abonamentul se anulează.
 
-Apasă **Schimbă metoda de plată** ca să reîncerci plata restantă pe loc. Dacă banca sau Revolut cere confirmare, apasă **Confirmă plata**. Dacă refuzi plata în Revolut, abonamentul se încheie pe loc, păstrezi accesul complet până la data afișată și poți alege din nou un plan cu **Reactivează abonamentul**.
+Apasă **Schimbă metoda de plată** ca să reîncerci plata restantă pe loc. Dacă banca sau Revolut cere confirmare, apasă **Confirmă plata**. Dacă refuzi plata în Revolut, abonamentul se încheie pe loc. Păstrezi accesul complet până la data afișată și poți alege din nou un plan cu **Reactivează abonamentul**.
 
 După 14 zile fără plată, contul devine doar pentru citire.
 

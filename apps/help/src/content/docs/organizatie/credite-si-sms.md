@@ -70,6 +70,8 @@ Dacă după termen ești tot peste treaptă, nu mai poți:
 
 Blocarea dispare pe loc când treci pe o treaptă potrivită sau când numărul de lucrători nu mai depășește treapta ta. La o nouă depășire ai din nou o lună.
 
+### Reactivarea, perioada de probă și Enterprise
+
 Termenul nu curge cât abonamentul este încheiat sau contul este doar pentru citire. După reactivare, dacă ești tot peste treaptă, ai din nou o lună. În perioada de probă limita este de 5.000 de lucrători, iar pe **Enterprise** nu există treaptă.
 
 ## Codurile de semnare prin SMS
@@ -101,15 +103,19 @@ Fiecare citire AI consumă:
 
 Ordinea consumului: creditele lunii, cele de bun venit, cele rămase din pachete extra cumpărate luna aceasta și apoi, dacă **Extra** este pornit, pachete extra noi.
 
-### Pornire, sold sub zero și credite returnate
+### Pornirea unei citiri
 
-Un import, o citire FDS sau o citire de buletin pornește doar dacă creditele disponibile acoperă costul cunoscut dinainte. La importuri și la fișele cu date de securitate se socotesc și pachetele extra pe care plafonul le mai poate cumpăra.
+Un import, o citire FDS sau o citire de buletin pornește doar dacă creditele disponibile acoperă costul cunoscut dinainte. Cu **Extra** pornit, la importuri și la citirea FDS se socotesc și pachetele extra pe care plafonul le mai poate cumpăra.
 
 La importul lucrătorilor, dacă PDF-urile au mai puține pagini decât s-au numărat la încărcare, primești diferența înapoi. Dacă au mai multe și creditele nu ajung, importul se oprește și primești creditele înapoi.
+
+### Soldul sub zero
 
 Un import de client pornit nu se oprește pentru pagini scanate sau pentru citirea instrucțiunilor și a evaluărilor. Când creditele tale nu ajung și **Extra** este pornit, aplicația cumpără pachete extra cât permite plafonul. Ce rămâne neacoperit coboară soldul cel mult până la **−150** și se scade din luna următoare. Un sold deja sub zero nu se plătește cu pachete extra.
 
 Cât soldul este sub zero, pornești un import nou doar dacă **Extra** este pornit și plafonul mai permite pachete.
+
+### Credite returnate
 
 Creditele se returnează dacă un import eșuează înainte de verificare sau dacă o citire de instrucțiuni, evaluări, FDS ori buletin eșuează sau este refuzată. Un import lăsat neconfirmat nu se returnează. Un pachet extra cumpărat rămâne de plătit, iar creditele returnate rămân disponibile luna aceasta.
 
@@ -128,6 +134,6 @@ Schimbi plafonul cu **Modifică** sau oprești Extra oricând, cu efect imediat.
 
 Extra apare pe factura următoare doar cât a fost folosit. Pe un plan anual se facturează lunar, separat de reînnoirea anuală. După anulare, Extra rămâne pornit până la sfârșitul perioadei plătite și se facturează în ultima zi, dacă a fost folosit.
 
-Poți porni Extra după prima plată, nu în perioada de probă. Nu îl poți porni nici cât o trecere la plata anuală sau la o treaptă anuală mai mare așteaptă confirmarea plății. Cât o plată este restantă, Extra se suspendă și revine după plată. Între timp poți micșora plafonul sau opri Extra. Când abonamentul se încheie, Extra se oprește.
+Poți porni Extra după prima plată, nu în perioada de probă. Nu îl poți porni nici cât o trecere la plata anuală ori la un plan sau o treaptă mai mare pe abonament anual așteaptă confirmarea plății. Cât o plată este restantă, Extra se suspendă și revine după plată. Între timp poți micșora plafonul sau opri Extra. Când abonamentul se încheie, Extra se oprește.
 
 Adminul primește email la 80 % și la 100 % din fiecare plafon, o dată pe lună. Colegii văd doar dacă Extra este pornit sau oprit, fără plafoane, sume sau cantități.

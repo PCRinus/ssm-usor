@@ -25,22 +25,22 @@ Tabul este vizibil doar pentru adminii organizației. Exportul funcționează î
 
 Bifează tipurile de date pe care le incluzi. Implicit sunt bifate toate, în afară de **Ofertele**. Arhiva cuprinde și un fișier text de cuprins cu selecția făcută, numărul de fișiere și ce a lipsit.
 
-### Clienți, lucrători și accidente
+### Clienți și lucrători
 
 - **Documentația clienților**: documentele SSM și SU (PDF-ul emis, fișierul Word cu anexe și exemplarul semnat, dacă există). Intră doar ultima revizie emisă, fără reviziile mai vechi. Un document care nu a fost emis intră ca fișier Word marcat „ciornă”.
 - **Lucrătorii**: registrul lucrătorilor și istoricul instruirilor (CSV). Pentru fiecare lucrător intră:
-  - fișele SSM și SU semnate electronic, cu dovada semnăturilor, inclusiv a celor anulate. Fișele semnate doar pe hârtie nu se generează: istoricul lor intră în CSV, iar originalul rămâne la angajator;
-  - fișele de test. Cele semnate electronic au și dovada semnării;
+  - fișele SSM și SU semnate electronic, inclusiv cele anulate, cu dovada semnăturilor;
+  - fișele de test, iar pentru cele semnate electronic și dovada semnării;
   - actul adițional, cu dovada semnării electronice sau cu scanarea lui, și retragerea, dacă există;
   - ultima fișă de atribuții SSM scanată.
 
-  O scanare care este și în fișierele clientului intră o singură dată, aici. Dacă debifezi **Lucrătorii**, intră la **Fișierele încărcate**.
+  Fișele semnate doar pe hârtie nu se generează. Istoricul lor intră în CSV, iar originalul rămâne la angajator. O scanare care este și în fișierele clientului intră o singură dată, aici. Dacă debifezi **Lucrătorii**, intră la **Fișierele încărcate**.
 
 - **Fișierele încărcate**: fișierele clientului și contractul de prestări servicii.
+
+### Accidente, rapoarte, bibliotecă, facturi și oferte
+
 - **Accidentele de muncă**: centralizatorul și câte un folder pentru fiecare eveniment, cu documentele, declarațiile (fără cele anulate), probele și trimiterile. Fotografiile de buletin nu intră.
-
-### Rapoarte, bibliotecă, facturi și oferte
-
 - **Rapoartele ITM**: centralizatorul și fiecare raport semestrial pregătit, cu fișierul lui (Word sau Excel) și PDF-ul semnat cu dovada semnăturilor, ori PDF-ul nesemnat.
 - **Biblioteca ta**: ultima versiune a instrucțiunilor proprii (Word), biblioteca de evaluări de risc (CSV) și banca de întrebări (CSV).
 - **Planurile de evacuare**: planurile salvate, ca fișiere PDF.
