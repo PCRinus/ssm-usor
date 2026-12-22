@@ -27,7 +27,7 @@ Planurile de evacuare în caz de incendiu sunt obligatorii indiferent de număru
 - pe încăperi, dacă în ele se pot afla simultan cel puțin 50 de persoane;
 - pentru fiecare cameră de cazare, indiferent de numărul de locuri.
 
-Numără lucrătorii, clienții și vizitatorii împreună. Pe **Documentație SU** vezi o recomandare când un spațiu fix nu are plan și are peste 30 de lucrători. O vezi și când clientul are CAEN de cazare: 5510, 5520 sau 5590. Aplicația nu știe câți clienți sau vizitatori intră, așa că verifici tu pragurile.
+Numără lucrătorii, clienții și vizitatorii împreună. Pe **Documentație SU** vezi o recomandare când un spațiu fix fără plan are peste 30 de lucrători. Dacă clientul are CAEN de cazare, adică 5510, 5520 sau 5590, o vezi pentru orice spațiu fix fără plan. Aplicația nu știe câți clienți sau vizitatori intră, așa că verifici tu pragurile.
 
 Planurile de evacuare în caz de incendiu se afișează pe fiecare nivel, pe căile de acces și în locuri vizibile, iar în încăperi pe partea interioară a ușilor (OMAI 163/2007, art. 29 alin. (2)).
 
@@ -49,7 +49,7 @@ Editorul preia de la client firma, adresa, punctul de adunare, **Aprobat** și r
 - **Mijloace de apărare (punct de lucru)**: în **Elemente** apar stingătoarele și instalațiile punctului de lucru, cu mențiunea pe ce alte planuri sunt deja plasate. Așază-le pe cele de pe nivelul desenat.
 - **Schiță de fundal (releveu)**: poți încărca o fotografie peste care să trasezi planul. Imaginea nu apare în PDF și rămâne doar în sesiunea curentă de desenare.
 - **Verificări automate**, orientative: editorul caută ieșirile de urgență, traseele verzi, punctul **Vă aflați aici**, punctul de adunare și mijloacele de apărare. Dacă planul are lift, caută și interdicția de a-l folosi. Legea cere traseele, mijloacele de apărare și interdicția liftului (OMAI 163/2007, art. 29 alin. (3) și (4)). Observațiile nu blochează salvarea sau exportul.
-- **Model afiș**: alegi între **Cadru românesc, 3 coloane**, **SR ISO 23601** și **Doar schița (PVC)**, pentru panourile pretipărite cu buzunar. În legendă apar automat doar simbolurile plasate pe schiță.
+- **Model afiș**: alegi între **Cadru românesc, 3 coloane**, **SR ISO 23601** și **Doar schița (PVC)**, pentru panourile pretipărite cu buzunar. Legenda se completează singură după ce este pe schiță. **Doar schița (PVC)** nu are legendă.
 
 ## Puncte de afișare, salvare și PDF
 
