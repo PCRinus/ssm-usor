@@ -87,7 +87,7 @@ Mai târziu, **Completează din nou…** deschide aceeași fereastră fără nim
 - sunt bifate cele care doar adaugă la o listă sau un text și „da”-ul unei opțiuni din **În plus**, la întrebarea ei;
 - rămân nebifate cele care ar înlocui un răspuns, inclusiv „nu”, „nu este cazul”, „nu se aplică”, „-” sau „n/a”.
 
-Ce rămâne nebifat nu se schimbă. Un agent sau o pulbere cancerigenă lângă „nu este cazul” la **Noxe cancerigene** se bifează și se debifează împreună cu **Noxe cancerigene**.
+Ce rămâne nebifat nu se schimbă. Dacă un răspuns nou aduce un agent sau o pulbere cancerigenă, iar la **Noxe cancerigene** ai „nu este cazul”, cele două întrebări se bifează și se debifează împreună.
 
 ### Cum se combină răspunsurile
 
@@ -97,7 +97,7 @@ Când bifezi mai multe opțiuni sau posturi, răspunsurile se adună întrebare 
 - listele și textele se reunesc fără dubluri, iar „nu este cazul” lasă locul unui răspuns real;
 - dacă rezultatul depășește lungimea permisă, răspunsul actual rămâne neschimbat ca să-l scurtezi manual;
 - lucrul așezat lângă cel în picioare dă poziția **mixtă**, iar un microclimat diferit rămâne la alegerea ta;
-- ce lasă deschis un fel de muncă rămâne pentru client, dacă altul nu răspunde „da” și niciun post copiat nu dă un răspuns real.
+- o întrebare pe care un fel de muncă o lasă clientului rămâne deschisă, chiar dacă altul răspunde „nu”. O închide doar un „da” sau un răspuns real al unui post copiat.
 
 O opțiune din **În plus** bifată singură doar adaugă la răspunsurile postului. **Categoria permisului**, **Greutatea maximă manipulată**, **Felul radiațiilor neionizante**, **Protecție colectivă** și **Observații** nu se șterg când completezi din nou.
 
@@ -205,13 +205,13 @@ Dacă clientul nu are niciun punct de lucru cu activitate, apasă **Adaugă punc
 
 Deschide tabul **Documente** al lucrătorului și apasă **Descarcă fișa…**. Primești fișa postului din ultimul document 14 emis, cu numele, CNP-ul și naveta lucrătorului. Fișa se generează la descărcare și nu se păstrează în aplicație. Angajatorul semnează exemplarul pentru clinică.
 
-Descărcarea așteaptă:
+Ca să o descarci, trebuie să ai:
 
 - documentul 14 emis pe forma actuală, cu fișa postului și punctul de lucru al lucrătorului;
 - adresa completă a sediului (județ, localitate, stradă), telefonul de contact și numele și funcția reprezentantului legal (HG 355/2007, art. 8 alin. (5));
-- un punct de lucru activ, dacă punctul de lucru al lucrătorului este arhivat.
+- lucrătorul la un punct de lucru activ. Dacă al lui este arhivat, mută-l întâi la altul.
 
-Un lucrător fără punct de lucru se socotește la sediul social, sau la celelalte puncte de lucru dacă la sediu nu se desfășoară activitate.
+Pentru un lucrător fără punct de lucru, vezi [Punctul de lucru](#punctul-de-lucru).
 
 ### Examenul medical
 
