@@ -146,9 +146,9 @@ export const helpTopics = {
     heading: 'Procesul-verbal de cercetare de la ITM',
   },
   'accidente.pune-in-dosar': {
-    path: '/clienti/angajati/portal-si-act-aditional/',
+    path: '/clienti/accidente-de-munca/dosarul-de-cercetare/',
     anchor: 'pune-în-dosar-o-declarație',
-    title: 'Portalul și actul adițional',
+    title: 'Dosarul de cercetare',
     heading: 'Pune în dosar o declarație',
   },
   'accidente.redeschidere': {

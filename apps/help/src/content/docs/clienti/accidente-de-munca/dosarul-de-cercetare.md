@@ -71,7 +71,7 @@ Declarația urmează anexa 14 și intră în dosar cu forma tehnoredactată, cer
 
 O pot pune în dosar și pot deschide poza actului de identitate numai membrii comisiei sau, la un accident ușor fără comisie, specialistul care a cerut declarația.
 
-- **Declarație în portal**: verifică originalul și rubrica **Dată în fața mea/noastră**, apoi apasă **Pune în dosar**. Aplicația trece data de azi, adaugă semnătura ta (ca membru al comisiei sau **Persoana care a luat declarația**, la accident ușor) și certifică copia cu același cod.
+- **Declarație în portal**: verifică originalul și rubrica **Dată în fața mea/noastră**, apoi apasă **Pune în dosar**. Aplicația scrie data de azi, adaugă semnătura ta (ca membru al comisiei sau **Persoana care a luat declarația**, la accident ușor) și certifică copia cu același cod.
 - **Declarație pe hârtie**: verifică rubrica pe originalul semnat, încarcă-l și apasă **Pune în dosar** ca să certifici copia.
 
 Tu răspunzi pentru ce atestă rubrica și pentru conformitatea copiei. Dacă traseul se schimbă între accident ușor și comisie după semnare, declarația nu se mai poate pune în dosar. Anuleaz-o și cere una nouă.
@@ -93,13 +93,13 @@ Verifică **Procesul-verbal de cercetare** și **Opisul dosarului**. Confruntă 
 
 ## Dosarul trimis la ITM pentru avizare
 
-Completează ce apare la **Lipsesc încă din dosar**, apasă **Generează dosarul**, verifică ordinea și numărul de file din opis, apoi apasă **Emite dosarul**. Documentele în afara procesului-verbal sunt identificate ca anexe, paginile și spațiile albe se barează, iar filele dosarului comisiei sunt numerotate și semnate de membrii comisiei (HG 1425/2006, art. 123 lit. a)–d)).
+Completează ce apare la **Lipsesc încă din dosar** și apasă **Generează dosarul**. Verifică ordinea și numărul de file din opis, apoi apasă **Emite dosarul**. Documentele în afara procesului-verbal sunt identificate ca anexe, paginile și spațiile albe se barează, iar filele dosarului comisiei sunt numerotate și semnate de membrii comisiei (HG 1425/2006, art. 123 lit. a)–d)).
 
-**Ștampila nu este obligatorie.** Deși normele menționează ștampila angajatorului, iar formularele păstrează rubrica „semnătura și ștampila” sau „L.S.”, persoanele fizice, persoanele juridice de drept privat și entitățile fără personalitate juridică nu au obligația de a ștampila documentele depuse la autorități publice. Solicitarea ștampilei de către un funcționar constituie abatere disciplinară (OG 17/2015, art. V alin. (1)–(3)).
+**Ștampila nu este obligatorie.** Normele menționează ștampila angajatorului, iar formularele păstrează „semnătura și ștampila” sau „L.S.”. Persoanele fizice, persoanele juridice de drept privat și entitățile fără personalitate juridică nu au însă obligația de a ștampila documentele depuse la autorități publice. Solicitarea ștampilei de către un funcționar constituie abatere disciplinară (OG 17/2015, art. V alin. (1)–(3)).
 
 Trimite dosarul la ITM pe raza căruia s-a produs evenimentul (HG 1425/2006, art. 125 alin. (1)), apoi apasă **Înregistrează trimiterea**. Dacă ITM returnează dosarul, vezi [Dosarul refăcut după returnare](/clienti/accidente-de-munca/termenele/#dosarul-refăcut-după-returnare).
 
-La un accident ușor pentru care ITM a cerut dosarul, **Dosarul cerut de ITM** folosește aceleași acțiuni, fără blocul de semnături al comisiei și cu procesul-verbal al accidentului ușor pus după opis.
+Pentru un accident ușor cu dosar cerut de ITM, pasul **Dosarul cerut de ITM** are aceleași acțiuni. Dosarul nu are blocul de semnături al comisiei, iar procesul-verbal al accidentului ușor intră după opis.
 
 ## Pe cine mai anunți și cui trimiți o copie
 
@@ -136,7 +136,7 @@ Dacă faptele pot constitui infracțiuni într-un caz de incapacitate temporară
 
 În secțiunea **Accidente de muncă** din portal, lucrătorul își poate descărca doar documentele proprii:
 
-- **Declarația ta**: apare după punerea în dosar, ca original semnat în portal sau ca copie tehnoredactată certificată pentru declarația pe hârtie. Martorul vede doar declarația lui.
+- **Declarația ta**: apare după punerea în dosar (originalul semnat în portal sau copia tehnoredactată certificată). Martorul vede doar declarația lui.
 - **Formularul de înregistrare (FIAM)**: apare pentru persoana accidentată înregistrată de client, după consemnarea avizării FIAM de către ITM (HG 1425/2006, art. 140 alin. (4)).
 - **Procesul-verbal de cercetare**: apare doar dacă lucrătorul este singura victimă, după avizarea dosarului comisiei sau după încărcarea procesului-verbal de la ITM (HG 1425/2006, art. 132 alin. (1) lit. a)–d)).
 

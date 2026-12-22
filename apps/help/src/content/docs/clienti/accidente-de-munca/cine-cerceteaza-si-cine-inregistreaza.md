@@ -37,14 +37,14 @@ Dacă toate victimele au urmarea **Accident ușor**, propune **Fără comisie (a
 Bifează **Cercetează ITM** și în următoarele situații:
 
 - incapacitate temporară de muncă a unui lucrător al unui angajator persoană fizică (Legea 319/2006, art. 29 alin. (1) lit. b));
-- victime sau printre victime sunt cetățeni străini aflați în îndeplinirea sarcinilor de serviciu, lucrători ai unor angajatori străini (HG 1425/2006, art. 116 alin. (1¹) lit. b)–c) și alin. (1²));
+- printre victime sunt cetățeni străini aflați în îndeplinirea sarcinilor de serviciu, lucrători ai unor angajatori străini (HG 1425/2006, art. 116 alin. (1¹) lit. b)–c) și alin. (1²));
 - accident colectiv produs de un eveniment deosebit, cum ar fi o avarie sau o explozie, pe care îl cercetează **Inspecția Muncii** (Legea 319/2006, art. 29 alin. (1) lit. c)).
 
 ## Decizia de numire a comisiei
 
 Incapacitatea temporară de muncă de cel puțin 3 zile calendaristice consecutive, confirmată prin documente medicale, o cercetează de regulă angajatorul victimei (HG 1425/2006, art. 2 pct. 5 și art. 116 alin. (1)–(1²)).
 
-Angajatorul numește de îndată, prin decizie scrisă, o comisie de cel puțin 3 persoane. Din ea face parte lucrătorul desemnat sau un reprezentant al serviciului intern ori extern de prevenire și protecție cu pregătirea cerută. Membrii trebuie să aibă pregătire tehnică corespunzătoare și să nu fi organizat ori condus locul de muncă și nici să fi avut răspundere în producerea evenimentului (HG 1425/2006, art. 116 alin. (2)–(4)).
+Angajatorul numește de îndată, prin decizie scrisă, o comisie de cel puțin 3 persoane. Din ea face parte lucrătorul desemnat sau un reprezentant al serviciului intern ori extern de prevenire și protecție cu pregătirea cerută. Membrii trebuie să aibă pregătire tehnică corespunzătoare. Ei nu pot fi persoane care au organizat ori condus locul de muncă sau au avut răspundere în producerea evenimentului (HG 1425/2006, art. 116 alin. (2)–(4)).
 
 Dacă victimele au angajatori diferiți, angajatorul pe teritoriul căruia s-a produs evenimentul numește comisia, cu reprezentanți ai tuturor angajatorilor victimelor (HG 1425/2006, art. 116 alin. (6)). Pentru accidentele de circulație cu transport asigurat de angajator, vezi [Mijloacele de transport](/clienti/angajati/adaugare-si-editare/#mijloacele-de-transport).
 
@@ -58,12 +58,13 @@ Regula este că accidentul îl înregistrează angajatorul victimei, pe baza pro
 
 ## Registrele clientului
 
-**Deschide documentul 7.1** duce la registrele din **Documentație SSM**. Dacă pasul arată că documentul are date anterioare, generează-l din nou.
+Cu **Deschide documentul 7.1** ajungi la registrele din **Documentație SSM**. Dacă pasul arată că documentul are date anterioare, generează-l din nou.
 
 Legea prevede patru registre (HG 1425/2006, art. 141 alin. (1)–(2)):
 
-- **Anexele 15 și 18**: după ce consemnezi avizarea FIAM de către ITM, anexa 15 primește câte un rând pentru fiecare persoană accidentată înregistrată de client. În anexa 18 intră persoanele cu cel puțin 4 zile lucrătoare de incapacitate temporară. Aplicația le numără din perioadele consemnate în dosar, fără ziua accidentului, iar pentru o perioadă deschisă numără până azi.
-- **Anexele 16 și 17**: rândul pentru incidentul periculos sau pentru accidentul ușor apare după ce închizi dosarul ca **Înregistrat**, inclusiv pentru accidentele ușoare din dosarele cercetate de comisie sau de ITM.
+- **Anexa 15**: un rând pentru fiecare persoană accidentată înregistrată de client, după ce consemnezi avizarea FIAM de către ITM.
+- **Anexa 18**: persoanele cu cel puțin 4 zile lucrătoare de incapacitate temporară, numărate din perioadele consemnate fără ziua accidentului (până azi pentru o perioadă deschisă).
+- **Anexele 16 și 17**: incidentul periculos sau accidentul ușor intră după ce închizi dosarul ca **Înregistrat**, inclusiv accidentele ușoare din dosarele comisiei sau ale ITM.
 
 Rubricile fără date rămân goale pentru completare de mână, urmate de rânduri libere pentru evidența pe hârtie.
 

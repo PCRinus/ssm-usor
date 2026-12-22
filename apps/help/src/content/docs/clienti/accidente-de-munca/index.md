@@ -35,7 +35,7 @@ Angajatorul comunică orice eveniment de îndată, în cel mult 24 de ore de la 
 
 Poți actualiza aici datele lucrătorului. Dacă o valoare era alta la data evenimentului, alege **Doar în acest dosar, ca la data accidentului**. Datele lipsă rămân goale în document și le completezi acolo.
 
-Trimite comunicarea prin linkul **Comunicare eveniment** din **Formularul online**, dacă apare. Dacă aplicația arată ITM-ul sediului pentru că lipsește județul locului, scrie județul în datele evenimentului și verifică destinatarul. După depunere, apasă **Înregistrează trimiterea** și scrie data, destinatarul și numărul de înregistrare. Dacă sunt victime ale altor angajatori, vezi [Pe cine mai anunți și cui trimiți o copie](/clienti/accidente-de-munca/dosarul-de-cercetare/#pe-cine-mai-anunți-și-cui-trimiți-o-copie).
+Trimite comunicarea prin linkul **Comunicare eveniment** din **Formularul online**, dacă apare. Dacă lipsește județul locului, aplicația arată ITM-ul sediului. Scrie județul în datele evenimentului și verifică destinatarul. După depunere, apasă **Înregistrează trimiterea** și scrie data, destinatarul și numărul de înregistrare. Dacă sunt victime ale altor angajatori, vezi [Pe cine mai anunți și cui trimiți o copie](/clienti/accidente-de-munca/dosarul-de-cercetare/#pe-cine-mai-anunți-și-cui-trimiți-o-copie).
 
 ## Ce urmează după comunicare
 

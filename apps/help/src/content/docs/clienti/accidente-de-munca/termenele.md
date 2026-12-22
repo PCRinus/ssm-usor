@@ -39,7 +39,7 @@ La termenele în zile lucrătoare, aplicația sare peste sâmbete, duminici și 
 
 Dacă ai nevoie de expertize, probe sau determinări de noxe, cere prelungirea în scris și motivat, în termenul inițial de 10 zile lucrătoare, la ITM pe raza căruia s-a produs evenimentul (HG 1425/2006, art. 120 alin. (2)). Încarcă adresa la dosar, în rubrica **Alte acte (alin. 2)** (HG 1425/2006, art. 122 alin. (2) lit. g)).
 
-După ce ai noul termen, apasă **Prelungește termenul** în **Cercetarea comisiei** și completează **Noul termen** și **Motivul sau aprobarea ITM**. Cererea o trimiți separat la ITM. Când închei cercetarea, apasă **Cercetarea s-a încheiat** și scrie data finalizării, de la care curge termenul de trimitere a dosarului.
+După aprobare, apasă **Prelungește termenul** în **Cercetarea comisiei** și completează **Noul termen** și **Motivul sau aprobarea ITM**. Cererea o trimiți separat la ITM. Când închei cercetarea, apasă **Cercetarea s-a încheiat** și scrie data finalizării. Din acea zi curge termenul de trimitere a dosarului.
 
 ## Avizul ITM
 

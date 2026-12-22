@@ -65,8 +65,10 @@ Dacă ai întocmit un proces-verbal, apasă **Încarcă procesul-verbal** ca PDF
 
 În **Ce s-a întâmplat**, poți bifa două opțiuni care adaugă pași în dosar:
 
-- **S-au luat declarațiile**: adaugă pasul **Declarații**. Dacă un dosar cu declarații trece pe accident ușor, opțiunea se bifează singură și nu o poți debifa cât timp există declarații neanulate. Pentru punerea în dosar și schimbarea traseului, vezi [Pune în dosar o declarație](/clienti/accidente-de-munca/dosarul-de-cercetare/#pune-în-dosar-o-declarație).
+- **S-au luat declarațiile**: adaugă pasul **Declarații** (vezi [Pune în dosar o declarație](/clienti/accidente-de-munca/dosarul-de-cercetare/#pune-în-dosar-o-declarație)).
 - **ITM a cerut dosarul de cercetare**: adaugă **Dosarul cerut de ITM**, fără semnături de comisie și cu procesul-verbal al accidentului ușor după opis.
+
+Dacă un dosar cu declarații trece pe accident ușor, **S-au luat declarațiile** se bifează singur și nu se poate debifa cât timp există declarații neanulate.
 
 ## Declarația lucrătorului
 
@@ -75,7 +77,7 @@ Dacă un lucrător aduce un certificat medical cu cod „accident de muncă”, 
 - **Cere declarația**: lucrătorul semnează în portal după ce [actul adițional](/clienti/angajati/portal-si-act-aditional/#actul-adițional-privind-semnarea-electronică) pentru declarații intră în vigoare.
 - **Încarcă declarația pe hârtie**: păstrează originalul semnat. Doar această opțiune apare pentru persoane din afară, foști lucrători, lucrători fără email sau telefon ori care și-au retras acordul. În perioada de probă, ia declarația pe hârtie dacă codul ar pleca doar prin SMS.
 
-Dacă evenimentul nu a avut loc în timpul muncii, al îndatoririlor de serviciu sau pe traseul normal spre și de la locul de muncă, apasă **Arhivează declarația** (**Declarație arhivată**) și păstrează originalul cu copia certificatului. Altfel, continuă cu [comunicarea evenimentului](/clienti/accidente-de-munca/#comunicarea-evenimentului) și cercetarea (HG 1425/2006, art. 134 alin. (2); vezi [Traseul de deplasare](/clienti/angajati/adaugare-si-editare/#traseul-de-deplasare)).
+Dacă evenimentul nu a avut loc în timpul muncii, al îndatoririlor de serviciu sau în timpul și pe traseul normal dintre domiciliu și locul de muncă, apasă **Arhivează declarația**. Dosarul se închide ca **Declarație arhivată**. Păstrează originalul cu copia certificatului. Altfel, continuă cu [comunicarea evenimentului](/clienti/accidente-de-munca/#comunicarea-evenimentului) și cercetarea (HG 1425/2006, art. 134 alin. (2); vezi [Traseul de deplasare](/clienti/angajati/adaugare-si-editare/#traseul-de-deplasare)).
 
 ## Redeschiderea dosarului
 
