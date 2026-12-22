@@ -56,21 +56,21 @@ Când nu ai scris nimic, vezi **Deschise recent**: ultimele 5 pagini sau înregi
 
 Specialiștii nu văd **Oferte**. Pe pagina unui client apar și secțiunile lui, iar pe pagina unui lucrător, taburile lui. Fiecare grup arată cel mult 5 rezultate. Când există mai multe la **Clienți**, **Oferte** sau **Lucrători**, ultimul rând deschide lista cu textul completat.
 
-Apar și înregistrările arhivate sau plecate, cu etichetele **Arhivat**, **Arhivată**, **Fost lucrător** și **Client arhivat**. CNP-ul, emailul, telefonul și adresa poștală nu intră în căutare.
+Apar și clienții și ofertele arhivate, precum și foștii lucrători, cu etichetele **Arhivat**, **Arhivată**, **Fost lucrător** și **Client arhivat**. CNP-ul, emailul, telefonul și adresa poștală nu intră în căutare.
 
 ## Cum se potrivește textul
 
-Diacriticele și majusculele nu contează. Fiecare cuvânt scris trebuie să apară în câmpurile căutate, în orice ordine, chiar și ca parte dintr-un cuvânt.
+Diacriticele și majusculele nu contează. Fiecare cuvânt scris trebuie să apară în câmpurile căutate, în orice ordine, chiar și ca parte dintr-un cuvânt. La **Pagini** și **Ajutor**, 1–2 litere se potrivesc doar la începutul unui cuvânt.
 
-La **Clienți**, **Oferte**, **Radar** și la firme în căutarea din bara de sus, aplicația ignoră forma juridică de la început sau de la sfârșit, de exemplu „S.C.” sau „S.R.L.”, și prefixul „RO” din fața CUI-ului. Un CUI valid scris singur se potrivește și cu spații sau puncte.
+În listele **Clienți**, **Oferte** și **Radar** și la **Clienți** și **Oferte** din bara de sus, aplicația ignoră forma juridică de la început sau de la sfârșit, de exemplu „S.C.” sau „S.R.L.”, și prefixul „RO” din fața CUI-ului. Un CUI valid scris singur se potrivește și cu spații sau puncte.
 
-Numai în căutarea din bara de sus, cuvintele din litere de cel puțin 3 caractere găsesc și scrieri apropiate: „popesku” îl găsește pe „Popescu”. Numerele, cum sunt CUI-ul și marca, se potrivesc doar exact cum sunt scrise. Căutarea din liste nu folosește scrieri apropiate.
+În bara de sus, la **Clienți**, **Oferte** și **Lucrători**, un cuvânt de cel puțin 3 litere, fără cifre, găsește și scrieri apropiate: „popesku” îl găsește pe „Popescu”. Numerele, cum sunt CUI-ul și marca, se potrivesc doar exact cum sunt scrise. Căutarea din liste nu folosește scrieri apropiate.
 
 ### Liste care caută altfel
 
-- **Alte documente**, tabul **Documente** al lucrătorului și **Planuri de evacuare** caută textul la rând, nu cuvinte separate în orice ordine. Pe **Planuri de evacuare**, punctul de lucru și localitatea intră în căutare doar după ce alegi un client din **Filtre**.
-- **Legislație** caută textul la rând fără spații, puncte, bare, „nr.” și „din”, și tratează „Ordin” sau „Ordinul” la fel ca „OMAI”.
-- **Instruiri ținute** și **Semnături** cer ca toate cuvintele scrise să fie în numele aceluiași lucrător.
+- La **Alte documente**, în tabul **Documente** al lucrătorului și la **Planuri de evacuare**, textul trebuie să apară exact în ordinea în care l-ai scris. Pe **Planuri de evacuare**, punctul de lucru și localitatea intră în căutare doar după ce alegi un client din **Filtre**.
+- La **Legislație**, textul trebuie să apară tot în ordinea scrisă, dar spațiile, punctele, barele, „nr.” și „din” nu contează. Căutarea tratează „Ordin” sau „Ordinul” la fel ca „OMAI”.
+- La **Instruiri ținute** și **Semnături**, toate cuvintele scrise trebuie să fie în numele aceluiași lucrător.
 
 ## Cum se combină filtrele
 
@@ -83,9 +83,9 @@ Excepții:
 
 ## Cât timp rămân căutarea și filtrele
 
-În liste, căutarea, filtrele, ordinea și numărul paginii rămân în adresa paginii. La revenire, reîncărcare sau deschiderea linkului regăsești aceeași listă. Când schimbi căutarea, un filtru sau ordinea, revii pe prima pagină.
+În liste, căutarea, filtrele, ordinea și numărul paginii rămân în adresa paginii. Cu butonul Înapoi, la reîncărcare sau din linkul copiat regăsești aceeași listă. Când schimbi căutarea, un filtru sau ordinea, revii pe prima pagină.
 
-Trecerea pe alt tab șterge căutarea și filtrele pe **Clienți**, **Oferte**, **Instrucțiuni proprii**, **Evaluări de risc** și **Radar**.
+Trecerea pe alt tab șterge căutarea, filtrele și ordinea pe **Clienți**, **Oferte**, **Instrucțiuni proprii**, **Evaluări de risc**, **Legislație** și **Radar**.
 
 Excepții:
 
@@ -97,12 +97,12 @@ Excepții:
 
 ## Cum se ordonează listele
 
-O listă se ordonează după o singură coloană odată. Apasă pe capul unei coloane ca să ordonezi lista crescător: de la A la Z, de la cel mai mic număr, de la cea mai veche dată sau de la starea cea mai urgentă. Apasă din nou ca să inversezi ordinea.
+Cele mai multe liste se ordonează după o singură coloană odată. Apasă pe titlul unei coloane ca să ordonezi lista crescător: de la A la Z, de la cel mai mic număr, de la cea mai veche dată sau de la starea cea mai urgentă. Apasă din nou ca să inversezi ordinea.
 
 Liste cu reguli diferite:
 
-- Fără ordonare pe coloane: **Radar**, **Accidente de muncă**, **Puncte de lucru**, **Persoane responsabile**, tabul **Încheiate** din **Importuri AI** și **Documente de actualizat** din **Legislație**.
-- **Planuri de evacuare** se ordonează doar după **Ultima modificare**, cu cele mai recente primele.
+- Fără ordonare pe coloane: **Radar**, care are [ordinea lui](/oferte/radar/#ordinea-din-listă), **Accidente de muncă**, **Puncte de lucru**, **Persoane responsabile**, tabul **Încheiate** din **Importuri AI** și **Documente de actualizat** din **Legislație**.
+- **Planuri de evacuare** se ordonează doar după **Ultima modificare**. Inițial vezi cele mai recente primele.
 - **Legislație** arată inițial actele **În analiză** primele, apoi pe celelalte după nume. După ce apeși pe o coloană, lista se ordonează după acea coloană.
 - **Factori de risc** dintr-o evaluare revine la ordinea pe componente la a treia apăsare pe aceeași coloană.
 - **Echipă** ordonează doar membrii. Invitațiile rămân mereu sub ei.

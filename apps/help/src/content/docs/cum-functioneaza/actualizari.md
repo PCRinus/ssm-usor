@@ -26,9 +26,9 @@ Noutățile, îmbunătățirile și remedierile fiecărei versiuni sunt în **Ac
 
 ## Fereastra cu noutățile
 
-Când apare o versiune necitită, aplicația arată o dată pe sesiune o fereastră cu cea mai nouă dintre ele. Fereastra apare doar dacă tabul deschis rulează deja acea versiune sau una mai nouă. Un tab rămas pe o versiune mai veche îți cere întâi să reîncarci pagina.
+Când apare o versiune necitită, aplicația arată o dată pe sesiune o fereastră cu cea mai nouă dintre ele. Fereastra apare doar dacă tabul deschis rulează deja acea versiune sau una mai nouă. De obicei, un tab rămas pe o versiune mai veche îți arată întâi mesajul despre versiunea nouă.
 
-- **Am înțeles**, **Vezi detaliile** și **Marchează toate ca citite** de pe pagina **Actualizări** marchează ca citite toate versiunile de până la cea mai nouă, din toate lunile.
+- **Am înțeles**, **Vezi detaliile** sau deschiderea oricărei versiuni necitite marchează ca citite toate versiunile apărute. La fel face **Marchează toate ca citite**, din pagina **Actualizări**.
 - Butonul de închidere ascunde fereastra doar în sesiunea curentă și lasă versiunea necitită.
 
 ## Când aplicația cere să reîncarci pagina
