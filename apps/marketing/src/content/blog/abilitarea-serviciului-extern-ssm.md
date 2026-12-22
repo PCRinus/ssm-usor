@@ -1,9 +1,10 @@
 ---
 title: 'Abilitare serviciu extern SSM: condiții, dosar și termene'
-description: 'Află ce condiții îndeplinești pentru abilitare serviciu extern SSM, ce documente pregătești și cum păstrezi valabilitatea certificatului.'
-lede: 'Ce condiții îndeplinești, ce pui în dosar și ce termene ai, de la anunțul comisiei până primești certificatul de abilitare.'
+description: 'Condiții pentru abilitarea unui serviciu extern SSM, documentele din dosar, termenul de trimitere, contestația și obligațiile de după certificat.'
+lede: 'Afli dacă poți conduce un serviciu extern, ce acte strângi, până când le trimiți și cum îți păstrezi certificatul după ce l-ai primit.'
 topic: servicii-externe
 published: 2026-10-07
+updated: 2026-12-22
 sources:
   - act: hg-1425-2006
     portalId: 76337
@@ -15,93 +16,114 @@ image:
   sourceUrl: https://pixabay.com/photos/archive-boxes-shelf-folders-1850170/
 ---
 
-Dacă vrei să pornești propriul serviciu extern SSM, verifică întâi dacă ai pregătirea, experiența și echipa necesare. Pe ele se sprijină tot dosarul.
+De regulă, poți lucra ca serviciu extern SSM numai dacă ai **certificat de abilitare**. Stabilește întâi cine va conduce serviciul, pentru că lui i se cer studii superioare, pregătire în SSM și cel puțin 5 ani de vechime în domeniu.
 
-## Cine îți dă dreptul să lucrezi ca serviciu extern?
+## Cine îți dă certificatul de abilitare
 
-Ca serviciu extern, asiguri prin contract activități de prevenire și protecție. Ai nevoie de personal cu capacitate profesională adecvată, de mijloace materiale și de **certificatul de abilitare emis de Comisia de abilitare și avizare**.
+Regulile sunt în Normele metodologice aprobate prin H.G. nr. 1425/2006. Un serviciu extern trebuie să aibă personal cu pregătirea cerută, mijloace materiale și abilitare (art. 31). Poți lucra numai cu certificat sau în condițiile prevăzute separat la art. 45¹–45⁴ (art. 36 alin. 1).
 
-Baza legală sunt Normele metodologice aprobate prin H.G. nr. 1425/2006. Comisia funcționează în cadrul fiecărui inspectorat teritorial de muncă, inclusiv în București (art. 28, 31 și 36 din norme).
+Certificatul îl emite Comisia de abilitare și avizare, constituită în cadrul fiecărui ITM, inclusiv în București (art. 36 alin. 1–2).
 
-Pregătirea profesională și firma înregistrată nu ajung ca să începi activitatea serviciului extern: îți trebuie și certificatul.
+## Cine poate conduce un serviciu extern?
 
-## Ce pregătire ți se cere ție și conducătorului
+Conducătorul trebuie să aibă nivelul superior de pregătire, adică să îndeplinească toate cele trei condiții (art. 32 alin. 2 și art. 50 alin. 1):
 
-În echipa ta trebuie să ai lucrători cu cel puțin pregătire de nivel mediu și, după caz, alți lucrători. Conducătorului îi trebuie **pregătire de nivel superior**. Aceeași cerință te privește dacă serviciul este format dintr-o singură persoană. Poți fi conducător la **un singur serviciu extern** (art. 32 din norme).
+- studii universitare în științe inginerești sau în științe agricole și silvice: de licență ori de lungă durată, cu diplomă de licență sau echivalentă, sau de scurtă durată, cu diplomă de absolvire;
+- un curs în domeniul SSM de **cel puțin 80 de ore**, cu conținutul minim din anexa nr. 6 lit. B;
+- un program postuniversitar în domeniul SSM de **cel puțin 180 de ore**, absolvit cu diplomă sau certificat, după caz.
 
-Nivelul mediu cere ambele condiții:
+Un master sau un doctorat în SSM ține loc de curs și de programul postuniversitar (art. 50 alin. 3). Diploma de la primul punct îți trebuie și atunci.
 
-- Liceu, filiera teoretică, profil real, sau filiera tehnologică, profil tehnic.
-- Curs SSM de cel puțin **80 de ore**, cu conținutul din anexa nr. 6 lit. B.
+În dosar pui și actele care dovedesc că viitorul conducător are **cel puțin 5 ani de vechime în domeniul SSM** (art. 37 alin. 1 lit. g). Dacă tu vei conduce serviciul, strânge-le din timp, mai ales dacă ai trecut prin mai multe firme.
 
-Îți dovedești pregătirea prin diploma de studii și certificatul de absolvire a cursului (art. 49 din norme).
+Poți lucra și singur, dacă ai pregătirea de nivel superior cerută conducătorului (art. 32 alin. 3). **O persoană poate conduce un singur serviciu extern** (art. 32 alin. 4). Dacă aduci un conducător din afară, întreabă-l întâi dacă mai conduce unul.
 
-Pentru nivelul superior, trebuie să îndeplinești toate cele trei cerințe:
+## Pe cine poți lua în echipă
 
-- Diplomă de licență sau echivalentă ori studii universitare de scurtă durată, în științe inginerești sau științe agricole și silvice.
-- Curs SSM de cel puțin **80 de ore**.
-- Program postuniversitar în SSM de cel puțin **180 de ore**.
+În echipă ai nevoie de oameni care au cel puțin nivelul mediu de pregătire și, după caz, de alți lucrători (art. 32 alin. 1). Nivelul mediu înseamnă (art. 49 alin. 1):
 
-Dacă ai master sau doctorat în SSM, acesta înlocuiește cursul și programul postuniversitar, nu și cerința privind studiile universitare (art. 50 din norme). Pentru cursuri și programe, verifică dacă furnizorul de formare profesională este autorizat (art. 51 din norme).
+- liceu, filiera teoretică cu profil real sau filiera tehnologică cu profil tehnic;
+- același curs în domeniul SSM, de **cel puțin 80 de ore** (anexa nr. 6 lit. B).
 
-## Ce documente pui în dosarul de abilitare?
+Cere-le viitorilor colegi diploma de studii și certificatul de absolvire a cursului, cu care se dovedește nivelul mediu (art. 49 alin. 2).
 
-Pregătește dosarul în această ordine și folosește opisul ca listă de verificare. Ai nevoie de următoarele documente (art. 37 alin. 1 din norme):
+Cursurile și programele, inclusiv cele pentru nivelul superior, se fac la furnizori de formare profesională autorizați (art. 51). Cere dovada autorizării înainte să te înscrii.
 
-1. Cererea de abilitare, după modelul din anexa nr. 8.
-2. Opisul documentelor din dosar.
-3. Copia certificatului de înregistrare la registrul comerțului, care să conțină codul CAEN potrivit activității, și, după caz, copia actului constitutiv.
-4. Lista personalului care va lucra în domeniul securității și sănătății în muncă.
-5. Copii ale documentelor care dovedesc pregătirea profesională a acestui personal.
-6. CV-urile personalului care va desfășura activitățile de prevenire și protecție.
-7. Copii ale documentelor care dovedesc **cel puțin 5 ani vechime în SSM pentru conducătorul serviciului**.
-8. Memoriul de prezentare, din care să reiasă mijloacele materiale și resursele umane.
-9. Copii ale deciziei de numire și ale contractului individual de muncă **pe perioadă nedeterminată** al conducătorului.
-10. Copii ale contractelor individuale de muncă ale personalului de execuție.
-11. Declarațiile de confidențialitate ale personalului, pentru informațiile accesate în timpul activității și după încetarea ei.
+## Ce documente pui în dosarul de abilitare
 
-În memoriu trebuie să incluzi cel puțin sediul social, baza tehnico-materială și activitățile de prevenire și protecție pe care vrei să le desfășori. Descrie concret resursele pe care le ai și activitățile propuse (art. 37 alin. 4 din norme).
+Normele cer 11 categorii de documente (art. 37 alin. 1). Le poți strânge pe trei grupe.
 
-Ai și o excepție privind documentele de pregătire profesională: nu trebuie să le depui dacă ai lucrat cel puțin **5 ani** în compartimentele SSM ale ministerului muncii, Inspecției Muncii, ITM-urilor sau caselor de pensii ori ale unor instituții similare din UE/SEE și nu mai lucrezi acolo. Excepția privește documentele de la punctul 5, nu întregul dosar (art. 37 alin. 2 din norme).
+Despre serviciu:
 
-Înainte să faci copii, verifică mai ales situația conducătorului: studiile, vechimea și documentele de încadrare.
+- cererea de abilitare, după modelul din anexa nr. 8;
+- opisul documentelor din dosar;
+- copia certificatului de înregistrare la registrul comerțului, cu codul CAEN corespunzător activității pentru care ceri abilitarea, și, după caz, copia actului constitutiv;
+- memoriul de prezentare, din care să reiasă ce mijloace materiale și ce oameni ai.
 
-## Cum trimiți dosarul și când primești răspunsul?
+Despre conducător, în plus față de actele cerute pentru tot personalul:
 
-Urmărește data întrunirii comisiei. Aceasta o anunță cu cel puțin **15 zile înainte**, la sediul său, pe site-ul propriu sau în presa locală. Comisia se întrunește cel puțin o dată pe trimestru, în funcție de numărul de dosare (art. 39 alin. 2 lit. a și b din norme).
+- copii ale actelor care dovedesc vechimea de cel puțin 5 ani în domeniul SSM;
+- copii ale deciziei de numire și ale contractului individual de muncă **pe perioadă nedeterminată**.
 
-Trimite dosarul **prin poștă, cu confirmare de primire, cu cel puțin 10 zile înainte de întrunire**. Cererile sunt înregistrate în ordinea primirii (art. 38 din norme). Lasă-ți câteva zile în plus față de acest termen și păstrează o copie completă, împreună cu dovada trimiterii și confirmarea de primire.
+Despre personal:
 
-Dacă îți lipsesc documente cerute pentru dosar, acesta îți este trimis înapoi prin poștă, cu motivarea deciziei. Dacă obții abilitarea, certificatul după modelul din anexa nr. 9 îți este trimis prin poștă, cu confirmare de primire, în **10 zile de la întrunirea comisiei** (art. 39 alin. 2 lit. e–g din norme).
+- lista celor care vor lucra în domeniul SSM;
+- copii ale documentelor care le dovedesc pregătirea, inclusiv pe a conducătorului;
+- CV-urile celor care vor face activitățile de prevenire și protecție;
+- copii ale contractelor individuale de muncă ale personalului de execuție;
+- declarațiile personalului că păstrează confidențialitatea, în timpul activității și după încetarea ei, asupra informațiilor la care are acces.
 
-Împotriva refuzului poți depune contestație în **30 de zile de la primirea înștiințării**, la Comisia de contestații din cadrul Ministerului Muncii și Solidarității Sociale. Primești răspunsul prin poștă, în **30 de zile** (art. 40 din norme).
+În memoriu scrii cel puțin despre sediul social, baza tehnico-materială și activitățile de la art. 15 pe care vrei să le desfășori (art. 37 alin. 4). Recitește-l împreună cu lista personalului și cu contractele, ca să nu apară date diferite.
 
-Poți consulta pe site-ul Inspecției Muncii lista actualizată a serviciilor abilitate și a celor cărora li s-a retras certificatul (art. 45 din norme).
+### Când depui mai puține acte sau acte din alt stat
+
+Nu depui copiile actelor de pregătire dacă ai lucrat **cel puțin 5 ani** într-un compartiment cu atribuții SSM din Ministerul Muncii, din Inspecția Muncii, dintr-un ITM, din Casa Națională de Pensii, dintr-o casă teritorială de pensii sau dintr-o instituție similară din UE ori SEE. La data depunerii trebuie să nu mai fii în activitate în aceste instituții (art. 37 alin. 2). Celelalte documente rămân în dosar.
+
+Poți folosi și documente eliberate de o autoritate competentă din alt stat UE sau SEE, dacă au un scop echivalent sau arată că îndeplinești cerința respectivă. Le prezinți în copie certificată de tine, cu o traducere neoficială în română (art. 37 alin. 3).
+
+## Cum și când trimiți dosarul?
+
+Trimiți dosarul **prin poștă, cu confirmare de primire, cu cel puțin 10 zile înainte de întrunirea comisiei**. Cererile se înregistrează în ordinea în care sosesc (art. 38 alin. 1–2). Păstrează confirmarea și o copie completă a dosarului.
+
+Comisia se întrunește cel puțin o dată pe trimestru, în funcție de câte dosare primește. Anunță data cu **cel puțin 15 zile înainte**, la sediu, pe pagina ei de internet sau în presa locală (art. 39 alin. 2 lit. a–b). Caută anunțul în toate cele trei locuri.
+
+De la anunț până la termenul de trimitere pot rămâne doar câteva zile. **Pregătește dosarul înainte să apară anunțul** și nu lăsa drumul la poștă pe ultima zi.
+
+## Ce urmează după întrunirea comisiei
+
+Comisia analizează dosarul, iar răspunsul depinde de ce găsește:
+
+- Îndeplinești condițiile din norme: comisia îți eliberează certificatul, după modelul din anexa nr. 9, și ți-l trimite prin poștă, cu confirmare de primire, în **10 zile de la întrunire** (art. 39 alin. 2 lit. e și g).
+- Lipsesc documente: primești dosarul înapoi prin poștă, cu motivarea deciziei (art. 39 alin. 2 lit. f).
+- Nu ți se acordă abilitarea: poți face contestație în **30 de zile de la primirea înștiințării**, la Comisia de contestații din cadrul Ministerului Muncii și Solidarității Sociale. Răspunsul îți este trimis prin poștă, în termen de 30 de zile (art. 40).
+
+Notează ziua în care primești înștiințarea unui refuz, pentru că de atunci curge termenul.
 
 ![Axă: anunțul comisiei cu cel puțin 15 zile înainte, trimiterea dosarului cu cel puțin 10 zile înainte de întrunire, întrunirea comisiei, certificatul în 10 zile. Dacă abilitarea nu e acordată, contestația se face în 30 de zile.](../../assets/blog/posts/abilitarea-serviciului-extern-ssm-1.svg 'De la anunțul comisiei la certificat sau contestație, cu termenele dintre pași (art. 38, 39 și 40 din norme).')
 
-## Ce ai de făcut după abilitare?
+Inspecția Muncii ține pe pagina ei de internet lista serviciilor abilitate și a celor cărora li s-a retras certificatul (art. 45).
 
-### Pune raportarea semestrială în calendar
+## Ce ai de făcut după ce primești certificatul
 
-Ai de întocmit raportul de activitate semestrial după modelul din anexa nr. 10. Îl trimiți în **15 zile de la încheierea semestrului**, la ITM-ul în raza căruia ai sediul social (art. 34 din norme).
+În contractul cu fiecare angajator treci și ce activități vei face, cum colaborezi cu lucrătorii desemnați, cu serviciile interne sau cu alte servicii externe și cum rezolvați litigiile (art. 33 alin. 1).
 
-Dacă nu depui la termen **două rapoarte semestriale consecutive**, certificatul îți este retras. Dreptul de a presta încetează când primești înștiințarea de retragere. Poți cere din nou abilitarea după **cel puțin un an** de la acea dată (art. 41 din norme).
+De două ori pe an faci raportul de activitate, după modelul din anexa nr. 10. Îl trimiți **în 15 zile de la încheierea semestrului** la ITM-ul pe raza căruia ai sediul social (art. 34). De cum primești certificatul, pune în calendar câte un termen pentru fiecare semestru.
 
-### Cere reînnoirea când schimbi datele relevante
+Trebuie să reînnoiești certificatul când se schimbă forma juridică, denumirea, sediul social sau conducătorul serviciului (art. 42 alin. 1–2). Ai **maximum 10 zile lucrătoare de la modificare** să depui la secretariatul comisiei cererea din anexa nr. 8A, cu lista modificărilor și documentele care le dovedesc (art. 43). Poți anunța schimbarea și prin punctul de contact unic electronic (art. 42 alin. 5). Comisia analizează modificările și emite un certificat nou (art. 42 alin. 6).
 
-Trebuie să îți reînnoiești certificatul dacă schimbi forma juridică, denumirea, sediul social sau conducătorul serviciului (art. 42 alin. 1–2 din norme).
+## De unde începi
 
-În **cel mult 10 zile lucrătoare de la schimbare**, depui la secretariatul comisiei cererea din anexa nr. 8A, cu lista modificărilor și documentele doveditoare. Poți comunica schimbările și prin punctul de contact unic electronic (art. 43 și art. 42 alin. 5 din norme).
+1. Compară diplomele, certificatele de curs și actele de vechime ale viitorului conducător cu cerințele de mai sus. Dacă a lucrat la mai multe firme, cere acte de vechime de la fiecare.
+2. Fă opisul de pe acum și bifează fiecare document când îl ai.
 
-Dacă nu mai îndeplinești condițiile, nu ai comunicat schimbările și nu ai cerut reînnoirea la termen, certificatul își pierde valabilitatea (art. 42 alin. 4 din norme).
+## Dacă ai deja un serviciu extern abilitat
 
-### Urmărește contractele și condițiile abilitării
+Comisia îți retrage certificatul dacă nu ai depus la termen **două rapoarte semestriale consecutive** (art. 41 alin. 1) sau dacă nu mai îndeplinești condițiile de abilitare (art. 42 alin. 7).
 
-În contractul cu angajatorul trebuie să incluzi activitățile pe care le prestezi, colaborarea cu lucrătorii desemnați, serviciul intern sau alte servicii externe și modul de rezolvare a litigiilor (art. 33 alin. 1 din norme).
+ITM-ul verifică dacă mai îndeplinești condițiile în baza cărora ai primit certificatul și, dacă e cazul, propune în scris retragerea lui. Comisia analizează argumentele și poate retrage certificatul (art. 44 alin. 1–2). După ce primești comunicarea retragerii, ai **30 de zile** să faci contestație la Ministerul Muncii și Solidarității Sociale (art. 44 alin. 4).
 
-ITM-urile verifică respectarea condițiilor abilitării și pot propune comisiei retragerea certificatului. Poți contesta retragerea la ministerul muncii în **30 de zile** (art. 44 din norme).
+Dreptul de a presta servicii încetează în ziua în care primești înștiințarea că ți s-a retras certificatul. Poți cere din nou abilitarea după **cel puțin un an** de la acea dată (art. 41 alin. 2–3).
 
-**Certificatul nu încheie obligațiile tale**: îți permite să începi activitatea, iar după aceea urmărești raportarea și schimbările din serviciu.
+Certificatul își pierde valabilitatea și dacă nu mai îndeplinești condițiile de abilitare, nu ai comunicat modificările și nu ai cerut reînnoirea la termen (art. 42 alin. 4).
 
-Pregătește-ți de la început un dosar de lucru cu documentele trimise, dovezile de expediere și termenele viitoare.
+Păstrează dovada trimiterii fiecărui raport semestrial. Când se schimbă denumirea, sediul social, forma juridică sau conducătorul, nu aștepta raportul: notează pe loc termenul de 10 zile lucrătoare pentru reînnoire.
