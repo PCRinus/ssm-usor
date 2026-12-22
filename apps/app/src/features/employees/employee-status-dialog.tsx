@@ -184,7 +184,6 @@ function StatusForm({
             id="terminatedAt"
             label="Data încetării"
             hint={`Angajat din ${formatDate(employee.hiredAt)}.`}
-            help="angajati.data-plecarii"
             error={dateError ? { type: 'manual', message: dateError } : undefined}
             className="mt-5"
           >

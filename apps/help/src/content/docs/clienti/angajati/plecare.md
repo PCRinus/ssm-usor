@@ -1,11 +1,9 @@
 ---
 title: Plecarea unui lucrător
-description: Cum treci un lucrător plecat la foștii lucrători, ce rămâne din evidența lui și cum anulezi o trecere făcută din greșeală.
+description: Cum treci un lucrător plecat la foștii lucrători, ce rămâne din evidența lui, cum anulezi o greșeală și cum procedezi la reangajare.
 topics:
   - id: angajati.plecare
     heading: Trecerea la foști lucrători
-  - id: angajati.data-plecarii
-    heading: Data încetării
   - id: angajati.dupa-plecare
     heading: Ce rămâne după plecare
   - id: angajati.reactivare
@@ -29,45 +27,43 @@ sources:
   - supabase/migrations/20261101191000_employee_identifiers_per_employment.sql
 ---
 
-Un lucrător care pleacă nu dispare din aplicație. Trece la foștii lucrători ai clientului, cu instruirile, fișele și fișierele lui, pentru că acestea sunt dovezi care se păstrează și după încetarea contractului.
+Un lucrător care pleacă trece la foștii lucrători ai clientului. Instruirile, fișele și fișierele lui rămân la dosar, ca dovezi și după încetarea contractului.
 
 ## Trecerea la foști lucrători
 
-Alege **Trece la foști lucrători…** din capul paginii lucrătorului sau din meniul rândului său din listă. În dialog alegi data încetării și confirmi cu **Trece la foști**.
+Apasă **Trece la foști lucrători…** de pe pagina lucrătorului sau din meniul rândului său din listă. Alege **Data încetării**, care nu poate fi înaintea datei angajării, și confirmă cu **Trece la foști**.
 
-Concediile, șomajul tehnic sau suspendarea contractului nu sunt plecări: lucrătorul rămâne lucrător actual. Revenirea după o absență de peste 30 de zile lucrătoare se înregistrează ca instruire periodică suplimentară (vezi [Instruirea și testele unui lucrător](/clienti/angajati/instruire-si-teste/)).
-
-### Data încetării
-
-Ziua în care a încetat contractul. Dialogul propune ziua de azi și îți arată data angajării. Data încetării nu poate fi înaintea datei angajării; altfel vezi „Data încetării nu poate fi înaintea datei angajării.”
+Concediile, șomajul tehnic și suspendarea contractului nu sunt plecări: lucrătorul rămâne lucrător actual. Dacă lipsește peste 30 de zile lucrătoare, la revenire înregistrează o [instruire periodică suplimentară](/clienti/angajati/instruire-si-teste/#instruirea-periodică-suplimentară).
 
 ## Ce rămâne după plecare
 
 Din ziua în care îl treci la foști:
 
-- lucrătorul apare la **Foști**, cu data încetării în coloana **Data încetării**, și în capul paginii lui scrie **Fost lucrător**;
-- nu mai are stare a instruirii sau a testării: pe pagina lui scrie „Fără termen: nu mai lucrează la client”, iar testele nu-l mai așteaptă;
-- nu mai intră în numărul de lucrători al clientului, după care se decide ce documente îi trebuie (vezi [Lucrători](/clienti/angajati/));
-- nu mai ocupă postul: un post ocupat doar de foști lucrători poate fi arhivat.
+- lucrătorul apare la **Foști**, cu data încetării și eticheta **Fost lucrător**;
+- nu mai are stare a instruirii sau a testării, iar testele nu îl mai așteaptă;
+- nu mai intră în [numărul de lucrători al clientului](/clienti/angajati/#de-ce-contează-numărul-de-lucrători), după care se decide ce documente sunt necesare;
+- nu mai ocupă postul, așa că un post ocupat doar de foști lucrători poate fi arhivat.
 
-Rămân neschimbate instruirile înregistrate, rezultatele testelor, fișierele și cele două fișe individuale de instruire, pe care le poți descărca oricând de la **Foști**, cât timp clientul există. Poți corecta în continuare datele lui și poți înregistra o instruire de pe o fișă pe hârtie mai veche.
+Instruirile, rezultatele testelor, fișierele și cele două fișe individuale rămân neschimbate și le poți descărca oricând de la **Foști**, cât timp clientul există. Poți modifica în continuare datele lucrătorului și poți înregistra o instruire de pe o fișă pe hârtie mai veche.
 
-Accesul la portal rămâne: lucrătorul își poate vedea în continuare instruirile și fișele. Dacă angajatorul cere, revocă-l din **Acces la portal**, pe tabul **Portal** al lucrătorului (vezi [Portalul și actul adițional](/clienti/angajati/portal-si-act-aditional/)).
+Accesul la portal rămâne, ca lucrătorul să își poată vedea instruirile și fișele. Dacă angajatorul cere, revocă-l din **Acces la portal**, pe tabul **Portal** (vezi [Revocarea](/clienti/angajati/portal-si-act-aditional/#revocarea)).
 
 ## Anularea trecerii la foști
 
-**Anulează trecerea la foști…**, din capul paginii unui fost lucrător sau din meniul rândului său de la **Foști**, îl readuce printre lucrătorii actuali și șterge data încetării. Folosește-o doar ca să corectezi o trecere făcută din greșeală sau cu o dată greșită: anulează trecerea, apoi trece-l din nou la foști, cu data bună.
+Apasă **Anulează trecerea la foști…** de pe pagina fostului lucrător sau din meniul rândului de la **Foști** ca să îl readuci la lucrătorii actuali și să ștergi data încetării.
 
-Trecerea nu poate fi anulată cât timp un lucrător actual al clientului are același CNP sau aceeași marcă, de obicei rândul adăugat când persoana a fost reangajată. Atunci vezi „Trecerea la foști nu poate fi anulată: un lucrător actual al clientului are același CNP, de obicei rândul adăugat la reangajare.” Evidența de acum a persoanei e pe rândul acela.
+Folosește această acțiune doar pentru o trecere făcută din greșeală sau cu o dată greșită. Pentru o dată greșită, anulează trecerea, apoi trece-l din nou la foști cu data corectă.
+
+Nu poți anula trecerea cât timp un lucrător actual al clientului are același CNP sau aceeași marcă, de obicei rândul adăugat la reangajare. Evidența curentă a persoanei este pe acel rând.
 
 ## Reangajarea
 
-Cineva care revine după o pauză se adaugă ca lucrător nou, cu data noii angajări. Instruirea lui începe din nou cu instruirile la angajare, iar rândul vechi rămâne la **Foști**, cu evidența de atunci.
+Dacă un fost lucrător revine după o pauză, adaugă-l ca lucrător nou, cu data noii angajări. Instruirea lui începe din nou cu instruirile la angajare, iar rândul vechi rămâne la **Foști**, cu evidența anterioară.
 
-Rândul nou primește același CNP și, dacă clientul i-a păstrat-o, aceeași marcă: CNP-ul și marca sunt unice doar printre lucrătorii actuali, iar fostul rând nu le mai ține ocupate.
+Poți scrie același CNP și, dacă clientul o păstrează, aceeași marcă. Ele sunt unice doar printre lucrătorii actuali.
 
-Dacă fostul rând are încă acces la portal, revocă-l din **Acces la portal**, pe tabul **Portal** al fostului rând, înainte să inviți rândul nou la aceeași adresă (vezi [Portalul și actul adițional](/clienti/angajati/portal-si-act-aditional/)).
+Dacă fostul rând are încă acces la portal, revocă-l pe tabul **Portal** al fostului rând înainte să inviți rândul nou la aceeași adresă (vezi [Revocarea](/clienti/angajati/portal-si-act-aditional/#revocarea)).
 
 ## Un lucrător nu se șterge
 
-Aplicația nu șterge lucrători, nici pe cei plecați, și nu mută un lucrător la alt client. Trecerea la foști e singura schimbare de situație: evidența unui lucrător rămâne la clientul la care l-ai adăugat.
+Aplicația nu șterge lucrători, nici pe cei plecați, și nu mută un lucrător la alt client. Trecerea la foști este singura schimbare de situație, iar evidența rămâne la clientul la care l-ai adăugat.

@@ -271,12 +271,6 @@ export const helpTopics = {
     title: 'Adăugarea și modificarea unui lucrător',
     heading: 'Data nașterii',
   },
-  'angajati.data-plecarii': {
-    path: '/clienti/angajati/plecare/',
-    anchor: 'data-încetării',
-    title: 'Plecarea unui lucrător',
-    heading: 'Data încetării',
-  },
   'angajati.date-fisa': {
     path: '/clienti/angajati/adaugare-si-editare/',
     anchor: 'datele-pentru-fișa-de-instruire',
