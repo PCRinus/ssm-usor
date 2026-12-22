@@ -2,9 +2,11 @@ import { useLingui } from '@lingui/react/macro';
 import { cn } from '@ssm-usor/ui/lib/utils';
 import { Link } from '@tanstack/react-router';
 
+import { Logo } from '@/components/logo';
 import { pageColumn } from '@/components/page';
 import { ParticipantLanguagePicker } from '@/features/language/language-picker';
 import type { Participation } from '@/features/participation/participation-context';
+import { ThemePicker } from '@/features/theme/theme-picker';
 
 import { AccountMenu } from './account-menu';
 import type { Place } from './places';
@@ -25,13 +27,7 @@ export function PortalHeader({
           aria-label={t`SSM Ușor, acasă`}
           className="-ml-1 flex shrink-0 items-center rounded-md focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
         >
-          <img
-            src="/brand/logo.png"
-            alt=""
-            width={480}
-            height={160}
-            className="h-9 w-auto sm:h-10"
-          />
+          <Logo alt="" className="h-9 w-auto sm:h-10" />
         </Link>
         {/* Padded by env(safe-area-inset-bottom) to clear the iOS home indicator; the root stays
             min-h-svh, since dvh resizes as Safari's toolbar collapses and vh overflows under it. */}
@@ -59,11 +55,14 @@ export function PortalHeader({
             ))}
           </ul>
         </nav>
-        <div className="ml-auto hidden items-center gap-4 sm:flex">
-          <div className="hidden lg:block">
-            <ParticipantLanguagePicker participation={participation} />
+        <div className="ml-auto flex items-center gap-2">
+          <ThemePicker />
+          <div className="hidden items-center gap-4 sm:flex">
+            <div className="hidden lg:block">
+              <ParticipantLanguagePicker participation={participation} />
+            </div>
+            <AccountMenu participation={participation} />
           </div>
-          <AccountMenu participation={participation} />
         </div>
       </div>
     </header>

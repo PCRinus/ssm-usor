@@ -3,7 +3,7 @@ import { fileURLToPath, URL } from 'node:url';
 
 import { optimize } from 'svgo';
 
-import { day, scene } from './art.mjs';
+import { day, night, scene } from './art.mjs';
 
 const desktop = (c, id) =>
   scene({
@@ -93,6 +93,11 @@ const motion = `<style>
 .truck{animation:truck 24s linear infinite}
 .lift{animation:lift 15s ease-in-out infinite}
 .cloud{animation:drift 46s ease-in-out infinite alternate}
+@keyframes beacon{0%,100%{opacity:.25}50%{opacity:1}}
+@keyframes twinkle{50%{opacity:.15}}
+.beacon{animation:beacon 2.4s ease-in-out infinite}
+.s1{animation:twinkle 5s ease-in-out infinite}
+.s3{animation:twinkle 7s 2s ease-in-out infinite}
 .c1{animation-duration:60s;animation-direction:alternate-reverse}
 #still:target~*,#still:target~* *{animation:none}
 </style><g id="still"/>`;
@@ -123,6 +128,8 @@ const compact = (svg) =>
 const target = fileURLToPath(new URL('../../apps/portal/src/assets/entry-scene/', import.meta.url));
 mkdirSync(target, { recursive: true });
 for (const [name, svg] of [
+  ['desktop-night', desktop(night, 'a')],
+  ['phone-night', phone(night, 'a')],
   ['desktop-day', desktop(day, 'a')],
   ['phone-day', phone(day, 'a')],
 ]) {

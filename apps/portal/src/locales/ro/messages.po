@@ -339,6 +339,10 @@ msgstr "Aici vezi instruirile tale, fișele tale individuale de instruire și da
 msgid "Aici vezi, în numele angajatorului, lucrătorii companiei cu stadiul instruirii lor, instruirile fiecăruia și fișele lor individuale de instruire, precum și persoanele responsabile desemnate de companie. Sunt date personale ale lucrătorilor, puse la dispoziția ta doar ca să urmărești aceste evidențe pentru companie. Despre tine păstrăm numele și adresa la care ai primit invitația, ca să te poți conecta."
 msgstr "Aici vezi, în numele angajatorului, lucrătorii companiei cu stadiul instruirii lor, instruirile fiecăruia și fișele lor individuale de instruire, precum și persoanele responsabile desemnate de companie. Sunt date personale ale lucrătorilor, puse la dispoziția ta doar ca să urmărești aceste evidențe pentru companie. Despre tine păstrăm numele și adresa la care ai primit invitația, ca să te poți conecta."
 
+#: src/features/theme/theme-picker.tsx
+msgid "Alege aspectul"
+msgstr "Alege aspectul"
+
 #: src/features/participation/participation-picker.tsx
 msgid "Alege firma"
 msgstr "Alege firma"
@@ -449,6 +453,10 @@ msgstr "Ap."
 msgid "Arhiva e prea mare pentru o singură descărcare. Cere documentele angajatorului."
 msgstr "Arhiva e prea mare pentru o singură descărcare. Cere documentele angajatorului."
 
+#: src/features/theme/theme-picker.tsx
+msgid "Aspect: {name}"
+msgstr "Aspect: {name}"
+
 #: src/features/training/training-records-list.tsx
 msgid "Așteaptă semnătura ta ({roles})."
 msgstr "Așteaptă semnătura ta ({roles})."
@@ -461,6 +469,10 @@ msgstr "Așteaptă semnătura ta."
 #: src/features/training/training-records-list.tsx
 msgid "Așteaptă semnătura: {people}."
 msgstr "Așteaptă semnătura: {people}."
+
+#: src/features/theme/theme-picker.tsx
+msgid "Automat"
+msgstr "Automat"
 
 #: src/features/my-data/my-data-page.tsx
 msgid "Autorizații"
@@ -504,6 +516,10 @@ msgstr "Buletinul scanat, ca PDF"
 #: src/features/participation/privacy-notice.tsx
 msgid "Bun venit, {0}"
 msgstr "Bun venit, {0}"
+
+#: src/features/theme/theme-picker.tsx
+msgid "Ca pe dispozitivul tău"
+msgstr "Ca pe dispozitivul tău"
 
 #: src/features/work-accidents/statement-page.tsx
 msgid "Ca să semnezi declarația, ai nevoie de actul adițional care acoperă și declarațiile. Semnează-l mai întâi."
@@ -1364,6 +1380,10 @@ msgstr "Introducerea unei noi tehnologii sau proceduri de lucru"
 msgid "Introducerea unui echipament de muncă sau modificarea celui existent"
 msgstr "Introducerea unui echipament de muncă sau modificarea celui existent"
 
+#: src/features/theme/theme-picker.tsx
+msgid "Întunecat"
+msgstr "Întunecat"
+
 #: src/features/work-accidents/statement-form.tsx
 msgid "Județul"
 msgstr "Județul"
@@ -1433,6 +1453,10 @@ msgstr "Lucrătorii nu au nimic de semnat."
 #: src/features/employees/employee-page.tsx
 msgid "Lucrătorul nu a fost găsit"
 msgstr "Lucrătorul nu a fost găsit"
+
+#: src/features/theme/theme-picker.tsx
+msgid "Luminos"
+msgstr "Luminos"
 
 #: src/features/work-accidents/statement-form.tsx
 msgid "Mai e ceva de completat înainte de semnare."

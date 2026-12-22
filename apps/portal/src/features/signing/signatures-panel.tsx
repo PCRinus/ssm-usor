@@ -95,7 +95,7 @@ export function SignaturesPanel({ participation }: { participation: Participatio
         </h2>
         <span
           data-testid="home-todo-count"
-          className="grid h-6 min-w-6 place-items-center rounded-full bg-brand-lime px-2 text-[0.8125rem] font-bold text-primary tabular-nums"
+          className="grid h-6 min-w-6 place-items-center rounded-full bg-accent px-2 text-[0.8125rem] font-bold text-accent-foreground tabular-nums"
         >
           {count}
         </span>

@@ -1,7 +1,9 @@
 import { cn } from '@ssm-usor/ui/lib/utils';
 import type { ReactNode } from 'react';
 
+import { Logo } from '@/components/logo';
 import { DeviceLanguagePicker } from '@/features/language/language-picker';
+import { ThemePicker } from '@/features/theme/theme-picker';
 
 import { EntryScene } from './entry-scene';
 
@@ -30,14 +32,11 @@ export function PublicFrame({
     >
       <EntryScene />
       <div className="flex h-18 shrink-0 items-center justify-between gap-2 px-4 sm:h-26 sm:px-10">
-        <img
-          src="/brand/logo.png"
-          alt="SSM Ușor"
-          width={480}
-          height={160}
-          className="h-9 w-auto sm:h-12"
-        />
-        {languagePicker}
+        <Logo alt="SSM Ușor" className="h-9 w-auto sm:h-12" />
+        <div className="flex gap-2">
+          <ThemePicker />
+          {languagePicker}
+        </div>
       </div>
       <div className="flex flex-1 flex-col items-center px-4 pt-2 pb-8 sm:justify-center sm:pb-40">
         <div
