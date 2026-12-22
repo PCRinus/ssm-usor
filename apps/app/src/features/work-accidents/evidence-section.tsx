@@ -216,10 +216,12 @@ export function EvidenceSection({
   const files = accident.files;
   const replacedIds = replacedEvidenceIds(files);
 
+  const hasEvidenceStep = accident.steps.some(({ step }) => step === 'evidence');
+
   return (
     <SectionCard
       title="Probe"
-      help="accidente.probe"
+      help={hasEvidenceStep ? undefined : 'accidente.probe'}
       data-testid="work-accident-evidence"
       action={
         !readOnly && (
