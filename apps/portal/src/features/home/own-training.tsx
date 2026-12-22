@@ -26,7 +26,7 @@ export function OwnTraining({
   const formatDate = useFormatDate();
 
   function dueText({ state, dueOn }: PortalTrainingRecordsResponse['training']['ssm']) {
-    if (state === 'untrained') return t`Prima instruire nu a fost înregistrată încă.`;
+    if (state === 'untrained') return t`Instruirea la angajare nu e înregistrată încă.`;
     if (!dueOn) return t`Data următoarei instruiri nu e stabilită.`;
     const day = formatDate(dueOn);
     return state === 'overdue' ? t`Termen: ${day}` : t`Următoarea: ${day}`;

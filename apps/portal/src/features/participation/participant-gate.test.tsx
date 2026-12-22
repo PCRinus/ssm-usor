@@ -197,8 +197,8 @@ describe('the participant shell', () => {
   });
 
   it('shows no number when one of the lists cannot be read', async () => {
+    mockQuery(useGetPortalSigningAgreementState, { agreement: null, unavailable: null });
     mockFailure(useGetPortalTests, 500);
-    mockQuery(useListPortalStatements, { items: [] });
     mountPortal(signedIn(), '/instruiri');
 
     expect(await screen.findByRole('button', { name: 'Meniu' })).toBeTruthy();

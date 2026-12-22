@@ -110,7 +110,7 @@ test('an employee with an awaiting hiring test reads the study card, answers ten
   await expect(sheet.getByTestId('training-test-sheet-open')).toBeVisible();
 
   await openPlace(page, 'home');
-  await expect(page.getByTestId('portal-home')).toBeVisible();
+  await expect(page.getByTestId('home-todo')).toBeVisible();
   await expect(page.getByTestId('home-test')).toHaveCount(0);
   if (!sheets) return;
 

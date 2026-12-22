@@ -90,7 +90,7 @@ describe('Acasă', () => {
 
     const su = await screen.findByTestId('home-training-su');
     expect(within(su).getByTestId('training-state-su').textContent).toBe('Neinstruit');
-    expect(su.textContent).toContain('Prima instruire nu a fost înregistrată încă.');
+    expect(su.textContent).toContain('Instruirea la angajare nu e înregistrată încă.');
   });
 
   it('names the provider to ask, with a call button only when they have a phone', async () => {

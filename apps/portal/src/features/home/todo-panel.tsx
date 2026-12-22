@@ -1,5 +1,6 @@
 import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
+import type { SignatureRequestKind } from '@ssm-usor/contracts';
 import { Button } from '@ssm-usor/ui/components/button';
 import { Link } from '@tanstack/react-router';
 import {
@@ -108,7 +109,12 @@ function TodoLink({ todo }: { todo: Todo }) {
     );
   }
   const { statement } = todo;
+  const requester = statement.requestedByName;
   const day = formatDate(romanianDayOf(statement.occurredAt));
+  const event =
+    statement.role === 'medical_declaration'
+      ? t`Evenimentul din ${day}, pentru certificatul medical`
+      : t`Evenimentul din ${day}`;
   return (
     <Link
       to="/declaratii/$statementId"
@@ -119,11 +125,7 @@ function TodoLink({ todo }: { todo: Todo }) {
       <TodoContent
         icon={NotebookPen}
         title={t`Scrie declarația`}
-        description={
-          statement.role === 'medical_declaration'
-            ? t`Evenimentul din ${day}, pentru certificatul medical`
-            : t`Evenimentul din ${day}`
-        }
+        description={[event, requester && t`Cerută de ${requester}`].filter(Boolean).join('. ')}
       />
     </Link>
   );
@@ -165,14 +167,13 @@ function useSigningText() {
     new Intl.ListFormat(intlLocaleOf(i18n.locale), { type: 'conjunction' }).format(parts);
 
   return (items: SigningItem[]) => {
-    const total = items.length;
     const employees = items.flatMap((item) =>
       item.kind === 'agreement' && item.party === 'employer' ? [item.employeeName] : []
     );
-    if (employees.length === total) {
+    if (employees.length === items.length) {
       return {
         title: t({
-          message: plural(total, {
+          message: plural(employees.length, {
             one: 'Semnează un act adițional',
             few: 'Semnează # acte adiționale',
             other: 'Semnează # de acte adiționale',
@@ -182,8 +183,18 @@ function useSigningText() {
       };
     }
     const agreements = items.filter((item) => item.kind === 'agreement').length;
-    const tests = items.filter((item) => item.kind === 'request' && item.request.testSheet).length;
-    const trainings = total - agreements - tests;
+    // A person who signs one document in two roles has a request for each.
+    const documentsOf = (kind: SignatureRequestKind) =>
+      new Set(
+        items.flatMap((item) =>
+          item.kind === 'request' && item.request.kind === kind
+            ? [item.request.record?.id ?? item.request.testSheet?.id ?? item.request.id]
+            : []
+        )
+      ).size;
+    const tests = documentsOf('test_sheet');
+    const trainings = documentsOf('training_record');
+    const total = agreements + tests + trainings;
     const parts = list([
       ...(agreements > 0
         ? [

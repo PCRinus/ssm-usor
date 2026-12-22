@@ -54,7 +54,7 @@ test('an invited employee signs in with an emailed code and finds their places',
   await expect(page.getByTestId('home-todo-item')).toHaveAttribute('data-kind', 'sign');
   await expect(page.getByTestId('training-state-ssm')).toHaveText('Neinstruit');
   await expect(page.getByTestId('home-training-ssm')).toContainText(
-    'Prima instruire nu a fost înregistrată încă.'
+    'Instruirea la angajare nu e înregistrată încă.'
   );
 
   await openPlace(page, 'instruiri');

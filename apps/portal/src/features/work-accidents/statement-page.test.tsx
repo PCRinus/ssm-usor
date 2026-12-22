@@ -153,7 +153,9 @@ describe('Acasă', () => {
     mountPortal(signedIn());
     const statement = await screen.findByTestId('home-statement');
     expect(statement.getAttribute('href')).toBe(path);
-    expect(statement.textContent).toBe('Scrie declarațiaEvenimentul din 14 noiembrie 2026');
+    expect(statement.textContent).toBe(
+      'Scrie declarațiaEvenimentul din 14 noiembrie 2026. Cerută de Daniela Popescu'
+    );
   });
 
   it('says a medical declaration is for the certificate', async () => {

@@ -188,6 +188,23 @@ describe('Acasă', () => {
     );
   });
 
+  it('counts a document signed in two roles once', async () => {
+    mockQuery(useGetPortalSigningAgreementState, {
+      unavailable: null,
+      agreement: agreementSignedOnPaper,
+    });
+    mockQuery(useListPortalSignatureRequests, {
+      items: [
+        requestA,
+        { ...requestA, id: '6f0c3e43-0c1b-4f4b-8a1e-0000000000r9', slot: 'verifier' },
+      ],
+    });
+    mountPortal(signedIn());
+    expect((await screen.findByTestId('home-sign')).textContent).toBe(
+      'Semnează un documentO instruire'
+    );
+  });
+
   it('says everything is done when nothing waits', async () => {
     mockQuery(useListPortalSignatureRequests, { items: [] });
     mockQuery(useGetPortalSigningAgreementState, {

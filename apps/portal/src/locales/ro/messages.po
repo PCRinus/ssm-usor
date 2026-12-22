@@ -22,6 +22,11 @@ msgstr "{0, plural, one {Codul nu este corect. Mai ai o încercare.} few {Codul 
 msgid "{0, plural, one {o persoană} few {# persoane} other {# de persoane}}"
 msgstr "{0, plural, one {o persoană} few {# persoane} other {# de persoane}}"
 
+#. placeholder {0}: employees.length
+#: src/features/home/todo-panel.tsx
+msgid "{0, plural, one {Semnează un act adițional} few {Semnează # acte adiționale} other {Semnează # de acte adiționale}}"
+msgstr "{0, plural, one {Semnează un act adițional} few {Semnează # acte adiționale} other {Semnează # de acte adiționale}}"
+
 #. placeholder {0}: signed.length
 #: src/features/signing/client-signatures-page.tsx
 msgid "{0, plural, one {Un act adițional semnat electronic de ambele părți} few {# acte adiționale semnate electronic de ambele părți} other {# de acte adiționale semnate electronic de ambele părți}}"
@@ -174,10 +179,6 @@ msgstr "{signed, plural, one {Ai semnat documentul.} few {Ai semnat cele # docum
 #: src/features/home/todo-panel.tsx
 msgid "{tests, plural, one {o fișă de test} few {# fișe de test} other {# de fișe de test}}"
 msgstr "{tests, plural, one {o fișă de test} few {# fișe de test} other {# de fișe de test}}"
-
-#: src/features/home/todo-panel.tsx
-msgid "{total, plural, one {Semnează un act adițional} few {Semnează # acte adiționale} other {Semnează # de acte adiționale}}"
-msgstr "{total, plural, one {Semnează un act adițional} few {Semnează # acte adiționale} other {Semnează # de acte adiționale}}"
 
 #: src/features/home/todo-panel.tsx
 msgid "{total, plural, one {Semnează un document} few {Semnează # documente} other {Semnează # de documente}}"
@@ -669,6 +670,10 @@ msgstr "Cere un cod nou în {secondsLeft} s"
 #: src/lib/messages.ts
 msgid "Cererea nu a putut fi trimisă. Verifică conexiunea la internet și încearcă din nou."
 msgstr "Cererea nu a putut fi trimisă. Verifică conexiunea la internet și încearcă din nou."
+
+#: src/features/home/todo-panel.tsx
+msgid "Cerută de {requester}"
+msgstr "Cerută de {requester}"
 
 #: src/features/signing/signing-messages.ts
 msgid "Ceva din listă nu mai așteaptă semnătura ta. Am actualizat lista; verifică-o și cere din nou codul."
@@ -1364,6 +1369,10 @@ msgid "Instruire periodică suplimentară"
 msgstr "Instruire periodică suplimentară"
 
 #: src/features/home/own-training.tsx
+msgid "Instruirea la angajare nu e înregistrată încă."
+msgstr "Instruirea la angajare nu e înregistrată încă."
+
+#: src/features/home/own-training.tsx
 msgid "Instruirea ta"
 msgstr "Instruirea ta"
 
@@ -1913,10 +1922,6 @@ msgstr "Prestator SSM: {0}"
 #: src/lib/labels.ts
 msgid "Prim ajutor"
 msgstr "Prim ajutor"
-
-#: src/features/home/own-training.tsx
-msgid "Prima instruire nu a fost înregistrată încă."
-msgstr "Prima instruire nu a fost înregistrată încă."
 
 #: src/features/work-accidents/accident-documents.tsx
 msgid "Procesul-verbal de cercetare"
