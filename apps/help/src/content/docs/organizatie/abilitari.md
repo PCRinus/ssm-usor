@@ -28,7 +28,7 @@ sources:
   - apps/api/src/modules/itm-reports/compute.ts
 ---
 
-În **Organizație** › **Abilitări** scrii actele și persoanele cu care firma ta prestează servicii SSM și SU. Le văd toți membrii, dar le modifică doar adminii (vezi [Rolurile](/organizatie/echipa/#rolurile)). Ce lipsă oprește generarea unui document afli din [Ce date cere fiecare document](/organizatie/date-firma/#ce-date-cere-fiecare-document).
+În **Organizație** › **Abilitări** scrii actele și persoanele cu care firma ta prestează servicii SSM și SU. Le văd toți membrii, dar le modifică doar adminii (vezi [Rolurile](/organizatie/echipa/#rolurile)). Unele documente nu se generează fără ele (vezi [Ce date cere fiecare document](/organizatie/date-firma/#ce-date-cere-fiecare-document)).
 
 ## Certificatul de abilitare SSM
 
@@ -36,7 +36,7 @@ Copiază numărul, data și emitentul de pe certificatul firmei tale. Îl emite 
 
 Toate trei apar în contractul de prestări servicii. Numărul și data apar și în raportul semestrial pentru ITM.
 
-Pe contract scrie că sunt anexate copii ale acestui certificat și ale certificatului de cadru tehnic PSI. Aplicația nu le atașează: adaugă-le tu când trimiți contractul la semnat.
+Pe contract scrie că sunt anexate copii ale acestui certificat și ale certificatului de cadru tehnic PSI. Aplicația trimite pe email doar contractul: trimite-i clientului copiile separat.
 
 ## Când reînnoiești certificatul
 
@@ -49,21 +49,28 @@ Trebuie reînnoit când se schimbă la serviciul extern (HG 1425/2006, art. 42 a
 - sediul social;
 - conducătorul.
 
-În cel mult 10 zile lucrătoare de la modificare, depune la secretariatul Comisiei de abilitare și avizare cererea de reînnoire, după modelul din anexa 8A, și documentele care atestă modificarea (HG 1425/2006, art. 43). Certificatul își pierde valabilitatea dacă serviciul nu mai îndeplinește condițiile de abilitare, nu a comunicat modificarea și nu a cerut reînnoirea la timp (HG 1425/2006, art. 42 alin. (4)).
+Depune cererea de reînnoire în cel mult 10 zile lucrătoare de la modificare, la secretariatul Comisiei de abilitare și avizare. Folosește modelul din anexa 8A și adaugă documentele care atestă modificarea (HG 1425/2006, art. 43).
+
+Certificatul își pierde valabilitatea dacă serviciul nu mai îndeplinește condițiile de abilitare, nu a comunicat modificarea și nu a cerut reînnoirea la timp (HG 1425/2006, art. 42 alin. (4)).
 
 Aplicația nu îți amintește de termen și nu verifică valabilitatea certificatului. După ce primești certificatul nou, scrie aici numărul și data lui.
 
 ## Cadrul tehnic PSI
 
-Scrie numele persoanei cu certificat de cadru tehnic, apoi seria și numărul certificatului ei. Completează-le și dacă oferi doar servicii SSM, pentru că le cere contractul de prestări servicii.
+Scrie numele persoanei cu certificat de cadru tehnic, apoi seria și numărul certificatului ei. Fără ele, contractul de prestări servicii nu se generează, nici dacă oferi doar servicii SSM. După generare, poți adapta ciorna contractului în editor.
 
 Numele apare în contract și în cele mai multe documente SU. Certificatul apare în contract, în decizia privind cadrul tehnic PSI (1.5), în fișa obiectivului (7.1) și în raportul de evaluare (7.2).
 
 ### Autorizația ISU
 
-Scrie numărul, data și inspectoratul care a emis-o. Apare doar în decizia 1.5, iar documentația SU se generează și fără ea.
+La **Autorizație ISU**, scrie numărul, data și inspectoratul care a emis-o. Apare doar în decizia 1.5, iar documentația SU se generează și fără ea.
 
-Un client care nu este obligat să angajeze cadru tehnic desemnează un angajat sau încheie contract cu o persoană fizică sau juridică autorizată de inspectoratul pentru situații de urgență (Legea 307/2006, art. 12 alin. (3) și art. 12² alin. (1)). Cine avea astfel de contracte la 13 martie 2026 are un termen de tranziție pentru autorizare (OUG 17/2026, art. VIII alin. (2)).
+O firmă sau o instituție care nu este obligată să angajeze cadru tehnic are două variante (Legea 307/2006, art. 12 alin. (3) și art. 12² alin. (1)):
+
+- desemnează un angajat propriu;
+- încheie contract cu o persoană fizică sau juridică autorizată de inspectoratul pentru situații de urgență.
+
+Pentru contractele încheiate până la 13 martie 2026, vezi termenul de autorizare din OUG 17/2026, art. VIII alin. (2).
 
 Aplicația nu verifică dacă ai autorizația.
 
@@ -71,7 +78,7 @@ Aplicația nu verifică dacă ai autorizația.
 
 Este coordonatorul evaluării riscurilor. Apare în decizia privind echipa de evaluare (1.2) și în evaluarea riscurilor (9.1). **Calitate** este textul de după nume, de exemplu „evaluator de riscuri atestat”.
 
-Dacă nu îl completezi, coordonator este cel care generează documentele, cu **Titlu profesional** din [profilul lui](/organizatie/setari/#profil). Completează-l când evaluările le coordonează mereu aceeași persoană, oricine ar genera documentele.
+Dacă nu scrii un evaluator, coordonator este cel care generează documentele, cu **Titlu profesional** din [profilul lui](/organizatie/setari/#profil). Scrie-l când aceeași persoană coordonează toate evaluările, oricine ar genera documentele.
 
 ## Conducătorul serviciului extern
 

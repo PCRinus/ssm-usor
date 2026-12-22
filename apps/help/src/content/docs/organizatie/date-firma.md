@@ -10,7 +10,9 @@ sources:
   - docs/architecture/adr-007-leads-and-service-contracts.md
   - docs/architecture/adr-029-billing-plans-and-trials.md
   - apps/app/src/features/organization/company-details-card.tsx
+  - apps/app/src/features/organization/company-details-schema.ts
   - apps/app/src/features/clients/use-company-lookup.ts
+  - apps/api/src/modules/document-data/routes.ts
   - apps/api/src/modules/document-data/handlers.ts
   - apps/api/src/modules/documents/context.ts
   - apps/api/src/modules/documents/fire-safety.ts
@@ -27,7 +29,7 @@ sources:
 
 ## Ce date cere fiecare document
 
-Poți salva pagina incompletă. Un document din tabel nu se generează însă până nu completezi datele de pe rândul lui:
+Poți salva pagina incompletă. Un document din tabel se generează însă doar când ai scris datele de pe rândul lui:
 
 | Document                        | Din **Date firmă**                                                                                                                            | Din **Abilitări**                                                     |
 | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
@@ -35,11 +37,11 @@ Poți salva pagina incompletă. Un document din tabel nu se generează însă p�
 | Documentația SU                 | denumirea juridică                                                                                                                            | numele și certificatul cadrului tehnic PSI                            |
 | Contractul de prestări servicii | denumirea juridică, CUI-ul, numărul de la registrul comerțului, sediul, telefonul, numele și funcția reprezentantului legal, IBAN-ul și banca | certificatul de abilitare, numele și certificatul cadrului tehnic PSI |
 
-Documentația SSM cere și **Titlu profesional** din [profilul](/organizatie/setari/#profil) celui care o generează. Plata unui abonament cere denumirea juridică și CUI-ul. Raportul semestrial pentru ITM se poate descărca și cu date lipsă, dar are nevoie de aproape toată pagina (vezi [Antetul](/organizatie/raport-itm/#antetul)).
+Documentația SSM cere și **Titlu profesional** din [profilul](/organizatie/setari/#profil) celui care o generează. Denumirea juridică și CUI-ul sunt necesare și la [plata abonamentului](/organizatie/abonament/#alegerea-planului). Raportul semestrial pentru ITM se poate descărca și cu date lipsă, dar are nevoie de aproape toată pagina (vezi [Antetul](/organizatie/raport-itm/#antetul)).
 
 ## Căutarea la ANAF
 
-**Caută la ANAF** înlocuiește denumirea, opțiunea **Plătitor de TVA**, numărul de la registrul comerțului și adresa. Telefonul și IBAN-ul se schimbă doar dacă ANAF le are. Reprezentantul legal, emailul, codul poștal și data înregistrării le completezi tu.
+**Caută la ANAF** înlocuiește aceleași date [ca la un client](/clienti/adaugare-si-modificare/#căutarea-la-anaf), în afară de codul CAEN, care nu apare aici. În plus, schimbă telefonul și IBAN-ul dacă ANAF le are. Reprezentantul legal, emailul, codul poștal și data înregistrării le scrii tu.
 
 ## Plătitor de TVA
 
@@ -55,7 +57,7 @@ Scrie numărul la care te pot suna clienții și lucrătorii lor. Apare în cont
 
 Documentele emise, contractele emise și facturile primite rămân cu datele vechi. Aplicația nu le marchează.
 
-Ciornele generate pe care apare data schimbată primesc starea **Date modificate**, la toți clienții. Pentru ciorne și pentru documentele emise, vezi [Stările unui document](/clienti/documente-ssm/#stările-unui-document).
+Ciornele generate pe care apare valoarea schimbată primesc starea **Date modificate**, la toți clienții. Pentru ciorne și pentru documentele emise, vezi [Stările unui document](/clienti/documente-ssm/#stările-unui-document).
 
 Dacă se schimbă denumirea sau sediul social, trebuie reînnoit și certificatul de abilitare (vezi [Când reînnoiești certificatul](/organizatie/abilitari/#când-reînnoiești-certificatul)).
 
