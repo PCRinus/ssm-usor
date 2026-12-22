@@ -27,6 +27,7 @@ from (values
   ('d6', 'Paid on the third day', interval '12 days'),
   ('d7', 'Paid early, trial due by now', interval '30 days'),
   ('d8', 'Just signed up', interval '3 days'),
+  ('d9', 'Never on trial', interval '60 days'),
   ('e1', 'Tester', interval '10 days'),
   ('e2', 'Once a tester', interval '10 days'),
   ('e3', 'Of an admin', interval '10 days'),
@@ -49,6 +50,7 @@ from (values
   ('d6', 'start', 'active', interval '-9 days', interval '-9 days', false),
   ('d7', 'start', 'active', interval '-27 days', interval '-27 days', false),
   ('d8', 'profesional', 'trialing', interval '11 days', null, false),
+  ('d9', 'start', 'active', null, interval '-30 days', false),
   ('e1', 'profesional', 'trialing', interval '4 days', null, true),
   ('e2', 'profesional', 'active', interval '-20 days', interval '-20 days', false),
   ('e3', 'profesional', 'trialing', interval '4 days', null, false)
@@ -58,21 +60,23 @@ join public.organizations o on o.id = ('11111111-0000-4000-8000-0000000000' || n
 insert into public.subscription_changes (organization_id, source, change, details) values
   ('11111111-0000-4000-8000-0000000000e2', 'workflow', 'trial_extended', '{"tester": true}');
 
-insert into audit.events (action, table_name, organization_id, occurred_at, details, actor_id, source)
-select 'insert', table_name, ('11111111-0000-4000-8000-0000000000' || n)::uuid, now() - age, details::jsonb, actor::uuid, 'user'
+insert into audit.events (action, table_name, organization_id, occurred_at, details, actor_id, impersonating_user_id, source)
+select 'insert', table_name, ('11111111-0000-4000-8000-0000000000' || n)::uuid, now() - age, details::jsonb, actor::uuid, impersonating::uuid, 'user'
 from (values
-  ('d1', 'document_revisions', interval '69 days', null, null),
-  ('d1', 'document_revisions', interval '45 days', null, null),
-  ('d1', 'document_revisions', interval '5 days', null, null),
-  ('d1', 'training_signatures', interval '45 days', '{"method": [null, "paper"]}', null),
-  ('d2', 'document_revisions', interval '9 days', null, null),
-  ('d3', 'document_revisions', interval '11 days', null, null),
-  ('d3', 'document_revisions', interval '19 days', null, 'eeeeeeee-0000-4000-8000-0000000000d1'),
-  ('d4', 'trainings', interval '45 days', '{"source": [null, "app"]}', 'eeeeeeee-0000-4000-8000-0000000000d1'),
-  ('d4', 'test_results', interval '45 days', '{"source": [null, "portal"]}', null),
-  ('d4', 'test_results', interval '5 days', '{"source": [null, "paper"]}', null),
-  ('e1', 'document_revisions', interval '5 days', null, null)
-) as v (n, table_name, age, details, actor);
+  ('d1', 'document_revisions', interval '69 days', null, null, null),
+  ('d1', 'document_revisions', interval '45 days', null, null, null),
+  ('d1', 'document_revisions', interval '5 days', null, null, null),
+  ('d1', 'training_signatures', interval '45 days', '{"method": [null, "paper"]}', null, null),
+  ('d2', 'document_revisions', interval '9 days', null, null, null),
+  ('d3', 'document_revisions', interval '11 days', null, null, null),
+  ('d3', 'document_revisions', interval '19 days', null, 'eeeeeeee-0000-4000-8000-0000000000d1', null),
+  -- Marked by the log itself: whoever acted is no admin any more.
+  ('d3', 'document_revisions', interval '18 days', null, 'dddddddd-0000-4000-8000-0000000000d2', 'aaaaaaaa-0000-4000-8000-0000000000d1'),
+  ('d4', 'trainings', interval '45 days', '{"source": [null, "app"]}', 'eeeeeeee-0000-4000-8000-0000000000d1', null),
+  ('d4', 'test_results', interval '45 days', '{"source": [null, "portal"]}', null, null),
+  ('d4', 'test_results', interval '5 days', '{"source": [null, "paper"]}', null, null),
+  ('e1', 'document_revisions', interval '5 days', null, null, null)
+) as v (n, table_name, age, details, actor, impersonating);
 
 insert into public.clients (id, organization_id, legal_name, cui, stage) values
   ('c1c1c1c1-0000-4000-8000-0000000000d1', '11111111-0000-4000-8000-0000000000d1', 'Client One', '1590082', 'client'),
@@ -178,9 +182,9 @@ create function pg_temp.week_total(p_key text) returns int language sql as $$
 $$;
 
 select is((select customers -> 'organizations' from numbers),
-  '{"trial":2,"paying":3,"pastDue":1,"trialOver":1,"canceled":1,"noSubscription":0}'::jsonb,
+  '{"trial":2,"paying":4,"pastDue":1,"trialOver":1,"canceled":1,"noSubscription":0}'::jsonb,
   'each organization is in one state');
-select is((select customers -> 'payingByPlan' from numbers), '{"start":3,"profesional":1,"enterprise":0}'::jsonb,
+select is((select customers -> 'payingByPlan' from numbers), '{"start":4,"profesional":1,"enterprise":0}'::jsonb,
   'a failed renewal still counts under its plan');
 select is((select (customers ->> 'tests')::int from numbers), (select organizations + 4 from earlier),
   'a tester, a former tester, an admin''s own organization and one without a subscription are tests');
@@ -191,12 +195,12 @@ select is((select jsonb_array_length(customers -> 'newByWeek') from numbers), 12
 select is((select customers #>> '{newByWeek,11,week}' from numbers),
   to_char(date_trunc('week', (now() + interval '1 hour') at time zone 'Europe/Bucharest'), 'YYYY-MM-DD'),
   'the last is the current week, from Monday in Bucharest');
-select is(pg_temp.week_total('created'), 7, 'one older than twelve weeks is not new');
-select is(pg_temp.week_total('observed'), 6, 'one without seven days behind it is not judged yet');
+select is(pg_temp.week_total('created'), 8, 'one older than twelve weeks is not new');
+select is(pg_temp.week_total('observed'), 7, 'one without seven days behind it is not judged yet');
 select is(pg_temp.week_total('started'), 2, 'a first document after the seventh day, or by an admin acting as a member, does not count');
 
 select is((select customers -> 'trials' from numbers), '{"ended":5,"converted":2,"paidLater":1}'::jsonb,
-  'a trial paid early is judged with those who signed up with it, and a payment weeks later is told apart');
+  'a trial paid early is judged with those who signed up with it, a payment weeks later is told apart, and who never had a trial is left out');
 
 select is(pg_temp.feature('documents'), '{"usedBefore":1,"usedAgain":1,"usedRecently":3}'::jsonb, 'documents');
 select is(pg_temp.feature('trainings'), '{"usedBefore":0,"usedAgain":0,"usedRecently":1}'::jsonb,

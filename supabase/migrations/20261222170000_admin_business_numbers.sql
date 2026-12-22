@@ -32,7 +32,9 @@ as $$
       s.plan, s.status, s.trial_ends_at, s.first_paid_at,
       -- Paying during the trial moves trial_ends_at to the payment (ADR 029). Judged by that date,
       -- payers would count as ended trials days before the others who signed up with them.
-      greatest(s.trial_ends_at, s.created_at + interval '14 days') as planned_trial_end,
+      case when s.trial_ends_at is not null
+        then greatest(s.trial_ends_at, s.created_at + interval '14 days')
+      end as planned_trial_end,
       -- Without a subscription row: seeded, end-to-end or older than billing (ADR 029).
       s.organization_id is null
         or s.tester_allowances
@@ -52,7 +54,8 @@ as $$
   counted as materialized (
     select * from every_organization where p_include_tests or not is_test
   ),
-  -- An admin who is no member can only have been acting as one.
+  -- An admin who is no member can only have been acting as one. The audit log marks most such acts
+  -- itself, but not a background job's, and imports keep only who confirmed them.
   visiting_admins as materialized (
     select c.id as organization_id, u.id as user_id
     from auth.users u
@@ -92,6 +95,7 @@ as $$
         where e.organization_id = c.id
           and e.occurred_at >= c.created_at and e.occurred_at < c.created_at + interval '7 days'
           and e.action = 'insert' and e.table_name = 'document_revisions'
+          and e.impersonating_user_id is null
           and not exists (
             select 1 from visiting_admins v
             where v.organization_id = e.organization_id and v.user_id = e.actor_id
@@ -129,6 +133,7 @@ as $$
     join audit.events e on e.organization_id = c.id
       and e.occurred_at > p_now - interval '60 days' and e.occurred_at <= p_now
     where e.action = 'insert'
+      and e.impersonating_user_id is null
       and not exists (
         select 1 from visiting_admins v
         where v.organization_id = e.organization_id and v.user_id = e.actor_id
