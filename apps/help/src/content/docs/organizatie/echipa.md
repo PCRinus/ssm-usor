@@ -26,7 +26,7 @@ Numărul de utilizatori cuprinde membrii organizației, cu tine cu tot, și invi
 
 O invitație expirată nu mai ține un loc. Dacă o retrimiți, ocupă din nou un loc, așa că nu o poți retrimite când planul este plin.
 
-**Start** are 3 utilizatori, **Profesional** și perioada de probă au 10, iar **Enterprise** nu are limită. Când toate locurile sunt ocupate, revocă o invitație în așteptare sau elimină un membru. De pe un abonament **Start** plătit poți apăsa și **Treci pe Profesional** (vezi [Schimbarea planului](/organizatie/abonament/#schimbarea-planului)). Pentru peste 10 utilizatori, scrie la contact@ssmusor.ro.
+**Start** are 3 utilizatori, **Profesional** și perioada de probă au 10, iar **Enterprise** nu are limită. Când toate locurile sunt ocupate, revocă o invitație în așteptare sau elimină un membru. Pe un abonament **Start** plătit poți apăsa și **Treci pe Profesional** (vezi [Schimbarea planului](/organizatie/abonament/#schimbarea-planului)). Pentru peste 10 utilizatori, scrie la contact@ssmusor.ro.
 
 ## Rolurile
 

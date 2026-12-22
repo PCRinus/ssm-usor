@@ -41,7 +41,7 @@ sources:
   - apps/app/src/features/subscription/invoice-list.ts
 ---
 
-Abonamentul aparține organizației și este gestionat din **Organizație** › **Abonament** de adminul organizației. Toate prețurile din aplicație sunt fără TVA, la care se adaugă 21 % TVA.
+Abonamentul aparține organizației și este gestionat din **Organizație** › **Abonament** de adminul organizației. Prețurile planurilor sunt fără TVA. Se adaugă TVA de 21 %.
 
 Pentru regulile de consum, coduri SMS, credite AI și Extra, vezi [Consum, credite AI și SMS](/organizatie/credite-si-sms/).
 
@@ -60,7 +60,7 @@ Prețul depinde de treapta de lucrători: numărul maxim de lucrători actuali l
 - **Start** (3 utilizatori): 250 de lucrători (39 €), 500 (59 €), 750 (79 €).
 - **Profesional** (10 utilizatori): 500 de lucrători (89 €), 1.000 (119 €), 1.500 (149 €), 2.000 (179 €), 3.000 (239 €), 4.000 (299 €), 5.000 (359 €). Include în plus oferte și contracte, [Radar](/oferte/radar/), [scoaterea mărcii SSM Ușor din documente](/organizatie/setari/#marca-ssm-ușor-din-documente) și suport prioritar.
 
-La plata **Anual**, o lună costă 10/12 din prețul lunar, rotunjit în jos la euro întreg (două luni gratuite). Un plan lunar se reînnoiește lunar în ziua plății sau în ultima zi a lunilor mai scurte.
+La plata **Anual**, o lună costă 10/12 din prețul lunar, rotunjit în jos la euro întreg (două luni gratuite). Un plan lunar se reînnoiește în ziua din lună în care l-ai plătit. În lunile fără această zi, se reînnoiește în ultima zi a lunii.
 
 Nu poți alege o treaptă sub numărul actual de lucrători. **Start** nu este disponibil peste 750 de lucrători sau 3 utilizatori. Pentru peste 5.000 de lucrători ori 10 utilizatori (**Enterprise**), scrie la contact@ssmusor.ro.
 
@@ -76,10 +76,11 @@ Uneori abonamentul apare abia după un minut. Nu plăti din nou. Dacă o faci to
 
 Din **Abonament**, apasă **Schimbă planul sau treapta**, **Treci la plata anuală** sau **Treci la plata lunară**.
 
-- **Treaptă mai mare, Start spre Profesional sau lunar spre anual**: se aplică pe loc, iar partea nefolosită se scade. Pe plan lunar diferența intră pe factura următoare, iar pe plan anual se plătește pe loc. Codurile SMS și creditele AI ale treptei noi intră de azi.
+- **Treaptă mai mare sau Start spre Profesional**: se aplică pe loc, iar partea nefolosită se scade. Pe plan lunar diferența intră pe factura următoare, iar pe plan anual o plătești pe loc. Codurile SMS și creditele AI ale treptei noi sunt disponibile de azi.
+- **Lunar spre anual**: se aplică pe loc. Plătești anul atunci, minus partea nefolosită din luna curentă.
 - **Treaptă mai mică, Profesional spre Start sau anual spre lunar**: se aplică la următoarea reînnoire, fără returnare de bani. Treapta nu poate fi sub numărul actual de lucrători. Retrage o schimbare programată cu **Renunță la schimbare**.
 
-Pe un plan anual, o schimbare pentru reînnoire așteaptă dacă o plată anterioară așteaptă confirmarea băncii.
+Pe un plan anual, cât banca nu a confirmat plata unei schimbări, nu poți programa alta pentru reînnoire.
 
 La trecerea pe **Start** pierzi accesul la Radar și nu mai adaugi sau modifici oferte. Ofertele existente se pot citi, descărca și transforma în clienți, iar documentele noi poartă iar marca SSM Ușor.
 
@@ -99,13 +100,13 @@ Dacă o reînnoire este refuzată, reîncercăm plata automat. Ai acces complet 
 
 Adminul și adresa de la **Email pentru facturi** primesc un email la prima plată nereușită. Mai primesc un memento cu 3 zile înainte de termen și un email dacă abonamentul se anulează.
 
-Apasă **Schimbă metoda de plată** ca să reîncerci plata restantă pe loc. Dacă banca sau Revolut cere confirmare, apasă **Confirmă plata**. Dacă refuzi plata în Revolut, abonamentul se încheie pe loc, păstrezi accesul complet până la data afișată și poți alege alt plan cu **Reactivează abonamentul**.
+Apasă **Schimbă metoda de plată** ca să reîncerci plata restantă pe loc. Dacă banca sau Revolut cere confirmare, apasă **Confirmă plata**. Dacă refuzi plata în Revolut, abonamentul se încheie pe loc, păstrezi accesul complet până la data afișată și poți alege din nou un plan cu **Reactivează abonamentul**.
 
 După 14 zile fără plată, contul devine doar pentru citire.
 
 ## Anularea abonamentului
 
-Apasă **Anulează abonamentul**. Până la sfârșitul perioadei plătite (sau al termenului de reîncercare, dacă plata este restantă) lucrezi ca acum. Apoi contul rămâne 30 de zile doar pentru citire, după care datele se șterg definitiv. Descarcă datele înainte din [Export date](/organizatie/export-date/).
+Apasă **Anulează abonamentul**. Lucrezi ca acum până la sfârșitul perioadei plătite sau, dacă plata este restantă, până la sfârșitul termenului de reîncercare. Apoi contul rămâne 30 de zile doar pentru citire, după care datele se șterg definitiv. Descarcă datele înainte din [Export date](/organizatie/export-date/).
 
 Ce ai plătit nu se returnează. Te poți răzgândi până la sfârșitul perioadei plătite cu **Reactivează**. O schimbare programată pentru reînnoire se anulează odată cu abonamentul.
 
@@ -115,10 +116,10 @@ Ce ai plătit nu se returnează. Te poți răzgândi până la sfârșitul perio
 
 Contul devine doar pentru citire când proba se încheie fără plan, când se încheie un abonament anulat sau după 14 zile de plată nereușită.
 
-Tu, colegii și clienții vedeți și descărcați tot, inclusiv [Export date](/organizatie/export-date/). Nimeni nu mai poate modifica date și nu mai pleacă SMS-uri sau importuri AI. Adminul primește un email cu data ștergerii datelor (acest email nu pleacă la **Email pentru facturi**).
+Tu, colegii și clienții vedeți și descărcați tot, inclusiv [Export date](/organizatie/export-date/). Nimeni nu mai poate modifica date, nu se mai trimit SMS-uri și nu mai pornesc importuri AI. Adminul primește un email cu data ștergerii datelor. Acest email nu ajunge la adresa de la **Email pentru facturi**.
 
 Accesul complet revine pe loc cu **Alege un plan** ori **Reactivează abonamentul**, sau după rezolvarea plății restante cu **Confirmă plata** ori **Schimbă metoda de plată**.
 
 ## Ce văd colegii
 
-Colegii care nu sunt admini văd planul, starea lui, consumul, prețurile de listă ale planurilor și dacă **Extra** este pornit sau oprit. Când organizația a trecut de treapta de lucrători, văd și termenul sau blocarea. Nu văd sumele organizației, plafoanele Extra, metoda de plată sau facturile și nu pot modifica abonamentul.
+Colegii care nu sunt admini văd planul, starea lui, consumul, prețurile de listă ale planurilor și dacă **Extra** este pornit sau oprit. Când organizația a trecut de treapta de lucrători, văd și până când se mai pot adăuga lucrători sau că nu se mai pot adăuga. Nu văd sumele organizației, plafoanele Extra, metoda de plată sau facturile și nu pot modifica abonamentul.

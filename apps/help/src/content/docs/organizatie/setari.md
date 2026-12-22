@@ -39,24 +39,24 @@ Adresa de email cu care te autentifici nu se poate schimba deocamdată din aplic
 - Primești 10 **coduri de recuperare**, fiecare valabil o singură dată. Salvează-le atunci, pentru că nu mai apar. Cu **Generează coduri noi** creezi alt set și le anulezi pe cele vechi.
 - Codul de 6 cifre este cerut la fiecare autentificare, la schimbarea parolei și la oprirea autentificării în doi pași.
 - Pentru alt telefon, apasă **Configurează altă aplicație**. Aplicația veche rămâne activă până confirmi codul celei noi.
-- Fără aplicație, apasă **Folosește un cod de recuperare** la autentificare: autentificarea în doi pași se oprește și primești confirmare pe email. Fără aplicație și fără coduri, scrie de pe adresa contului la contact@ssmusor.ro.
+- Fără aplicație, apasă **Folosește un cod de recuperare** la autentificare: autentificarea în doi pași se oprește și primești confirmare pe email. Fără aplicație și fără coduri, scrie-ne de pe adresa contului la contact@ssmusor.ro, ca să resetăm autentificarea în doi pași.
 
 ## Analiza utilizării și înregistrarea sesiunilor
 
 În **Setări** › **Confidențialitate** alegi separat ce poate vedea echipa SSM Ușor ca să îmbunătățească aplicația. Datele sunt legate de contul tău, ca să putem repara mai repede o problemă.
 
 - **Analiza utilizării**: paginile deschise, butoanele apăsate și erorile tehnice.
-- **Înregistrarea sesiunilor**: ce se întâmplă pe ecran. Numele persoanelor și datele lor personale sunt ascunse. Rămân vizibile datele de lucru (clienți, posturi, instrucțiuni și textul scris în ele, inclusiv un nume scris acolo). Înregistrările se păstrează 30 de zile. Le vede doar echipa SSM Ușor, care nu evaluează pe nimeni după ele.
+- **Înregistrarea sesiunilor**: ce se întâmplă pe ecran. Numele persoanelor și datele lor personale sunt ascunse. Rămân vizibile clienții, posturile, instrucțiunile și textul scris în ele, inclusiv un nume scris acolo. Înregistrările se păstrează 30 de zile. Le vede doar echipa SSM Ușor, care nu evaluează pe nimeni după ele.
 
-Poți schimba oricând alegerea. Aplicația funcționează la fel, orice alegi.
+Amândouă sunt oprite până le permiți și le poți opri oricând. Aplicația funcționează la fel, orice alegi. Dacă începem să vedem mai mult decât ai acceptat, te întrebăm din nou.
 
-Alegerea este doar a ta: adminul și colegii nu o văd și nu o pot schimba. În portal, lucrătorii și administratorii clienților au aceleași opțiuni în **Contul meu** › **Confidențialitate**, oprite implicit și ascunse față de tine și de angajator.
+Alegerea este doar a ta: adminul și colegii nu o văd și nu o pot schimba. În portal, lucrătorii și administratorii clienților au aceleași opțiuni în **Contul meu** › **Confidențialitate**. Nici tu, nici angajatorul lor nu le vedeți.
 
 ## Marca SSM Ușor din documente
 
 Documentele generate poartă în subsol rândul „Document generat cu SSM Ușor · ssmusor.ro”. Pe **Profesional**, **Enterprise** și în probă, adminul îl poate scoate din **Setări** › **Documente**, oprind **Afișează rândul SSM Ușor în subsolul documentelor**.
 
-Setarea este una pentru toată organizația și se aplică doar documentelor generate de atunci înainte. Intră aici documentația SSM și SU, contractul de prestări servicii, fișele de instruire și de test, fișa pentru medicina muncii, fișa atribuțiilor SSM și documentele dosarelor de accident.
+Setarea este una pentru toată organizația și se aplică doar documentelor generate de atunci înainte. Se aplică la documentația SSM și SU, contractul de prestări servicii, fișele de instruire și de test, fișa pentru medicina muncii, fișa atribuțiilor SSM și documentele dosarelor de accident.
 
 Documentele deja generate rămân cum sunt. La o ciornă poți alege **Generează din nou**, dar pierzi ce ai modificat în ea.
 
