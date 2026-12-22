@@ -129,6 +129,7 @@ export async function readClientText(
             ));
       return {
         name,
+        format: readingAnswer,
         ask: () =>
           ask(deps, row, null, 'reading', {
             model: readingModel,

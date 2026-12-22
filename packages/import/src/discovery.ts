@@ -1,3 +1,5 @@
+import { z } from 'zod';
+
 import { companyWords, foldText, sameCompany } from './match';
 import { type ExistingClient, type ProviderIdentity, sourceId } from './prompts';
 import {
@@ -13,19 +15,18 @@ interface TextFile {
   path: string;
   text: string;
 }
-type EvidencePurpose = FileTriage['purposes'][number];
-export type Coverage = 'examined' | 'partial' | 'unreadable' | 'unexamined';
-interface Range {
-  start: number;
-  end: number;
-}
-export interface Evidence {
-  excluded?: Range[];
-  riskRanges?: Range[];
-  purposes: EvidencePurpose[];
-  coverage: Coverage;
-  ranges: Range[];
-}
+const coverageSchema = z.enum(['examined', 'partial', 'unreadable', 'unexamined']);
+export type Coverage = z.infer<typeof coverageSchema>;
+const rangeSchema = z.object({ start: z.number(), end: z.number() });
+type Range = z.infer<typeof rangeSchema>;
+export const evidenceSchema = z.object({
+  excluded: z.array(rangeSchema).optional(),
+  riskRanges: z.array(rangeSchema).optional(),
+  purposes: fileTriageSchema.shape.purposes,
+  coverage: coverageSchema,
+  ranges: z.array(rangeSchema),
+});
+export type Evidence = z.infer<typeof evidenceSchema>;
 
 export interface DiscoveryInput extends TextFile {
   passageId: string;

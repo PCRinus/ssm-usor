@@ -198,13 +198,13 @@ export const readingSchema = z.object({
 
 export type Reading = z.infer<typeof readingSchema>;
 
-const scanSchema = readingSchema.extend({
+export const scanReadingSchema = readingSchema.extend({
   triage: fileTriageSchema,
   coverage: z.enum(['examined', 'partial', 'unreadable']),
   instructionText: z.string(),
 });
-export type ScanReading = z.infer<typeof scanSchema>;
-export const scanAnswer = answerFormat('client_scan', scanSchema);
+export type ScanReading = z.infer<typeof scanReadingSchema>;
+export const scanAnswer = answerFormat('client_scan', scanReadingSchema);
 
 export const readingAnswer = answerFormat('client_import', readingSchema);
 

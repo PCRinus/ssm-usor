@@ -7,7 +7,7 @@ import type { ApiEnv } from '../../lib/env';
 import { ApiError } from '../../lib/errors';
 import { createAdminFileStore, createFileStore } from '../../lib/files';
 import { importKindOf, listFilesOf } from './import-queries';
-import { isImage, pageLocationsPathOf, type PreparedPages, textPathOf } from './pipeline-files';
+import { isImage, pageLocationsPathOf, preparedPagesSchema, textPathOf } from './pipeline-files';
 import type { getImportSourceRoute } from './routes';
 
 // The member's own store may read only the objects a file's row names, so this read takes the
@@ -18,11 +18,8 @@ async function storedLocations(
   path: string
 ): Promise<ImportSourceResponse['locations']> {
   try {
-    const stored = JSON.parse(new TextDecoder().decode(await objects.readImportObject(path))) as {
-      locations?: unknown;
-    };
-    const locations = importSourceResponseSchema.shape.locations.safeParse(stored.locations);
-    return locations.success ? locations.data : null;
+    const stored = JSON.parse(new TextDecoder().decode(await objects.readImportObject(path)));
+    return importSourceResponseSchema.pick({ locations: true }).parse(stored).locations;
   } catch {
     return null;
   }
@@ -65,7 +62,8 @@ export const getImportSource: RouteHandler<typeof getImportSourceRoute, ApiEnv> 
   let pages: { number: number; text: string }[] | null = null;
   let match: ImportSourceResponse['match'] = null;
   if (content !== null && file.mime_type === 'application/pdf') {
-    const prepared = JSON.parse(content) as PreparedPages;
+    // Its own pages only: a source stays readable when a reading kept with them does not.
+    const prepared = preparedPagesSchema.pick({ pages: true }).parse(JSON.parse(content));
     pages = prepared.pages
       .filter((each) => !each.isScan)
       .map((each) => ({ number: each.number, text: each.text }));

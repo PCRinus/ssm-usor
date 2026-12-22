@@ -10,6 +10,7 @@ export {
   discoverEvidence,
   discoveryLimits,
   type Evidence,
+  evidenceSchema,
   evidenceText,
   foreignPassages,
   purposesOf,
@@ -53,7 +54,6 @@ export {
 } from './instructions-proposal';
 export {
   instructionRequests,
-  type InstructionsAnswer,
   instructionsCharacters,
   instructionsRequest,
   InstructionsTooLargeError,
@@ -104,7 +104,14 @@ export {
   proposedSubstanceSchema,
   proposedWorkplaceSchema,
 } from './proposal';
-export { type Reading, readingAnswer, scanAnswer, type ScanReading, toProposal } from './reading';
+export {
+  type Reading,
+  readingAnswer,
+  scanAnswer,
+  type ScanReading,
+  scanReadingSchema,
+  toProposal,
+} from './reading';
 export { type LibraryEvaluation } from './risks-library';
 export {
   planFactorsOf,
@@ -123,10 +130,8 @@ export {
 } from './risks-proposal';
 export { type ReadFactor, readRisksAnswer, type ReadSheet } from './risks-read';
 export {
-  type RetypedAnswer,
   retypeRequest,
   retypeSheets,
-  type RisksAnswer,
   risksCharacters,
   risksRequest,
   RisksTooLargeError,
@@ -152,4 +157,4 @@ export {
   sortingAnswer,
 } from './sorting';
 export { statementIdFields, statementIdReadRequest } from './statement-id-read';
-export { answerFormat } from './wire';
+export { type AnswerFormat, answerFormat } from './wire';

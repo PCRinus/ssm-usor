@@ -8,7 +8,6 @@ import {
   type CompletionRequest,
   DocxReadError,
   instructionRequests,
-  type InstructionsAnswer,
   instructionsCharacters,
   type InstructionsFile,
   InstructionsTooLargeError,
@@ -22,9 +21,7 @@ import {
   readInstructionsAnswer,
   readInstructionsDocx,
   readRisksAnswer,
-  type RetypedAnswer,
   retypeSheets,
-  type RisksAnswer,
   risksCharacters,
   type RisksProposal,
   risksRequest,
@@ -258,7 +255,7 @@ const answerOf = <T>(
   attempt: number,
   request: Omit<CompletionRequest<T>, 'metadata'>
 ) =>
-  keptAnswer(deps, row, `${part}.${attempt}.answer`, async () => {
+  keptAnswer(deps, row, `${part}.${attempt}.answer`, request.answer, async () => {
     await deps.store.chargeLibraryPart(row, part, attempt);
     return askForPart(deps, row, part, request);
   });
@@ -311,11 +308,12 @@ export async function readInstructions(
     }
     throw error;
   }
-  const answers = await readBatches<InstructionsAnswer>(
+  const answers = await readBatches(
     deps,
     row,
     requests.map((request, index) => ({
       name: `${part}.${attempt}.answer${index === 0 ? '' : '-' + (index + 1)}`,
+      format: request.answer,
       ask: async () => {
         if (index === 0) await deps.store.chargeLibraryPart(row, part, attempt);
         return askForPart(deps, row, part, request);
@@ -449,9 +447,9 @@ export async function readRiskEvaluations(
     }
     throw error;
   }
-  const first = await answerOf<RisksAnswer>(deps, row, risksPart, attempt, request);
+  const first = await answerOf(deps, row, risksPart, attempt, request);
   const later = await retypeSheets(input, first, (key, retype) =>
-    keptAnswer<RetypedAnswer>(deps, row, `${risksPart}.${attempt}.retyped-${key}`, () =>
+    keptAnswer(deps, row, `${risksPart}.${attempt}.retyped-${key}`, retype.answer, () =>
       askForPart(deps, row, risksPart, retype)
     )
   );
