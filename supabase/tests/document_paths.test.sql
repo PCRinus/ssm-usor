@@ -1,5 +1,5 @@
 begin;
-select plan(8);
+select plan(9);
 
 insert into auth.users (id, email, raw_app_meta_data) values
   ('aaaaaaaa-0000-4000-8000-000000000001', 'paths-owner-a@example.test', '{"provider":"email"}'),
@@ -64,14 +64,12 @@ update public.clients set archived_at = now() where id = 'c1c1c1c1-0000-4000-800
 
 create temporary table paths (path text, readable boolean, writable boolean) on commit drop;
 insert into paths values
-  -- An issued revision: the Word file, the PDF stored, the PDF beside the Word file, the signed copy.
   (pg_temp.folder(1) || '/1.docx', true, false),
   (pg_temp.folder(1) || '/1-12345678-1234-4123-8123-1234567890ab.pdf', true, false),
   (pg_temp.folder(1) || '/1.pdf', true, false),
   (pg_temp.folder(1) || '/1.signed.pdf', true, false),
   (pg_temp.folder(1) || '/1-12345678-1234-4123-8123-1234567890ab.signed.pdf', false, false),
   (pg_temp.folder(1) || '/1-12345678-1234-4123-8123-1234567890ab.docx', false, false),
-  -- A draft, and the files staged for it before its row names them.
   (pg_temp.folder(1) || '/2.docx', true, true),
   (pg_temp.folder(1) || '/2.pdf', true, true),
   (pg_temp.folder(1) || '/2.signed.pdf', true, false),
@@ -81,12 +79,10 @@ insert into paths values
   (pg_temp.folder(1) || '/2-other.docx', false, false),
   (replace(pg_temp.folder(1), 'c1c1c1c1', 'c9c9c9c9') || '/2.docx', false, false),
   (replace(pg_temp.folder(1), 'd0000000-0000-4000-8000-000000000001', '{d0000000-0000-4000-8000-000000000001}') || '/2.docx', false, false),
-  -- A draft whose file is outside its document's folder.
   ('11111111-0000-4000-8000-000000000001/elsewhere/loose.docx', true, true),
   ('11111111-0000-4000-8000-000000000001/elsewhere/loose.pdf', true, true),
   ('11111111-0000-4000-8000-000000000001/elsewhere/loose.signed.pdf', true, false),
   (pg_temp.folder(2) || '/1.docx', true, true),
-  -- An accident dossier: its revisions are PDF only, and no file is staged for them.
   (pg_temp.folder(3) || '/1.pdf', true, false),
   (pg_temp.folder(3) || '/1.signed.pdf', true, false),
   (pg_temp.folder(3) || '/1.docx', false, false),
@@ -94,16 +90,17 @@ insert into paths values
   (pg_temp.folder(3) || '/2.signed.pdf', true, false),
   (pg_temp.folder(3) || '/2.docx', false, false),
   (pg_temp.folder(3) || '/2-12345678-1234-4123-8123-1234567890ab.docx', false, false),
-  -- An archived client is read, not written.
   (pg_temp.folder(5) || '/1.docx', true, false),
   (pg_temp.folder(5) || '/1-12345678-1234-4123-8123-1234567890ab.docx', true, false),
-  -- Another organization's.
   (pg_temp.folder(6) || '/1.docx', false, false),
   (pg_temp.folder(6) || '/1-12345678-1234-4123-8123-1234567890ab.docx', false, false),
-  -- No revision's.
   ('11111111-0000-4000-8000-000000000001/signed-sheets/not-a-uuid/v1.pdf', false, false),
   ('.signed.pdf', false, false),
-  ('', false, false);
+  ('', false, false),
+  (null, false, false),
+  (pg_temp.folder(1) || '/1.PDF', false, false),
+  (pg_temp.folder(1) || '/1.docx.pdf', false, false),
+  (pg_temp.folder(1) || E'/1.pdf\n', false, false);
 create temporary table contract_paths (path text) on commit drop;
 insert into contract_paths values
   (pg_temp.folder(4) || '/1.docx'),
@@ -153,7 +150,6 @@ select throws_ok(
   'a member cannot call the lookup itself'
 );
 
--- A draft whose PDF would land on a PDF-only revision's file must not open it.
 reset role;
 insert into public.client_documents (id, organization_id, client_id, type_key, title, document_group)
 values ('d0000000-0000-4000-8000-000000000007', '11111111-0000-4000-8000-000000000001',
@@ -163,6 +159,9 @@ values ('11111111-0000-4000-8000-000000000001', 'd0000000-0000-4000-8000-0000000
 select pg_temp.act_as('aaaaaaaa-0000-4000-8000-000000000002');
 select ok(public.is_draft_document_path(pg_temp.folder(3) || '/1.docx'), 'a draft beside a PDF-only revision writes its own Word file');
 select ok(not public.is_draft_document_path(pg_temp.folder(3) || '/1.pdf'), 'and not the PDF of the other');
+
+create domain pg_temp.uuid as pg_catalog.uuid check (value <> 'd0000000-0000-4000-8000-000000000002'::pg_catalog.uuid);
+select ok(public.is_draft_document_path(pg_temp.folder(2) || '/1.docx'), 'a temporary type of the caller does not change the answer');
 
 select * from finish();
 rollback;

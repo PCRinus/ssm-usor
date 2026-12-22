@@ -1,10 +1,7 @@
--- The storage policies ask these two functions about one file at a time, and each compared the path
--- with every revision of every organization. The path now picks the few revisions it could belong
--- to, through the unique indexes; the rules themselves are the same.
-
--- Every revision the rules below could accept for the path, and possibly others: they decide.
--- The stored paths are looked up, not the document named in the path, because an inserted path only
--- has to start with the organization.
+-- Returns every revision the two rules below could accept for the path, and possibly others. It looks
+-- up the stored paths, not only the document named in the path, because an inserted path only has to
+-- start with the organization. Types are qualified because an empty search_path still finds a
+-- caller's temporary ones first.
 create function private.document_revisions_near_path(p_path text)
 returns setof uuid language sql stable rows 5 set search_path = '' as $$
   with stored as (
@@ -15,15 +12,15 @@ returns setof uuid language sql stable rows 5 set search_path = '' as $$
       case when p_path like '%.signed.pdf' then left(p_path, -11) || '.pdf' end
     ], null) as paths
   )
-  select r.id from public.document_revisions r where r.docx_path = any ((select paths from stored)::text[])
+  select r.id from public.document_revisions r where r.docx_path = any ((select paths from stored)::pg_catalog.text[])
   union
-  select r.id from public.document_revisions r where r.pdf_path = any ((select paths from stored)::text[])
+  select r.id from public.document_revisions r where r.pdf_path = any ((select paths from stored)::pg_catalog.text[])
   union
   select r.id from public.document_revisions r
   where r.status = 'draft'
     and r.document_id = (
-      case when pg_input_is_valid(split_part(p_path, '/', 3), 'uuid')
-        then split_part(p_path, '/', 3)::uuid end
+      case when pg_input_is_valid(split_part(p_path, '/', 3), 'pg_catalog.uuid')
+        then split_part(p_path, '/', 3)::pg_catalog.uuid end
     );
 $$;
 
