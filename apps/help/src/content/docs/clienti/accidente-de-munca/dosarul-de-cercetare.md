@@ -74,7 +74,7 @@ O pot pune în dosar și pot deschide poza actului de identitate numai membrii c
 - **Declarație în portal**: verifică originalul și rubrica **Dată în fața mea/noastră**, apoi apasă **Pune în dosar**. Aplicația scrie data de azi, adaugă semnătura ta (ca membru al comisiei sau **Persoana care a luat declarația**, la accident ușor) și certifică copia cu același cod.
 - **Declarație pe hârtie**: verifică rubrica pe originalul semnat, încarcă-l și apasă **Pune în dosar** ca să certifici copia.
 
-Tu răspunzi pentru ce atestă rubrica și pentru conformitatea copiei. Dacă traseul se schimbă între accident ușor și comisie după semnare, declarația nu se mai poate pune în dosar. Anuleaz-o și cere una nouă.
+Tu răspunzi pentru ce atestă rubrica și pentru conformitatea copiei. O declarație semnată pe un formular mai vechi nu se mai poate pune în dosar, și nici una semnată înainte ca traseul să se schimbe între accident ușor și comisie. Anuleaz-o și cere una nouă.
 
 ## Probe și ordinea documentelor
 
