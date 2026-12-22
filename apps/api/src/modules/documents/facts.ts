@@ -177,20 +177,30 @@ function fireSafetyReads(
       )
       .eq('client_id', clientId)
       .maybeSingle(),
-    db
-      .from('fire_equipment')
-      .select(
-        'workplace_id, kind, agent, capacity, wheeled, label, location, manufactured_year, last_service_on, next_service_on, maintainer'
-      )
-      .eq('client_id', clientId)
-      .order('created_at')
-      .order('id'),
-    db
-      .from('fire_installations')
-      .select('workplace_id, kind, description, maintainer, last_check_on, next_check_on')
-      .eq('client_id', clientId)
-      .order('created_at')
-      .order('id'),
+    everyRow(
+      (from, to) =>
+        db
+          .from('fire_equipment')
+          .select(
+            'workplace_id, kind, agent, capacity, wheeled, label, location, manufactured_year, last_service_on, next_service_on, maintainer'
+          )
+          .eq('client_id', clientId)
+          .order('created_at')
+          .order('id')
+          .range(from, to),
+      'document facts: fire equipment'
+    ),
+    everyRow(
+      (from, to) =>
+        db
+          .from('fire_installations')
+          .select('workplace_id, kind, description, maintainer, last_check_on, next_check_on')
+          .eq('client_id', clientId)
+          .order('created_at')
+          .order('id')
+          .range(from, to),
+      'document facts: fire installations'
+    ),
     db
       .from('fire_substances')
       .select(
@@ -438,12 +448,6 @@ function fireSafetyFactsOf(
   ]: Awaited<ReturnType<typeof fireSafetyReads>>
 ): FireStoredFacts {
   if (fireCard.error) throw fromDatabaseError(fireCard.error, 'document facts: fire safety');
-  if (fireEquipment.error) {
-    throw fromDatabaseError(fireEquipment.error, 'document facts: fire equipment');
-  }
-  if (fireInstallations.error) {
-    throw fromDatabaseError(fireInstallations.error, 'document facts: fire installations');
-  }
   if (fireSubstances.error) {
     throw fromDatabaseError(fireSubstances.error, 'document facts: fire substances');
   }
@@ -477,7 +481,7 @@ function fireSafetyFactsOf(
         wasteCollectors: card.waste_collectors,
         hasThirdParties: card.has_third_parties,
       },
-      equipment: fireEquipment.data.map((unit) => ({
+      equipment: fireEquipment.map((unit) => ({
         workplaceId: unit.workplace_id,
         kind: unit.kind,
         agent: unit.agent,
@@ -490,7 +494,7 @@ function fireSafetyFactsOf(
         nextServiceOn: unit.next_service_on,
         maintainer: unit.maintainer,
       })),
-      installations: fireInstallations.data.map((installation) => ({
+      installations: fireInstallations.map((installation) => ({
         workplaceId: installation.workplace_id,
         kind: installation.kind,
         description: installation.description,
@@ -624,7 +628,6 @@ export async function loadDocumentFacts(
   return occupationalSafetyFactsOf(sharedFactsOf(shared), reads);
 }
 
-/** The facts of both sets, for a page that shows them side by side. */
 export async function loadFactsOfBothSets(
   db: DataClient,
   clientId: string,

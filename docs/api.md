@@ -1721,7 +1721,7 @@ participation's client, and by its employee for an employee's route, names its c
 built field by field into a schema of its own in `packages/contracts/src/participants.ts`: never
 the CNP, the specialist's notes, a training's notes, or the organization's bank, contract and
 terms details. Nothing of the app's responses is reused as-is. A new portal route does the same.
-The participant's own token still calls the definer functions (`resolve_participations`, the
+The participant's own token still calls `resolve_participations()` and the definer functions (the
 notice, the language, the tests, the material) and reads the signature requests addressed to it.
 
 **The tests.** A participant never reads `test_questions`, whose options carry the key: the

@@ -524,8 +524,8 @@ function mockUpstream(handlers: Partial<Record<Upstream, Handler>> = {}) {
       handlers.riskSheets?.() ??
       Response.json([{ job_position_id: positionRow.id, answers: riskSheetAnswers }]),
     '/rest/v1/client_fire_safety': () => handlers.fireSafety?.() ?? Response.json(fireSafetyRow),
-    '/rest/v1/fire_equipment': () =>
-      handlers.fireEquipment?.() ?? Response.json([fireEquipmentRow]),
+    '/rest/v1/fire_equipment': ({ init, url }) =>
+      handlers.fireEquipment?.(init, url) ?? Response.json([fireEquipmentRow]),
     '/rest/v1/fire_installations': () => handlers.fireInstallations?.() ?? Response.json([]),
     '/rest/v1/fire_substances': () => handlers.fireSubstances?.() ?? Response.json([]),
     '/rest/v1/fire_maintenance_items': () => handlers.fireMaintenanceItems?.() ?? Response.json([]),
@@ -4102,6 +4102,29 @@ describe('the fire-safety set', () => {
       'fire.substances',
     ]);
     expect(searchParam('/rest/v1/fire_equipment', 'client_id')).toBe(`eq.${clientId}`);
+  });
+
+  it('reads the extinguishers past the thousand rows one request answers', async () => {
+    const second = {
+      ...workplaceRow,
+      id: 'd4e5f6a7-b8c9-4d0e-8f1a-2b3c4d5e6f7a',
+      name: 'Gelaterie Iosefin',
+      is_registered_office: false,
+    };
+    mockUpstream({
+      workplaces: () => Response.json([workplaceRow, second]),
+      fireEquipment: (_init, url) =>
+        Response.json(
+          Number(url!.searchParams.get('offset') ?? 0) === 0
+            ? Array.from({ length: 1000 }, () => fireEquipmentRow)
+            : [{ ...fireEquipmentRow, workplace_id: second.id }]
+        ),
+    });
+    const response = await request(`/clients/${clientId}/documents/readiness?set=fire_safety`);
+    expect(
+      documentReadinessResponseSchema.parse(await response.json()).workplacesWithoutExtinguisher
+    ).toEqual([]);
+    expect(calls('/rest/v1/fire_equipment')).toHaveLength(2);
   });
 
   it('asks nothing of a registered office where no activity takes place (ADR 041)', async () => {
