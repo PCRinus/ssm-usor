@@ -142,7 +142,6 @@ insert into public.test_sheet_signatures (organization_id, client_id, test_sheet
   ('11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000001', '75757575-0000-4000-8000-000000000001', 'examiner',
    '9a9a9a9a-0000-4000-8000-000000000002', 'paper', 'Ana SPECIALIST', 'aaaaaaaa-0000-4000-8000-000000000001');
 
--- The other client's finished test and its result.
 insert into public.client_participants (id, organization_id, client_id, kind, employee_id, full_name, user_id) values
   ('88888888-0000-4000-8000-000000000003', '11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000002', 'employee', 'e2e2e2e2-0000-4000-8000-000000000001', null, 'dddddddd-0000-4000-8000-000000000002');
 insert into public.test_attempts (id, organization_id, client_id, employee_id, participant_id, domain, test, questions, total, score, passed, finished_at) values

@@ -1,9 +1,8 @@
 -- delete_archived_client disabled the triggers that keep signature evidence with ALTER TABLE, whose
 -- locks held up every organization's writes to those tables until it finished.
 
--- True only for the rows of the client that delete_archived_client is deleting. Members never set
--- it: PostgREST runs no SET, and as with audit.suppressed(), it counts for nothing in their
--- requests. A null here would skip the triggers below, hence the coalesce.
+-- Members never set it: PostgREST runs no SET, and as with audit.suppressed(), it counts for
+-- nothing in their requests. A null here would skip the triggers below, hence the coalesce.
 create function private.is_client_being_deleted(p_client_id uuid)
 returns boolean
 language sql
