@@ -13,6 +13,10 @@ export const dashboardLinks = {
       search: { sort: 'documentation' as const, order: 'asc' as const },
     }),
   clients: () => linkOptions({ to: '/clienti' }),
+  clientsMissingData: () =>
+    linkOptions({ to: '/clienti', search: { attention: ['missingBasicData' as const] } }),
+  contractsEnding: () =>
+    linkOptions({ to: '/clienti', search: { contract: ['endingWithin60Days' as const] } }),
   workAccident: (clientId: string, caseId: string) =>
     linkOptions({
       to: '/clienti/$clientId/accidente-de-munca/$caseId',

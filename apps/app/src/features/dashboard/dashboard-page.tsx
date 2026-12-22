@@ -130,7 +130,7 @@ function DashboardSections({ data, now }: { data: DashboardSummary; now: Date })
       icon: PenLine,
       count: todo.mySignatures,
       label: countNoun(todo.mySignatures, 'semnătură de dat', 'semnături de dat'),
-      detail: 'Ca instructor sau verificator, cu un singur cod',
+      detail: 'Le semnezi pe pagina Semnături',
       target: dashboardLinks.signatures(),
       testId: 'dashboard-todo-signatures',
     },
@@ -148,7 +148,7 @@ function DashboardSections({ data, now }: { data: DashboardSummary; now: Date })
       label: countNoun(todo.clientsMissingData, 'client cu date lipsă', 'clienți cu date lipsă'),
       detail: 'Fără date de bază, documentele nu se pot genera',
       alert: true,
-      target: dashboardLinks.clients(),
+      target: dashboardLinks.clientsMissingData(),
       testId: 'dashboard-todo-missing-data',
     },
     {
@@ -198,7 +198,7 @@ function DashboardSections({ data, now }: { data: DashboardSummary; now: Date })
       count: contracts?.endingWithin60Days ?? 0,
       label: countNoun(contracts?.endingWithin60Days ?? 0, 'contract expiră', 'contracte expiră'),
       detail: 'În următoarele 60 de zile',
-      target: dashboardLinks.clients(),
+      target: dashboardLinks.contractsEnding(),
       testId: 'dashboard-contracts-ending',
     },
   ]);

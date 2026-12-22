@@ -81,8 +81,6 @@ Un client se numără aici dacă îi lipsește cel puțin una dintre datele de b
 - un post de lucru;
 - la oricare dintre posturi, echipamentul de protecție, instrucțiunile SSM sau instrucțiunile SU, ori răspunsul că postul nu are nevoie de ele.
 
-Rândul deschide lista tuturor clienților. Ca să îi vezi doar pe cei numărați, alege **Date de bază lipsă** la filtrul **Necesită atenție**.
-
 Documentele pot cere și alte date, de exemplu evaluările de risc. Pe acestea le găsești pe pagina clientului, la [**Ce e de făcut**](/clienti/#pagina-unui-client).
 
 ## De ce nu apare un rând
