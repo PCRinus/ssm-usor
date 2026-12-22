@@ -391,7 +391,7 @@ describe('the rows of the generation form', () => {
       undecidedJobPositions: [],
       canEditOrganization: false,
     });
-    expect(organization!.hint).toBe('Le completează proprietarul organizației.');
+    expect(organization!.hint).toBe('Le completează un admin al organizației.');
     expect(organization!.rows.map((row) => row.target)).toEqual([null, null]);
     expect(profile!.rows[0]!.target).not.toBeNull();
   });

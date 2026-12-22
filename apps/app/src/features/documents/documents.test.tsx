@@ -290,7 +290,7 @@ describe('client documents', () => {
       `/clienti/${clientId}/detalii?focus=legal-representative-role`,
       `/clienti/${clientId}/instruire?focus=first-aid`,
     ]);
-    expect(places[0]!.textContent).toContain('Le completează proprietarul organizației.');
+    expect(places[0]!.textContent).toContain('Le completează un admin al organizației.');
     expect(screen.queryByTestId('generate-submit')).toBeNull();
   });
 
@@ -377,7 +377,7 @@ describe('client documents', () => {
     await user.click(await screen.findByTestId('documents-generate'));
     const hint = await screen.findByTestId('generate-evaluator-hint');
     expect(within(hint).queryByRole('link')).toBeNull();
-    expect(hint.textContent).toContain('Îl completează proprietarul organizației.');
+    expect(hint.textContent).toContain('Îl completează un admin al organizației.');
   });
 
   it('says the special part of ionizing radiation is filled in by hand', async () => {
