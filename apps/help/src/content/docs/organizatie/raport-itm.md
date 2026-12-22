@@ -53,21 +53,21 @@ Trimite raportul la ITM-ul județului în care serviciul are sediul social, în 
 
 Neprezentarea raportului se sancționează cu amendă de la 5.000 la 10.000 de lei (Legea 319/2006, art. 40). La două rapoarte consecutive nedepuse la termen, Comisia de abilitare și avizare retrage certificatul de abilitare (HG 1425/2006, art. 41 alin. (1)).
 
-Din prima zi după semestru, adminii văd raportul pe **Dashboard**, la **Ce ai de făcut**, până când îl marchează ca trimis. Nu primești email. Dacă organizația a fost creată după încheierea semestrului, raportul nu apare pe **Dashboard**, dar îl poți pregăti din tab.
+Din prima zi după semestru, adminii văd raportul pe **Dashboard**, la **Ce ai de făcut**, până când îl marchează ca trimis sau până se încheie semestrul următor. Nu primești email. Dacă ai creat organizația în aplicație după încheierea semestrului, raportul nu apare pe **Dashboard**, dar îl poți pregăti din tab.
 
 Lista **Semestrul** arată ultimul semestru încheiat și semestrele cu raport început. Un semestru în curs nu are raport.
 
 ## Modelul raportului
 
-Toate modelele păstrează cele 18 coloane ale anexei 10, dar diferă prin antet, fișier și regulile unor coloane. Aplicația alege modelul după județul din **Date firmă**:
+Toate modelele păstrează cele 18 coloane ale anexei 10, dar diferă prin antet, prin tipul fișierului și prin felul în care se completează unele coloane. Aplicația alege modelul după județul din **Date firmă**:
 
 - **ITM Timiș (Excel)**, pentru Timiș;
 - **ITM Bihor, Iași, Neamț (Excel)**, pentru Bihor, Iași și Neamț;
 - **ITM Caraș-Severin (Word)**, pentru Caraș-Severin;
-- **ITM Brașov, Covasna (Word)**, pentru Brașov și Covasna: fără fax și data registrului comerțului, cu coloanele 0–16 și observațiile fără număr;
+- **ITM Brașov, Covasna (Word)**, pentru Brașov și Covasna: fără fax și fără data înregistrării la registrul comerțului. Coloanele sunt numerotate de la 0 la 16, iar cea de observații nu are număr;
 - **Standard, anexa nr. 10 (Word)**, pentru celelalte județe sau când lipsește județul: anexa 10 cu coloana controalelor numerotată 16, perioada sub titlu și nota \*2) actualizată (HG 955/2010).
 
-Poți alege oricând modelul standard, cu excepția perioadei în care raportul este în semnare sau marcat ca trimis.
+Poți alege modelul standard până când pornești semnarea sau marchezi raportul ca trimis.
 
 ## Antetul
 
@@ -75,18 +75,18 @@ Antetul ia din **Date firmă** denumirea, sediul, **Cod poștal**, **Telefon**, 
 
 Raportul folosește adresa de email din **Date firmă**, nu pe cea de facturare. Rândul de fax rămâne gol.
 
-**Numărul și data raportului** sunt numărul de ieșire din registrul firmei (HG 1425/2006, anexa 10, nota \*1)). Le scrii pe raport.
+**Numărul și data raportului** sunt numărul de ieșire din registrul firmei tale și data lui (HG 1425/2006, anexa 10, nota \*1)). Le scrii pe raport.
 
 ## Clienții din raport
 
 Fiecare client servit în semestru are un rând:
 
 - **Cu contract de prestări**: de la data de început. Un contract fără reînnoire automată se încheie la data de început plus durata, minus o zi. Arhivarea încheie serviciul.
-- **Fără contract**: de la prima activitate SSM (o instruire, un test, un document emis sau un dosar de accident) până la arhivare. Fără contract și fără activitate nu intră.
+- **Fără contract**: de la prima activitate SSM (o instruire, un test, un document emis sau un dosar de accident) până la arhivare. Un client fără contract și fără activitate nu intră în raport.
 
-Data adăugării clientului în aplicație nu contează. Intră și clienții cu care colaborarea s-a încheiat în semestru, iar cei fără activitate apar cu zerouri. Fără clienți, raportul rămâne valabil „pe 0”, cu antetul completat și TOTAL 0.
+Data adăugării clientului în aplicație nu contează. Intră și clienții cu care colaborarea s-a încheiat în semestru. Un client din raport fără activitate în semestru apare cu zerouri. Un semestru fără niciun client are tot un raport, „pe 0”, cu antetul completat și TOTAL 0.
 
-Apasă pe numele clientului ca să vezi motivul sau să îl scoți cu **Scoate din raport**. Îl readuci cu **Pune înapoi**, iar alți clienți îi adaugi cu **Adaugă un client**.
+Apasă pe numele clientului ca să vezi de ce este în raport sau ca să-l scoți cu **Scoate din raport**. Îl readuci cu **Pune înapoi**, iar alți clienți îi adaugi cu **Adaugă un client**.
 
 ## Semnarea și trimiterea
 
@@ -98,19 +98,23 @@ Aplicația nu trimite raportul la ITM. După semnare, trimite PDF-ul pe email sa
 
 Apasă **Pornește semnarea** și alege **În aplicație** sau **Pe hârtie** pentru fiecare semnatar. Aplicația propune membrul cu numele reprezentantului legal din **Date firmă** și membrul ales în **Abilitări** pentru conducătorul serviciului.
 
-Nimeni nu semnează în locul altcuiva. O rubrică rămâne **Pe hârtie** dacă numele reprezentantului lipsește, se potrivește cu zero sau mai mulți membri ori conducătorul nu este ales dintre membri.
+Nimeni nu semnează în locul altcuiva. Un semnatar rămâne **Pe hârtie** în aceste cazuri:
 
-În timpul semnării, valorile rămân înghețate și modelul nu se schimbă. Semnatarii primesc email și semnează din [Semnături](/semnaturi/), cu semnătura electronică avansată, fără să deschidă raportul.
+- reprezentantul legal nu este completat în **Date firmă**;
+- niciun membru sau mai mulți membri au numele lui;
+- conducătorul serviciului nu este ales dintre membri în **Abilitări**.
 
-Până semnează toți, apasă **Descarcă PDF cu semnăturile date**. După ambele semnături, apasă **Descarcă PDF semnat**. Dacă unul semnează pe hârtie, așteaptă semnătura celuilalt din aplicație, apoi apasă **Descarcă PDF de tipărit**. Tipărește-l, dă-l la semnat și scanează-l.
+În timpul semnării, valorile nu mai urmează datele din aplicație, iar modelul nu se poate schimba. Semnatarii primesc un email și semnează din [Semnături](/semnaturi/), cu semnătura electronică avansată, fără să deschidă raportul.
+
+Dacă ambii semnează în aplicație, apasă la sfârșit **Descarcă PDF semnat**. Până atunci poți lua PDF-ul cu **Descarcă PDF cu semnăturile date**. Dacă unul semnează pe hârtie, așteaptă semnătura celuilalt din aplicație, apoi apasă **Descarcă PDF de tipărit**. Tipărește-l, dă-l la semnat și scanează-l.
 
 ### Ce anulează semnăturile
 
-Orice modificare în timpul semnării anulează semnăturile date și cererile în așteptare: o celulă, un client scos sau adăugat, numărul sau data raportului. Raportul urmărește din nou datele din aplicație. Când este gata, apasă **Pornește din nou semnarea**.
+Dacă modifici raportul în timpul semnării (o celulă, un client scos sau adăugat, numărul ori data raportului), semnăturile date și cererile în așteptare se anulează. Raportul urmărește din nou datele din aplicație. Când este gata, apasă **Pornește din nou semnarea**.
 
-O cerere în așteptare se anulează și dacă semnatarul pleacă din organizație sau schimbi conducătorul în **Abilitări**. Rubrica trece pe hârtie. Fără nicio semnătură și nicio cerere rămasă, starea devine **De semnat pe hârtie**.
+O cerere în așteptare se anulează și dacă semnatarul pleacă din organizație sau dacă alegi alt conducător în **Abilitări**. Semnatarul acela trece pe hârtie. Fără nicio semnătură și nicio cerere rămasă, starea devine **De semnat pe hârtie**.
 
-Când nimeni nu mai așteaptă și nu au semnat amândoi, poți porni din nou semnarea fără să modifici raportul. Valorile rămân cele înghețate, antetul și semnatarii se preiau la zi, iar semnăturile anterioare se anulează. După ce au semnat amândoi în aplicație, semnarea nu mai pornește din nou. Dacă trebuie schimbat ceva, modifică raportul, iar semnăturile se anulează.
+Când nu mai este nicio cerere în așteptare și nu au semnat amândoi, poți porni din nou semnarea fără să modifici raportul. Valorile rămân aceleași. Antetul și semnatarii sunt cei de acum, iar semnăturile anterioare se anulează. După ce au semnat amândoi în aplicație, semnarea nu mai pornește din nou. Dacă trebuie schimbat ceva, modifică raportul, iar semnăturile se anulează.
 
 Marcarea ca trimis nu anulează semnăturile.
 
@@ -120,20 +124,20 @@ Apasă **Descarcă PDF pentru hârtie**, tipărește-l, semnează-l și scaneaz�
 
 ### Fișierul Word sau Excel
 
-**Descarcă Word** sau **Descarcă Excel** dă fișierul nesemnat în modelul ales.
+Cu **Descarcă Word** sau **Descarcă Excel** iei fișierul nesemnat, în modelul ales.
 
-ITM Timiș cere raportul în modelul său Excel, nemodificat ca formă, chiar și „pe 0”. ITM Bihor și ITM Iași cer și Excel pe email. Dacă ITM-ul cere ambele fișiere, trimite și PDF-ul semnat, și Excelul.
+ITM Timiș cere raportul în modelul său Excel, fără să-i schimbi forma, chiar și „pe 0”. ITM Bihor și ITM Iași cer și fișierul Excel pe email. Dacă ITM-ul cere ambele fișiere, trimite și PDF-ul semnat, și Excelul.
 
-Aplicația scrie fișiere `.docx` și `.xlsx`. Pentru `.xls`, salvează fișierul din Excel în acel format.
+Aplicația scrie fișiere `.docx` și `.xlsx`. Dacă ITM-ul cere vechiul `.xls`, salvează fișierul din Excel în acel format.
 
 ## Marcat ca trimis
 
-După trimitere, apasă **Marchează ca trimis**, alege **Ziua trimiterii**, între prima zi după semestru și azi, după ora României, și scrie opțional **Numărul de înregistrare de la ITM**.
+După trimitere, apasă **Marchează ca trimis** și alege **Ziua trimiterii**, între prima zi după semestru și azi. Dacă ai **Numărul de înregistrare de la ITM**, scrie-l.
 
 De atunci:
 
-- valorile rămân cele din ziua trimiterii sau cele care se semnau și nu se mai actualizează;
+- valorile rămân cele din ziua în care l-ai marcat ca trimis sau, dacă era în semnare, cele care se semnau;
 - raportul nu se mai modifică, iar descărcările dau exact varianta trimisă;
 - raportul dispare de la **Ce ai de făcut**.
 
-Cu **Anulează „trimis”**, raportul redevine ciornă și urmărește din nou datele din aplicație, păstrând modificările tale. Un raport în semnare rămâne în semnare, cu valorile înghețate.
+Cu **Anulează „trimis”**, raportul redevine ciornă și urmărește din nou datele din aplicație, păstrând modificările tale. Un raport în semnare rămâne în semnare, cu aceleași valori.

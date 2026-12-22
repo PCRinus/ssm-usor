@@ -20,9 +20,9 @@ sources:
   - apps/app/src/features/itm-report/labels.ts
 ---
 
-Valorile calculate urmăresc datele din aplicație până când pornești semnarea sau marchezi raportul ca trimis (vezi [Raportul semestrial pentru ITM](/organizatie/raport-itm/)).
+Valorile calculate urmăresc datele din aplicație până când pornești semnarea în aplicație sau marchezi raportul ca trimis (vezi [Raportul semestrial pentru ITM](/organizatie/raport-itm/)).
 
-Numerele coloanelor sunt cele din modelul standard. În aplicație, patru coloane au titluri scurte: **CAEN**, **Total angajați**, **Cine a lucrat** și **Ore alocate**.
+Numerele coloanelor sunt cele din modelul standard. În aplicație, unele au alt titlu: **CAEN** pentru Profil, **Total angajați** pentru Total salariați, **Cine a lucrat** pentru Persoana care a efectuat activitatea și **Ore alocate** pentru Timp alocat.
 
 ## De unde vine fiecare coloană
 
@@ -30,13 +30,13 @@ Coloana **0. Nr. crt.** numerotează rândurile în ordinea alfabetică a clien�
 
 ### Activități desfășurate (coloana 1)
 
-Coloana arată punctele din art. 15 alin. (1) pe care aplicația le vede făcute la client în semestru (HG 1425/2006, art. 15 alin. (1) și anexa 10, nota \*2); HG 955/2010):
+Anexa 10 cere activitățile desfășurate dintre cele de la art. 15. Coloana arată punctele din art. 15 alin. (1) pe care aplicația le vede făcute la client în semestru (HG 1425/2006, art. 15 alin. (1) și anexa 10, nota \*2); HG 955/2010):
 
 - Standard, Timiș și Brașov: „Art. 15 alin. (1) pct. 1, 2, 7 din H.G. 1425/2006”;
 - Bihor: „1;2;7”;
 - Caraș-Severin: „Art. 15 pct. 1; pct. 2; pct. 7”.
 
-Dintre documente contează doar cele emise în semestru, după data emiterii. Ciornele, coperțile, anexa privind semnarea electronică și documentele SU nu se socotesc, pentru că raportul cere doar activitățile SSM.
+Dintre documente contează doar cele emise în semestru, după data emiterii. Ciornele, coperțile și anexa privind semnarea electronică nu se socotesc. Nici documentele SU nu se socotesc, pentru că raportul cere doar activitățile SSM.
 
 Dacă aplicația nu găsește nicio activitate, celula rămâne goală, cu **De completat**. Aplicația nu pune aceeași frază la toți clienții, ca să nu declare activități nefăcute.
 
@@ -63,53 +63,56 @@ Dacă aplicația nu găsește nicio activitate, celula rămâne goală, cu **De 
 | Decizia privind reprezentanții lucrătorilor                             | 26      |
 | Decizia privind primul ajutor; informarea angajatorului                 | 33      |
 
-### Beneficiar, CAEN, salariați și participanți (coloanele 2–5)
+### Beneficiar, CAEN, angajați și participanți (coloanele 2–5)
 
 - **2. Beneficiar**: denumirea clientului fără „S.C.”, cu forma juridică la sfârșit. Modelul Caraș-Severin adaugă sediul clientului, cu localitatea, adresa și județul.
-- **3. Profil**: codul CAEN actual al clientului.
-- **4. Total salariați**: lucrătorii angajați până în ultima zi a semestrului și neplecați până atunci, fără cei arhivați ca greșeli. Aplicația numără toți lucrătorii înregistrați, pentru că nu știe cine are contract individual de muncă. Corectează unde contează.
-- **5. Participanți la instruire**: lucrătorii distincți, fără cei arhivați, care au avut în semestru o instruire SSM, inclusiv pe hârtie, sau un test SSM.
+- **3. CAEN**: codul CAEN actual al clientului.
+- **4. Total angajați**: lucrătorii angajați până în ultima zi a semestrului și neplecați până atunci, fără cei arhivați ca greșeli. Aplicația nu știe cine are contract individual de muncă. Corectează numărul dacă ai înregistrat și persoane fără un astfel de contract.
+- **5. Participanți la instruire**: lucrătorii, fiecare numărat o singură dată, fără cei arhivați, care au avut în semestru o instruire SSM, inclusiv pe hârtie, sau un test SSM.
 
 ### Evenimente (coloanele 6–12)
 
-- **6 și 7. Da / Nu**: Standard și Brașov pun **X** la **Da** sau **Nu**. Coloana 7 urmează coloana 6: scrie 0 la **Da** pentru **X** la **Nu**. Caraș-Severin scrie **DA** sau **NU**. Timiș și Bihor pun suma coloanelor 8–12 la **Da** și 0 la **Nu**.
-- **8–11. Evenimentele**: dosarele clientului din semestru, înregistrate la el, numărate pe dosar, nu pe victimă:
+- **6 și 7. Da / Nu**: modelele standard și Brașov pun **X** la **Da** sau la **Nu**. Coloana 7 nu se modifică. Pentru un **X** la **Nu**, scrie tu 0 la **Da**. Modelul Caraș-Severin scrie **DA** sau **NU**. Modelele Timiș și Bihor pun la **Da** suma coloanelor 8–12 și la **Nu** 0.
+- **8–11. Evenimentele** produse în semestru, din dosarele de accident pe care clientul le înregistrează la el. Se numără dosarele, nu victimele:
   - **8. Accidente ușoare**: cel puțin o victimă cu urmări ușoare, niciuna mai gravă;
   - **9. Accidente de muncă**: cel puțin o victimă cu incapacitate temporară de muncă, invaliditate sau deces;
   - **10. Accidente de traseu sau de circulație**: indiferent de urmări;
   - **11. Incidente periculoase**.
-- **12. Boli profesionale**: se scriu de mână.
+- **12. Boli profesionale**: le scrii tu în aplicație.
 
-Dosarele „Nu este accident de muncă” sau „Declarație arhivată” și victimele altui angajator nu se numără. Accidentele fără victimă ori cu urmări necunoscute și persoanele dispărute apar la **Observații**. Scrie-le într-o coloană dacă ITM-ul o cere.
+Nu se numără dosarele încheiate cu „Nu este accident de muncă” sau „Declarație arhivată” și nici victimele înregistrate de alt angajator. La **Observații** apar persoanele dispărute, accidentele fără victimă și accidentele de muncă ale căror urmări nu se știu încă. Dacă ITM-ul vrea să numeri un astfel de accident, scrie-l în coloana potrivită. Persoana dispărută nu are coloană.
 
 ### Cauza, cine a lucrat, ore, controale și totaluri (coloanele 13–17)
 
-- **13. Cauza producerii**: cauzele alese în FIAM. Caraș-Severin scrie codurile cu litera listei, de la a la d, de exemplu „a.01; c.092”. Bihor preia FIAM doar la un singur eveniment, iar la mai multe lasă **De completat**.
-- **14. Persoana care a efectuat activitatea**: membrii care au emis documente SSM în semestru sau au ținut instruiri SSM, adică au semnat ca instructor sau au numele instructorului. Dacă la client au instruit și oamenii lui, verifică numele.
-- **15. Timp alocat**: orele instruirilor SSM din semestru, o dată pe instruire. O instruire fără durată se socotește cu 0 ore.
-- **16. Controale ITM**: se scriu de mână.
+- **13. Cauza producerii**: cauzele alese în FIAM. Modelul Caraș-Severin scrie codurile cu litera listei, de la a la d, de exemplu „a.01; c.092”. Modelul Bihor ia cauzele din FIAM doar când clientul are un singur eveniment. La mai multe, celula rămâne **De completat**.
+- **14. Cine a lucrat**: membrii care au emis documente SSM în semestru sau au ținut instruiri SSM, adică au semnat ca instructor sau sunt trecuți ca instructor cu numele lor. Dacă la client au instruit și oamenii lui, verifică numele. Dacă scrii mai multe nume, desparte-le prin virgulă.
+- **15. Ore alocate**: orele instruirilor SSM din semestru, fiecare instruire o singură dată, nu pe fiecare participant. O instruire fără durată se socotește cu 0 ore.
+- **16. Controale ITM**: le scrii tu în aplicație.
 - **17. Observații**: goală, în afara notelor din dosarele de accident.
 
-**TOTAL** adună coloanele 8–12 și 15 și numără persoanele distincte la coloana 14. Timiș adună și coloanele 6–7. Bihor adună coloanele 4–12 și 15 și lasă coloana 14 goală. În Excel totalurile sunt formule.
+**TOTAL** adună coloanele 8–12 și 15 și numără persoanele diferite de la coloana 14. Modelul Timiș adună și coloanele 6–7. Modelul Bihor adună coloanele 4–12 și 15 și lasă coloana 14 goală. În Excel totalurile sunt formule.
 
 ## Ce completezi de mână
 
 Aplicația nu ține evidența acestor date, așa că le scrii tu:
 
 - **12. Boli profesionale**: numărul lor la fiecare client.
-- **13. Cauza producerii**, când lipsește din FIAM: cauza evenimentului la Standard și Brașov, cauza din FIAM la Timiș, codul cu litera listei la Caraș-Severin.
+- **13. Cauza producerii**, când accidentul nu are FIAM sau în FIAM nu sunt alese cauze:
+  - Standard și Brașov, dar și Bihor pentru un singur eveniment: cauza evenimentului;
+  - Timiș: cauza, cu textul din lista FIAM;
+  - Caraș-Severin: codul cauzei, cu litera listei.
 - **13. Cauza producerii la Bihor**, pentru mai multe evenimente: „conform P.V. cercetare avizat și înregistrat”, cu numărul și data fiecărui proces-verbal.
-- **15. Timp alocat**: adaugă orele pentru evaluări, documente, controale și cercetarea accidentelor.
+- **15. Ore alocate**: adaugă orele pentru evaluări, documente, controale, cercetarea accidentelor și celelalte activități.
 - **16. Controale ITM**:
   - Standard și Brașov: controalele din semestru;
   - Timiș: tipul controlului din lista afișată în fereastră;
   - Bihor: numărul și data procesului-verbal al ultimului control din ultimii 3 ani, cu numele inspectorului;
   - Caraș-Severin: controalele din semestru, cu sancțiunile date.
 
-Verifică și **Total salariați**, **Activități desfășurate** unde celula este goală și **Persoana care a efectuat activitatea**.
+Verifică și coloanele **Total angajați** și **Cine a lucrat**, și coloana activităților unde celula este goală.
 
 ## Cum schimbi o valoare
 
 Apasă pe o celulă, scrie valoarea la **Ce scrie în raport** și apasă **Salvează**. Celula rămâne marcată **Modificat de tine** și nu se mai schimbă odată cu datele din aplicație. Din aceeași fereastră revii la valoarea calculată, iar din fereastra clientului readuci toate valorile rândului cu **Revino la valorile calculate**.
 
-Apasă **Completează o coloană** ca să pui aceeași valoare pe rândurile unde coloana este goală sau 0. Este util la primul raport, când semestrul are puține înregistrări. Fiecare celulă completată astfel rămâne modificabilă și poate reveni la valoarea calculată.
+Apasă **Completează o coloană** ca să pui aceeași valoare pe rândurile unde coloana este goală sau 0. Este util la primul raport, când semestrul are puține înregistrări. Orice celulă completată astfel se poate modifica sau readuce la valoarea calculată.
