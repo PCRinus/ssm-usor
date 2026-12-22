@@ -139,6 +139,7 @@ export function ContractFileSection({
       <SectionCard
         data-testid="contract-document-card"
         title="Contractul"
+        help="contract.ciorna"
         description={
           <span data-testid={document ? 'contract-state' : 'contract-none'}>
             {!document

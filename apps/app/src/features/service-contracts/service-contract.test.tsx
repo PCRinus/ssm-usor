@@ -218,6 +218,11 @@ describe('the service contract of a lead', () => {
       '52'
     );
     expect(within(form).getByText(/^Propus după ultimul contract/)).toBeTruthy();
+    expect(
+      screen
+        .getByTestId('contract-document-card')
+        .querySelector('[data-help-topic="contract.ciorna"]')
+    ).toBeTruthy();
     expect(screen.getByTestId('contract-generate')).toHaveProperty('disabled', true);
     expect(screen.queryByTestId('contract-missing')).toBeNull();
 
