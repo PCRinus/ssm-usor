@@ -60,6 +60,7 @@ export function AgreementSection({ participation }: { participation: Participati
           )}
           <AgreementPdfButton
             participation={participation}
+            party="employee"
             employeeId={employeeId}
             signedAt={signedAt}
           />

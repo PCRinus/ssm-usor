@@ -7,17 +7,21 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   createPortalSigningSession,
   getPortalEmployeeSigningAgreementLink,
+  getPortalSigningAgreement,
   getPortalSigningAgreementLink,
+  getPortalTestSheetLink,
   getPortalTrainingSheetLink,
   type PortalSignatureRequestsResponse,
   signPortalSigningSession,
   useGetPortalMe,
   useGetPortalSigningAgreementState,
+  useGetPortalTests,
   useGetPortalTrainingSheets,
   useListPortalClientEmployees,
   useListPortalClientSignatureRequests,
   useListPortalSignatureRequests,
   useListPortalSigningAgreements,
+  useListPortalTrainingRecords,
 } from '@/api/generated/api';
 import { ApiHttpError } from '@/api/http';
 import { openOutdatedDialog, resetReloadStore } from '@/features/reload/reload-store';
@@ -30,8 +34,11 @@ import {
   mountPortal,
   participation,
   portalMe,
+  portalTests,
   readySheets,
+  recordSlot,
   stubEmployeePortal,
+  testStatus,
   trainingRecords,
 } from '@/test/portal';
 
@@ -152,6 +159,11 @@ beforeEach(() => {
       expiresInSeconds: 600,
     })
   );
+  vi.mocked(getPortalTestSheetLink).mockResolvedValue({
+    url: 'https://files.example.test/signed/test-sheet',
+    fileName: 'Fisa-test-Pop-Ana.pdf',
+    expiresInSeconds: 600,
+  });
   vi.mocked(getPortalSigningAgreementLink).mockResolvedValue({
     url: 'https://files.example.test/signed/agreement',
     fileName: 'Act-aditional-semnare-electronica-Pop-Ana.pdf',
@@ -240,9 +252,11 @@ describe('the list to sign', () => {
   it('puts the agreement first, then the requests', async () => {
     const items = await openItemsToSign();
     expect(items.map((item) => item.dataset.kind)).toEqual(['agreement', 'request', 'request']);
-    expect(items[0]!.textContent).toContain('Actul adițional privind semnarea electronică');
-    expect(items[1]!.textContent).toContain('Instruire periodică SSM');
-    expect(items[1]!.textContent).toContain('semnezi ca instruit');
+    expect(items[0]!.textContent).toContain('Actul adiționalAccepți să semnezi în portal');
+    expect(items[1]!.textContent).toContain(
+      'Instruire periodică SSM12 septembrie 2026 · Instrucțiuni proprii pentru utilizarea fierăstrăului circular.'
+    );
+    expect(items[1]!.textContent).not.toContain('semnezi ca');
     expect(screen.queryByTestId('signing-item-agreement-warning')).toBeNull();
   });
 
@@ -278,8 +292,8 @@ describe('test-sheet requests', () => {
     const items = await openItemsToSign();
     expect(items).toHaveLength(3);
     expect(items[2]!.textContent).toContain('Fișa de test la angajare SSM');
-    expect(items[2]!.textContent).toContain('21 oct. 2026');
-    expect(items[2]!.textContent).toContain('semnezi ca instruit');
+    expect(items[2]!.textContent).toContain('21 octombrie 2026');
+    expect(items[2]!.textContent).not.toContain('semnezi ca');
   });
 
   it("dates a request without its document's payload by its day in Romania", async () => {
@@ -296,7 +310,7 @@ describe('test-sheet requests', () => {
     });
     const item = (await openItemsToSign()).find((each) => each.dataset.kind === 'request')!;
     expect(item.textContent).toContain('Fișa de test · Test la angajare SSM · 21.10.2026');
-    expect(item.textContent).toContain('21 oct. 2026');
+    expect(item.textContent).toContain('21 octombrie 2026');
   });
 
   it('sends the test sheet with a record in one session', async () => {
@@ -341,7 +355,7 @@ describe('test-sheet requests', () => {
     await user.type(screen.getByTestId('signing-code'), '123456');
     await user.click(screen.getByTestId('signing-sign'));
     expect((await screen.findByTestId('signing-result-summary')).textContent).toBe(
-      'Ai semnat fișa de test.'
+      'Ai semnat fișa de testO găsești oricând la Documente.'
     );
   });
 
@@ -400,10 +414,11 @@ describe('the signing screen', () => {
       expect.anything()
     );
     expect(screen.getByTestId('signing-code-sent').textContent).toContain(
-      'Am trimis un cod la a***@example.ro.'
+      'L-am trimis pe email la a***@example.ro.'
     );
-    expect(screen.getByTestId('signing-code-sent').textContent).toContain(
-      'semnează cele 3 documente alese'
+    expect(screen.getByTestId('signing-sign').textContent).toBe('Semnează 3 documente');
+    expect(within(screen.getByTestId('signing-code-items')).getAllByRole('listitem')).toHaveLength(
+      3
     );
   });
 
@@ -445,11 +460,20 @@ describe('the signing screen', () => {
 
     const summary = await screen.findByTestId('signing-result-summary');
     expect(summary.dataset.outcome).toBe('partial');
-    const outcomes = screen.getAllByTestId('signing-outcome');
-    expect(outcomes.map((outcome) => outcome.dataset.signed)).toEqual(['true', 'true', 'false']);
-    expect(within(outcomes[2]!).getByTestId('signing-outcome-reason').textContent).toContain(
+    expect(summary.textContent).toBe(
+      'Nu s-a semnat totS-au semnat 2 din 3. Ce ai semnat rămâne semnat.'
+    );
+    const failed = within(screen.getByTestId('signing-failed')).getByRole('listitem');
+    expect(failed.textContent).toContain('Instruire introductiv-generală SU');
+    expect(within(failed).getByTestId('signing-outcome-reason').textContent).toContain(
       'Fișa era folosită chiar atunci de altă semnătură'
     );
+    const signed = within(screen.getByTestId('signing-signed')).getAllByRole('listitem');
+    expect(signed.map((item) => item.textContent)).toEqual([
+      expect.stringContaining('Actul adițional'),
+      expect.stringContaining('Instruire periodică SSM'),
+    ]);
+    expect(screen.queryByTestId('signing-todo')).toBeNull();
     await user.click(screen.getByTestId('signing-again'));
     const checks = await screen.findAllByTestId('signing-item-check');
     expect(checks.map((check) => check.getAttribute('aria-checked'))).toEqual([
@@ -481,7 +505,7 @@ describe('the signing screen', () => {
     await user.type(screen.getByTestId('signing-code'), '123456');
     await user.click(screen.getByTestId('signing-sign'));
     expect((await screen.findByTestId('signing-result-summary')).textContent).toBe(
-      'Ai semnat actul adițional. Specialistul îl vede semnat de tine.'
+      'Ai semnat actul adiționalÎl găsești oricând la Documente.'
     );
   });
 
@@ -641,6 +665,150 @@ describe('the signing screen', () => {
     });
     mountPortal(signedIn(), '/semneaza');
     expect(await screen.findByTestId('signing-nothing')).toBeTruthy();
+  });
+});
+
+describe('what a document in the list is', () => {
+  it('shows a training in the list itself, with who held it', async () => {
+    const user = userEvent.setup();
+    const items = await openItemsToSign();
+    const training = within(items[1]!);
+    expect(training.getByTestId('signing-item-details').hidden).toBe(true);
+    await user.click(training.getByTestId('signing-item-view'));
+    const details = training.getByTestId('signing-item-details');
+    expect(details.hidden).toBe(false);
+    expect(details.textContent).toBe(
+      'Instrucțiuni proprii pentru utilizarea fierăstrăului circular.1 oră și 30 de minute. Instructor: Radu Stan, Șef de atelier.'
+    );
+    expect(training.getByTestId('signing-item-check').getAttribute('aria-checked')).toBe('true');
+  });
+
+  it('opens the own test sheet from a real link', async () => {
+    mockQuery(useListPortalSignatureRequests, { items: [testSheetRequest] });
+    const items = await openItemsToSign();
+    const view = await within(items[1]!).findByRole('link', {
+      name: 'Vezi: Fișa de test la angajare SSM',
+    });
+    expect(view.getAttribute('target')).toBe('_blank');
+    expect(getPortalTestSheetLink).toHaveBeenCalledWith(
+      employee.participantId,
+      testSheetRequest.testSheet!.resultId,
+      expect.anything()
+    );
+  });
+});
+
+describe('the way out of signing', () => {
+  const path = (runtime: ReturnType<typeof mountPortal>) => runtime.router.state.location.pathname;
+
+  it('leaves the portal menu out and says which step it is', async () => {
+    const user = userEvent.setup();
+    mountPortal(signedIn(), '/semneaza');
+    await screen.findByTestId('signing-items');
+    expect(screen.queryByTestId('menu')).toBeNull();
+    expect(screen.queryByRole('contentinfo')).toBeNull();
+    expect(screen.getByTestId('focus-step').textContent).toBe('Pasul 1 din 3');
+    await user.click(screen.getByTestId('signing-send'));
+    await screen.findByTestId('signing-code');
+    expect(screen.getByTestId('focus-step').textContent).toBe('Pasul 2 din 3');
+  });
+
+  it('closes to the page the person came from', async () => {
+    const user = userEvent.setup();
+    mockQuery(useListPortalTrainingRecords, {
+      ...trainingRecords(),
+      items: [{ ...firstRecord, slots: [recordSlot('trainee', { state: 'pending' })] }],
+    });
+    const from = `/instruiri/${firstRecord.id}`;
+    const runtime = mountPortal(signedIn(), from);
+    await user.click(await screen.findByTestId('training-record-sign'));
+    await screen.findByTestId('signing-items');
+    await user.click(screen.getByTestId('focus-close'));
+    await screen.findByTestId('training-record-sign');
+    expect(path(runtime)).toBe(from);
+  });
+
+  it('closes to Acasă when it was opened from outside the portal', async () => {
+    const user = userEvent.setup();
+    const runtime = mountPortal(signedIn(), '/semneaza');
+    await screen.findByTestId('signing-items');
+    await user.click(screen.getByTestId('focus-close'));
+    await screen.findByTestId('home-todo');
+    expect(path(runtime)).toBe('/');
+  });
+
+  it('says nothing is signed yet before leaving a code unused', async () => {
+    const user = userEvent.setup();
+    const runtime = mountPortal(signedIn(), '/semneaza');
+    await user.click(await screen.findByTestId('signing-send'));
+    await screen.findByTestId('signing-code');
+
+    await user.click(screen.getByTestId('focus-close'));
+    expect((await screen.findByTestId('signing-leave')).textContent).toContain(
+      'Nu s-a semnat încă nimic cu acest cod.'
+    );
+    await user.click(screen.getByTestId('signing-leave-stay'));
+    await waitFor(() => expect(screen.queryByTestId('signing-leave')).toBeNull());
+    expect(screen.getByTestId('signing-code')).toBeTruthy();
+
+    await user.click(screen.getByTestId('focus-close'));
+    await user.click(await screen.findByTestId('signing-leave-go'));
+    await screen.findByTestId('home-todo');
+    expect(path(runtime)).toBe('/');
+  });
+
+  it('says the signing is running before leaving in the middle of it', async () => {
+    vi.mocked(signPortalSigningSession).mockReturnValueOnce(new Promise(() => {}));
+    const user = await askForCode();
+    await user.type(screen.getByTestId('signing-code'), '123456');
+    await user.click(screen.getByTestId('signing-sign'));
+    await user.click(screen.getByTestId('focus-close'));
+    expect((await screen.findByTestId('signing-leave')).textContent).toContain(
+      'Se semnează chiar acum'
+    );
+  });
+});
+
+describe('once everything is signed', () => {
+  const signEverything = async () => {
+    mockQuery(useListPortalSignatureRequests, { items: [requestA] });
+    mockQuery(useGetPortalSigningAgreementState, {
+      unavailable: null,
+      agreement: agreementSignedOnPaper,
+    });
+    vi.mocked(signPortalSigningSession).mockImplementationOnce(async () => {
+      mockQuery(useListPortalSignatureRequests, { items: [] });
+      return {
+        signed: [{ requestId: requestA.id, agreementState: 'signed_on_paper' }],
+        failed: [],
+        agreements: [],
+        statements: [],
+      };
+    });
+    const user = await askForCode();
+    await user.type(screen.getByTestId('signing-code'), '123456');
+    await user.click(screen.getByTestId('signing-sign'));
+    await screen.findByTestId('signing-result');
+    return user;
+  };
+
+  it('moves to the heading and lists what is left to do', async () => {
+    mockQuery(
+      useGetPortalTests,
+      portalTests({ ssm: { status: testStatus({ state: 'pending', awaitingTest: 'hiring' }) } })
+    );
+    await signEverything();
+    expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 }));
+    expect((await screen.findByTestId('signing-todo')).textContent).toContain(
+      'Susține testul la angajare SSM'
+    );
+    expect(screen.queryByTestId('home-sign')).toBeNull();
+  });
+
+  it('lists nothing more to do when nothing is left', async () => {
+    await signEverything();
+    expect(screen.getByTestId('focus-step').textContent).toBe('Pasul 3 din 3');
+    expect(screen.queryByTestId('signing-todo')).toBeNull();
   });
 });
 
@@ -831,12 +999,40 @@ describe('the client administrator', () => {
     await user.click(screen.getByTestId('signing-sign'));
 
     await screen.findByTestId('signing-result-summary');
-    const outcomes = screen.getAllByTestId('signing-outcome');
-    expect(outcomes[0]!.textContent).toContain(
-      'Pop Ana, semnat de lucrător pe 17 oct. 2026; ai semnat ca angajator.'
-    );
-    expect(outcomes[1]!.textContent).toContain(
-      'Stan Ana, semnat de lucrător pe 17 oct. 2026; semnezi ca angajator.'
+    const failed = screen.getByTestId('signing-failed').textContent;
+    expect(failed).toContain('Stan Ana: actul adiționalA semnat pe 17 octombrie 2026');
+    expect(failed).toContain('semnezi ca angajator');
+    const signed = screen.getByTestId('signing-signed').textContent;
+    expect(signed).toContain('Pop AnaA semnat pe 17 octombrie 2026');
+    expect(signed).not.toContain('semnezi');
+  });
+
+  it('says once that they sign as the employer, not beside each worker', async () => {
+    mountPortal(signedIn(), '/semneaza');
+    const items = await screen.findAllByTestId('signing-item');
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Actele adiționale');
+    expect(screen.getByTestId('signing-page').textContent).toContain('Tu semnezi ca angajator.');
+    expect(items[0]!.textContent).toBe('Pop AnaA semnat pe 17 octombrie 2026Vezi');
+  });
+
+  it('is not sent to Documente for what the workers signed with them', async () => {
+    vi.mocked(signPortalSigningSession).mockResolvedValueOnce({
+      statements: [],
+      signed: [],
+      failed: [],
+      agreements: [first, second].map((id) => ({
+        employeeId: id,
+        party: 'employer' as const,
+        signed: true,
+        reason: null,
+        agreementState: 'signed_electronically' as const,
+      })),
+    });
+    const user = await askForCode();
+    await user.type(screen.getByTestId('signing-code'), '123456');
+    await user.click(screen.getByTestId('signing-sign'));
+    expect((await screen.findByTestId('signing-result-summary')).textContent).toBe(
+      'Ai semnat 2 documente'
     );
   });
 
@@ -1013,6 +1209,26 @@ describe('the client administrator', () => {
       vi.unstubAllGlobals();
       openSpy.mockRestore();
     }
+  });
+
+  it('opens the text an administrator who is also a worker is about to sign, not the one in force', async () => {
+    mockQuery(useGetPortalMe, portalMe({ ...administrator, employeeId }));
+    mockQuery(useListPortalSigningAgreements, { items: [] });
+    vi.mocked(getPortalSigningAgreement).mockRejectedValue(new Error('offline'));
+    const tab = {
+      document: { write: vi.fn(), close: vi.fn(), title: '' },
+      close: vi.fn(),
+    } as unknown as Window;
+    vi.spyOn(window, 'open').mockReturnValueOnce(tab);
+    const user = userEvent.setup();
+    mountPortal(signedIn(), '/semneaza');
+    await user.click(await screen.findByTestId('agreement-pdf'));
+    await waitFor(() =>
+      expect(getPortalSigningAgreement).toHaveBeenCalledWith(
+        administrator.participantId,
+        expect.anything()
+      )
+    );
   });
 
   it('signs their own agreement as the employee when the administrator is one', async () => {

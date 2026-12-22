@@ -5,7 +5,7 @@ import { Button } from '@ssm-usor/ui/components/button';
 import { Label } from '@ssm-usor/ui/components/label';
 import { Notice } from '@ssm-usor/ui/components/notice';
 import { cn } from '@ssm-usor/ui/lib/utils';
-import { LoaderCircle } from 'lucide-react';
+import { LoaderCircle, PenLine } from 'lucide-react';
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 
 import {
@@ -16,9 +16,11 @@ import {
 } from '@/api/generated/api';
 import { isClientOutdatedError } from '@/api/http';
 import { CodeInput } from '@/components/code-input';
+import { StepHeading } from '@/components/focus-page';
 import type { Participation } from '@/features/participation/participation-context';
 import { useApiRequest } from '@/lib/request';
 
+import { LeaveSigningDialog } from './leave-signing-dialog';
 import {
   type CodeError,
   codeErrorOf,
@@ -77,9 +79,10 @@ export function SigningCodeStep({
   body,
   sentAt,
   resent,
-  summary,
+  signLabel,
   signingNote,
   backLabel,
+  children,
   onResent,
   onBack,
   onSigned,
@@ -89,9 +92,10 @@ export function SigningCodeStep({
   body: Parameters<typeof createPortalSigningSession>[1];
   sentAt: number;
   resent: boolean;
-  summary: ReactNode;
+  signLabel: string;
   signingNote?: ReactNode;
   backLabel: ReactNode;
+  children?: ReactNode;
   onResent: (session: SigningSessionResponse) => void;
   onBack: () => void;
   /** Returns why the code signed nothing the page waits for, to show beside the code. */
@@ -169,35 +173,27 @@ export function SigningCodeStep({
     }
   }
 
-  const hint = session.addressHint;
+  const hint = (
+    <span data-testid="signing-address-hint" className="font-semibold wrap-anywhere">
+      {session.addressHint}
+    </span>
+  );
 
   return (
     <div className="grid gap-5">
-      <div
-        className="grid gap-1.5 text-[0.9375rem] leading-relaxed"
-        data-testid="signing-code-sent"
-      >
-        <p data-replay-copy>
-          {session.channel === 'sms' ? (
-            <Trans>
-              Am trimis un cod prin SMS la{' '}
-              <span data-testid="signing-address-hint" className="font-semibold wrap-anywhere">
-                {hint}
-              </span>
-              .
-            </Trans>
-          ) : (
-            <Trans>
-              Am trimis un cod la{' '}
-              <span data-testid="signing-address-hint" className="font-semibold wrap-anywhere">
-                {hint}
-              </span>
-              .
-            </Trans>
-          )}
-        </p>
-        {summary}
-      </div>
+      {!spent && <LeaveSigningDialog signing={signing} />}
+      <StepHeading
+        title={<Trans>Scrie codul</Trans>}
+        description={
+          <span data-testid="signing-code-sent">
+            {session.channel === 'sms' ? (
+              <Trans>L-am trimis prin SMS la {hint}.</Trans>
+            ) : (
+              <Trans>L-am trimis pe email la {hint}.</Trans>
+            )}
+          </span>
+        }
+      />
       {resent && (
         <Notice variant="info" data-testid="signing-code-resent">
           <span data-replay-copy>
@@ -212,7 +208,7 @@ export function SigningCodeStep({
       )}
       <form className="grid gap-5" noValidate onSubmit={(event) => void sign(event)}>
         <div className="grid gap-2">
-          <Label data-replay-copy htmlFor="signing-code">
+          <Label data-replay-copy htmlFor="signing-code" className="sr-only">
             <Trans>Codul de semnare</Trans>
           </Label>
           <CodeInput
@@ -227,6 +223,7 @@ export function SigningCodeStep({
             disabled={spent}
             aria-invalid={Boolean(error)}
             aria-describedby={error ? 'signing-code-error' : undefined}
+            className="h-16 border-2 border-primary text-3xl font-medium md:text-3xl"
           />
           {error && (
             <p
@@ -252,6 +249,24 @@ export function SigningCodeStep({
           )}
         </div>
         {!spent && (
+          <p data-replay-copy className="text-[0.9375rem] text-muted-foreground tabular-nums">
+            <Trans>Codul e valabil 10 minute.</Trans>
+            {secondsLeft > 0 && (
+              <>
+                {' '}
+                {t({
+                  message: plural(secondsLeft, {
+                    one: 'Poți cere alt cod într-o secundă.',
+                    few: 'Poți cere alt cod în # secunde.',
+                    other: 'Poți cere alt cod în # de secunde.',
+                  }),
+                })}
+              </>
+            )}
+          </p>
+        )}
+        {children}
+        {!spent && (
           <Button
             type="submit"
             data-replay-copy
@@ -259,8 +274,12 @@ export function SigningCodeStep({
             className="h-12 w-full text-base"
             disabled={signing}
           >
-            {signing && <LoaderCircle aria-hidden="true" className="animate-spin" />}
-            {signing ? t`Se semnează…` : t`Semnează`}
+            {signing ? (
+              <LoaderCircle aria-hidden="true" className="animate-spin" />
+            ) : (
+              <PenLine aria-hidden="true" className="size-4.5" />
+            )}
+            {signing ? t`Se semnează…` : signLabel}
           </Button>
         )}
         {signing && signingNote && (
@@ -283,25 +302,27 @@ export function SigningCodeStep({
           </Notice>
         )
       )}
-      <div className="grid gap-1">
+      <div className="grid gap-1.5">
+        {(spent || secondsLeft === 0) && (
+          <Button
+            type="button"
+            variant={spent ? 'default' : 'link'}
+            data-replay-copy
+            data-testid="signing-resend"
+            className="h-12 w-full text-base"
+            disabled={secondsLeft > 0 || resend.busy || signing}
+            onClick={() => void requestAgain()}
+          >
+            {resend.busy && <LoaderCircle aria-hidden="true" className="animate-spin" />}
+            {secondsLeft > 0 ? t`Cere un cod nou în ${secondsLeft} s` : t`Cere un cod nou`}
+          </Button>
+        )}
         <Button
           type="button"
-          variant={spent ? 'default' : 'outline'}
-          data-replay-copy
-          data-testid="signing-resend"
-          className={cn('h-12 w-full', spent && 'text-base')}
-          disabled={secondsLeft > 0 || resend.busy || signing}
-          onClick={() => void requestAgain()}
-        >
-          {resend.busy && <LoaderCircle aria-hidden="true" className="animate-spin" />}
-          {secondsLeft > 0 ? t`Cere un cod nou în ${secondsLeft} s` : t`Cere un cod nou`}
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
+          variant="link"
           data-replay-copy
           data-testid="signing-back"
-          className="h-12 w-full"
+          className="h-12 w-full text-base"
           disabled={signing}
           onClick={onBack}
         >

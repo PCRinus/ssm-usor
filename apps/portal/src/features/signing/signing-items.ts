@@ -20,17 +20,13 @@ export type PortalSignatureRequest = PortalSignatureRequestsResponse['items'][nu
 type AwaitedAgreement = PortalSigningAgreementsResponse['items'][number];
 export type OwnAgreement = SigningAgreementResponse['agreement'];
 
+export type AgreementItem = { kind: 'agreement'; key: string; employeeId: string } & (
+  | { party: 'employee' }
+  | { party: 'employer'; employeeName: string; employeeSignedAt: string | null }
+);
+
 export type SigningItem =
-  | { kind: 'agreement'; key: string; employeeId: string; party: 'employee' }
-  | {
-      kind: 'agreement';
-      key: string;
-      employeeId: string;
-      party: 'employer';
-      employeeName: string;
-      employeeSignedAt: string | null;
-    }
-  | { kind: 'request'; key: string; request: PortalSignatureRequest };
+  AgreementItem | { kind: 'request'; key: string; request: PortalSignatureRequest };
 
 export const signingLimit = SIGNING_SESSION_MAX_ITEMS;
 

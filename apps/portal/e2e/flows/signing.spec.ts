@@ -78,9 +78,8 @@ test('an employee signs the agreement and a training with one code, and the clie
   await page.getByTestId('home-sign').click();
   const items = page.getByTestId('signing-item');
   await expect(items).toHaveCount(2);
-  await expect(items.nth(0)).toContainText('Actul adițional privind semnarea electronică');
+  await expect(items.nth(0)).toContainText('Actul adițional');
   await expect(items.nth(1)).toContainText('Instruire periodică SSM');
-  await expect(items.nth(1)).toContainText('semnezi ca instruit');
   const checks = page.getByTestId('signing-item-check');
   await expect(checks).toHaveCount(2);
   await expect(checks.nth(0)).toBeChecked();
@@ -94,9 +93,10 @@ test('an employee signs the agreement and a training with one code, and the clie
       'signed',
       { timeout: 120_000 }
     );
-    await expect(page.getByTestId('signing-outcome')).toHaveCount(2);
+    await expect(page.getByTestId('signing-result-summary')).toContainText('Ai semnat 2 documente');
 
-    await page.getByTestId('signing-trainings').click();
+    await page.getByTestId('signing-home').click();
+    await openPlace(page, 'instruiri');
     await expect(page.getByTestId('training-item')).toHaveCount(1);
     await expect(page.getByTestId('training-todo')).toHaveCount(0);
     await page.getByTestId('training-item').click();
@@ -124,6 +124,7 @@ test('an employee signs the agreement and a training with one code, and the clie
     await openPlace(page, 'home');
     await expect(page.getByTestId('home-todo')).toContainText('Ai terminat tot');
   } else {
+    await page.getByTestId('focus-close').click();
     await openPlace(page, 'documente');
     await expect(page.getByTestId('documents-agreement')).toContainText('De semnat');
   }
@@ -148,7 +149,8 @@ test('an employee signs the agreement and a training with one code, and the clie
   await expect(row).toContainText('Pop Ana');
   await row.getByTestId('agreement-sign').click();
   await expect(page.getByTestId('signing-item-check')).toHaveCount(1);
-  await expect(page.getByTestId('signing-item')).toContainText('semnezi ca angajator');
+  await expect(page.getByTestId('signing-item')).toContainText('Pop Ana');
+  await expect(page.getByTestId('signing-page')).toContainText('Tu semnezi ca angajator.');
   await page.getByTestId('signing-send').click();
   await typeSigningCode(page, administratorEmail);
   await expect(page.getByTestId('signing-result-summary')).toHaveAttribute(

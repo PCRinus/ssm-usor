@@ -107,6 +107,25 @@ is to sign, one for each test and one for each statement. Nothing is shown while
 read. It sits on the menu button, except on
 _Acasă_ itself, and beside _Acasă_ in both lists.
 
+**Pages with one thing to do** (`FocusPage` in `src/components/focus-page.tsx`) leave out the
+header, the menu and the footer, so that nobody walks off by mistake. The route says so with
+`staticData: { focusPage: true }`, which `PortalShell` reads, and the page renders `FocusPage`: a
+cross, the title, the step and a line of progress, then one column of 37.5 rem with its buttons at
+the end of the content. The cross goes back to where the person came from in the portal, or to
+_Acasă_ when the page was opened from outside; a link from one such page to another replaces it in
+the history, so the cross never leads back into a finished one. When the step changes the page
+scrolls up and its heading takes focus, unless the step opens with a field that already has it.
+Signing (`/semneaza`) is one of them.
+
+**Signing** (`src/features/signing/signing-page.tsx`) has three steps: what to sign, the code, and
+the result. Each document has _Vezi_: the addendum and the person's own test sheet open as PDFs, a
+training shows its text, duration and instructor in the list, since one training has no PDF of its
+own. A person is told in what role they sign only when it is not their own signature as a trainee.
+Leaving while a code waits, or while it signs, asks first (`LeaveSigningDialog`). When all is
+signed the page lists what is left to do; when something is not, it says so first, with the reason,
+and what stayed signed. The reasons only the specialist can act on read the same (`refusedWith` in
+`signing-messages.ts`).
+
 The header stays in view while scrolling, except on a phone on its side. The viewport meta has
 `viewport-fit=cover`, without which `env(safe-area-inset-bottom)` is zero on iOS. The root is
 `min-h-svh`: the small viewport unit is the stable one there, where `dvh` resizes as Safari's

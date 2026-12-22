@@ -161,16 +161,16 @@ function StatementSteps({
           className="max-w-xl"
         />
       )}
-      <PageHeader
-        eyebrow={statement.clientName}
-        title={
-          step.kind === 'code'
-            ? t`Scrie codul`
-            : step.kind === 'notice'
+      {step.kind !== 'code' && (
+        <PageHeader
+          eyebrow={statement.clientName}
+          title={
+            step.kind === 'notice'
               ? t`Înainte să scrii declarația`
               : t`Declarația despre evenimentul din ${day}`
-        }
-      />
+          }
+        />
+      )}
       {step.kind === 'notice' && (
         <section className={cn(cardClass, 'grid max-w-3xl gap-6 p-5 sm:p-7')}>
           {isDeclaration(statement) ? (
@@ -258,11 +258,7 @@ function StatementSteps({
             body={{ requestIds: [], statementIds: [statement.id] }}
             sentAt={step.sentAt}
             resent={step.resent}
-            summary={
-              <p className="text-foreground/80">
-                <Trans>Codul e valabil 10 minute și semnează declarația.</Trans>
-              </p>
-            }
+            signLabel={t`Semnează declarația`}
             backLabel={<Trans>Înapoi la declarație</Trans>}
             onResent={(session) =>
               setStep({ kind: 'code', session, sentAt: Date.now(), resent: true })

@@ -13,6 +13,11 @@ export type Todo =
   | ({ kind: 'test' } & AwaitingTest)
   | { kind: 'statement'; statement: PortalStatementListItemsItem };
 
+export const todoKeyOf = (todo: Todo) => {
+  if (todo.kind === 'sign') return 'sign';
+  return todo.kind === 'test' ? `${todo.domain}-${todo.test}` : todo.statement.id;
+};
+
 export function useTodos(participation: Participation) {
   const apiRequest = useApiRequest();
   const { participantId } = participation;

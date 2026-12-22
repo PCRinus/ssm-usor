@@ -180,6 +180,7 @@ function AgreementRow({
       <span className="flex gap-2">
         <AgreementPdfButton
           participation={participation}
+          party="employer"
           employeeId={item.employee.id}
           signedAt={item.awaitingEmployer ? employeeSignedAt : agreement.employerSignedAt}
           lazy

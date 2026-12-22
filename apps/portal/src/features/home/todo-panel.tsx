@@ -16,7 +16,7 @@ import type { SigningItem } from '@/features/signing/signing-items';
 import { romanianDayOf, useFormatConjunction, useFormatDate, useFormatNames } from '@/lib/format';
 import { testTodoMessage } from '@/lib/labels';
 
-import type { Todo, useTodos } from './todo';
+import { type Todo, todoKeyOf, type useTodos } from './todo';
 
 const linkClass =
   'flex w-full items-center gap-3 rounded-[0.625rem] bg-card p-3 text-left transition-colors hover:bg-muted/50 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none';
@@ -36,7 +36,7 @@ export function TodoPanel({ todos, isError, refetch }: ReturnType<typeof useTodo
           </h2>
           <ul className="grid gap-2">
             {todos.map((todo) => (
-              <li key={keyOf(todo)} data-testid="home-todo-item" data-kind={todo.kind}>
+              <li key={todoKeyOf(todo)} data-testid="home-todo-item" data-kind={todo.kind}>
                 <TodoLink todo={todo} />
               </li>
             ))}
@@ -71,19 +71,14 @@ export function TodoPanel({ todos, isError, refetch }: ReturnType<typeof useTodo
   );
 }
 
-const keyOf = (todo: Todo) => {
-  if (todo.kind === 'sign') return 'sign';
-  return todo.kind === 'test' ? `${todo.domain}-${todo.test}` : todo.statement.id;
-};
-
-function TodoLink({ todo }: { todo: Todo }) {
+export function TodoLink({ todo, replace = false }: { todo: Todo; replace?: boolean }) {
   const { t, i18n } = useLingui();
   const formatDate = useFormatDate();
   const signing = useSigningText();
 
   if (todo.kind === 'sign') {
     return (
-      <Link to="/semneaza" data-testid="home-sign" className={linkClass}>
+      <Link to="/semneaza" replace={replace} data-testid="home-sign" className={linkClass}>
         <TodoContent icon={PenLine} {...signing(todo.items)} />
       </Link>
     );
@@ -93,6 +88,7 @@ function TodoLink({ todo }: { todo: Todo }) {
       <Link
         to="/instruiri/test/$domain/$test"
         params={{ domain: todo.domain, test: todo.test }}
+        replace={replace}
         data-testid="home-test"
         className={linkClass}
       >
@@ -119,6 +115,7 @@ function TodoLink({ todo }: { todo: Todo }) {
     <Link
       to="/declaratii/$statementId"
       params={{ statementId: statement.id }}
+      replace={replace}
       data-testid="home-statement"
       className={linkClass}
     >

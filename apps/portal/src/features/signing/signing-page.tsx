@@ -1,15 +1,13 @@
-import type { MessageDescriptor } from '@lingui/core';
-import { msg, plural } from '@lingui/core/macro';
+import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useSecondsLeft } from '@ssm-usor/spa-runtime/countdown';
 import { Button } from '@ssm-usor/ui/components/button';
 import { Checkbox } from '@ssm-usor/ui/components/checkbox';
 import { Label } from '@ssm-usor/ui/components/label';
 import { Notice } from '@ssm-usor/ui/components/notice';
-import { cn } from '@ssm-usor/ui/lib/utils';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { CircleAlert, CircleCheck, LoaderCircle } from 'lucide-react';
+import { LoaderCircle } from 'lucide-react';
 import { type FormEvent, useEffect, useId, useState } from 'react';
 
 import {
@@ -18,20 +16,27 @@ import {
   type SignSessionResponse,
 } from '@/api/generated/api';
 import { apiErrorReason, isClientOutdatedError } from '@/api/http';
-import { cardClass, Page, PageFailed, PageHeader, PageLoading } from '@/components/page';
+import { FocusPage, StepHeading, SuccessBadge } from '@/components/focus-page';
+import { PageFailed, PageLoading } from '@/components/page';
+import { Rows, Section } from '@/components/rows';
+import { todoKeyOf, useTodos } from '@/features/home/todo';
+import { TodoLink } from '@/features/home/todo-panel';
 import {
   type Participation,
   useParticipation,
 } from '@/features/participation/participation-context';
 import { useReloadContext } from '@/features/reload/reload-store';
-import { TrainingMaterial } from '@/features/training/training-material';
-import { useFormatDuration } from '@/lib/format';
 import { useApiRequest } from '@/lib/request';
 
-import { AgreementPdfButton } from './agreement-pdf-button';
-import { SigningCodeStep, SigningSteps } from './signing-code-step';
-import { outcomesOf, type SessionFailure, sessionFailureOf } from './signing-failures';
+import { SigningCodeStep } from './signing-code-step';
+import {
+  type Outcome,
+  outcomesOf,
+  type SessionFailure,
+  sessionFailureOf,
+} from './signing-failures';
 import { SigningItemText } from './signing-item-text';
+import { SigningItemView } from './signing-item-view';
 import {
   agreementKey,
   agreementsSettledFor,
@@ -64,6 +69,11 @@ function sessionBody(items: SigningItem[]) {
   return agreementEmployeeIds.length > 0 ? { requestIds, agreementEmployeeIds } : { requestIds };
 }
 
+const stepNumbers: Record<Step['kind'], number> = { choose: 1, code: 2, result: 3 };
+
+const onlyEmployerAgreements = (items: SigningItem[]) =>
+  items.every((item) => item.kind === 'agreement' && item.party === 'employer');
+
 const keysOf = (items: SigningItem[]) => new Set(items.map((item) => item.key));
 
 const signedAnything = (result: SignSessionResponse) =>
@@ -78,17 +88,27 @@ export function SigningPage({
   recordOnly?: string;
   agreementsOnly?: boolean;
 }) {
+  const { t } = useLingui();
   const participation = useParticipation();
   const [step, setStep] = useState<Step>({ kind: 'choose', choice: null });
   const [signedBefore, setSignedBefore] = useState(false);
   useReloadContext(step.kind === 'result' ? { kind: 'other' } : { kind: 'signing', signedBefore });
 
+  const list = useSigningItems(participation);
+  const nothing =
+    step.kind === 'choose' && !list.isPending && !list.isError && list.items.length === 0;
+
   return (
-    <Page testId="signing-page" className="max-w-[44rem]">
-      <StepHeader step={step.kind} />
+    <FocusPage
+      testId="signing-page"
+      title={t`Semnezi`}
+      progress={nothing ? undefined : { at: stepNumbers[step.kind], of: 3 }}
+      screen={step.kind}
+    >
       {step.kind === 'choose' && (
         <ChooseStep
           participation={participation}
+          list={list}
           agreementOnly={agreementOnly}
           recordOnly={recordOnly}
           agreementsOnly={agreementsOnly}
@@ -122,28 +142,7 @@ export function SigningPage({
           onAgain={(unsigned) => setStep({ kind: 'choose', choice: keysOf(unsigned) })}
         />
       )}
-    </Page>
-  );
-}
-
-function StepHeader({ step }: { step: Step['kind'] }) {
-  const { t } = useLingui();
-  const steps: { kind: Step['kind']; label: string }[] = [
-    { kind: 'choose', label: t`Alegi` },
-    { kind: 'code', label: t`Codul` },
-    { kind: 'result', label: t`Gata` },
-  ];
-  const current = steps.findIndex((each) => each.kind === step);
-  const titles: Record<Step['kind'], string> = {
-    choose: t`Ce semnezi`,
-    code: t`Scrie codul`,
-    result: t`Rezultatul`,
-  };
-  return (
-    <div className="grid gap-4">
-      <SigningSteps labels={steps.map((each) => each.label)} current={current} />
-      <PageHeader replayCopy title={titles[step]} />
-    </div>
+    </FocusPage>
   );
 }
 
@@ -173,6 +172,7 @@ function startingChoice(
 
 function ChooseStep({
   participation,
+  list,
   agreementOnly,
   recordOnly,
   agreementsOnly,
@@ -180,6 +180,7 @@ function ChooseStep({
   onSent,
 }: {
   participation: Participation;
+  list: ReturnType<typeof useSigningItems>;
   agreementOnly?: string;
   recordOnly?: string;
   agreementsOnly?: boolean;
@@ -190,7 +191,7 @@ function ChooseStep({
   const { t, i18n } = useLingui();
   const apiRequest = useApiRequest();
   const queryClient = useQueryClient();
-  const { items, ownAgreement, isPending, isError, refetch } = useSigningItems(participation);
+  const { items, ownAgreement, isPending, isError, refetch } = list;
   const [choice, setChoice] = useState<ReadonlySet<string> | null>(initialChoice);
   const [sending, setSending] = useState(false);
   const [failure, setFailure] = useState<SessionFailure | null>(null);
@@ -201,11 +202,9 @@ function ChooseStep({
   if (isError) return <PageFailed onRetry={refetch} />;
   if (items.length === 0) {
     return (
-      <div data-testid="signing-nothing" className="grid gap-4">
-        <p data-replay-copy className="text-[0.9375rem] leading-relaxed text-foreground/80">
-          <Trans>Nimic nu mai așteaptă semnătura ta.</Trans>
-        </p>
-        <Button asChild variant="outline" className="h-12 sm:w-fit">
+      <div data-testid="signing-nothing" className="grid gap-5">
+        <StepHeading title={<Trans>Nimic nu mai așteaptă semnătura ta</Trans>} />
+        <Button asChild className="h-12 text-base">
           <Link data-replay-copy to="/">
             <Trans>Înapoi la Acasă</Trans>
           </Link>
@@ -216,6 +215,7 @@ function ChooseStep({
 
   const chosen = choice ?? startingChoice(items, agreementOnly, recordOnly, agreementsOnly);
   const selected = items.filter((item) => chosen.has(item.key));
+  const employerOnly = onlyEmployerAgreements(items);
   const overLimit = selected.length > signingLimit;
   const toggle = (key: string) => {
     const next = new Set(chosen);
@@ -270,12 +270,22 @@ function ChooseStep({
 
   return (
     <form className="grid gap-5" noValidate onSubmit={(event) => void send(event)}>
-      <p data-replay-copy className="text-[0.9375rem] leading-relaxed text-foreground/80">
-        <Trans>
-          Bifează ce vrei să semnezi. Îți trimitem un cod, iar codul semnează doar ce ai bifat.
-        </Trans>
-      </p>
-      <ul className={cn(cardClass, 'divide-y overflow-hidden')} data-testid="signing-items">
+      {employerOnly ? (
+        <StepHeading
+          title={<Trans>Actele adiționale</Trans>}
+          description={
+            <Trans>
+              Prin ele, lucrătorii acceptă să semneze în portal. Tu semnezi ca angajator.
+            </Trans>
+          }
+        />
+      ) : (
+        <StepHeading
+          title={<Trans>Ce semnezi</Trans>}
+          description={<Trans>Semnezi doar ce ai bifat.</Trans>}
+        />
+      )}
+      <Rows testId="signing-items">
         {items.map((item) => (
           <ChooseRow
             key={item.key}
@@ -283,10 +293,20 @@ function ChooseStep({
             participation={participation}
             checked={chosen.has(item.key)}
             onToggle={() => toggle(item.key)}
+            employerOnly={employerOnly}
             agreementsSigned={agreementsSigned}
           />
         ))}
-      </ul>
+      </Rows>
+      <p
+        className="text-[0.9375rem] text-muted-foreground"
+        data-testid="signing-selected-count"
+        aria-live="polite"
+      >
+        {selected.length === 0
+          ? t`Nu ai bifat nimic.`
+          : t`Ai bifat ${selected.length} din ${items.length}.`}
+      </p>
       {ownRecordsWithoutAgreement && (
         <Notice variant="warning" data-testid="signing-agreement-warning">
           <Trans>
@@ -296,7 +316,7 @@ function ChooseStep({
         </Notice>
       )}
       {overLimit && (
-        <Notice variant="warning" data-testid="signing-limit">
+        <Notice variant="warning" id="signing-limit" data-testid="signing-limit">
           {t`Cu un cod semnezi cel mult ${signingLimit} de documente. Debifează ${selected.length - signingLimit}; pe celelalte le semnezi apoi cu alt cod.`}
         </Notice>
       )}
@@ -317,30 +337,19 @@ function ChooseStep({
           </Notice>
         )
       )}
-      <div className="grid gap-2">
-        <Button
-          type="submit"
-          data-replay-copy
-          data-testid="signing-send"
-          className="h-12 w-full text-base sm:w-fit sm:px-8"
-          disabled={
-            sending ||
-            selected.length === 0 ||
-            overLimit ||
-            secondsLeft > 0 ||
-            Boolean(failure?.sms)
-          }
-          aria-describedby={overLimit ? 'signing-limit' : undefined}
-        >
-          {sending && <LoaderCircle aria-hidden="true" className="animate-spin" />}
-          {sending ? t`Se trimite…` : t`Trimite codul`}
-        </Button>
-        <p className="text-sm text-muted-foreground" data-testid="signing-selected-count">
-          {selected.length === 0
-            ? t`Nu ai bifat nimic.`
-            : t`Ai bifat ${selected.length} din ${items.length}.`}
-        </p>
-      </div>
+      <Button
+        type="submit"
+        data-replay-copy
+        data-testid="signing-send"
+        className="h-12 text-base"
+        disabled={
+          sending || selected.length === 0 || overLimit || secondsLeft > 0 || Boolean(failure?.sms)
+        }
+        aria-describedby={overLimit ? 'signing-limit' : undefined}
+      >
+        {sending && <LoaderCircle aria-hidden="true" className="animate-spin" />}
+        {sending ? t`Se trimite…` : t`Trimite codul`}
+      </Button>
     </form>
   );
 }
@@ -350,55 +359,42 @@ function ChooseRow({
   participation,
   checked,
   onToggle,
+  employerOnly,
   agreementsSigned,
 }: {
   item: SigningItem;
   participation: Participation;
   checked: boolean;
   onToggle: () => void;
+  employerOnly: boolean;
   agreementsSigned: ReadonlySet<string>;
 }) {
-  const { t } = useLingui();
-  const formatDuration = useFormatDuration();
   const id = useId();
-  const record = item.kind === 'request' ? item.request.record : null;
   return (
-    <li data-testid="signing-item" data-kind={item.kind} className="grid gap-2 px-4 py-3.5 sm:px-5">
-      <div className="flex items-start gap-3.5">
+    <li
+      data-testid="signing-item"
+      data-kind={item.kind}
+      className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center"
+    >
+      <Label
+        htmlFor={id}
+        className="col-span-2 grid cursor-pointer grid-cols-subgrid items-center gap-3 self-stretch py-2.5 pl-4 text-base font-normal"
+      >
         <Checkbox
           id={id}
           data-testid="signing-item-check"
           checked={checked}
           onCheckedChange={onToggle}
-          className="mt-0.5 size-6 rounded-md [&_svg]:size-4.5"
+          className="size-6.5 rounded-[0.4375rem] [&_svg]:size-4.5"
         />
-        <Label htmlFor={id} className="block min-w-0 flex-1 cursor-pointer font-normal">
-          <SigningItemText
-            item={item}
-            ownEmployeeId={participation.employeeId}
-            agreementsSigned={agreementsSigned}
-          />
-        </Label>
-      </div>
-      <div className="grid gap-1.5 pl-9.5">
-        {record && (
-          <>
-            <p className="text-[0.8125rem] text-muted-foreground">
-              {record.trainer.jobTitle
-                ? t`${formatDuration(record.durationMinutes)}. Instructor ${record.trainer.name}, ${record.trainer.jobTitle}.`
-                : t`${formatDuration(record.durationMinutes)}. Instructor ${record.trainer.name}.`}
-            </p>
-            <TrainingMaterial text={record.material} />
-          </>
-        )}
-        {item.kind === 'agreement' && (
-          <AgreementPdfButton
-            participation={participation}
-            employeeId={item.employeeId}
-            signedAt={item.party === 'employer' ? item.employeeSignedAt : null}
-          />
-        )}
-      </div>
+        <SigningItemText
+          item={item}
+          ownEmployeeId={participation.employeeId}
+          employerOnly={employerOnly}
+          agreementsSigned={agreementsSigned}
+        />
+      </Label>
+      <SigningItemView item={item} participation={participation} />
     </li>
   );
 }
@@ -431,38 +427,13 @@ function CodeStep({
       body={sessionBody(items)}
       sentAt={sentAt}
       resent={resent}
-      summary={
-        <>
-          <p className="text-foreground/80">
-            {t({
-              message: plural(count, {
-                one: 'Codul e valabil 10 minute și semnează documentul ales.',
-                few: 'Codul e valabil 10 minute și semnează cele # documente alese.',
-                other: 'Codul e valabil 10 minute și semnează cele # de documente alese.',
-              }),
-            })}
-          </p>
-          <details data-testid="signing-code-items" className="group text-sm">
-            <summary
-              data-replay-copy
-              className="flex min-h-11 cursor-pointer items-center font-medium"
-            >
-              <Trans>Ce semnează codul</Trans>
-            </summary>
-            <ul className={cn(cardClass, 'divide-y overflow-hidden')}>
-              {items.map((item) => (
-                <li key={item.key} className="px-4 py-3 sm:px-5">
-                  <SigningItemText
-                    item={item}
-                    ownEmployeeId={participation.employeeId}
-                    warnings={false}
-                  />
-                </li>
-              ))}
-            </ul>
-          </details>
-        </>
-      }
+      signLabel={t({
+        message: plural(count, {
+          one: 'Semnează documentul',
+          few: 'Semnează # documente',
+          other: 'Semnează # de documente',
+        }),
+      })}
       signingNote={<Trans>Fiecare document se semnează pe rând; poate dura câteva secunde.</Trans>}
       backLabel={<Trans>Schimbă ce semnezi</Trans>}
       onResent={onResent}
@@ -471,23 +442,45 @@ function CodeStep({
         onSigned(result);
         return null;
       }}
-    />
+    >
+      <details data-testid="signing-code-items">
+        <summary
+          data-replay-copy
+          className="flex min-h-11 cursor-pointer items-center text-[0.9375rem] font-medium underline underline-offset-4"
+        >
+          <Trans>Ce semnează codul</Trans>
+        </summary>
+        <ItemRows items={items} participation={participation} />
+      </details>
+    </SigningCodeStep>
   );
 }
 
-function oneSignedMessage(item: SigningItem, ownEmployeeId: string | null): MessageDescriptor {
-  if (item.kind === 'agreement') {
-    return item.party === 'employee'
-      ? msg`Ai semnat actul adițional. Specialistul îl vede semnat de tine.`
-      : msg`Ai semnat actul adițional ca angajator.`;
-  }
-  const own = item.request.employee.id === ownEmployeeId;
-  if (item.request.kind === 'test_sheet') {
-    return own ? msg`Ai semnat fișa de test.` : msg`Ai semnat fișa de test a lucrătorului.`;
-  }
-  return own
-    ? msg`Ai semnat instruirea. Semnătura e pe fișa ta.`
-    : msg`Ai semnat instruirea. Semnătura e pe fișa lucrătorului.`;
+function ItemRows({
+  items,
+  participation,
+  signed,
+}: {
+  items: SigningItem[];
+  participation: Participation;
+  signed?: boolean;
+}) {
+  const employerOnly = onlyEmployerAgreements(items);
+  return (
+    <Rows>
+      {items.map((item) => (
+        <li key={item.key} className="px-4 py-3">
+          <SigningItemText
+            item={item}
+            ownEmployeeId={participation.employeeId}
+            employerOnly={employerOnly}
+            warnings={false}
+            signed={signed}
+          />
+        </li>
+      ))}
+    </Rows>
+  );
 }
 
 function ResultStep({
@@ -501,106 +494,184 @@ function ResultStep({
   result: SignSessionResponse;
   onAgain: (unsigned: SigningItem[]) => void;
 }) {
-  const { t, i18n } = useLingui();
   const queryClient = useQueryClient();
+  const [refreshed, setRefreshed] = useState(false);
   const outcomes = outcomesOf(items, result);
-  const signedOutcomes = outcomes.filter((outcome) => outcome.signed);
-  const signed = signedOutcomes.length;
-  const failed = outcomes.length - signed;
+  const failed = outcomes.filter((outcome) => !outcome.signed);
+  const signed = outcomes.filter((outcome) => outcome.signed).map(({ item }) => item);
 
+  // Until the lists come back without what was just signed, they would ask for it again.
   useEffect(() => {
-    void invalidateSigningQueries(queryClient);
+    void invalidateSigningQueries(queryClient).then(() => setRefreshed(true));
   }, [queryClient]);
 
   return (
     <div className="grid gap-5" data-testid="signing-result">
-      {failed === 0 ? (
-        <Notice variant="success" data-testid="signing-result-summary" data-outcome="signed">
-          {signed === 1
-            ? i18n._(oneSignedMessage(signedOutcomes[0]!.item, participation.employeeId))
-            : t({
-                message: plural(signed, {
-                  one: 'Ai semnat documentul.',
-                  few: 'Ai semnat cele # documente.',
-                  other: 'Ai semnat cele # de documente.',
-                }),
-              })}
-        </Notice>
+      {failed.length === 0 ? (
+        <Signed participation={participation} items={signed} refreshed={refreshed} />
       ) : (
-        <Notice
-          variant={signed === 0 ? 'destructive' : 'warning'}
-          data-testid="signing-result-summary"
-          data-outcome={signed === 0 ? 'failed' : 'partial'}
-        >
-          {signed === 0
-            ? t`Nu s-a semnat nimic. Vezi mai jos de ce.`
-            : t`S-au semnat ${signed} din ${outcomes.length}. Vezi mai jos ce a rămas nesemnat și de ce.`}
-        </Notice>
+        <PartlySigned
+          participation={participation}
+          failed={failed}
+          signed={signed}
+          onAgain={() => onAgain(failed.map(({ item }) => item))}
+        />
       )}
-      <ul className={cn(cardClass, 'divide-y overflow-hidden')}>
-        {outcomes.map(({ item, signed: isSigned, reason }) => (
-          <li
-            key={item.key}
-            data-testid="signing-outcome"
-            data-signed={isSigned}
-            className="flex items-start gap-3 px-4 py-3.5 sm:px-5"
-          >
-            {isSigned ? (
-              <CircleCheck
-                aria-label={t`Semnat`}
-                className="mt-0.5 size-5 shrink-0 text-success-foreground"
-              />
+    </div>
+  );
+}
+
+const isOwn = (item: SigningItem, ownEmployeeId: string | null) =>
+  item.kind === 'agreement'
+    ? item.party === 'employee'
+    : item.request.employee.id === ownEmployeeId;
+
+function Signed({
+  participation,
+  items,
+  refreshed,
+}: {
+  participation: Participation;
+  items: SigningItem[];
+  refreshed: boolean;
+}) {
+  const { t } = useLingui();
+  const { todos, isPending, isError } = useTodos(participation);
+  const documents = (
+    <Link
+      to="/documente"
+      data-testid="signing-documents"
+      className="font-medium underline underline-offset-4"
+    >
+      <Trans>Documente</Trans>
+    </Link>
+  );
+  const only = items.length === 1 ? items[0]! : null;
+  return (
+    <>
+      <div className="grid gap-4" data-testid="signing-result-summary" data-outcome="signed">
+        <SuccessBadge />
+        <StepHeading
+          title={
+            !only
+              ? t({
+                  message: plural(items.length, {
+                    one: 'Ai semnat # document',
+                    few: 'Ai semnat # documente',
+                    other: 'Ai semnat # de documente',
+                  }),
+                })
+              : only.kind === 'agreement'
+                ? t`Ai semnat actul adițional`
+                : only.request.testSheet
+                  ? t`Ai semnat fișa de test`
+                  : t`Ai semnat instruirea`
+          }
+          description={
+            items.every((item) => isOwn(item, participation.employeeId)) &&
+            (!only ? (
+              <Trans>Le găsești oricând la {documents}.</Trans>
+            ) : only.kind === 'agreement' ? (
+              <Trans>Îl găsești oricând la {documents}.</Trans>
             ) : (
-              <CircleAlert
-                aria-label={t`Nesemnat`}
-                className="mt-0.5 size-5 shrink-0 text-destructive"
-              />
-            )}
-            <span className="grid min-w-0 gap-1">
+              <Trans>O găsești oricând la {documents}.</Trans>
+            ))
+          }
+        />
+      </div>
+      {refreshed && !isPending && !isError && todos.length > 0 && (
+        <Section title={t`Mai ai de făcut`} testId="signing-todo">
+          <Rows>
+            {todos.map((todo) => (
+              <li key={todoKeyOf(todo)}>
+                <TodoLink todo={todo} replace />
+              </li>
+            ))}
+          </Rows>
+        </Section>
+      )}
+      <Button asChild className="h-12 text-base">
+        <Link data-replay-copy to="/" data-testid="signing-home">
+          <Trans>Înapoi la Acasă</Trans>
+        </Link>
+      </Button>
+    </>
+  );
+}
+
+function PartlySigned({
+  participation,
+  failed,
+  signed,
+  onAgain,
+}: {
+  participation: Participation;
+  failed: Outcome[];
+  signed: SigningItem[];
+  onAgain: () => void;
+}) {
+  const { t, i18n } = useLingui();
+  const total = failed.length + signed.length;
+  return (
+    <>
+      <div
+        role="alert"
+        data-testid="signing-result-summary"
+        data-outcome={signed.length === 0 ? 'failed' : 'partial'}
+      >
+        {signed.length === 0 ? (
+          <StepHeading
+            title={<Trans>Nu s-a semnat nimic</Trans>}
+            description={<Trans>Vezi mai jos de ce.</Trans>}
+          />
+        ) : (
+          <StepHeading
+            title={<Trans>Nu s-a semnat tot</Trans>}
+            description={
+              <Trans>
+                S-au semnat {signed.length} din {total}. Ce ai semnat rămâne semnat.
+              </Trans>
+            }
+          />
+        )}
+      </div>
+      <Section title={t`Nesemnate`} testId="signing-failed">
+        <Rows>
+          {failed.map(({ item, reason }) => (
+            <li key={item.key} data-testid="signing-outcome" className="grid gap-1.5 px-4 py-3">
               <SigningItemText
                 item={item}
                 ownEmployeeId={participation.employeeId}
                 warnings={false}
-                signed={isSigned}
               />
-              {!isSigned && (
-                <span data-testid="signing-outcome-reason" className="text-sm text-destructive">
-                  {i18n._(reason ?? itemFailureMessages.signing_failed)}
-                </span>
-              )}
-            </span>
-          </li>
-        ))}
-      </ul>
-      <div className="grid gap-2 sm:flex">
-        <Button asChild className="h-12 text-base sm:px-6">
+              <span data-testid="signing-outcome-reason" className="text-sm text-destructive">
+                {i18n._(reason ?? itemFailureMessages.signing_failed)}
+              </span>
+            </li>
+          ))}
+        </Rows>
+      </Section>
+      {signed.length > 0 && (
+        <Section title={t`Semnate`} testId="signing-signed">
+          <ItemRows items={signed} participation={participation} signed />
+        </Section>
+      )}
+      <div className="grid gap-1.5">
+        <Button
+          type="button"
+          data-replay-copy
+          data-testid="signing-again"
+          className="h-12 text-base"
+          onClick={onAgain}
+        >
+          <Trans>Încearcă din nou</Trans>
+        </Button>
+        <Button asChild variant="link" className="h-12 text-base">
           <Link data-replay-copy to="/" data-testid="signing-home">
             <Trans>Înapoi la Acasă</Trans>
           </Link>
         </Button>
-        {failed > 0 ? (
-          <Button
-            type="button"
-            variant="outline"
-            data-replay-copy
-            data-testid="signing-again"
-            className="h-12"
-            onClick={() =>
-              onAgain(outcomes.filter((outcome) => !outcome.signed).map(({ item }) => item))
-            }
-          >
-            <Trans>Încearcă din nou</Trans>
-          </Button>
-        ) : (
-          participation.employeeId !== null && (
-            <Button asChild variant="outline" className="h-12">
-              <Link to="/instruiri" data-replay-copy data-testid="signing-trainings">
-                <Trans>Vezi instruirile</Trans>
-              </Link>
-            </Button>
-          )
-        )}
       </div>
-    </div>
+    </>
   );
 }

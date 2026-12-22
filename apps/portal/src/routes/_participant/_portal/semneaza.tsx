@@ -11,6 +11,7 @@ export const Route = createFileRoute('/_participant/_portal/semneaza')({
     ...('instruire' in search ? { instruire: String(search.instruire) } : {}),
     ...(search.doar === 'acte' ? { doar: 'acte' as const } : {}),
   }),
+  staticData: { focusPage: true },
   component: SigningRoute,
 });
 
