@@ -32,7 +32,7 @@ Apasă **Adaugă ofertă** pentru a deschide formularul. Câmpurile firmei și c
 
 Câmpul **Număr de lucrători** reține câți lucrători declară firma. După transformarea în client, numărul de lucrători vine din lista de lucrători.
 
-La **Persoană de contact**, adresa de email este cea la care vei putea trimite contractul. Fișierele încărcate la o ofertă rămân vizibile doar adminilor până când firma devine client (vezi [Alte documente](/clienti/fisiere/#alte-documente)).
+La **Persoană de contact**, adresa de email este cea la care vei putea trimite contractul. Fișierele încărcate la o ofertă sunt doar pentru admini. După transformare, un admin le poate deschide echipei (vezi [Alte documente](/clienti/fisiere/#alte-documente)).
 
 ## Stările contractului
 

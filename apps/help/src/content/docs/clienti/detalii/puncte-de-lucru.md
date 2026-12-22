@@ -75,7 +75,7 @@ Când este debifată:
 - sediul dispare din **Mijloace de apărare**, dar datele lui revin dacă bifezi din nou;
 - sediul nu poate fi ales pentru lucrători sau persoane responsabile. Persoanele legate dinainte apar pentru toate locurile de muncă.
 
-Nu o poți debifa fără alt punct de lucru activ sau cât timp lucrează acolo lucrători actuali. Dacă nu se mai lucrează într-un alt punct de lucru, [arhivează-l](#arhivarea-unui-punct-de-lucru).
+Nu o poți debifa fără alt punct de lucru activ sau cât timp lucrează acolo lucrători actuali. Un punct de lucru în care nu se mai lucrează nu are această opțiune: [arhivează-l](#arhivarea-unui-punct-de-lucru).
 
 ### Temeiul pentru sediul fără activitate
 

@@ -30,7 +30,7 @@ Documentele generate de aplicație sunt în **Documentație SSM** și **Document
 
 Poți încărca PDF, imagini JPEG și PNG, Word și Excel, de cel mult 25 MB fiecare, cu **Încarcă fișiere** sau trăgându-le peste listă. PDF-urile și imaginile se deschid într-un tab nou, iar fișierele Word și Excel se descarcă.
 
-Un admin poate marca un fișier **Doar pentru admini**, la încărcare sau din meniul fișierului. Specialiștii nu văd fișierul și nici numele lui. Fișierele unei oferte sunt doar pentru admini până când firma devine client. După transformare, un admin le poate deschide echipei.
+Un admin poate marca un fișier **Doar pentru admini**, la încărcare sau din meniul fișierului. Specialiștii nu văd fișierul și nici numele lui. Fișierele unei oferte sunt doar pentru admini. După transformare, un admin le poate deschide echipei.
 
 Cel care a încărcat un fișier și orice admin îi pot schimba numele și nota sau îl pot șterge definitiv din meniul fișierului.
 
