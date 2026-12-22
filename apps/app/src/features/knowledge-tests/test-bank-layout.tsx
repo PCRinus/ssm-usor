@@ -16,7 +16,7 @@ export function TestBankLayout() {
       <div className="mb-5">
         <div className="flex items-center gap-1.5">
           <h1 className="text-3xl font-semibold tracking-tight">Teste</h1>
-          <HelpLink topic="teste.pagina" label="Ajutor: Teste" />
+          <HelpLink topic="teste.cele-trei-teste" label="Ajutor: Teste" />
         </div>
         <p data-testid="test-bank-rules" className="mt-1 min-h-5 text-sm text-muted-foreground">
           {bank.data && sittingRules(bank.data)}

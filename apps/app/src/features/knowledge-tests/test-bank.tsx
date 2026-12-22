@@ -8,7 +8,6 @@ import { useRef, useState } from 'react';
 import { useHideTestQuestion, useRestoreTestQuestion } from '@/api/generated/api';
 import { apiErrorReason } from '@/api/http';
 import { useApi } from '@/api/use-api';
-import { HelpLink } from '@/components/help-link';
 import { LoadFailed } from '@/components/load-failed';
 
 import { DeleteQuestionDialog } from './delete-question-dialog';
@@ -108,9 +107,8 @@ export function TestBank({ domain, test }: { domain: TrainingDomain; test: Knowl
   return (
     <div data-testid="test-bank-test" data-domain={domain} data-test={test}>
       <div className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3.5 sm:px-6">
-        <p data-testid="test-bank-counts" className="flex items-center gap-1.5 text-sm">
+        <p data-testid="test-bank-counts" className="text-sm">
           {bankTestCounts(bankTest, minimum)}
-          <HelpLink topic="teste.extragere" label="Ajutor: Cum se alcătuiește un test" />
         </p>
         <Button
           ref={addRef}

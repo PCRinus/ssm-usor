@@ -266,7 +266,6 @@ function QuestionForm({
             id="test-question-citation"
             label="Temeiul"
             mark="optional"
-            help="teste.temei"
             error={errors.citation}
             hint="Articolul pe care se sprijină întrebarea, de exemplu „HG 1425/2006, art. 89”."
           >

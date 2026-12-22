@@ -19,7 +19,7 @@ export function ChangePanel({
   title: string;
   count?: number;
   icon?: LucideIcon;
-  help: { topic: HelpTopic; label: string };
+  help?: { topic: HelpTopic; label: string };
   testId: string;
   children: ReactNode;
 }) {
@@ -41,7 +41,7 @@ export function ChangePanel({
             {count}
           </span>
         )}
-        <HelpLink topic={help.topic} label={help.label} className="-ml-1" />
+        {help && <HelpLink topic={help.topic} label={help.label} className="-ml-1" />}
       </div>
       {children}
     </section>
