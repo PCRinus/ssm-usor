@@ -54,35 +54,32 @@ function periodArgs(policy: CreditPolicy) {
   };
 }
 
-export function creditsStore(db: AdminClient, hooks: CreditsHooks = {}) {
-  // What the extras can still give: what the month's blocks hold, plus the blocks the ceiling can
-  // still buy.
-  async function extras(
-    organizationId: string,
-    policy: CreditPolicy,
-    bought: { extra: number; extra_left: number }
-  ) {
-    // Blocks already bought stay usable whatever the extras are now: they are paid for.
-    const off = { extraLeft: bought.extra_left, extrasOn: false };
-    if (!policy.limited || policy.blockCents === null) return off;
-    const { data, error } = await db
-      .from('usage_extras')
-      .select('ceiling_cents')
-      .eq('organization_id', organizationId)
-      .eq('kind', 'credits')
-      .maybeSingle();
-    if (error) throw fromDatabaseError(error, 'credits ceiling');
-    if (!data) return off;
-    const blocks = Math.floor(data.ceiling_cents / policy.blockCents);
-    return {
-      extraLeft: bought.extra_left + Math.max(0, blocks * creditsExtra.blockCredits - bought.extra),
-      extrasOn: true,
-    };
+// What the extras can still give: what the month's blocks hold, plus the blocks the ceiling can
+// still buy.
+function extrasOf(
+  policy: CreditPolicy,
+  bought: { extra: number; extra_left: number },
+  ceilingCents: number | null
+) {
+  // Blocks already bought stay usable whatever the extras are now: they are paid for.
+  if (!policy.limited || policy.blockCents === null || ceilingCents === null) {
+    return { extraLeft: bought.extra_left, extrasOn: false };
   }
+  const blocks = Math.floor(ceilingCents / policy.blockCents);
+  return {
+    extraLeft: bought.extra_left + Math.max(0, blocks * creditsExtra.blockCredits - bought.extra),
+    extrasOn: true,
+  };
+}
 
+export function creditsStore(db: AdminClient, hooks: CreditsHooks = {}) {
   return {
     subscription: (organizationId: string) => loadEntitlementRow(db, organizationId),
-    async balance(organizationId: string, policy: CreditPolicy): Promise<Balance> {
+    async balance(
+      organizationId: string,
+      policy: CreditPolicy,
+      ceilingCents: number | null
+    ): Promise<Balance> {
       const { data, error } = await db
         .rpc('credit_balance', { p_organization_id: organizationId, ...periodArgs(policy) })
         .single();
@@ -94,7 +91,7 @@ export function creditsStore(db: AdminClient, hooks: CreditsHooks = {}) {
         balance: data.balance,
         giftLeft: data.gift_left,
         extra: data.extra,
-        ...(await extras(organizationId, policy, data)),
+        ...extrasOf(policy, data, ceilingCents),
       };
     },
     async charge(input: {

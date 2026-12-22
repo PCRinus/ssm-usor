@@ -46,7 +46,7 @@ With impersonation, `auth.uid()` and the session are the admin's own: an admin w
 
 Member routes (`requireMembership`) and portal routes (`requireParticipant`) therefore refuse a signed-out session on the request after sign-out, with no round trip added.
 
-`requireParticipant` first calls `accept_participant_invitations()`, before the check. That function runs as the caller, which the token can do through PostgREST anyway.
+`requireParticipant` first called `accept_participant_invitations()`, before the check. (Amended 2026-12-22.) It calls `resolve_participations()`, which accepts the invitations and reads the participations in one transaction, so a session that has ended accepts nothing.
 
 ### Routes that take a token without a membership
 
@@ -60,7 +60,7 @@ Member routes (`requireMembership`) and portal routes (`requireParticipant`) the
 | `POST /invitations/join`                                             | `accept_organization_invitation()` as the caller                           | Token only                                                                   |
 | `GET /releases`, `GET /releases/{tag}`, `POST /releases/acknowledge` | Row-level security as the caller                                           | Token only                                                                   |
 | `GET /companies/lookup`                                              | ANAF, for a member or an account with a confirmed email                    | Checked: `current_membership()`, then Supabase Auth for a caller without one |
-| Portal routes and the participant signing routes                     | Read with the secret key once the participation is known                   | Checked: `current_participations()`                                          |
+| Portal routes and the participant signing routes                     | Read with the secret key once the participation is known                   | Checked: `resolve_participations()`                                          |
 
 "Token only" means the route does nothing the token could not do through PostgREST itself.
 

@@ -306,6 +306,7 @@ const workplaceRow = {
   room_length_m: null,
   room_width_m: null,
   room_height_m: null,
+  employees: [{ count: 0 }],
 };
 const fireSafetyRow = {
   periodic_training_hours: 2,
@@ -432,14 +433,10 @@ const templateRows = [
 
 type Handler = (init?: RequestInit, url?: URL) => Response;
 
-// The current employees, counted as PostgREST counts them; by workplace when the request names one.
 const currentEmployees =
-  (total: number, byWorkplace: Record<string, number> = {}): Handler =>
-  (_init, url) => {
-    const workplaceId = url?.searchParams.get('workplace_id')?.replace(/^eq\./, '');
-    const count = workplaceId === undefined ? total : (byWorkplace[workplaceId] ?? 0);
-    return new Response(null, { headers: { 'content-range': `*/${count}` } });
-  };
+  (total: number): Handler =>
+  () =>
+    new Response(null, { headers: { 'content-range': `*/${total}` } });
 type Upstream =
   | 'organizations'
   | 'clients'
@@ -945,17 +942,17 @@ describe('GET /clients/{clientId}/documents/readiness', () => {
     });
   });
 
-  it('counts the current employees exactly, past the thousand rows a request returns, and per fixed space', async () => {
-    mockUpstream({ employees: currentEmployees(1500, { [workplaceRow.id]: 1500 }) });
+  it('counts the current employees in the database, all of them and per workplace', async () => {
+    mockUpstream({ employees: currentEmployees(1500) });
     const response = await request(`/clients/${clientId}/documents/readiness?set=fire_safety`);
     expect(documentReadinessResponseSchema.parse(await response.json()).currentEmployeeCount).toBe(
       1500
     );
-    const counted = calls('/rest/v1/employees', 'HEAD').map(({ url }) =>
-      url.searchParams.get('workplace_id')
-    );
-    expect(counted).toEqual(expect.arrayContaining([null, `eq.${workplaceRow.id}`]));
     expect(calls('/rest/v1/employees', 'GET')).toHaveLength(0);
+    const [workplaces] = calls('/rest/v1/client_workplaces', 'GET');
+    expect(workplaces!.url.searchParams.get('select')).toContain('employees(count)');
+    expect(workplaces!.url.searchParams.get('employees.status')).toBe('eq.active');
+    expect(workplaces!.url.searchParams.get('employees.archived_at')).toBe('is.null');
   });
 
   it('answers 404 for a client of another organization', async () => {
@@ -3844,6 +3841,22 @@ describe('the fire-safety set', () => {
     });
   });
 
+  it('prints how many employees work in each building', async () => {
+    mockUpstream({
+      employees: currentEmployees(12),
+      workplaces: () => Response.json([{ ...workplaceRow, employees: [{ count: 12 }] }]),
+      templates: () => Response.json([{ ...fireTemplateRows[0]!, type_key: 'fire_site_sheet' }]),
+      documents: (init) =>
+        init?.method === 'POST' ? Response.json({ id: fireDocumentId }) : Response.json([]),
+    });
+    const engine = await import('@ssm-usor/document-engine');
+    const render = vi
+      .spyOn(engine, 'renderTemplate')
+      .mockReturnValue({ document: new Uint8Array([80, 75, 3, 4]), usedNames: [], reads: [] });
+    expect((await generate('fire_safety')).status).toBe(201);
+    expect(JSON.stringify(render.mock.calls[0]![1])).toContain('Clădirea 1 (Sediul social) – 12');
+  });
+
   it('does not touch the other set when one is generated', async () => {
     mockUpstream({
       templates: () => Response.json([...templateRows, ...fireTemplateRows]),
@@ -5156,10 +5169,6 @@ describe("a documentation set's tab", () => {
     read('/rest/v1/rpc/active_test_questions', 'POST').map(
       ({ body }) => (body as { p_domain: string }).p_domain
     );
-  const workplaceCounts = () =>
-    [...read('/rest/v1/employees', 'HEAD'), ...read('/rest/v1/employees')].filter(({ url }) =>
-      url.searchParams.has('workplace_id')
-    ).length;
   const fireReads = () =>
     [
       '/rest/v1/client_fire_safety',
@@ -5168,9 +5177,7 @@ describe("a documentation set's tab", () => {
       '/rest/v1/fire_substances',
       '/rest/v1/fire_maintenance_items',
       '/rest/v1/fire_buildings',
-    ].flatMap((pathname) => read(pathname)).length +
-    ownInstructionsReads('fire_own_instructions') +
-    workplaceCounts();
+    ].flatMap((pathname) => read(pathname)).length + ownInstructionsReads('fire_own_instructions');
   const occupationalReads = () =>
     [
       '/rest/v1/organization_members',
@@ -5181,8 +5188,8 @@ describe("a documentation set's tab", () => {
     ].flatMap((pathname) => read(pathname)).length + ownInstructionsReads('own_instructions');
 
   const ceilings = {
-    list: { occupational: 20, fire: 23 },
-    readiness: { occupational: 18, fire: 21 },
+    list: { occupational: 20, fire: 22 },
+    readiness: { occupational: 18, fire: 20 },
   };
 
   for (const [route, label] of [
@@ -5205,7 +5212,7 @@ describe("a documentation set's tab", () => {
       expect(response.status).toBe(200);
       expect(occupationalReads()).toBe(0);
       expect(questionDomains()).toEqual(['su', 'su']);
-      expect(fireReads()).toBe(8);
+      expect(fireReads()).toBe(7);
       expect(fetchMock.mock.calls.length).toBeLessThanOrEqual(ceilings[label].fire);
     });
   }

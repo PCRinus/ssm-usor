@@ -5,10 +5,11 @@ import { smsPolicy, smsState } from './policy';
 import type { SmsUsageStore } from './store';
 
 export async function smsUsageOf(
-  store: Pick<SmsUsageStore, 'periodUsage' | 'smsCeiling'>,
+  store: Pick<SmsUsageStore, 'periodUsage'>,
   organizationId: string,
   row: EntitlementRow | null,
-  now: Date
+  now: Date,
+  smsCeilingCents: number | null
 ): Promise<BillingSmsUsage> {
   const policy = smsPolicy(row, now);
   if (!policy.sends) {
@@ -24,10 +25,8 @@ export async function smsUsageOf(
       state: 'none',
     };
   }
-  const [counts, ceilingCents] = await Promise.all([
-    store.periodUsage(organizationId, policy.period),
-    policy.extraCents === null ? null : store.smsCeiling(organizationId),
-  ]);
+  const counts = await store.periodUsage(organizationId, policy.period);
+  const ceilingCents = policy.extraCents === null ? null : smsCeilingCents;
   const included = policy.allowance === null ? null : policy.allowance + counts.granted;
   return {
     used: counts.used,

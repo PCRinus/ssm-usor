@@ -137,8 +137,7 @@ const participation = (kind: string, employee: string | null) => ({
 });
 
 const portal = (kind: string) => ({
-  '/rest/v1/rpc/accept_participant_invitations': () => 0,
-  '/rest/v1/rpc/current_participations': () => [
+  '/rest/v1/rpc/resolve_participations': () => [
     participation(kind, kind === 'employee' ? employeeId : null),
   ],
 });
@@ -725,7 +724,7 @@ describe('POST /portal/participants/{participantId}/signing-sessions', () => {
 
   it('decides the party per agreement for an administrator who is also the employee', async () => {
     participantUpstream('client_administrator', {
-      '/rest/v1/rpc/current_participations': () => [
+      '/rest/v1/rpc/resolve_participations': () => [
         participation('client_administrator', employeeId),
       ],
     });

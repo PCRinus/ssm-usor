@@ -88,7 +88,7 @@ export function extrasNoticeDeps(
         };
       }
       const policy = creditPolicy(row, now);
-      const balance = await credits.balance(organizationId, policy);
+      const balance = await credits.balance(organizationId, policy, null);
       return {
         periodStart: policy.period.start.toISOString(),
         periodEnd: policy.period.end.toISOString(),

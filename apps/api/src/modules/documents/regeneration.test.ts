@@ -178,12 +178,6 @@ function pageOf(
         ? typeKey === filter.slice(3)
         : filter.startsWith('not.') !== typeKey.startsWith('fire_');
   });
-  if (init?.method === 'HEAD') {
-    return new Response(null, {
-      status: 200,
-      headers: { 'Content-Range': `*/${matching.length}` },
-    });
-  }
   const offset = Number(url.searchParams.get('offset') ?? 0);
   const limit = Number(url.searchParams.get('limit') ?? matching.length);
   return Response.json(matching.slice(offset, offset + Math.min(limit, 1000)));
@@ -229,6 +223,7 @@ function mockUpstream(
   mockSignedInUpstream({
     '/rest/v1/documents_behind': ({ init, url }) =>
       handlers.behind ? handlers.behind(init, url) : pageOf(behindRows, init, url),
+    '/rest/v1/rpc/documents_behind_counts': () => ({ occupational_safety: 3, fire_safety: 1 }),
     '/rest/v1/document_template_versions': ({ init, url }) =>
       handlers.versions?.(init, url) ?? Response.json(templateVersionRows),
     '/rest/v1/rpc/start_regeneration_job': ({ init, url }) =>
@@ -495,27 +490,9 @@ describe('GET /documents/behind/summary', () => {
         },
       ],
     });
-    const heads = callsTo('/rest/v1/documents_behind', 'HEAD');
-    expect(heads.map(({ url }) => url.searchParams.get('type_key')).sort()).toEqual([
-      'like.fire\\_%',
-      'not.like.fire\\_%',
+    expect(callsTo('/rest/v1/rpc/documents_behind_counts').map(({ body }) => body)).toEqual([
+      { p_organization_id: organizationId },
     ]);
-    for (const call of heads) {
-      expect(call.url.searchParams.get('organization_id')).toBe(`eq.${organizationId}`);
-    }
-  });
-
-  it('counts past the rows one request answers', async () => {
-    mockUpstream({
-      behind: (init, url) =>
-        pageOf([...manyRows(1500), ...manyRows(3, { type_key: 'fire_registers' })], init, url),
-      running: () => Response.json([]),
-    });
-    const response = await request('/documents/behind/summary');
-    expect(documentsBehindSummarySchema.parse(await response.json()).counts).toEqual({
-      occupational_safety: 1500,
-      fire_safety: 3,
-    });
   });
 });
 

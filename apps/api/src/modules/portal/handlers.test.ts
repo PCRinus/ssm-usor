@@ -295,8 +295,7 @@ function mockUpstream(overrides: Partial<typeof upstreamDefaults> = {}) {
         signedUrl(call, () => storedSheetBytes),
       '/storage/v1/object/sign/document-templates/built-in/training_sheet_ssm/new.docx': (call) =>
         signedUrl(call, () => readFileSync(new URL('fisa_instruire_ssm.docx', templatesUrl))),
-      '/rest/v1/rpc/accept_participant_invitations': () => 0,
-      '/rest/v1/rpc/current_participations': () => upstream.participations(),
+      '/rest/v1/rpc/resolve_participations': () => upstream.participations(),
       '/rest/v1/rpc/record_participant_notice': () => upstream.notice(),
       '/rest/v1/rpc/set_participant_language': () => upstream.language(),
       '/rest/v1/rpc/my_analytics_choices': () => upstream.choices(),
@@ -343,7 +342,7 @@ afterEach(() => {
 });
 
 describe('requireParticipant', () => {
-  it('accepts the open invitations before reading the participations', async () => {
+  it('accepts the open invitations and reads the participations in one call', async () => {
     mockUpstream();
 
     await request('/portal/me');
@@ -352,11 +351,10 @@ describe('requireParticipant', () => {
       .map(([input]) => new URL(String(input)).pathname)
       .filter((pathname) => pathname.startsWith('/rest/v1/rpc/'));
     expect(order).toEqual([
-      '/rest/v1/rpc/accept_participant_invitations',
-      '/rest/v1/rpc/current_participations',
+      '/rest/v1/rpc/resolve_participations',
       '/rest/v1/rpc/my_analytics_choices',
     ]);
-    expect(callsTo('/rest/v1/rpc/current_participations')[0]?.headers.get('Authorization')).toBe(
+    expect(callsTo('/rest/v1/rpc/resolve_participations')[0]?.headers.get('Authorization')).toBe(
       `Bearer ${testAccessToken}`
     );
   });

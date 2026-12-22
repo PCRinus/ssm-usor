@@ -35,13 +35,13 @@ export function createUsageNotices(
   ): Promise<SmsUsageNoticeKind | null> {
     const policy = smsPolicy(row, now);
     if (!policy.sends || policy.allowance === null) return null;
-    const usage = await smsUsageOf(deps.store, organizationId, row, now);
+    const ceilingCents =
+      policy.extraCents === null ? null : await deps.store.smsCeiling(organizationId);
+    const usage = await smsUsageOf(deps.store, organizationId, row, now, ceilingCents);
     const kind = noticeOfState[usage.state];
     const { used, included, periodStart, periodEnd } = usage;
     if (!kind || included === null || !periodStart || !periodEnd) return null;
 
-    const ceilingCents =
-      policy.extraCents === null ? null : await deps.store.smsCeiling(organizationId);
     const extraCodes = ceilingCents === null ? null : extraUnitsWithin('sms', ceilingCents);
 
     const outcome = await sendNoticeOnce(

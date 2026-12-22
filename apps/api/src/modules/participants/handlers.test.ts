@@ -753,6 +753,25 @@ describe('POST /clients/{clientId}/employee-participant-invitations', () => {
     );
   });
 
+  it('reads the subscription once, however many go by SMS', async () => {
+    mockUpstream({
+      employees: () => Response.json([employeeRow(employeeId), employeeRow(newcomerId)]),
+      createAtAddress: () => Response.json({ id: smsRow.id }),
+      invitations: () => Response.json(smsRow),
+    });
+
+    const response = await request(bulk, {
+      invitations: [
+        { employeeId, address: '0742 115 981' },
+        { employeeId: newcomerId, address: '0742 115 980' },
+      ],
+    });
+
+    expect(response.status).toBe(200);
+    expect(sendInvitationSms).toHaveBeenCalledTimes(2);
+    expect(callsTo('/rest/v1/subscriptions')).toHaveLength(1);
+  });
+
   it('names an SMS the plan refuses on its row, saves nothing for it, and invites the rest', async () => {
     sms.subscriptions.push(plainTrial(organizationId));
     mockUpstream({

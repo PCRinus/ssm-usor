@@ -385,8 +385,11 @@ export const inviteEmployeeParticipants: RouteHandler<
   const names = await senderNames(db, clientId, client.data.organization_id);
   const employeeOf = new Map(employees.data.map((row) => [row.id, row]));
   const admin = createAdminClient(c);
-  const sms = typed.some((row) => row.address?.channel === 'sms') ? smsSenderOf(c) : null;
-  const subscription = sms ? await sms.subscription(client.data.organization_id) : null;
+  const sender = typed.some((row) => row.address?.channel === 'sms') ? smsSenderOf(c) : null;
+  const sms = sender && {
+    sender,
+    subscription: await sender.subscription(client.data.organization_id),
+  };
 
   const results: BulkInvitationResult[] = [];
   // One after the other: two rows may share an address, and the database decides between them.
@@ -421,7 +424,11 @@ export const inviteEmployeeParticipants: RouteHandler<
       continue;
     }
     if (sms && address.channel === 'sms') {
-      const refusal = await sms.gate(client.data.organization_id, address.address, subscription);
+      const refusal = await sms.sender.gate(
+        client.data.organization_id,
+        address.address,
+        sms.subscription
+      );
       if (refusal) {
         result('failed', refusal);
         continue;
@@ -439,7 +446,7 @@ export const inviteEmployeeParticipants: RouteHandler<
       continue;
     }
     try {
-      result('invited', null, await send(c, admin, invitation, names));
+      result('invited', null, await send(c, admin, invitation, names, sms ?? undefined));
     } catch (error) {
       const reason = failureReason(error);
       result('failed', reason, savedFailures.has(reason) ? toInvitation(invitation) : null);

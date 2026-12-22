@@ -7,7 +7,7 @@ import {
   waitingDocuments,
   workersRepresentativeClash,
 } from './context';
-import { loadDocumentFacts, type Preparer } from './facts';
+import { loadDocumentFacts, type Preparer, type StoredDocumentFacts } from './facts';
 import { incompleteFireSubstances, workplacesWithoutExtinguisher } from './fire-safety';
 import { incompleteRiskEvaluations } from './risk-assessment';
 import { exposedToIonizingRadiation, unansweredRiskSheets } from './risk-factor-sheets';
@@ -19,7 +19,10 @@ export async function loadDocumentReadiness(
   preparer: Preparer,
   set: DocumentSet
 ): Promise<DocumentReadinessResponse> {
-  const facts = await loadDocumentFacts(db, clientId, preparer, set);
+  return readinessOf(await loadDocumentFacts(db, clientId, preparer, set));
+}
+
+export function readinessOf(facts: StoredDocumentFacts): DocumentReadinessResponse {
   // The date and the first decision number are asked when generating; neither can be missing.
   const missing = rulesOf(facts, {
     issueDate: '2000-01-01',

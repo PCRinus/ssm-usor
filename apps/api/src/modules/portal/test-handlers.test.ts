@@ -189,8 +189,7 @@ function mockUpstream(
     routes,
     signedStorage(material.pdf_path),
     {
-      '/rest/v1/rpc/accept_participant_invitations': () => 0,
-      '/rest/v1/rpc/current_participations': () => [
+      '/rest/v1/rpc/resolve_participations': () => [
         participation('employee', participantId, employeeId),
         participation('client_administrator', administratorId, null),
       ],

@@ -1,5 +1,5 @@
 begin;
-select plan(6);
+select plan(9);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
 values
@@ -104,7 +104,33 @@ select results_eq(
   'the dashboard still counts the documents behind'
 );
 
+reset role;
+select from public.register_built_in_template_version('fire_state_test', 'Fire state test', 'built-in/fire_state_test/1.docx', repeat('3', 64), 'correction', null);
+select from public.register_built_in_template_version('fire_state_test', 'Fire state test', 'built-in/fire_state_test/2.docx', repeat('4', 64), 'legal', 'Art. 8 în forma în vigoare.');
+insert into public.client_documents (id, organization_id, client_id, type_key, title, document_group) values
+  ('d1d1d1d1-0000-4000-8000-000000000005', '11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000002', 'fire_state_test', 'Fire test', 'fire_safety_set');
+insert into public.document_revisions (organization_id, document_id, revision, status, template_version_id, docx_path, issued_at, docx_sha256) values
+  ('11111111-0000-4000-8000-000000000001', 'd1d1d1d1-0000-4000-8000-000000000005', 1, 'issued', pg_temp.version_id('3'), '11111111-0000-4000-8000-000000000001/2/5/1.docx', '2026-10-20 08:00+00', repeat('e', 64));
+select pg_temp.act_as('aaaaaaaa-0000-4000-8000-000000000001');
+
+select results_eq(
+  $$ select occupational_safety, fire_safety from public.documents_behind_counts('11111111-0000-4000-8000-000000000001') $$,
+  $$ values (4, 1) $$,
+  'the counts split the organization''s documents behind by set'
+);
+select results_eq(
+  $$ select occupational_safety, fire_safety from public.documents_behind_counts('11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000002') $$,
+  $$ values (1, 1) $$,
+  'or those of one client'
+);
+
 select pg_temp.act_as('bbbbbbbb-0000-4000-8000-000000000001');
+
+select results_eq(
+  $$ select occupational_safety, fire_safety from public.documents_behind_counts('11111111-0000-4000-8000-000000000001') $$,
+  $$ values (0, 0) $$,
+  'and count nothing of another organization'
+);
 
 select results_eq(
   $$ select client_name, revision_status::text, revision_issue_date from public.documents_behind

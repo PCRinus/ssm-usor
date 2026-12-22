@@ -133,8 +133,7 @@ const signed = ({ url }: UpstreamCall) =>
 
 function upstream(cases: unknown[], statements: unknown[] = [], overrides: UpstreamRoutes = {}) {
   mockUpstream({
-    '/rest/v1/rpc/accept_participant_invitations': () => 0,
-    '/rest/v1/rpc/current_participations': () => [participation],
+    '/rest/v1/rpc/resolve_participations': () => [participation],
     '/rest/v1/work_accident_statements': () => statements,
     '/rest/v1/work_accident_cases': () => cases,
     '/storage/v1/object/sign/*': signed,
@@ -316,7 +315,7 @@ it('gives the inspector’s report on the ITM route, the newest event first', as
 
 it('gives a client administrator who is not an employee nothing', async () => {
   upstream([commission()], [filedStatement], {
-    '/rest/v1/rpc/current_participations': () => [
+    '/rest/v1/rpc/resolve_participations': () => [
       { ...participation, kind: 'client_administrator', employee_id: null },
     ],
   });

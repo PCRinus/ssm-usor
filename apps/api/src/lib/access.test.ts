@@ -16,8 +16,7 @@ function mockUpstream(access: 'full' | 'read_only') {
   routeUpstream({
     '/rest/v1/rpc/current_membership': () =>
       Response.json([membershipRow({ role: 'owner', access })]),
-    '/rest/v1/rpc/accept_participant_invitations': () => Response.json(0),
-    '/rest/v1/rpc/current_participations': () =>
+    '/rest/v1/rpc/resolve_participations': () =>
       Response.json([
         {
           participant_id: participantId,
