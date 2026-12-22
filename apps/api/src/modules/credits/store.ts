@@ -202,7 +202,7 @@ export function creditsStore(db: AdminClient, hooks: CreditsHooks = {}) {
     },
     async grant(input: {
       organizationId: string;
-      policy: CreditPolicy;
+      policy: Extract<CreditPolicy, { limited: true }>;
       credits: number;
       reason: string;
       actor: string;
@@ -210,6 +210,7 @@ export function creditsStore(db: AdminClient, hooks: CreditsHooks = {}) {
       const { data, error } = await db.rpc('grant_credits', {
         p_organization_id: input.organizationId,
         ...periodArgs(input.policy),
+        p_allowance: input.policy.allowance,
         p_credits: input.credits,
         p_reason: input.reason,
         p_actor: input.actor,

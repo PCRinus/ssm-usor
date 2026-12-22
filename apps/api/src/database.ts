@@ -113,7 +113,7 @@ type NullableArguments = {
   claim_sms_send: 'p_allowance' | 'p_extra_cents';
   create_participant_invitation: 'p_employee_id' | 'p_full_name';
   credit_balance: CreditPeriodArgument;
-  grant_credits: CreditPeriodArgument;
+  grant_credits: Exclude<CreditPeriodArgument, 'p_allowance'>;
   issue_client_document_revision: 'p_expected_edited_at' | 'p_expected_generation_id';
   record_client_document_job_item: 'p_detail' | 'p_reason';
   record_import_usage: 'p_import_file_id';
