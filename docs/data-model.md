@@ -389,10 +389,15 @@ responsible persons, employees, the fire-safety rows (buildings, equipment, inst
 maintenance items, substances, `client_fire_safety`), job positions, workplaces, owner notes,
 service contracts, and the client. The guards that keep evidence for good
 (`training_signatures_written_once`, `agreement_signatures_written_once`,
-`test_sheet_signatures_written_once`, `test_sheets_kept`, `test_attempts_frozen`,
-`test_attempt_keys_frozen`, `test_results_protect_from_attempt`,
-`employee_signing_agreements_retain_recorded`) are disabled inside its transaction and enabled
-again before it returns; the foreign keys stay on, so a table it forgets fails the call. It
+`work_accident_statement_signatures_written_once`, `test_sheet_signatures_written_once`,
+`test_sheets_kept`, `test_attempts_frozen`, `test_results_protect_from_attempt`,
+`employee_signing_agreements_retain_recorded`, and those of the work accident cases, their evidence
+and their sendings) skip the rows of the client being deleted: the function names it in
+`private.deleting_client` for its own transaction, and `private.is_client_being_deleted(client_id)`
+in the triggers' `when` answers true for that client alone, and never in a member's or anon's
+request. No trigger is disabled with `alter table`, whose lock would hold up every organization's
+writes to those tables until the deletion ends. The foreign keys stay on, so a table it forgets
+fails the call. It
 returns the objects to remove as `(bucket, paths)`, one row per bucket: those its rows name, and every object under the
 client's prefixes (`<organization>/<client>/` in `documents` and `client-files`,
 `<organization>/signed-sheets/<client>/`, `<organization>/test-sheets/<client>/` and
