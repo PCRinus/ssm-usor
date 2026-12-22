@@ -15,6 +15,7 @@ import {
   useGetPortalStatement,
   useListPortalStatements,
 } from '@/api/generated/api';
+import { ApiHttpError } from '@/api/http';
 import {
   disposeRuntimes,
   fakeAuthClient,
@@ -599,7 +600,18 @@ describe('Declarația', { timeout: 20_000 }, () => {
       await user.click(screen.getByTestId('statement-sign'));
       await screen.findByTestId('signing-code');
       await act(() => vi.advanceTimersByTimeAsync(61_000));
+      let answer = () => {};
+      vi.mocked(savePortalStatementDraft).mockImplementationOnce(
+        (_p, _s, draft) =>
+          new Promise((resolve) => {
+            answer = () =>
+              resolve({ statement: statement({ draft: { ...emptyDraft, ...draft } }) });
+          })
+      );
       await user.click(screen.getByTestId('signing-resend'));
+      expect(screen.getByTestId('signing-back')).toHaveProperty('disabled', true);
+      expect(screen.getByTestId('signing-sign')).toHaveProperty('disabled', true);
+      answer();
       await screen.findByTestId('signing-code-resent');
       expect(createPortalSigningSession).toHaveBeenCalledTimes(2);
 
@@ -626,6 +638,41 @@ describe('Declarația', { timeout: 20_000 }, () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it.each([
+    ['signed or cancelled', new ApiHttpError(409, { reason: 'statement_not_awaiting' })],
+    ['gone', new ApiHttpError(404, { error: 'not_found' })],
+  ])('says a statement no longer waits when it is %s meanwhile', async (_, cause) => {
+    const user = userEvent.setup();
+    await openDraft();
+    await readThrough(user);
+    vi.mocked(savePortalStatementDraft).mockRejectedValueOnce(cause);
+    await user.click(screen.getByTestId('statement-sign'));
+    expect((await screen.findByTestId('statement-closed')).textContent).toContain(
+      'A fost semnată sau anulată între timp.'
+    );
+    expect(createPortalSigningSession).not.toHaveBeenCalled();
+    expect(asksBeforeClosing()).toBe(false);
+  });
+
+  it('drops a CNP left unfinished once the record has one', async () => {
+    const user = userEvent.setup();
+    await openDraft({ missingWorkerFields: {} });
+    vi.mocked(savePortalStatementDraft).mockImplementation(async (_p, _s, draft) => ({
+      statement: statement({
+        draft: { ...emptyDraft, ...draft },
+        declarant: { ...statement().declarant, cnp: '2910622125784' },
+      }),
+    }));
+    await user.type(screen.getByTestId('statement-missing-cnp'), '29106');
+    await waitFor(() => expect(screen.queryByTestId('statement-missing-cnp')).toBeNull(), {
+      timeout: 3000,
+    });
+    expect(screen.getByTestId('statement-save-status').dataset.state).toBe('saved');
+    expect(asksBeforeClosing()).toBe(false);
+    await user.click(screen.getByTestId('statement-confirm'));
+    await atStep('identity');
   });
 
   it('leaves no step to change while the code is being asked for', async () => {

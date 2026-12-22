@@ -212,6 +212,10 @@ msgid "A apărut o versiune nouă a portalului."
 msgstr "A new version of the portal is available."
 
 #: src/features/work-accidents/statement-page.tsx
+msgid "A fost semnată sau anulată între timp."
+msgstr "It was signed or cancelled in the meantime."
+
+#: src/features/work-accidents/statement-page.tsx
 msgid "A intrat în dosarul cercetării."
 msgstr "It is part of the investigation file."
 
@@ -1024,6 +1028,10 @@ msgstr "The statement could not be signed. Try again; if it happens again, tell 
 #: src/features/signing/signing-messages.ts
 msgid "Declarația nu a putut fi semnată. Spune-i specialistului."
 msgstr "The statement could not be signed. Tell your specialist."
+
+#: src/features/work-accidents/statement-page.tsx
+msgid "Declarația nu mai așteaptă semnătura ta"
+msgstr "The statement no longer awaits your signature"
 
 #: src/features/signing/signing-messages.ts
 msgid "Declarația nu mai așteaptă semnătura ta: a fost semnată sau anulată între timp."

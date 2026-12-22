@@ -86,7 +86,7 @@ export function SigningCodeStep({
 
   async function sign(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (signing) return;
+    if (signing || resend.busy) return;
     if (code.length < codeLength.min) {
       setError({ kind: 'other', message: msg`Scrie toate cele 6 cifre din cod.` });
       wantsFocus.current = true;
@@ -232,7 +232,7 @@ export function SigningCodeStep({
             data-replay-copy
             data-testid="signing-sign"
             className="h-12 w-full text-base"
-            disabled={signing}
+            disabled={signing || resend.busy}
           >
             {signing ? (
               <LoaderCircle aria-hidden="true" className="animate-spin" />
@@ -283,7 +283,7 @@ export function SigningCodeStep({
           data-replay-copy
           data-testid="signing-back"
           className="h-12 w-full text-base"
-          disabled={signing}
+          disabled={signing || resend.busy}
           onClick={onBack}
         >
           {backLabel}

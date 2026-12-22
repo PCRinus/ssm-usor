@@ -2,7 +2,7 @@ import type { StatementDeclaredField } from '@ssm-usor/contracts';
 import { type SetStateAction, useEffect, useEffectEvent, useRef, useState } from 'react';
 
 import { savePortalStatementDraft } from '@/api/generated/api';
-import { isClientOutdatedError } from '@/api/http';
+import { apiErrorReason, ApiHttpError, isClientOutdatedError } from '@/api/http';
 import { useApiRequest } from '@/lib/request';
 
 import type { StatementIdReadFields } from './statement-id-photo';
@@ -19,6 +19,10 @@ const saveDelayMs = 1200;
 
 export type SaveState = 'idle' | 'saving' | 'saved' | 'failed';
 
+const noLongerAwaits = (cause: unknown) =>
+  apiErrorReason(cause) === 'statement_not_awaiting' ||
+  (cause instanceof ApiHttpError && cause.status === 404);
+
 export type StatementChange = (
   update: Partial<StatementValues> | ((current: StatementValues) => Partial<StatementValues>)
 ) => void;
@@ -26,7 +30,9 @@ export type StatementChange = (
 export function useStatementDraft(
   participantId: string,
   statement: PortalStatement,
-  onStatement: (update: SetStateAction<PortalStatement>) => void
+  onStatement: (update: SetStateAction<PortalStatement>) => void,
+  /** The statement was signed or cancelled meanwhile, so nothing more can be saved. */
+  onClosed: () => void
 ) {
   const apiRequest = useApiRequest();
   const [values, setValues] = useState(() => valuesOf(statement));
@@ -34,6 +40,7 @@ export function useStatementDraft(
   const pending = useRef<StatementValues | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const inFlight = useRef<Promise<PortalStatement | null> | null>(null);
+  const closed = useRef(false);
   const [opened] = useState(() => JSON.stringify(draftOf(values)));
   const kept = useRef({ draft: opened, statement });
 
@@ -54,10 +61,16 @@ export function useStatementDraft(
       .then(({ statement: saved }) => {
         onStatement(saved);
         kept.current = { draft: JSON.stringify(draftOf(next)), statement: saved };
-        setSaveState(pending.current ? 'saving' : hasPartialCnp(next) ? 'idle' : 'saved');
+        setSaveState(pending.current ? 'saving' : hasPartialCnp(saved, next) ? 'idle' : 'saved');
         return saved;
       })
       .catch((cause: unknown) => {
+        if (noLongerAwaits(cause)) {
+          closed.current = true;
+          pending.current = null;
+          onClosed();
+          return null;
+        }
         if (!isClientOutdatedError(cause)) setSaveState('failed');
         if (pending.current === null) pending.current = next;
         return null;
@@ -70,7 +83,9 @@ export function useStatementDraft(
 
   const persistNow = useEffectEvent(() => void persist());
   const isUnsaved = useEffectEvent(
-    () => pending.current !== null || inFlight.current !== null || hasPartialCnp(values)
+    () =>
+      !closed.current &&
+      (pending.current !== null || inFlight.current !== null || hasPartialCnp(statement, values))
   );
   useEffect(() => {
     // A phone that switches to another app may never come back to this page; a computer asks

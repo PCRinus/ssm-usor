@@ -41,6 +41,13 @@ describe('the first guess at the domicile boxes', () => {
     });
   });
 
+  it('leaves Mila 23 its number', () => {
+    expect(domicileFromLine('Sat Mila 23, jud. Tulcea')).toMatchObject({
+      locality: 'Mila 23',
+      number: '',
+    });
+  });
+
   it('leaves a street whose name begins like a label whole', () => {
     expect(domicileFromLine('Aleea Apusului nr 3A, Turda')).toMatchObject({
       locality: 'Turda',

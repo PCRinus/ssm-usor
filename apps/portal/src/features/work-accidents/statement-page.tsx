@@ -54,7 +54,8 @@ type Screen =
   | { kind: 'notice' }
   | { kind: 'form'; step: StatementStep }
   | { kind: 'code'; session: SigningSessionResponse; sentAt: number; resent: boolean }
-  | { kind: 'done' };
+  | { kind: 'done' }
+  | { kind: 'closed' };
 
 const codeScreen = (session: SigningSessionResponse, resent: boolean): Screen => ({
   kind: 'code',
@@ -134,7 +135,16 @@ function StatementSteps({
   const [hasRead, setHasRead] = useState(false);
   const [starting, setStarting] = useState(false);
   const [startFailure, setStartFailure] = useState<SessionFailure | null>(null);
-  const draft = useStatementDraft(participantId, statement, setStatement);
+  const draft = useStatementDraft(participantId, statement, setStatement, () => {
+    refreshList();
+    setScreen({ kind: 'closed' });
+  });
+
+  function refreshList() {
+    void queryClient.invalidateQueries({
+      queryKey: getListPortalStatementsQueryKey(participantId),
+    });
+  }
 
   const steps = stepsOf(statement);
   const blocked = statement.signing.blocked;
@@ -171,7 +181,7 @@ function StatementSteps({
   async function requestSession() {
     const saved = await draft.saveMarked(() => true, true);
     if (!saved) {
-      open('read');
+      setScreen((current) => (current.kind === 'code' ? { kind: 'form', step: 'read' } : current));
       return null;
     }
     // The specialist may have changed the record since the worker confirmed it.
@@ -208,9 +218,7 @@ function StatementSteps({
   }
 
   function signed() {
-    void queryClient.invalidateQueries({
-      queryKey: getListPortalStatementsQueryKey(participantId),
-    });
+    refreshList();
     setStatement((current) => ({
       ...current,
       state: 'signed',
@@ -342,6 +350,15 @@ function StatementSteps({
         </div>
       )}
       {screen.kind === 'done' && <DoneScreen statement={statement} />}
+      {screen.kind === 'closed' && (
+        <section data-testid="statement-closed" className="grid gap-5">
+          <StepHeading
+            title={<Trans>Declarația nu mai așteaptă semnătura ta</Trans>}
+            description={<Trans>A fost semnată sau anulată între timp.</Trans>}
+          />
+          <HomeButton />
+        </section>
+      )}
     </FocusPage>
   );
 }
