@@ -71,8 +71,6 @@ Fișa atribuțiilor se semnează pe hârtie, chiar și de lucrătorii care semne
 
 Dacă între timp documentul 13 a fost emis din nou ori lucrătorul a schimbat postul, aplicația refuză înregistrarea: descarcă fișa nouă. O înregistrare greșită o ștergi cu **Șterge înregistrarea…**. Scanul rămâne în **Documente**.
 
-În lista lucrătorilor, filtrul **Atribuții SSM** are opțiunile **Semnate**, **Nesemnate**, **Noi, nesemnate** și **Postul lipsește din doc. 13**. **Noi, nesemnate** îi arată pe cei cu fișa **De semnat din nou**, iar **Postul lipsește din doc. 13**, pe cei al căror post nu are anexă. Fără documentul 13 emis, filtrul nu găsește pe nimeni.
-
 ### De semnat din nou
 
 Fișa semnată trece în starea **De semnat din nou** când:
@@ -82,6 +80,8 @@ Fișa semnată trece în starea **De semnat din nou** când:
 - lucrătorul primește sau pierde un rol, după ce generezi și emiți din nou documentul 13.
 
 Dacă emiți din nou documentul 13 fără să schimbi atribuțiile anexei, fișa rămâne valabilă. Fișa anterioară și scanul ei rămân la **Semnată anterior**.
+
+În lista lucrătorilor, la filtrul **Atribuții SSM**, **Noi, nesemnate** îi arată pe cei cu fișa **De semnat din nou**, iar **Postul lipsește din doc. 13**, pe cei al căror post nu are anexă. Fără documentul 13 emis, filtrul nu găsește pe nimeni.
 
 ### Când nu există fișă
 
