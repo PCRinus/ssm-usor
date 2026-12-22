@@ -12031,6 +12031,13 @@ export type Database = {
           version_id: string;
         }[];
       };
+      documents_behind_counts: {
+        Args: { p_client_id?: string; p_organization_id: string };
+        Returns: {
+          fire_safety: number;
+          occupational_safety: number;
+        }[];
+      };
       drop_import_proposals: { Args: Record<PropertyKey, never>; Returns: number };
       effective_user_id: { Args: Record<PropertyKey, never>; Returns: string };
       employee_client_search_name: {
@@ -13039,6 +13046,22 @@ export type Database = {
           isOneToOne: true;
           isSetofReturn: false;
         };
+      };
+      resolve_participations: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          access: Database['public']['Enums']['access_level'];
+          client_id: string;
+          client_name: string;
+          employee_id: string;
+          full_name: string;
+          kind: Database['public']['Enums']['participant_kind'];
+          language: string;
+          notice_version: string;
+          organization_id: string;
+          organization_name: string;
+          participant_id: string;
+        }[];
       };
       restore_risk_sheet_suggestion: {
         Args: { p_job_position_id: string; p_suggestion_id: string };

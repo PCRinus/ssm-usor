@@ -553,8 +553,7 @@ const portalTestSheet = {
 
 function portalUpstream(kind: string, overrides: Record<string, UpstreamRoute> = {}) {
   mockUpstream({
-    '/rest/v1/rpc/accept_participant_invitations': () => 0,
-    '/rest/v1/rpc/current_participations': () => [
+    '/rest/v1/rpc/resolve_participations': () => [
       participation(kind, kind === 'employee' ? employeeId : null),
     ],
     ...overrides,

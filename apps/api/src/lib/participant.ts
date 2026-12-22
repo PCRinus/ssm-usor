@@ -24,16 +24,15 @@ export interface Participation {
   access: Database['public']['Enums']['access_level'];
 }
 
-// Accepting first links a first sign-in to its open invitations, so the person lands on the
-// portal with nothing to do (ADR 022); the function is idempotent, so every request may call it.
+// The function first accepts the person's open invitations, so a first sign-in lands on the portal
+// with nothing to do (ADR 022). It must run on every request: a participant of one client may be
+// invited to another.
 export const requireParticipant = createMiddleware<ApiEnv>(async (c, next) => {
   const db = createDataClient(c);
   startTime(c, 'participations');
-  const accepted = await db.rpc('accept_participant_invitations');
-  if (accepted.error) throw fromDatabaseError(accepted.error, 'accept_participant_invitations');
-  const { data, error } = await db.rpc('current_participations');
+  const { data, error } = await db.rpc('resolve_participations');
   endTime(c, 'participations');
-  if (error) throw fromDatabaseError(error, 'current_participations');
+  if (error) throw fromDatabaseError(error, 'resolve_participations');
   if (data.length === 0) {
     throw new ApiError('forbidden', 'This account is not a participant of any client.');
   }

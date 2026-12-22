@@ -212,17 +212,23 @@ async function stripeDetails(c: Context<ApiEnv>, billing: Billing, row: Subscrip
 export const getBilling: RouteHandler<typeof getBillingRoute, ApiEnv> = async (c) => {
   const billing = billingOf(c);
   const membership = c.get('membership');
-  const [row, usage, invitations] = await Promise.all([
+  const [row, usage, invitations, ceilings] = await Promise.all([
     loadSubscription(billing.db, billing.organizationId),
     countUsage(billing.db, billing.organizationId),
     countOpenInvitations(billing.db, billing.organizationId),
+    extrasStore(billing.db).ceilings(billing.organizationId),
   ]);
   const limits = usageLimits(row, billing.now);
-  const [sms, credits, employeesOverStep, ceilings] = await Promise.all([
-    smsUsageOf(smsUsageStore(billing.db), billing.organizationId, row, billing.now),
-    creditsUsageOf(creditsStore(billing.db), billing.organizationId, row, billing.now),
+  const [sms, credits, employeesOverStep] = await Promise.all([
+    smsUsageOf(smsUsageStore(billing.db), billing.organizationId, row, billing.now, ceilings.sms),
+    creditsUsageOf(
+      creditsStore(billing.db),
+      billing.organizationId,
+      row,
+      billing.now,
+      ceilings.credits
+    ),
     employeesOverStepOf(billing.db, billing.organizationId),
-    extrasStore(billing.db).ceilings(billing.organizationId),
   ]);
   const ownerInPerson = isOwnerInPerson(membership, billing.userId);
 

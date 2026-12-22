@@ -112,15 +112,22 @@ function sharedReads(db: DataClient, clientId: string, preparer: Preparer) {
       // The current version of each applied module: the newest number, one row.
       .order('number', { referencedTable: moduleVersionsPath, ascending: false })
       .limit(1, { referencedTable: moduleVersionsPath }),
-    db
-      .from('client_workplaces')
-      .select(
-        'id, name, is_registered_office, office_has_activity, county_code, locality, address_line, activity, kind, floor_area_m2, extinguisher_norm, assembly_point, combustible_materials, ignition_sources, fire_risk_equipment, specific_measures, sanitary_facilities, other_sanitary_facilities, sufficient_lighting, lighting_kind, room_size_varies, room_length_m, room_width_m, room_height_m'
-      )
-      .eq('client_id', clientId)
-      .is('archived_at', null)
-      .order('name')
-      .order('id'),
+    everyRow(
+      (from, to) =>
+        db
+          .from('client_workplaces')
+          .select(
+            'id, name, is_registered_office, office_has_activity, county_code, locality, address_line, activity, kind, floor_area_m2, extinguisher_norm, assembly_point, combustible_materials, ignition_sources, fire_risk_equipment, specific_measures, sanitary_facilities, other_sanitary_facilities, sufficient_lighting, lighting_kind, room_size_varies, room_length_m, room_width_m, room_height_m, employees(count)'
+          )
+          .eq('client_id', clientId)
+          .is('archived_at', null)
+          .eq('employees.status', 'active')
+          .is('employees.archived_at', null)
+          .order('name')
+          .order('id')
+          .range(from, to),
+      'document facts: workplaces'
+    ),
     db
       .from('client_participants')
       .select('id', { count: 'exact', head: true })
@@ -175,20 +182,30 @@ function fireSafetyReads(
       )
       .eq('client_id', clientId)
       .maybeSingle(),
-    db
-      .from('fire_equipment')
-      .select(
-        'workplace_id, kind, agent, capacity, wheeled, label, location, manufactured_year, last_service_on, next_service_on, maintainer'
-      )
-      .eq('client_id', clientId)
-      .order('created_at')
-      .order('id'),
-    db
-      .from('fire_installations')
-      .select('workplace_id, kind, description, maintainer, last_check_on, next_check_on')
-      .eq('client_id', clientId)
-      .order('created_at')
-      .order('id'),
+    everyRow(
+      (from, to) =>
+        db
+          .from('fire_equipment')
+          .select(
+            'workplace_id, kind, agent, capacity, wheeled, label, location, manufactured_year, last_service_on, next_service_on, maintainer'
+          )
+          .eq('client_id', clientId)
+          .order('created_at')
+          .order('id')
+          .range(from, to),
+      'document facts: fire equipment'
+    ),
+    everyRow(
+      (from, to) =>
+        db
+          .from('fire_installations')
+          .select('workplace_id, kind, description, maintainer, last_check_on, next_check_on')
+          .eq('client_id', clientId)
+          .order('created_at')
+          .order('id')
+          .range(from, to),
+      'document facts: fire installations'
+    ),
     db
       .from('fire_substances')
       .select(
@@ -259,7 +276,6 @@ function sharedFactsOf([
     throw fromDatabaseError(conditionalDocuments.error, 'document facts: conditional documents');
   }
   if (positions.error) throw fromDatabaseError(positions.error, 'document facts: job positions');
-  if (workplaces.error) throw fromDatabaseError(workplaces.error, 'document facts: workplaces');
   if (participants.error)
     throw fromDatabaseError(participants.error, 'document facts: participants');
   if (openInvitations.error) {
@@ -302,7 +318,7 @@ function sharedFactsOf([
       contactEmail: client.data.contact_email,
       sensitiveGroupsState: client.data.sensitive_groups_state,
     },
-    workplaces: workplaces.data.map((workplace) => ({
+    workplaces: workplaces.map((workplace) => ({
       id: workplace.id,
       name: workplace.name,
       registeredOffice: workplace.is_registered_office,
@@ -376,7 +392,7 @@ function sharedFactsOf([
     generated: new Set(conditionalDocuments.data.map((document) => document.type_key)),
     conditionalDocuments: conditionalDocuments.data,
     jobPositions: positions.data,
-    workplaces: workplaces.data,
+    workplaces,
   };
 }
 
@@ -421,9 +437,7 @@ function occupationalSafetyFactsOf(
   };
 }
 
-async function fireSafetyFactsOf(
-  db: DataClient,
-  clientId: string,
+function fireSafetyFactsOf(
   { shared, generated, conditionalDocuments, workplaces }: ReturnType<typeof sharedFactsOf>,
   [
     fireOwnInstructions,
@@ -436,14 +450,8 @@ async function fireSafetyFactsOf(
     testQuestions,
     periodRecords,
   ]: Awaited<ReturnType<typeof fireSafetyReads>>
-): Promise<FireStoredFacts> {
+): FireStoredFacts {
   if (fireCard.error) throw fromDatabaseError(fireCard.error, 'document facts: fire safety');
-  if (fireEquipment.error) {
-    throw fromDatabaseError(fireEquipment.error, 'document facts: fire equipment');
-  }
-  if (fireInstallations.error) {
-    throw fromDatabaseError(fireInstallations.error, 'document facts: fire installations');
-  }
   if (fireSubstances.error) {
     throw fromDatabaseError(fireSubstances.error, 'document facts: fire substances');
   }
@@ -454,12 +462,10 @@ async function fireSafetyFactsOf(
     throw fromDatabaseError(fireBuildings.error, 'document facts: fire buildings');
   }
   const card = fireCard.data;
-  const currentEmployeesByWorkplace = await countCurrentEmployeesByWorkplace(
-    db,
-    clientId,
-    workplaces.filter(
-      (workplace) => workplace.kind === 'fixed_space' && workplace.office_has_activity
-    )
+  const currentEmployeesByWorkplace = Object.fromEntries(
+    workplaces
+      .filter((workplace) => workplace.kind === 'fixed_space' && workplace.office_has_activity)
+      .map((workplace) => [workplace.id, workplace.employees[0]?.count ?? 0])
   );
   return {
     ...shared,
@@ -479,7 +485,7 @@ async function fireSafetyFactsOf(
         wasteCollectors: card.waste_collectors,
         hasThirdParties: card.has_third_parties,
       },
-      equipment: fireEquipment.data.map((unit) => ({
+      equipment: fireEquipment.map((unit) => ({
         workplaceId: unit.workplace_id,
         kind: unit.kind,
         agent: unit.agent,
@@ -492,7 +498,7 @@ async function fireSafetyFactsOf(
         nextServiceOn: unit.next_service_on,
         maintainer: unit.maintainer,
       })),
-      installations: fireInstallations.data.map((installation) => ({
+      installations: fireInstallations.map((installation) => ({
         workplaceId: installation.workplace_id,
         kind: installation.kind,
         description: installation.description,
@@ -617,13 +623,27 @@ export async function loadDocumentFacts(
       fireSafetyReads(db, clientId, preparer, periods),
       sharedReads(db, clientId, preparer),
     ]);
-    return fireSafetyFactsOf(db, clientId, sharedFactsOf(shared), reads);
+    return fireSafetyFactsOf(sharedFactsOf(shared), reads);
   }
   const [reads, shared] = await Promise.all([
     occupationalSafetyReads(db, clientId, preparer),
     sharedReads(db, clientId, preparer),
   ]);
   return occupationalSafetyFactsOf(sharedFactsOf(shared), reads);
+}
+
+export async function loadFactsOfBothSets(
+  db: DataClient,
+  clientId: string,
+  preparer: Preparer
+): Promise<[SsmStoredFacts, FireStoredFacts]> {
+  const [reads, occupational, fire] = await Promise.all([
+    sharedReads(db, clientId, preparer),
+    occupationalSafetyReads(db, clientId, preparer),
+    fireSafetyReads(db, clientId, preparer, []),
+  ]);
+  const shared = sharedFactsOf(reads);
+  return [occupationalSafetyFactsOf(shared, occupational), fireSafetyFactsOf(shared, fire)];
 }
 
 export async function loadRiskEvaluations(
@@ -716,27 +736,6 @@ export async function loadOwnInstructions(
       ];
     }),
   };
-}
-
-async function countCurrentEmployeesByWorkplace(
-  db: DataClient,
-  clientId: string,
-  workplaces: readonly { id: string }[]
-) {
-  const counts = await Promise.all(
-    workplaces.map(async (workplace) => {
-      const { count, error } = await db
-        .from('employees')
-        .select('id', { count: 'exact', head: true })
-        .eq('client_id', clientId)
-        .eq('status', 'active')
-        .is('archived_at', null)
-        .eq('workplace_id', workplace.id);
-      if (error) throw fromDatabaseError(error, 'document facts: employees per workplace');
-      return [workplace.id, count ?? 0] as const;
-    })
-  );
-  return Object.fromEntries(counts);
 }
 
 /**

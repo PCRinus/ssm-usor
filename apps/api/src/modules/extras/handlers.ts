@@ -172,10 +172,10 @@ export const setExtra: RouteHandler<typeof setExtraRoute, ApiEnv> = async (c) =>
   }
 
   const now = new Date();
-  const [ceilings, sms, credits] = await Promise.all([
-    store.ceilings(organizationId),
-    smsUsageOf(smsUsageStore(db), organizationId, row, now),
-    creditsUsageOf(creditsStore(db), organizationId, row, now),
+  const ceilings = await store.ceilings(organizationId);
+  const [sms, credits] = await Promise.all([
+    smsUsageOf(smsUsageStore(db), organizationId, row, now, ceilings.sms),
+    creditsUsageOf(creditsStore(db), organizationId, row, now, ceilings.credits),
   ]);
   return c.json(extrasView({ row, ceilings, sms, credits, owner: true }), 200);
 };

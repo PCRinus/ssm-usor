@@ -111,7 +111,13 @@ function mockUpstream({
       extra_left: extras ? 50 : 0,
     }),
     '/rest/v1/rpc/employees_over_step': () => Response.json(overStep),
-    '/rest/v1/usage_extras': () => Response.json(extras ? { ceiling_cents: 1000 } : null),
+    '/rest/v1/usage_extras': () =>
+      extras
+        ? [
+            { kind: 'sms', ceiling_cents: 1000 },
+            { kind: 'credits', ceiling_cents: 1000 },
+          ]
+        : [],
     '/rest/v1/rpc/sms_period_usage': () =>
       extras ? { used: 340, overage: 40, granted: 0 } : { used: 252, overage: 0, granted: 0 },
     '/rest/v1/rpc/my_open_invitations': () => [

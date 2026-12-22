@@ -13,7 +13,6 @@ import {
   mockUpstream,
   stubFetch,
   testEnv,
-  type UpstreamCall,
   type UpstreamRoutes,
 } from '../../test/upstream';
 import { loadRiskZones } from '../risk-zones/zones';
@@ -22,8 +21,15 @@ const readiness = vi.hoisted(() => ({
   bySet: {} as Partial<Record<DocumentSet, Partial<DocumentReadinessResponse>>>,
 }));
 
+vi.mock('../documents/facts', () => ({
+  loadFactsOfBothSets: vi.fn(async () => [
+    { set: 'occupational_safety' },
+    { set: 'fire_safety', ...fireFacts },
+  ]),
+}));
+
 vi.mock('../documents/readiness', () => ({
-  loadDocumentReadiness: vi.fn(async (_db: unknown, _clientId: string, _who: unknown, set) => ({
+  readinessOf: vi.fn(({ set }: { set: DocumentSet }) => ({
     ready: true,
     missing: [],
     hints: [],
@@ -33,7 +39,7 @@ vi.mock('../documents/readiness', () => ({
     incompleteRiskEvaluations: [],
     waitingDocuments: [],
     incompleteFireSubstances: [],
-    ...readiness.bySet[set as DocumentSet],
+    ...readiness.bySet[set],
   })),
 }));
 
@@ -48,6 +54,30 @@ const importId = '0d9c8b7a-6f5e-4d3c-9b2a-1f0e9d8c7b6a';
 const workshop = '7a6b5c4d-3e2f-4a1b-9c8d-7e6f5a4b3c2d';
 const office = '1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5e';
 const closed = '2b3c4d5e-6f7a-4b8c-9d0e-1f2a3b4c5d6f';
+
+const paperOnly = '3c4d5e6f-7a8b-4c9d-8e1f-2a3b4c5d6e7f';
+
+const fireFacts = {
+  workplaces: [
+    { id: workshop, name: 'Atelier', officeHasActivity: true },
+    { id: office, name: 'Sediu social', officeHasActivity: true },
+    { id: paperOnly, name: 'Sediu fără activitate', officeHasActivity: false },
+  ],
+  fireSafety: {
+    equipment: [
+      { workplaceId: office, nextServiceOn: '2026-11-01' },
+      { workplaceId: workshop, nextServiceOn: '2026-11-20' },
+      { workplaceId: workshop, nextServiceOn: '2027-04-01' },
+      { workplaceId: workshop, nextServiceOn: null },
+      { workplaceId: closed, nextServiceOn: '2026-01-01' },
+      { workplaceId: paperOnly, nextServiceOn: '2026-01-02' },
+    ],
+    installations: [
+      { workplaceId: workshop, nextCheckOn: '2026-11-15' },
+      { workplaceId: office, nextCheckOn: '2027-02-01' },
+    ],
+  },
+};
 
 const clientListRow = {
   stage: 'client',
@@ -73,30 +103,13 @@ const clientListRow = {
 const counted = (count: number) =>
   new Response(null, { headers: { 'Content-Range': `*/${count}` } });
 
-const isFireSafety = (call: UpstreamCall) =>
-  call.url.searchParams.get('type_key') === 'like.fire\\_%';
-
 function routes(overrides: UpstreamRoutes = {}): UpstreamRoutes {
   return {
     '/rest/v1/rpc/current_membership': () => [membershipRow({ role: 'owner' })],
     '/rest/v1/client_list': () => [clientListRow],
-    '/rest/v1/documents_behind': (call) => counted(isFireSafety(call) ? 1 : 2),
+    '/rest/v1/rpc/documents_behind_counts': () => ({ occupational_safety: 2, fire_safety: 1 }),
     '/rest/v1/trainings': () => [{ held_on: '2026-11-12' }],
     '/rest/v1/work_accident_cases': () => [],
-    '/rest/v1/client_workplaces': () => [
-      { id: workshop, name: 'Atelier' },
-      { id: office, name: 'Sediu social' },
-    ],
-    '/rest/v1/fire_equipment': () => [
-      { workplace_id: office, next_service_on: '2026-11-01' },
-      { workplace_id: workshop, next_service_on: '2026-11-20' },
-      { workplace_id: workshop, next_service_on: '2027-04-01' },
-      { workplace_id: closed, next_service_on: '2026-01-01' },
-    ],
-    '/rest/v1/fire_installations': () => [
-      { workplace_id: workshop, next_check_on: '2026-11-15' },
-      { workplace_id: office, next_check_on: '2027-02-01' },
-    ],
     '/rest/v1/signature_requests': () => counted(4),
     '/rest/v1/client_files': () => counted(5),
     '/rest/v1/document_revisions': () => [
@@ -269,9 +282,9 @@ describe('GET /clients/{clientId}/overview', () => {
     const [files] = callsTo('/rest/v1/client_files');
     expect(files!.url.searchParams.get('client_id')).toBe(`eq.${clientId}`);
     expect(files!.url.searchParams.get('employee_id')).toBe('is.null');
-    expect(
-      callsTo('/rest/v1/documents_behind').map((call) => call.url.searchParams.get('client_id'))
-    ).toEqual([`eq.${clientId}`, `eq.${clientId}`]);
+    expect(callsTo('/rest/v1/rpc/documents_behind_counts').map((call) => call.body)).toEqual([
+      { p_organization_id: membershipRow().organization_id, p_client_id: clientId },
+    ]);
   });
 
   it('gives an import ready for review with its deadline', async () => {

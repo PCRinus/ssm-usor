@@ -22,6 +22,7 @@ import { deletesAtOf } from '../billing/rules';
 import { creditsStore } from '../credits/store';
 import { creditsUsageOf } from '../credits/usage';
 import { creditsForMember, smsForMember } from '../extras/members';
+import { extrasStore } from '../extras/store';
 import { smsUsageStore } from '../sms-usage/store';
 import { smsUsageOf } from '../sms-usage/usage';
 import type {
@@ -80,12 +81,9 @@ async function usageOf(c: Context<ApiEnv>, organizationId: string) {
   try {
     const db = createAdminClient(c);
     const store = smsUsageStore(db);
-    const row = await store.subscription(organizationId);
-    if (!row) return noUsage;
-    const now = new Date();
-    const [smsThisMonth, creditsThisMonth, employeesOverStep] = await Promise.all([
-      smsUsageOf(store, organizationId, row, now),
-      creditsUsageOf(creditsStore(db), organizationId, row, now),
+    const [row, ceilings, employeesOverStep] = await Promise.all([
+      store.subscription(organizationId),
+      extrasStore(db).ceilings(organizationId),
       employeesOverStepOf(db, organizationId).catch((error: unknown) => {
         console.error(
           'Employees over step for /me failed:',
@@ -93,6 +91,12 @@ async function usageOf(c: Context<ApiEnv>, organizationId: string) {
         );
         return null;
       }),
+    ]);
+    if (!row) return noUsage;
+    const now = new Date();
+    const [smsThisMonth, creditsThisMonth] = await Promise.all([
+      smsUsageOf(store, organizationId, row, now, ceilings.sms),
+      creditsUsageOf(creditsStore(db), organizationId, row, now, ceilings.credits),
     ]);
     return { smsThisMonth, creditsThisMonth, employeesOverStep };
   } catch (error) {
@@ -130,7 +134,7 @@ export const getMe: RouteHandler<typeof meRoute, ApiEnv> = async (c) => {
   // An impersonation outlives the member's membership, and the banner that ends it must too.
   const targetMembership =
     row && membership.data[0]?.user_id === row.target_user_id ? membership.data[0] : undefined;
-  const [organization, subscription, offers, targetName] = await Promise.all([
+  const [organization, subscription, offers, targetName, loaded] = await Promise.all([
     organizationId
       ? db.from('organizations').select('id, name').eq('id', organizationId).maybeSingle()
       : { data: null, error: null },
@@ -145,6 +149,7 @@ export const getMe: RouteHandler<typeof meRoute, ApiEnv> = async (c) => {
       : { data: null, error: null },
     organizationId ? db.rpc('current_organization_has_offers') : { data: null, error: null },
     targetMembership ? memberName(db, targetMembership.user_id) : null,
+    organizationId && membership.data[0]?.access === 'full' ? usageOf(c, organizationId) : noUsage,
   ]);
   if (organization.error) throw fromDatabaseError(organization.error, 'me organization');
   if (subscription.error) throw fromDatabaseError(subscription.error, 'me subscription');
@@ -152,10 +157,6 @@ export const getMe: RouteHandler<typeof meRoute, ApiEnv> = async (c) => {
   // instead of failing every page.
   if (offers.error) console.error(`Plan features for /me failed: ${offers.error.code}`);
   const role = membership.data[0]?.role;
-  const loaded =
-    organizationId && subscription.data && membership.data[0]?.access === 'full'
-      ? await usageOf(c, organizationId)
-      : noUsage;
   const ownerInPerson = role === 'owner' && !row;
   const usage = ownerInPerson
     ? loaded

@@ -18,7 +18,8 @@ import {
 } from '../../lib/db';
 import type { ApiEnv } from '../../lib/env';
 import { romanianDay } from '../../lib/romanian';
-import { loadDocumentReadiness } from '../documents/readiness';
+import { type FireStoredFacts, loadFactsOfBothSets } from '../documents/facts';
+import { readinessOf } from '../documents/readiness';
 import { countDocumentsBehind } from '../documents/regeneration';
 import { expiresAtOf } from '../imports/import-queries';
 import { libraryPartExpiry } from '../imports/library';
@@ -72,47 +73,27 @@ async function lastTrainingHeldOn(db: DataClient, clientId: string) {
   return data?.held_on ?? null;
 }
 
-async function fireChecks(
-  db: DataClient,
-  clientId: string,
+function fireChecksOf(
+  { workplaces, fireSafety }: Pick<FireStoredFacts, 'workplaces' | 'fireSafety'>,
   today: string
-): Promise<ClientOverview['fireChecks']> {
-  const [workplaces, equipment, installations] = await Promise.all([
-    db
-      .from('client_workplaces')
-      .select('id, name')
-      .eq('client_id', clientId)
-      .eq('office_has_activity', true)
-      .is('archived_at', null),
-    db
-      .from('fire_equipment')
-      .select('workplace_id, next_service_on')
-      .eq('client_id', clientId)
-      .not('next_service_on', 'is', null),
-    db
-      .from('fire_installations')
-      .select('workplace_id, next_check_on')
-      .eq('client_id', clientId)
-      .not('next_check_on', 'is', null),
-  ]);
-  if (workplaces.error) throw fromDatabaseError(workplaces.error, 'workplaces with activity');
-  if (equipment.error) throw fromDatabaseError(equipment.error, 'fire equipment checks');
-  if (installations.error) {
-    throw fromDatabaseError(installations.error, 'fire installation checks');
-  }
-  const names = new Map(workplaces.data.map((workplace) => [workplace.id, workplace.name]));
+): ClientOverview['fireChecks'] {
+  const names = new Map(
+    workplaces
+      .filter((workplace) => workplace.officeHasActivity)
+      .map((workplace) => [workplace.id, workplace.name])
+  );
   const checks = [
-    ...equipment.data.map((row) => ({
+    ...fireSafety.equipment.map((unit) => ({
       kind: 'equipment' as const,
-      workplaceId: row.workplace_id,
-      on: row.next_service_on!,
+      workplaceId: unit.workplaceId,
+      on: unit.nextServiceOn,
     })),
-    ...installations.data.map((row) => ({
+    ...fireSafety.installations.map((installation) => ({
       kind: 'installation' as const,
-      workplaceId: row.workplace_id,
-      on: row.next_check_on!,
+      workplaceId: installation.workplaceId,
+      on: installation.nextCheckOn,
     })),
-  ].filter((check) => names.has(check.workplaceId));
+  ].flatMap(({ on, ...check }) => (on && names.has(check.workplaceId) ? [{ ...check, on }] : []));
   const overdue = checks
     .filter((check) => check.on < today)
     .sort((a, b) => a.on.localeCompare(b.on));
@@ -218,13 +199,10 @@ export const getClientOverview: RouteHandler<typeof getClientOverviewRoute, ApiE
   // All at once: a client the caller cannot see fails the first of them to answer with 404.
   const [
     row,
-    ssm,
-    su,
-    ssmBehind,
-    suBehind,
+    [ssmFacts, suFacts],
+    behind,
     heldOn,
     signatures,
-    checks,
     zones,
     files,
     contract,
@@ -232,13 +210,10 @@ export const getClientOverview: RouteHandler<typeof getClientOverviewRoute, ApiE
     workAccidents,
   ] = await Promise.all([
     readClientRow(db, clientId),
-    loadDocumentReadiness(db, clientId, membership, 'occupational_safety'),
-    loadDocumentReadiness(db, clientId, membership, 'fire_safety'),
-    countDocumentsBehind(db, { clientId }, 'occupational_safety'),
-    countDocumentsBehind(db, { clientId }, 'fire_safety'),
+    loadFactsOfBothSets(db, clientId, membership),
+    countDocumentsBehind(db, membership.organizationId, clientId),
     lastTrainingHeldOn(db, clientId),
     pendingSignatureCount(db, clientId),
-    fireChecks(db, clientId, today),
     loadRiskZones(db, clientId),
     fileCount(db, clientId),
     owner ? serviceContractState(db, clientId) : null,
@@ -247,6 +222,8 @@ export const getClientOverview: RouteHandler<typeof getClientOverviewRoute, ApiE
   ]);
   if (row.stage === 'lead') throw clientIsLeadError();
   const work = toClientWork(row);
+  const ssm = readinessOf(ssmFacts);
+  const su = readinessOf(suFacts);
   const setOf = (
     documentation: typeof work.documentation,
     readiness: DocumentReadinessResponse,
@@ -267,11 +244,11 @@ export const getClientOverview: RouteHandler<typeof getClientOverviewRoute, ApiE
         workAccidents,
         pendingSignatureCount: signatures,
         documentation: {
-          occupationalSafety: setOf(work.documentation, ssm, ssmBehind),
-          fireSafety: setOf(work.fireSafetyDocumentation, su, suBehind),
+          occupationalSafety: setOf(work.documentation, ssm, behind.occupational_safety),
+          fireSafety: setOf(work.fireSafetyDocumentation, su, behind.fire_safety),
         },
         missingData: missingDataCounts([ssm, su]),
-        fireChecks: checks,
+        fireChecks: fireChecksOf(suFacts, today),
         // The zones card shows no suggestions once "no zones" is declared or the client is archived.
         riskZoneSuggestionCount:
           zones.state === 'none' || row.archived_at ? 0 : zones.suggestions.length,

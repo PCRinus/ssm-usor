@@ -391,8 +391,7 @@ function setupUpstream(
 ) {
   const storageObjects = options.storageObjects ?? {};
   mockUpstream({
-    '/rest/v1/rpc/accept_participant_invitations': () => 0,
-    '/rest/v1/rpc/current_participations': () => options.participations ?? [employeeParticipation],
+    '/rest/v1/rpc/resolve_participations': () => options.participations ?? [employeeParticipation],
     '/rest/v1/employees': () => options.employee ?? employeeRow,
     '/rest/v1/organizations': () => ({ name: 'Protect SSM', phone: '0722 111 222' }),
     '/rest/v1/training_records': () => options.records ?? [],

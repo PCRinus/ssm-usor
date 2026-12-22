@@ -306,6 +306,7 @@ const workplaceRow = {
   room_length_m: null,
   room_width_m: null,
   room_height_m: null,
+  employees: [{ count: 0 }],
 };
 const fireSafetyRow = {
   periodic_training_hours: 2,
@@ -432,14 +433,10 @@ const templateRows = [
 
 type Handler = (init?: RequestInit, url?: URL) => Response;
 
-// The current employees, counted as PostgREST counts them; by workplace when the request names one.
 const currentEmployees =
-  (total: number, byWorkplace: Record<string, number> = {}): Handler =>
-  (_init, url) => {
-    const workplaceId = url?.searchParams.get('workplace_id')?.replace(/^eq\./, '');
-    const count = workplaceId === undefined ? total : (byWorkplace[workplaceId] ?? 0);
-    return new Response(null, { headers: { 'content-range': `*/${count}` } });
-  };
+  (total: number): Handler =>
+  () =>
+    new Response(null, { headers: { 'content-range': `*/${total}` } });
 type Upstream =
   | 'organizations'
   | 'clients'
@@ -518,7 +515,8 @@ function mockUpstream(handlers: Partial<Record<Upstream, Handler>> = {}) {
       handlers.employees?.(init, url) ?? currentEmployees(1)(init, url),
     '/rest/v1/job_positions': ({ init, url }) =>
       handlers.positions?.(init, url) ?? Response.json([positionRow]),
-    '/rest/v1/client_workplaces': () => handlers.workplaces?.() ?? Response.json([workplaceRow]),
+    '/rest/v1/client_workplaces': ({ init, url }) =>
+      handlers.workplaces?.(init, url) ?? Response.json([workplaceRow]),
     '/rest/v1/risk_evaluations': () =>
       handlers.riskEvaluations?.() ?? Response.json(evaluationRows),
     '/rest/v1/work_accident_cases': () => handlers.eventRegisters?.() ?? Response.json([]),
@@ -527,8 +525,8 @@ function mockUpstream(handlers: Partial<Record<Upstream, Handler>> = {}) {
       handlers.riskSheets?.() ??
       Response.json([{ job_position_id: positionRow.id, answers: riskSheetAnswers }]),
     '/rest/v1/client_fire_safety': () => handlers.fireSafety?.() ?? Response.json(fireSafetyRow),
-    '/rest/v1/fire_equipment': () =>
-      handlers.fireEquipment?.() ?? Response.json([fireEquipmentRow]),
+    '/rest/v1/fire_equipment': ({ init, url }) =>
+      handlers.fireEquipment?.(init, url) ?? Response.json([fireEquipmentRow]),
     '/rest/v1/fire_installations': () => handlers.fireInstallations?.() ?? Response.json([]),
     '/rest/v1/fire_substances': () => handlers.fireSubstances?.() ?? Response.json([]),
     '/rest/v1/fire_maintenance_items': () => handlers.fireMaintenanceItems?.() ?? Response.json([]),
@@ -945,17 +943,17 @@ describe('GET /clients/{clientId}/documents/readiness', () => {
     });
   });
 
-  it('counts the current employees exactly, past the thousand rows a request returns, and per fixed space', async () => {
-    mockUpstream({ employees: currentEmployees(1500, { [workplaceRow.id]: 1500 }) });
+  it('counts the current employees in the database, all of them and per workplace', async () => {
+    mockUpstream({ employees: currentEmployees(1500) });
     const response = await request(`/clients/${clientId}/documents/readiness?set=fire_safety`);
     expect(documentReadinessResponseSchema.parse(await response.json()).currentEmployeeCount).toBe(
       1500
     );
-    const counted = calls('/rest/v1/employees', 'HEAD').map(({ url }) =>
-      url.searchParams.get('workplace_id')
-    );
-    expect(counted).toEqual(expect.arrayContaining([null, `eq.${workplaceRow.id}`]));
     expect(calls('/rest/v1/employees', 'GET')).toHaveLength(0);
+    const [workplaces] = calls('/rest/v1/client_workplaces', 'GET');
+    expect(workplaces!.url.searchParams.get('select')).toContain('employees(count)');
+    expect(workplaces!.url.searchParams.get('employees.status')).toBe('eq.active');
+    expect(workplaces!.url.searchParams.get('employees.archived_at')).toBe('is.null');
   });
 
   it('answers 404 for a client of another organization', async () => {
@@ -3844,6 +3842,22 @@ describe('the fire-safety set', () => {
     });
   });
 
+  it('prints how many employees work in each building', async () => {
+    mockUpstream({
+      employees: currentEmployees(12),
+      workplaces: () => Response.json([{ ...workplaceRow, employees: [{ count: 12 }] }]),
+      templates: () => Response.json([{ ...fireTemplateRows[0]!, type_key: 'fire_site_sheet' }]),
+      documents: (init) =>
+        init?.method === 'POST' ? Response.json({ id: fireDocumentId }) : Response.json([]),
+    });
+    const engine = await import('@ssm-usor/document-engine');
+    const render = vi
+      .spyOn(engine, 'renderTemplate')
+      .mockReturnValue({ document: new Uint8Array([80, 75, 3, 4]), usedNames: [], reads: [] });
+    expect((await generate('fire_safety')).status).toBe(201);
+    expect(JSON.stringify(render.mock.calls[0]![1])).toContain('Clădirea 1 (Sediul social) – 12');
+  });
+
   it('does not touch the other set when one is generated', async () => {
     mockUpstream({
       templates: () => Response.json([...templateRows, ...fireTemplateRows]),
@@ -4089,6 +4103,34 @@ describe('the fire-safety set', () => {
       'fire.substances',
     ]);
     expect(searchParam('/rest/v1/fire_equipment', 'client_id')).toBe(`eq.${clientId}`);
+  });
+
+  it('reads the workplaces and the extinguishers past the thousand rows one request answers', async () => {
+    const last = {
+      ...workplaceRow,
+      id: 'd4e5f6a7-b8c9-4d0e-8f1a-2b3c4d5e6f7a',
+      name: 'Gelaterie Iosefin',
+      is_registered_office: false,
+    };
+    const afterThousand =
+      (row: unknown, rest: unknown[]): Handler =>
+      (_init, url) =>
+        Response.json(
+          Number(url!.searchParams.get('offset') ?? 0) === 0
+            ? Array.from({ length: 1000 }, () => row)
+            : rest
+        );
+    const withoutExtinguisher = async (rest: unknown[]) => {
+      mockUpstream({
+        workplaces: afterThousand(workplaceRow, [last]),
+        fireEquipment: afterThousand(fireEquipmentRow, rest),
+      });
+      const response = await request(`/clients/${clientId}/documents/readiness?set=fire_safety`);
+      return documentReadinessResponseSchema.parse(await response.json())
+        .workplacesWithoutExtinguisher;
+    };
+    expect(await withoutExtinguisher([])).toEqual([{ id: last.id, name: last.name }]);
+    expect(await withoutExtinguisher([{ ...fireEquipmentRow, workplace_id: last.id }])).toEqual([]);
   });
 
   it('asks nothing of a registered office where no activity takes place (ADR 041)', async () => {
@@ -5156,10 +5198,6 @@ describe("a documentation set's tab", () => {
     read('/rest/v1/rpc/active_test_questions', 'POST').map(
       ({ body }) => (body as { p_domain: string }).p_domain
     );
-  const workplaceCounts = () =>
-    [...read('/rest/v1/employees', 'HEAD'), ...read('/rest/v1/employees')].filter(({ url }) =>
-      url.searchParams.has('workplace_id')
-    ).length;
   const fireReads = () =>
     [
       '/rest/v1/client_fire_safety',
@@ -5168,9 +5206,7 @@ describe("a documentation set's tab", () => {
       '/rest/v1/fire_substances',
       '/rest/v1/fire_maintenance_items',
       '/rest/v1/fire_buildings',
-    ].flatMap((pathname) => read(pathname)).length +
-    ownInstructionsReads('fire_own_instructions') +
-    workplaceCounts();
+    ].flatMap((pathname) => read(pathname)).length + ownInstructionsReads('fire_own_instructions');
   const occupationalReads = () =>
     [
       '/rest/v1/organization_members',
@@ -5181,8 +5217,8 @@ describe("a documentation set's tab", () => {
     ].flatMap((pathname) => read(pathname)).length + ownInstructionsReads('own_instructions');
 
   const ceilings = {
-    list: { occupational: 20, fire: 23 },
-    readiness: { occupational: 18, fire: 21 },
+    list: { occupational: 20, fire: 22 },
+    readiness: { occupational: 18, fire: 20 },
   };
 
   for (const [route, label] of [
@@ -5205,7 +5241,7 @@ describe("a documentation set's tab", () => {
       expect(response.status).toBe(200);
       expect(occupationalReads()).toBe(0);
       expect(questionDomains()).toEqual(['su', 'su']);
-      expect(fireReads()).toBe(8);
+      expect(fireReads()).toBe(7);
       expect(fetchMock.mock.calls.length).toBeLessThanOrEqual(ceilings[label].fire);
     });
   }

@@ -28,7 +28,6 @@ function upstream(answer: Record<string, unknown>) {
       bodies.push(body as Record<string, unknown>);
       return Response.json(answer);
     },
-    '/rest/v1/usage_extras': () => Response.json({ ceiling_cents: 1000 }),
     '/rest/v1/rpc/credit_balance': () =>
       Response.json({
         granted: 0,
@@ -122,7 +121,8 @@ describe('charging credits', () => {
     upstream({});
     const balance = await creditsStore(adminClient(env)).balance(
       organizationId,
-      creditPolicy(paid, now)
+      creditPolicy(paid, now),
+      1000
     );
 
     expect(balance).toMatchObject({ extra: 100, extraLeft: 500, extrasOn: true });
@@ -142,12 +142,11 @@ describe('blocks already bought', () => {
           extra: 100,
           extra_left: 70,
         }),
-      '/rest/v1/usage_extras': () => Response.json(null),
     });
     const store = creditsStore(adminClient(env));
 
     for (const row of [paid, { ...paid, status: 'past_due' }]) {
-      expect(await store.balance(organizationId, creditPolicy(row, now))).toMatchObject({
+      expect(await store.balance(organizationId, creditPolicy(row, now), null)).toMatchObject({
         extraLeft: 70,
         extrasOn: false,
       });

@@ -1,12 +1,12 @@
 begin;
-select plan(15);
+select plan(18);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
 values
   ('aaaaaaaa-0000-4000-8000-000000000001', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'owner@test', 'x', now(), '{"provider":"email"}', '{}', now(), now()),
   ('bbbbbbbb-0000-4000-8000-000000000001', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'stranger@test', 'x', now(), '{"provider":"email"}', '{}', now(), now()),
   ('cccccccc-0000-4000-8000-000000000001', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'admin@test', 'x', now(), '{"provider":"email","role":"admin"}', '{}', now(), now()),
-  ('dddddddd-0000-4000-8000-000000000001', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'worker@test', 'x', now(), '{"provider":"email"}', '{}', now(), now());
+  ('dddddddd-0000-4000-8000-000000000001', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'worker@example.com', 'x', now(), '{"provider":"email"}', '{}', now(), now());
 
 insert into auth.sessions (id, user_id, not_after) values
   ('5e550000-0000-4000-8000-00000000000a', 'aaaaaaaa-0000-4000-8000-000000000001', null),
@@ -119,6 +119,22 @@ select results_eq(
 );
 
 reset role;
+insert into public.clients (id, organization_id, legal_name, cui) values
+  ('c1c1c1c1-0000-4000-8000-000000000002', '11111111-0000-4000-8000-000000000001', 'Second client of A', '1590083'),
+  ('c1c1c1c1-0000-4000-8000-000000000003', '11111111-0000-4000-8000-000000000001', 'Third client of A', '1590084');
+insert into public.participant_invitations (organization_id, client_id, kind, full_name, channel, address)
+values ('11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000002', 'client_administrator', 'Ion Pop', 'email', 'worker@example.com');
+select pg_temp.act_as('dddddddd-0000-4000-8000-000000000001', '5e550000-0000-4000-8000-00000000000d');
+
+select results_eq(
+  $$ select client_name from public.resolve_participations() $$,
+  $$ values ('Client of A'), ('Second client of A') $$,
+  'a participant invited to another client gets both participations in the call that accepts it'
+);
+
+reset role;
+insert into public.participant_invitations (organization_id, client_id, kind, full_name, channel, address)
+values ('11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000003', 'client_administrator', 'Ion Pop', 'email', 'worker@example.com');
 delete from auth.sessions where id = '5e550000-0000-4000-8000-00000000000d';
 select pg_temp.act_as('dddddddd-0000-4000-8000-000000000001', '5e550000-0000-4000-8000-00000000000d');
 
@@ -128,6 +144,20 @@ select throws_ok(
   'session_ended',
   'a participant who signed out gets no participations'
 );
+
+select throws_ok(
+  $$ select * from public.resolve_participations() $$,
+  'SES01',
+  'session_ended',
+  'nor through the call the portal makes'
+);
+reset role;
+select is(
+  (select accepted_at from public.participant_invitations where client_id = 'c1c1c1c1-0000-4000-8000-000000000003'),
+  null,
+  'which leaves an open invitation open'
+);
+select pg_temp.act_as('dddddddd-0000-4000-8000-000000000001', '5e550000-0000-4000-8000-00000000000d');
 
 select is(public.session_is_active(), false, 'a deleted session is not active');
 

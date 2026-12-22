@@ -1687,10 +1687,10 @@ no route outside the prefix has the tag.
 | `GET …/{participantId}/tests/results/{resultId}/sheet/link`           | Participant          | `{ url, fileName, expiresInSeconds }`, a ten-minute link to the stored test sheet                                              |
 
 `…` stands for `/portal/participants`. `requireParticipant` (`src/lib/participant.ts`) runs
-after `requireAuth` on every one of them: as the caller it calls
-`accept_participant_invitations()`, which links a first sign-in from an invited, now confirmed
-address to its open invitations and is a no-op afterwards, then `current_participations()`,
-and answers `403` when the account has none. It never looks at a membership: a member who is
+after `requireAuth` on every one of them: as the caller it calls `resolve_participations()`, which
+links the account's confirmed address to its open invitations (`accept_participant_invitations()`,
+a no-op when there are none) and returns `current_participations()`, in one transaction. It
+answers `403` when the account has none. It never looks at a membership: a member who is
 also a participant uses the portal as the participant. A route for one participation takes its
 `participantId` from the path and answers `404` for one that is not the caller's. The
 employee's routes answer `404` for a client administrator who is not an employee; the
@@ -1721,7 +1721,7 @@ participation's client, and by its employee for an employee's route, names its c
 built field by field into a schema of its own in `packages/contracts/src/participants.ts`: never
 the CNP, the specialist's notes, a training's notes, or the organization's bank, contract and
 terms details. Nothing of the app's responses is reused as-is. A new portal route does the same.
-The participant's own token still calls the definer functions (`current_participations`, the
+The participant's own token still calls `resolve_participations()` and the definer functions (the
 notice, the language, the tests, the material) and reads the signature requests addressed to it.
 
 **The tests.** A participant never reads `test_questions`, whose options carry the key: the

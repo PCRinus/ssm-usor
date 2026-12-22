@@ -65,10 +65,11 @@ export async function creditsUsageOf(
   store: Pick<CreditsStore, 'balance'>,
   organizationId: string,
   row: EntitlementRow | null,
-  now: Date
+  now: Date,
+  creditsCeilingCents: number | null
 ): Promise<BillingCreditsUsage> {
   const policy = creditPolicy(row, now);
-  return usageView(policy, await store.balance(organizationId, policy));
+  return usageView(policy, await store.balance(organizationId, policy, creditsCeilingCents));
 }
 
 export function importCreditsOf(entries: ImportCreditEntry[]): ImportCredits | null {

@@ -418,8 +418,7 @@ describe('a token whose session has ended', () => {
 
   it('is refused with 401 by the participations lookup on the portal', async () => {
     routeUpstream({
-      '/rest/v1/rpc/accept_participant_invitations': () => 0,
-      '/rest/v1/rpc/current_participations': sessionEnded,
+      '/rest/v1/rpc/resolve_participations': sessionEnded,
     });
 
     expect((await probe('participant', signAccessToken())).status).toBe(401);

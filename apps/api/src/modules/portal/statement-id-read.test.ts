@@ -77,8 +77,7 @@ const ok = (content = oldCard) =>
 
 function mockUpstream(routes: UpstreamRoutes = {}) {
   routeUpstream(routes, signedInUserRoutes, {
-    '/rest/v1/rpc/accept_participant_invitations': () => 0,
-    '/rest/v1/rpc/current_participations': () => [participation],
+    '/rest/v1/rpc/resolve_participations': () => [participation],
     [statementPath]: () => [statement],
     [storagePath]: () => ({ Key: `work-accident-statements/${photoPath}` }),
     '/rest/v1/subscriptions': () => [],
@@ -156,7 +155,7 @@ describe('readPortalStatementId', () => {
   });
 
   it('refuses a member account without a participation', async () => {
-    mockUpstream({ '/rest/v1/rpc/current_participations': () => [] });
+    mockUpstream({ '/rest/v1/rpc/resolve_participations': () => [] });
     expect((await read()).status).toBe(403);
     expect(callsTo(statementPath)).toHaveLength(0);
     expect(callsTo(chargePath)).toHaveLength(0);
@@ -164,7 +163,7 @@ describe('readPortalStatementId', () => {
 
   it('refuses a client administrator without an employee record', async () => {
     mockUpstream({
-      '/rest/v1/rpc/current_participations': () => [
+      '/rest/v1/rpc/resolve_participations': () => [
         { ...participation, kind: 'client_administrator', employee_id: null },
       ],
     });

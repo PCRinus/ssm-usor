@@ -309,7 +309,7 @@ export const employeeInviteesResponseSchema = z.object({
 
 export type EmployeeInviteesResponse = z.infer<typeof employeeInviteesResponseSchema>;
 
-/** One client the signed-in account is a participant of, from `current_participations()`. */
+/** One client the signed-in account is a participant of, from `resolve_participations()`. */
 export const portalParticipationSchema = z.object({
   participantId: z.uuid(),
   organizationName: z.string(),

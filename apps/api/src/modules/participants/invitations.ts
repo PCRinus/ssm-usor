@@ -13,7 +13,8 @@ import { createDataClient, type DataClient, fromDatabaseError } from '../../lib/
 import { type ApiEnv, portalOrigin } from '../../lib/env';
 import { ApiError } from '../../lib/errors';
 import { toIso } from '../../lib/timestamps';
-import { smsRefusalError, smsSenderOf } from '../sms-usage/sender';
+import type { EntitlementRow } from '../billing/entitlements';
+import { smsRefusalError, type SmsSender, smsSenderOf } from '../sms-usage/sender';
 import { ensureParticipantAccount } from './account';
 import { fromParticipantError } from './errors';
 
@@ -123,7 +124,8 @@ export async function send(
   c: Context<ApiEnv>,
   admin: AdminClient,
   invitation: InvitationRow,
-  names: SenderNames
+  names: SenderNames,
+  sms?: { sender: SmsSender; subscription: EntitlementRow | null }
 ) {
   const channel = invitation.channel as ParticipantChannel;
   await ensureParticipantAccount(admin, channel, invitation.address);
@@ -139,12 +141,15 @@ export async function send(
       await messenger(c, 'email').sendParticipantInvitation(message);
     } else {
       messenger(c, 'sms');
-      const outcome = await smsSenderOf(c).send({
-        organizationId: invitation.organization_id,
-        kind: 'participant_invitation',
-        to: invitation.address,
-        deliver: (sms) => sms.sendParticipantInvitation(message),
-      });
+      const outcome = await (sms?.sender ?? smsSenderOf(c)).send(
+        {
+          organizationId: invitation.organization_id,
+          kind: 'participant_invitation',
+          to: invitation.address,
+          deliver: (service) => service.sendParticipantInvitation(message),
+        },
+        sms?.subscription
+      );
       if (!outcome.sent) refusal = outcome.reason;
     }
   } catch (error) {
