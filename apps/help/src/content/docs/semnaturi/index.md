@@ -78,4 +78,4 @@ O cerere dispare de pe pagina ta când:
 
 ## Unde ajunge semnătura
 
-Semnătura unei instruiri ajunge pe fișa individuală a lucrătorului, în tabul **Instruire SSM** sau **Instruire SU**, la **Originalele** (vezi [Copia de citire și originalele](/clienti/angajati/instruire-si-teste/#copia-de-citire-și-originalele)). Semnătura de examinator ajunge pe fișa de test, sub rezultatul testului, în același tab.
+Semnătura unei instruiri ajunge pe fișa individuală a lucrătorului, în tabul **Instruire SSM** sau **Instruire SU**, la **Originalele** (vezi [Copia de citire și originalele](/clienti/angajati/fise-si-atributii/#copia-de-citire-și-originalele)). Semnătura de examinator ajunge pe fișa de test, sub rezultatul testului, în același tab.

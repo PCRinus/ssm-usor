@@ -118,7 +118,7 @@ Scrie numărul contractului individual de muncă. Se tipărește pe actul adiți
 
 ### Data angajării
 
-Scrie data din contract. [Termenul următoarei instruiri](/clienti/angajati/instruire-si-teste/#termenul-următoarei-instruiri) se calculează de la data angajării cât timp nu este înregistrată nicio instruire la locul de muncă sau periodică.
+Scrie data din contract. [Termenul următoarei instruiri](/clienti/angajati/instruire/#termenul-următoarei-instruiri) se calculează de la data angajării cât timp nu este înregistrată nicio instruire la locul de muncă sau periodică.
 
 La un fost lucrător, data angajării nu poate fi după data încetării. Dacă data încetării este greșită, corecteaz-o întâi (vezi [Anularea trecerii la foști](/clienti/angajati/plecare/#anularea-trecerii-la-foști)).
 
@@ -185,6 +185,6 @@ Instruirile înregistrate nu se schimbă când modifici datele lucrătorului: fi
 
 ## Schimbarea postului
 
-Când lucrătorul trece pe alt post, apasă **Schimbă postul…** pe pagina lui. Noul post aduce alte riscuri, alt echipament și, poate, alt interval de instruire. Dacă are și alte atribuții SSM, lucrătorul [semnează din nou fișa atribuțiilor](/clienti/angajati/instruire-si-teste/#de-semnat-din-nou).
+Când lucrătorul trece pe alt post, apasă **Schimbă postul…** pe pagina lui. Noul post aduce alte riscuri, alt echipament și, poate, alt interval de instruire. Dacă are și alte atribuții SSM, lucrătorul [semnează din nou fișa atribuțiilor](/clienti/angajati/fise-si-atributii/#de-semnat-din-nou).
 
 Funcția din contract se schimbă odată cu postul doar dacă avea același nume cu el. Dacă s-a schimbat și contractul, scrie noua funcție în fereastra în care schimbi postul.

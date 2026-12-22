@@ -38,7 +38,7 @@ Testele nu se trimit: îl așteaptă pe lucrător în portal. Cele la angajare a
 
 Legea nu cere un test la instruirea periodică SSM. Periodicitatea verificării se stabilește prin programul de instruire-testare (HG 1425/2006, art. 96 alin. (2)). Instruirea periodică este verificată de șeful ierarhic al instructorului și, prin sondaj, de angajator, lucrătorul desemnat sau serviciul de prevenire și protecție, care semnează la **Verificator** (HG 1425/2006, art. 96 alin. (4)).
 
-Când așteaptă un test un lucrător și cum înregistrezi rezultatele de pe hârtie vezi în [Testarea](/clienti/angajati/instruire-si-teste/#testarea).
+Când așteaptă un test un lucrător și cum înregistrezi rezultatele de pe hârtie vezi în [Testele unui lucrător](/clienti/angajati/teste/).
 
 ## Cum se alcătuiește un test
 

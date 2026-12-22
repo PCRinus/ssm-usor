@@ -33,7 +33,7 @@ Un lucrător care pleacă trece la foștii lucrători ai clientului. Instruirile
 
 Apasă **Trece la foști lucrători…** de pe pagina lucrătorului sau din meniul rândului său din listă. Alege **Data încetării**, care nu poate fi înaintea datei angajării, și confirmă cu **Trece la foști**.
 
-Concediile, șomajul tehnic și suspendarea contractului nu sunt plecări: lucrătorul rămâne lucrător actual. Dacă lipsește peste 30 de zile lucrătoare, la revenire înregistrează o [instruire periodică suplimentară](/clienti/angajati/instruire-si-teste/#instruirea-periodică-suplimentară).
+Concediile, șomajul tehnic și suspendarea contractului nu sunt plecări: lucrătorul rămâne lucrător actual. Dacă lipsește peste 30 de zile lucrătoare, la revenire înregistrează o [instruire periodică suplimentară](/clienti/angajati/instruire/#instruirea-periodică-suplimentară).
 
 ## Ce rămâne după plecare
 
