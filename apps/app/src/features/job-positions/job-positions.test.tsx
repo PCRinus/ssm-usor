@@ -325,6 +325,9 @@ describe("a client's job positions", () => {
         'De stabilit: 2 posturi'
       )
     );
+    expect(
+      screen.getByRole('link', { name: 'Ajutor: De stabilit' }).getAttribute('href')
+    ).toContain('/clienti/posturi/#posturile-de-stabilit');
   });
 
   it('asks for nothing once every position has decided', async () => {
@@ -337,6 +340,7 @@ describe("a client's job positions", () => {
       expect(screen.getAllByTestId('job-position-risk')[0]!.textContent).toBe('Nivel global 2,00')
     );
     expect(screen.queryByTestId('job-positions-undecided')).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Ajutor: De stabilit' })).toBeNull();
   });
 
   it('shows the sheet by its global level, amber over the acceptable limit', async () => {
@@ -370,6 +374,11 @@ describe("a client's job positions", () => {
 
     await user.click(await screen.findByTestId('job-position-add'));
     expect(screen.getByTestId<HTMLSelectElement>('job-position-category').value).toBe('execution');
+    expect(
+      within(screen.getByTestId('job-position-dialog'))
+        .getByRole('link', { name: 'Ajutor: Categorie de personal' })
+        .getAttribute('href')
+    ).toContain('/clienti/posturi/#categoria-de-personal');
     await user.click(screen.getByTestId('job-position-save'));
     expect(await screen.findByText(/Introdu denumirea postului/)).toBeTruthy();
 

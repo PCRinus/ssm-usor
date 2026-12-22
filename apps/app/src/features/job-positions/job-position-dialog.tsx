@@ -232,6 +232,7 @@ function JobPositionForm({
             id="job-position-category"
             label="Categorie de personal"
             mark="required"
+            help="posturi.categorie"
             error={errors.staffCategory}
             hint="Hotărăște la ce interval se face instruirea periodică, dacă postul nu are unul al lui."
           >
