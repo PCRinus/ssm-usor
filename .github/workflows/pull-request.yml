@@ -71,6 +71,11 @@ jobs:
         continue-on-error: true
         run: pnpm --filter @ssm-usor/help check:sources HEAD^1
 
+      # Warns, never fails: a legal procedure or a long form may need the room.
+      - name: Name help articles this change makes too long
+        continue-on-error: true
+        run: pnpm --filter @ssm-usor/help check:length HEAD^1
+
       # A change that touches no code, which in practice means documentation or skills, is only
       # checked for formatting and lint.
       - uses: ./.github/actions/validate
