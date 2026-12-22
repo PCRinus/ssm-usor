@@ -65,7 +65,7 @@ Fiecare anexă cuprinde:
 
 - obligațiile oricărui lucrător (Legea 319/2006, art. 22 și art. 23 alin. (1));
 - instrucțiunile proprii din **3.1**, echipamentul de protecție din **6**, zonele cu risc din **9.2** legate de riscurile postului și intervalul instruirii periodice;
-- atribuțiile rolurilor deținute de lucrătorii postului, cu numele lor: conducător al locului de muncă, prim ajutor, pericol grav și iminent (1.4) și reprezentant al lucrătorilor (1.5). Reprezentantul apare doar cât timp setul cuprinde decizia **1.5**. Cine are două roluri apare la amândouă.
+- rolurile deținute de lucrătorii postului, cu numele lor: conducător al locului de muncă, prim ajutor, pericol grav și iminent (1.4) și reprezentant al lucrătorilor (1.5). Reprezentantul apare doar cât timp setul cuprinde decizia **1.5**. Cine are două roluri apare la amândouă.
 - răspunderea pentru neîndeplinirea lor.
 
 O regulă proprie unui post o pui într-o instrucțiune proprie aplicată postului, nu în documentul **13**. Documentul **13** nu se modifică în editor și nu are **Modifică documentul emis**. Schimbă datele și alege **Generează din nou**, ca [fișa de luare la cunoștință a atribuțiilor SSM](/clienti/angajati/instruire-si-teste/#fișa-de-luare-la-cunoștință-a-atribuțiilor-ssm) să rămână la zi.
@@ -115,7 +115,7 @@ Apasă **Generează documentația** sau **Generează documentele lipsă**. Ferea
 Două documente nu opresc generarea celorlalte:
 
 - **9.2**, evidența zonelor cu risc ridicat și specific, cât timp clientul nu are zone adăugate și nici declarația că nu are (vezi [Ce cer documentele 9.1, 9.2 și 10](/evaluari-de-risc/#ce-cer-documentele-91-92-și-10));
-- **14**, cât timp un post sau un punct de lucru are întrebări fără răspuns ori lipsesc adresa completă a sediului sau telefonul persoanei de contact.
+- **14**, cât timp un post sau un punct de lucru are întrebări fără răspuns ori lipsesc adresa completă a sediului sau telefonul de contact.
 
 După ce completezi ce lipsește, generează-le cu **Generează documentele lipsă**.
 

@@ -66,16 +66,16 @@ Iluminatul de siguranță, paratrăsnetul și celelalte instalații nu aduc regi
 
 ### Graficele (3.2 și 5.4)
 
-- **5.4, graficele de întreținere și verificare**: le primește orice client. Cadrul tehnic întocmește graficele de verificare a instalațiilor și echipamentelor de apărare împotriva incendiilor (Legea 307/2006, art. 27 alin. (1) lit. e)). Verificările din **Alte verificări periodice**, pe pagina **Mijloace de apărare**, apar în grafice. Pentru stingătoarele cu **Anul fabricației** completat, graficul arată anul scoaterii din uz: la 20 de ani de la fabricare, dacă producătorul nu dă un termen mai scurt (OMAI 135/2023, art. 19).
-- **3.2, graficul anual de instruire**: îl primește orice client. Instructajul periodic se face după tematica anuală și graficul de instruire (OMAI 712/2005, art. 22). Graficul arată periodicitatea și zilele, pe locuri de muncă și categorii de salariați (OMAI 712/2005, art. 25). Lunile și zilele vin din decizia **1.2**. Anul îl scrii de mână.
+- **5.4, graficele de întreținere și verificare**: le primește orice client. Cadrul tehnic întocmește graficele de verificare a instalațiilor și echipamentelor de apărare împotriva incendiilor (Legea 307/2006, art. 27 alin. (1) lit. e)). Verificările din **Alte verificări periodice**, pe pagina **Mijloace de apărare**, apar în grafice. Pentru stingătoarele cu **Anul fabricației** completat, graficul arată anul scoaterii din uz. Stingătoarele ies din uz la 20 de ani de la fabricare, dacă producătorul nu dă un termen mai scurt (OMAI 135/2023, art. 19).
+- **3.2, graficul anual de instruire**: îl primește orice client. Instruirea periodică se face după tematica anuală și graficul de instruire (OMAI 712/2005, art. 22). Graficul arată periodicitatea și zilele, pe locuri de muncă și categorii de salariați (OMAI 712/2005, art. 25). Lunile și zilele vin din decizia **1.2**. Anul îl scrii de mână.
 
 ### Formularele (6.5–6.7)
 
 Orice client primește cele trei formulare de la sfârșitul secțiunii 6:
 
-- **6.5, graficul și raportul exercițiilor de intervenție și evacuare**: exercițiile se fac planificat, pe bază de grafic, și fiecare se încheie cu un raport cu cele 7 puncte obligatorii (OMAI 163/2007, art. 145 lit. a) și art. 147). Graficul prevede un exercițiu pe semestru la fiecare punct de lucru. Data, conducătorul exercițiului și data efectuării le completezi de mână.
-- **6.6, raportul de control propriu**: controlul propriu se încheie cu un document scris, cu construcțiile și instalațiile verificate, constatările și măsurile propuse (OMAI 163/2007, art. 149 alin. (2)). Punctele de lucru, adresele și instalațiile apar deja. Constatările și măsurile le completezi la control.
-- **6.7, procesul-verbal de instructaj pentru personalul din afara operatorului economic**: pentru personalul altor firme care lucrează temporar în incintă și grupurile de cel puțin 5 vizitatori (OMAI 712/2005, art. 40–44). Punctele de lucru, cadrul tehnic și conducătorii locurilor de muncă sunt deja trecuți ca posibili instructori (OMAI 712/2005, art. 42).
+- **6.5, graficul și raportul exercițiilor de intervenție și evacuare**. Exercițiile se fac planificat, pe bază de grafic (OMAI 163/2007, art. 145 lit. a)). Fiecare se încheie cu un raport cu cele 7 puncte obligatorii (OMAI 163/2007, art. 147). Graficul prevede un exercițiu pe semestru la fiecare punct de lucru. Data, conducătorul exercițiului și data efectuării le completezi de mână.
+- **6.6, raportul de control propriu**. Controlul propriu se încheie cu un document scris, cu construcțiile și instalațiile verificate, constatările și măsurile propuse (OMAI 163/2007, art. 149 alin. (2)). Punctele de lucru, adresele și instalațiile apar deja. Constatările și măsurile le completezi la control.
+- **6.7, procesul-verbal de instructaj pentru personalul din afara operatorului economic**. Acoperă personalul altor firme care lucrează temporar în incintă și grupurile de cel puțin 5 vizitatori (OMAI 712/2005, art. 40–44). Punctele de lucru, cadrul tehnic și conducătorii locurilor de muncă sunt deja trecuți ca posibili instructori (OMAI 712/2005, art. 42).
 
 ## Raportul de evaluare pe semestre
 
@@ -103,6 +103,6 @@ Pe fiecare tip de instruire apar numărul de instruiri, numărul de participanț
 
 Actualizarea în bloc, emiterea în bloc și descărcarea funcționează ca la [Documentația SSM](/clienti/documente-ssm/#actualizare-și-emitere-în-bloc), cu trei diferențe pentru SU:
 
-- la **Emite ciornele**, ciornele care mai conțin „DE COMPLETAT”, cum sunt **7.1** și **7.2**, sunt sărite automat și apar în rezultat cu link spre editor;
+- la **Emite ciornele**, ciornele cu „DE COMPLETAT”, cum sunt **7.1** și **7.2**, sunt sărite automat și apar în rezultat cu link spre editor;
 - raportul **7.2** rămâne pentru final cât timp mai există alte ciorne SU de emis, pentru că afișează starea celorlalte documente;
 - **Arhivă cu PDF-urile** cuprinde și planurile de evacuare salvate, chiar dacă nu ai emis încă alte documente SU. **Arhivă cu fișierele Word** cuprinde doar documentele Word (vezi [Descărcarea documentației](/clienti/documente-ssm/#descărcarea-documentației)).

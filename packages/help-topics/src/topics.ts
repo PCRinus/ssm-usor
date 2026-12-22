@@ -1867,6 +1867,7 @@ export const helpArticles = [
   { path: '/clienti/import/', title: 'Importul din documente și din fișe' },
   { path: '/clienti/importuri-ai/', title: 'Importuri AI' },
   { path: '/clienti/instruire/persoane-responsabile/', title: 'Persoane responsabile' },
+  { path: '/clienti/planuri-de-evacuare/', title: 'Planuri de evacuare' },
   { path: '/clienti/posturi/fisa-medicina-muncii/', title: 'Fișa pentru medicina muncii' },
   { path: '/cum-functioneaza/actualizari/', title: 'Actualizări și versiuni noi ale aplicației' },
   { path: '/cum-functioneaza/cautare/', title: 'Căutarea, filtrele și ordinea' },
