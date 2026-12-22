@@ -58,7 +58,7 @@ export function statementWhen(statement: StatementDetail) {
       if (!statement.notifiedAt) return 'Cererea nu a ajuns la lucrător';
       return statement.notifiedChannel === 'sms'
         ? `SMS la ${statement.notifiedAddressHint ?? ''}, pe ${formatRoDateOf(statement.notifiedAt)}`
-        : `E-mail la ${statement.notifiedAddressHint ?? ''}, pe ${formatRoDateOf(statement.notifiedAt)}`;
+        : `Email la ${statement.notifiedAddressHint ?? ''}, pe ${formatRoDateOf(statement.notifiedAt)}`;
     case 'signed':
       return statement.signedAt ? momentOf(statement.signedAt) : '';
     case 'in_dossier':

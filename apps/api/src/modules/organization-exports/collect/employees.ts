@@ -157,7 +157,7 @@ const employeeRegisterHeaders = [
   'Data angajării',
   'Stare',
   'Data plecării',
-  'E-mail',
+  'Email',
   'Telefon',
   'Data nașterii',
   'Locul nașterii',

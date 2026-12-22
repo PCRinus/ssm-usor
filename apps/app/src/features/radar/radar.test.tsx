@@ -215,7 +215,7 @@ describe('Radar', () => {
     expect(row.textContent).toContain('Încă un semnal');
     expect(within(row).getByTestId('radar-row-locate').textContent).toBe('Rădăuți');
     expect(row.textContent).toContain('Poziție aproximativă');
-    expect(row.textContent).toContain('Nu am găsit telefon sau e-mail');
+    expect(row.textContent).toContain('Nu am găsit telefon sau email');
     const search = within(row).getByRole('link', { name: 'Caută firma pe Google' });
     expect(new URL(search.getAttribute('href')!).searchParams.get('q')).toBe(
       'NORD & SUD SRL 41760933 Rădăuți contact'
@@ -327,14 +327,14 @@ describe('Radar', () => {
       'tel:0230520315'
     );
     expect(within(other).queryByTestId('radar-row-email')).toBeNull();
-    expect(other.textContent).not.toContain('E-mail —');
+    expect(other.textContent).not.toContain('Email —');
     expect(within(other).getByRole('link', { name: 'Caută firma pe Google' })).toBeTruthy();
     expect(other.textContent).toContain('Suceava, distanță necunoscută');
     expect(within(other).queryByTestId('radar-row-locate')).toBeNull();
 
     const consent = screen.getByTestId('radar-consent');
     expect(consent.textContent).toBe(
-      'Ofertele prin e-mail sau SMS cer acordul prealabil al organizației (Legea 506/2004, art. 12).'
+      'Ofertele prin email sau SMS cer acordul prealabil al organizației (Legea 506/2004, art. 12).'
     );
     expect(screen.getAllByTestId('radar-consent')).toHaveLength(1);
     expect(screen.getByTestId('radar-count').textContent).toBe('2 organizații');

@@ -84,6 +84,6 @@ Alegerile din verificare se salvează imediat în propunere, fără să modifice
 
 Dacă o citire a greșit o valoare, a omis un document sau s-a oprit, apasă **Raportează o problemă cu importul**. Butonul apare pe paginile de verificare, pe importurile oprite, pe instrucțiunile și evaluările din import și după confirmare.
 
-Semnalarea trimite automat identificatorul importului, ca să verificăm documentele și citirea fără să le trimiți din nou. Se deschide fereastra de suport unde descrii greșeala. Dacă fereastra nu se poate deschide, primești adresa contact@ssmusor.ro, cu **Copiază adresa** și **Deschide aplicația de e-mail**.
+Semnalarea trimite automat identificatorul importului, ca să verificăm documentele și citirea fără să le trimiți din nou. Se deschide fereastra de suport unde descrii greșeala. Dacă fereastra nu se poate deschide, primești adresa contact@ssmusor.ro, cu **Copiază adresa** și **Deschide aplicația de email**.
 
 Semnalarea nu consumă credite și nu schimbă importul.

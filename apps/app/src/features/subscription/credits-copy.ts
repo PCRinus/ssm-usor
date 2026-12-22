@@ -6,7 +6,7 @@ import { contactEmail, roDate } from './subscription-copy';
 export const creditsLabel = 'Credite AI';
 
 export const creditsExplained =
-  'Cu creditele AI, inteligența artificială citește documentele și fișele pe care le încarci. Documentele unui client folosesc 25 de credite AI, plus unul pentru fiecare pagină scanată; fiecare fotografie a unei fișe folosește unul.';
+  'Cu creditele AI, inteligența artificială citește documentele și fișele pe care le încarci. Documentele unui client folosesc 25 de credite AI, plus unul pentru fiecare fotografie sau pagină scanată, iar fișele lucrătorilor, unul pentru fiecare fotografie sau pagină PDF. Consumă credite AI și instrucțiunile proprii și evaluările de risc din import, fișele cu date de securitate și cărțile de identitate citite în portal.';
 
 /** "1 credit AI", "12 credite AI", "300 de credite AI", "10.000 de credite AI". */
 export const creditsCount = (count: number) => countOf(count, 'credit AI', 'credite AI');

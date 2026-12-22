@@ -29,7 +29,7 @@ export const lawOf: Record<ScheduleDomain, string> = {
 export const intervalHint = (domain: ScheduleDomain, category: StaffCategory) =>
   domain === 'ssm'
     ? `Cel mult la ${legalMaxTrainingInterval(domain, category)} luni, după ${lawOf.ssm}. Poți alege mai des.`
-    : `După ${lawOf.su}: cel mult o lună pentru personalul care sprijină serviciile de urgență, 1–3 luni pentru cel care lucrează direct cu mașini și instalații, 3–6 luni pentru personalul auxiliar, 1–6 luni pentru cel cu atribuții de organizare, conducere și control.`;
+    : `După ${lawOf.su}: cel mult o lună pentru personalul care sprijină serviciile de urgență; 1–3 luni pentru cel care lucrează nemijlocit cu mașini și instalații, pentru analiști, cercetători și laboratoare; 3–6 luni pentru personalul auxiliar și pentru cel din instituții publice; 1–6 luni pentru personalul auxiliar cu atribuții de organizare, conducere și control, pentru conducere și pentru autoritățile publice.`;
 
 export const durations: Record<ScheduleDomain, { label: string; values: readonly number[] }> = {
   ssm: { label: 'Durata unei instruiri, în minute', values: [60, 90, 120] },

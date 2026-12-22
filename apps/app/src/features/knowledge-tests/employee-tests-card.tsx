@@ -47,6 +47,11 @@ const hiringTrainingOf: Record<TrainingDomain, string> = {
   su: 'instruirea la locul de muncă',
 };
 
+const hiringTestRule: Record<TrainingDomain, string> = {
+  ssm: 'Instruirea introductiv-generală se încheie cu o verificare pe bază de teste (HG 1425/2006, art. 89).',
+  su: 'Admiterea definitivă la lucru se face numai după o verificare pe bază de teste (OMAI 712/2005, art. 20).',
+};
+
 function awaitingLine(domain: TrainingDomain, status: TestStatus) {
   switch (status.state) {
     case null:
@@ -175,8 +180,8 @@ function TestsBody({
     <>
       {status.state === 'pending' && status.awaitingTest === 'hiring' && (
         <TodoLine data-testid="tests-gap">
-          Testul la angajare ({knowledgeTestCodeOf(domain, 'hiring')}) nu este promovat încă. Legea
-          nu admite la lucru un lucrător netestat; aplicația doar semnalează lipsa.
+          Testul la angajare ({knowledgeTestCodeOf(domain, 'hiring')}) nu este promovat încă.{' '}
+          {hiringTestRule[domain]} Aplicația doar semnalează lipsa.
         </TodoLine>
       )}
       <SummaryList>

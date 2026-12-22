@@ -1409,7 +1409,7 @@ describe("an employee's knowledge tests", () => {
       'Testul la angajare îl așteaptă în portal'
     );
     expect(card.getByTestId('tests-gap').textContent).toContain(
-      'Testul la angajare (TASSM) nu este promovat încă.'
+      'Testul la angajare (TASSM) nu este promovat încă. Instruirea introductiv-generală se încheie cu o verificare pe bază de teste (HG 1425/2006, art. 89). Aplicația doar semnalează lipsa.'
     );
     expect(card.getByTestId('tests-results-empty')).toBeTruthy();
     expect(card.getByTestId('tests-attempts-empty')).toBeTruthy();
