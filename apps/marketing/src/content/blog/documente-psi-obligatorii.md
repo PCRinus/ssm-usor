@@ -157,7 +157,7 @@ Firma care nu îndeplinește niciun criteriu desemnează un angajat propriu, car
 
 Ca persoană autorizată, ai aceleași obligații principale ca un cadru tehnic angajat (art. 27 alin. (1) din lege):
 
-- urmărești dacă se respectă măsurile de apărare la investiții și în exploatare, inclusiv cele care au stat la baza autorizației, dacă spațiile sunt dotate cu stingătoare și dacă funcționează acestea, iluminatul de siguranță și instalațiile cu rol în securitatea la incendiu;
+- urmărești dacă se respectă măsurile de apărare la investiții și în exploatare, inclusiv cele care au stat la baza autorizației, dacă spațiile sunt dotate cu stingătoare și dacă funcționează stingătoarele, iluminatul de siguranță și instalațiile cu rol în securitatea la incendiu;
 - întocmești graficele de verificare și urmărești dacă sunt respectate;
 - organizezi exerciții de evacuare și intervenție, planificate și inopinate;
 - stabilești conținutul documentelor de instruire și faci instructajele stabilite de administrator;
@@ -176,7 +176,7 @@ Amenzile pentru firmă sau, după caz, pentru administratorul ei sunt, între al
 - **2.500–5.000 lei** dacă lipsesc instrucțiunile sau atribuțiile salariaților, dacă mijloacele de apărare nu sunt verificate și întreținute de persoane autorizate ori dacă administratorul nu anunță în 24 de ore că instalațiile nu funcționează;
 - **5.000–10.000 lei** dacă lipsesc dispozițiile scrise privind organizarea și responsabilitățile ori lista substanțelor periculoase, dacă administratorul nu permite controlul sau nu prezintă documentele cerute ori dacă nu păstrează căile de evacuare practicabile, în afara cazului de la punctul următor;
 - **10.000–20.000 lei** dacă ușile de evacuare sunt blocate în poziție închisă cu cheie, lacăt sau altele asemenea, cu excepția sistemelor prevăzute de reglementările tehnice;
-- **20.000–50.000 lei** dacă firma începe lucrări la o construcție nouă, modifică una existentă sau îi schimbă destinația fără avizul de securitate la incendiu ori funcționează fără autorizație, când legea le cere, sau dacă nu mai respectă cerințele pe baza cărora a primit avizul ori autorizația, iar acestea își pierd valabilitatea;
+- **20.000–50.000 lei** dacă firma începe lucrări la o construcție nouă, modifică una existentă sau îi schimbă destinația fără avizul de securitate la incendiu ori funcționează fără autorizație, când legea le cere, sau dacă nu mai respectă cerințele pe baza cărora a primit avizul ori autorizația și, din această cauză, documentul își pierde valabilitatea;
 - **30.000–100.000 lei și oprirea funcționării** dacă administratorul nu ia măsurile alternative sau nu suspendă activitatea când legea o cere.
 
 Ca persoană autorizată, riști **5.000–10.000 lei** dacă nu faci graficele, exercițiile sau instructajele și **2.500–5.000 lei** dacă nu îți îndeplinești celelalte obligații din art. 27 alin. (1). Dacă nu înregistrezi clientul pe platformă în 10 zile, amenda e de **5.000–10.000 lei** și **ți se retrage autorizația**.
