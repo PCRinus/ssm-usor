@@ -23,7 +23,7 @@ import {
 } from '@/api/generated/api';
 import { useApi } from '@/api/use-api';
 import { keepOpener } from '@/app/opener';
-import type { ListFilterFacet, ListFilterValues } from '@/components/list-filters/types';
+import type { ListFilterFacet } from '@/components/list-filters/types';
 import { listFilterSearch } from '@/components/list-filters/url';
 import { useListSearch } from '@/components/list-filters/use-list-search';
 import { clientPlaceFacets, workplacePlaces } from '@/features/employees/worker-filters';
@@ -35,7 +35,7 @@ const portalRoute = getRouteApi('/_authenticated/clienti/$clientId/portal');
 
 const rosterFilterKeys = ['portal', 'jobPosition', 'workplace'] as const;
 export type RosterFilterKey = (typeof rosterFilterKeys)[number];
-export type RosterFilters = Pick<ListEmployeesParams, RosterFilterKey>;
+type RosterFilters = Pick<ListEmployeesParams, RosterFilterKey>;
 
 export const defaultSort = { sort: 'name', order: 'asc' } as const;
 
@@ -103,7 +103,7 @@ export function usePortalRoster(clientId: string) {
     ]
   );
   const listFilters = listFilterSearch({ keys: rosterFilterKeys, facets, search });
-  const filters = listFilters.searchOf(listFilters.values);
+  const filters = listFilters.values;
   const narrowed = listFilters.applied || Boolean(q);
   const params: ListEmployeesParams = {
     ...(q ? { q } : {}),
@@ -164,7 +164,7 @@ export function usePortalRoster(clientId: string) {
     search,
     navigate,
     defaultSort,
-    searchOf: (values: ListFilterValues<RosterFilterKey>) => listFilters.searchOf(values),
+    searchOf: listFilters.searchOf,
     state: keepOpener,
   });
   const { changeSearch } = listSearch;

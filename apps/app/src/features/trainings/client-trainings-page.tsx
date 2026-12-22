@@ -62,8 +62,6 @@ const domainFilters: { domain: TrainingDomain | undefined; label: string }[] = [
   ...trainingDomains.map((domain) => ({ domain, label: trainingDomainLabels[domain] })),
 ];
 
-type Filters = Pick<ListTrainingsParams, 'phase' | 'signatures' | 'mode' | 'from' | 'to'>;
-
 const rowKey = (row: TrainingRow) => row.id;
 
 export function ClientTrainingsPage() {
@@ -82,7 +80,7 @@ export function ClientTrainingsPage() {
     facets: clientTrainingFacets,
     search: { ...search, period: periodValue(search.from, search.to) },
   });
-  const toSearch = (values: ListFilterValues<TrainingFilterKey>): Filters => {
+  const toSearch = (values: ListFilterValues<TrainingFilterKey>) => {
     const { period, ...rest } = listFilters.searchOf(values);
     return { ...rest, ...periodSearch(period) };
   };

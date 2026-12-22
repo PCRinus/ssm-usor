@@ -9,7 +9,6 @@ import { EmptyState, ListEmpty } from '@/components/empty-state';
 import { ListCardHeader, ListCount } from '@/components/list-card-header';
 import { AppliedFilters } from '@/components/list-filters/applied-filters';
 import { ListFilters } from '@/components/list-filters/list-filters';
-import type { ListFilterValues } from '@/components/list-filters/types';
 import { listFilterSearch } from '@/components/list-filters/url';
 import { useListSearch } from '@/components/list-filters/use-list-search';
 import { LoadFailed } from '@/components/load-failed';
@@ -26,7 +25,6 @@ import {
   tableSort,
   type WatchedAct,
   watchedActFacets,
-  type WatchedActFilterKey,
   watchedActFilterKeys,
   watchedActPageSize,
 } from './watched-act-list';
@@ -53,7 +51,7 @@ export function WatchedActs() {
     search,
     navigate,
     defaultSort: { sort: attentionSort, order: 'asc' },
-    searchOf: (values: ListFilterValues<WatchedActFilterKey>) => listFilters.searchOf(values),
+    searchOf: listFilters.searchOf,
   });
 
   return (

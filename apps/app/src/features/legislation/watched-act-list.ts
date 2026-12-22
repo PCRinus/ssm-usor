@@ -39,7 +39,7 @@ export type WatchedActSortKey = (typeof watchedActSortKeys)[number];
 export const attentionSort = 'attention';
 
 export const watchedActFilterKeys = ['domain', 'status'] as const;
-export type WatchedActFilterKey = (typeof watchedActFilterKeys)[number];
+type WatchedActFilterKey = (typeof watchedActFilterKeys)[number];
 
 export const watchedActListSearch = listPageSearchSchema(watchedActSortKeys).extend({
   domain: filterSearchSchema(legalActDomains),

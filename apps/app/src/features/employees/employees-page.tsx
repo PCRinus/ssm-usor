@@ -126,7 +126,7 @@ export function EmployeesPage() {
     ]
   );
   const listFilters = listFilterSearch({ keys: clientWorkerFilterKeys, facets, search });
-  const filters = listFilters.searchOf(listFilters.values);
+  const filters = listFilters.values;
   const filtered = listFilters.applied;
   const narrowed = filtered || Boolean(q);
   const params: ListEmployeesParams = {
@@ -159,7 +159,7 @@ export function EmployeesPage() {
     search,
     navigate,
     defaultSort,
-    searchOf: (values: ListFilterValues<FilterKey>) => listFilters.searchOf(values),
+    searchOf: listFilters.searchOf,
     state: keepOpener,
   });
   const pendingQuery = (pending: ListFilterValues<FilterKey>) => {

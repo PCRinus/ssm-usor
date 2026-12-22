@@ -83,7 +83,7 @@ export function OrganizationEmployeesPage() {
     [former, clients.data, clients.isError]
   );
   const listFilters = listFilterSearch({ keys: organizationWorkerFilterKeys, facets, search });
-  const filters = listFilters.searchOf(listFilters.values);
+  const filters = listFilters.values;
   const filtered = listFilters.applied;
   const narrowed = filtered || Boolean(q);
   const params: ListOrganizationEmployeesParams = {
@@ -109,7 +109,7 @@ export function OrganizationEmployeesPage() {
     search,
     navigate,
     defaultSort,
-    searchOf: (values: ListFilterValues<FilterKey>) => listFilters.searchOf(values),
+    searchOf: listFilters.searchOf,
   });
   const pendingQuery = (pending: ListFilterValues<FilterKey>) => {
     const counted: ListOrganizationEmployeesParams = {

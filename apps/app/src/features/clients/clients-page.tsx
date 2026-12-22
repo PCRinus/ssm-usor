@@ -173,7 +173,7 @@ export function ClientsPage() {
     [archived, isOwner, roleSettled]
   );
   const listFilters = listFilterSearch({ keys: filterKeys, facets, search });
-  const filters = listFilters.searchOf(listFilters.values);
+  const filters = listFilters.values;
   const filtered = listFilters.applied;
   const params: ListClientsParams = {
     ...(archived ? { status } : {}),
@@ -211,7 +211,7 @@ export function ClientsPage() {
     search,
     navigate,
     defaultSort,
-    searchOf: (values: ListFilterValues<FilterKey>) => listFilters.searchOf(values),
+    searchOf: listFilters.searchOf,
   });
   const pendingQuery = (pending: ListFilterValues<FilterKey>) => {
     const counted: ListClientsParams = {

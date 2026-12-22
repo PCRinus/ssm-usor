@@ -83,7 +83,7 @@ export function LeadsPage() {
   const { request, ready, key } = useApi();
   const shownFacets = archived ? [] : facets;
   const listFilters = listFilterSearch({ keys: filterKeys, facets: shownFacets, search });
-  const filters = listFilters.searchOf(listFilters.values);
+  const filters = listFilters.values;
   const filtered = listFilters.applied;
   const params: ListClientsParams = {
     stage: 'lead',
@@ -116,7 +116,7 @@ export function LeadsPage() {
     search,
     navigate,
     defaultSort,
-    searchOf: (values: ListFilterValues<FilterKey>) => listFilters.searchOf(values),
+    searchOf: listFilters.searchOf,
   });
   const pendingQuery = (pending: ListFilterValues<FilterKey>) => {
     const counted: ListClientsParams = {

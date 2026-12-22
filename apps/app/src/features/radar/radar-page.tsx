@@ -199,7 +199,7 @@ export function RadarPage() {
     search,
     navigate,
     defaultSort: { sort: 'latest', order: 'desc' },
-    searchOf: (values: ListFilterValues<RadarFilterKey>) => listFilters.searchOf(values),
+    searchOf: listFilters.searchOf,
   });
 
   const pendingQuery = (pending: ListFilterValues<RadarFilterKey>) => {

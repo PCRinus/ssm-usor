@@ -98,7 +98,7 @@ export function RiskLibrary({ search }: { search: RiskLibrarySearch }) {
   const cache = useProfileCache();
   const phone = useIsMobile();
   const listFilters = listFilterSearch({ keys: filterKeys, facets, search });
-  const filters = listFilters.searchOf(listFilters.values);
+  const filters = listFilters.values;
   const filtered = listFilters.applied;
   const narrowed = filtered || Boolean(q);
   const tabParams = { ...(archived ? { status } : {}), ...(q ? { q } : {}) };
@@ -140,7 +140,7 @@ export function RiskLibrary({ search }: { search: RiskLibrarySearch }) {
     search,
     navigate,
     defaultSort,
-    searchOf: (values: ListFilterValues<FilterKey>) => listFilters.searchOf(values),
+    searchOf: listFilters.searchOf,
   });
   const pendingQuery = (pending: ListFilterValues<FilterKey>) => {
     const counted: ListEvaluationProfilesParams = {
