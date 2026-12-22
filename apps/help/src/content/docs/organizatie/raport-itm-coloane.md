@@ -20,7 +20,7 @@ sources:
   - apps/app/src/features/itm-report/labels.ts
 ---
 
-Valorile calculate urmăresc datele din aplicație până când pornești semnarea în aplicație sau marchezi raportul ca trimis (vezi [Raportul semestrial pentru ITM](/organizatie/raport-itm/)).
+Valorile calculate urmează datele din aplicație până când pornești semnarea în aplicație sau marchezi raportul ca trimis (vezi [Raportul semestrial pentru ITM](/organizatie/raport-itm/)).
 
 Numerele coloanelor sunt cele din modelul standard. În aplicație, unele au alt titlu: **CAEN** pentru Profil, **Total angajați** pentru Total salariați, **Cine a lucrat** pentru Persoana care a efectuat activitatea și **Ore alocate** pentru Timp alocat.
 
@@ -72,7 +72,7 @@ Dacă aplicația nu găsește nicio activitate, celula rămâne goală, cu **De 
 
 ### Evenimente (coloanele 6–12)
 
-- **6 și 7. Da / Nu**: modelele standard și Brașov pun **X** la **Da** sau la **Nu**. Coloana 7 nu se modifică. Pentru un **X** la **Nu**, scrie tu 0 la **Da**. Modelul Caraș-Severin scrie **DA** sau **NU**. Modelele Timiș și Bihor pun la **Da** suma coloanelor 8–12 și la **Nu** 0.
+- **6 și 7. Da / Nu**: modelele standard și Brașov pun **X** la **Da** sau la **Nu**, iar Caraș-Severin scrie **DA** sau **NU**. În aceste trei modele, coloana 7 nu se modifică. Ca să apară răspunsul la **Nu**, scrie 0 la **Da**. Modelele Timiș și Bihor pun la **Da** suma coloanelor 8–12 și la **Nu** 0.
 - **8–11. Evenimentele** produse în semestru, din dosarele de accident pe care clientul le înregistrează la el. Se numără dosarele, nu victimele:
   - **8. Accidente ușoare**: cel puțin o victimă cu urmări ușoare, niciuna mai gravă;
   - **9. Accidente de muncă**: cel puțin o victimă cu incapacitate temporară de muncă, invaliditate sau deces;
@@ -98,8 +98,8 @@ Aplicația nu ține evidența acestor date, așa că le scrii tu:
 
 - **12. Boli profesionale**: numărul lor la fiecare client.
 - **13. Cauza producerii**, când accidentul nu are FIAM sau în FIAM nu sunt alese cauze:
-  - Standard și Brașov, dar și Bihor pentru un singur eveniment: cauza evenimentului;
-  - Timiș: cauza, cu textul din lista FIAM;
+  - Standard, Brașov și, pentru un singur eveniment, Bihor: cauza evenimentului;
+  - Timiș: cauza scrisă în FIAM;
   - Caraș-Severin: codul cauzei, cu litera listei.
 - **13. Cauza producerii la Bihor**, pentru mai multe evenimente: „conform P.V. cercetare avizat și înregistrat”, cu numărul și data fiecărui proces-verbal.
 - **15. Ore alocate**: adaugă orele pentru evaluări, documente, controale, cercetarea accidentelor și celelalte activități.
@@ -109,7 +109,7 @@ Aplicația nu ține evidența acestor date, așa că le scrii tu:
   - Bihor: numărul și data procesului-verbal al ultimului control din ultimii 3 ani, cu numele inspectorului;
   - Caraș-Severin: controalele din semestru, cu sancțiunile date.
 
-Verifică și coloanele **Total angajați** și **Cine a lucrat**, și coloana activităților unde celula este goală.
+Verifică și **Total angajați** și **Cine a lucrat**. La **Activități desfășurate**, completează celulele goale.
 
 ## Cum schimbi o valoare
 

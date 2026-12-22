@@ -67,7 +67,7 @@ Toate modelele păstrează cele 18 coloane ale anexei 10, dar diferă prin antet
 - **ITM Brașov, Covasna (Word)**, pentru Brașov și Covasna: fără fax și fără data înregistrării la registrul comerțului. Coloanele sunt numerotate de la 0 la 16, iar cea de observații nu are număr;
 - **Standard, anexa nr. 10 (Word)**, pentru celelalte județe sau când lipsește județul: anexa 10 cu coloana controalelor numerotată 16, perioada sub titlu și nota \*2) actualizată (HG 955/2010).
 
-Poți alege modelul standard până când pornești semnarea sau marchezi raportul ca trimis.
+Poți alege modelul standard cât timp raportul este **Ciornă**.
 
 ## Antetul
 
@@ -75,7 +75,7 @@ Antetul ia din **Date firmă** denumirea, sediul, **Cod poștal**, **Telefon**, 
 
 Raportul folosește adresa de email din **Date firmă**, nu pe cea de facturare. Rândul de fax rămâne gol.
 
-**Numărul și data raportului** sunt numărul de ieșire din registrul firmei tale și data lui (HG 1425/2006, anexa 10, nota \*1)). Le scrii pe raport.
+**Numărul și data raportului** sunt cele de ieșire din registrul firmei tale (HG 1425/2006, anexa 10, nota \*1)). Le scrii pe raport.
 
 ## Clienții din raport
 
@@ -101,7 +101,7 @@ Apasă **Pornește semnarea** și alege **În aplicație** sau **Pe hârtie** pe
 Nimeni nu semnează în locul altcuiva. Un semnatar rămâne **Pe hârtie** în aceste cazuri:
 
 - reprezentantul legal nu este completat în **Date firmă**;
-- niciun membru sau mai mulți membri au numele lui;
+- niciun membru nu îi poartă numele sau îl poartă mai mulți membri;
 - conducătorul serviciului nu este ales dintre membri în **Abilitări**.
 
 În timpul semnării, valorile nu mai urmează datele din aplicație, iar modelul nu se poate schimba. Semnatarii primesc un email și semnează din [Semnături](/semnaturi/), cu semnătura electronică avansată, fără să deschidă raportul.
@@ -110,7 +110,7 @@ Dacă ambii semnează în aplicație, apasă la sfârșit **Descarcă PDF semnat
 
 ### Ce anulează semnăturile
 
-Dacă modifici raportul în timpul semnării (o celulă, un client scos sau adăugat, numărul ori data raportului), semnăturile date și cererile în așteptare se anulează. Raportul urmărește din nou datele din aplicație. Când este gata, apasă **Pornește din nou semnarea**.
+Dacă modifici raportul în timpul semnării, semnăturile date și cererile în așteptare se anulează. Contează orice celulă schimbată, un client scos sau adăugat și schimbarea numărului sau a datei raportului. Raportul urmează din nou datele din aplicație. Când este gata, apasă **Pornește din nou semnarea**.
 
 O cerere în așteptare se anulează și dacă semnatarul pleacă din organizație sau dacă alegi alt conducător în **Abilitări**. Semnatarul acela trece pe hârtie. Fără nicio semnătură și nicio cerere rămasă, starea devine **De semnat pe hârtie**.
 
@@ -140,4 +140,4 @@ De atunci:
 - raportul nu se mai modifică, iar descărcările dau exact varianta trimisă;
 - raportul dispare de la **Ce ai de făcut**.
 
-Cu **Anulează „trimis”**, raportul redevine ciornă și urmărește din nou datele din aplicație, păstrând modificările tale. Un raport în semnare rămâne în semnare, cu aceleași valori.
+Cu **Anulează „trimis”**, raportul redevine ciornă și urmează din nou datele din aplicație, păstrând modificările tale. Un raport în semnare rămâne în semnare, cu aceleași valori.
