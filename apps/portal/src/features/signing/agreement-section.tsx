@@ -11,7 +11,7 @@ import type { Participation } from '@/features/participation/participation-conte
 import { useApiRequest } from '@/lib/request';
 
 import { ownAgreementReading, useOwnAgreementOpening, useOwnAgreementText } from './own-agreement';
-import type { OwnAgreementState } from './signing-items';
+import { type OwnAgreementState, settledAgreementStates } from './signing-items';
 
 export function AgreementSection({ participation }: { participation: Participation }) {
   const apiRequest = useApiRequest();
@@ -96,11 +96,7 @@ function AgreementPdf({
 
 function AgreementState({ agreement, unavailable }: OwnAgreementState) {
   const text = useOwnAgreementText({ agreement, unavailable });
-  const done =
-    agreement?.awaiting === null &&
-    (agreement.state === 'signed_electronically' ||
-      agreement.state === 'signed_on_paper' ||
-      agreement.state === 'in_contract');
+  const done = agreement?.awaiting === null && settledAgreementStates.has(agreement.state);
   return (
     <p
       data-testid="account-agreement-state"
