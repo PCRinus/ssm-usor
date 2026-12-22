@@ -181,11 +181,11 @@ export const helpTopics = {
     title: 'FIAM și anexa',
     heading: 'Ce verifici înainte de semnare',
   },
-  'actualizari.lista': {
+  'actualizari.reincarcare': {
     path: '/cum-functioneaza/actualizari/',
-    anchor: 'lista-de-actualizări',
+    anchor: 'când-aplicația-cere-să-reîncarci-pagina',
     title: 'Actualizări și versiuni noi ale aplicației',
-    heading: 'Lista de actualizări',
+    heading: 'Când aplicația cere să reîncarci pagina',
   },
   'angajati.act-aditional': {
     path: '/clienti/angajati/portal-si-act-aditional/',
@@ -546,6 +546,36 @@ export const helpTopics = {
     anchor: 'traseul-de-deplasare',
     title: 'Adăugarea și modificarea unui lucrător',
     heading: 'Traseul de deplasare',
+  },
+  'cautare.filtre': {
+    path: '/cum-functioneaza/cautare/',
+    anchor: 'cum-se-combină-filtrele',
+    title: 'Căutarea, filtrele și ordinea',
+    heading: 'Cum se combină filtrele',
+  },
+  'cautare.globala': {
+    path: '/cum-functioneaza/cautare/',
+    anchor: 'căutarea-din-bara-de-sus',
+    title: 'Căutarea, filtrele și ordinea',
+    heading: 'Căutarea din bara de sus',
+  },
+  'cautare.ordine': {
+    path: '/cum-functioneaza/cautare/',
+    anchor: 'cum-se-ordonează-listele',
+    title: 'Căutarea, filtrele și ordinea',
+    heading: 'Cum se ordonează listele',
+  },
+  'cautare.pastrare': {
+    path: '/cum-functioneaza/cautare/',
+    anchor: 'cât-timp-rămân-căutarea-și-filtrele',
+    title: 'Căutarea, filtrele și ordinea',
+    heading: 'Cât timp rămân căutarea și filtrele',
+  },
+  'cautare.potrivire': {
+    path: '/cum-functioneaza/cautare/',
+    anchor: 'cum-se-potrivește-textul',
+    title: 'Căutarea, filtrele și ordinea',
+    heading: 'Cum se potrivește textul',
   },
   'clienti.activi-si-arhivati': {
     path: '/clienti/',
@@ -1712,12 +1742,6 @@ export const helpTopics = {
     title: 'Radar',
     heading: 'Adăugarea la oferte și ignorarea',
   },
-  'radar.pagina': {
-    path: '/oferte/radar/',
-    anchor: 'ce-îți-arată-radar',
-    title: 'Radar',
-    heading: 'Ce îți arată Radar',
-  },
   'radar.semnale': {
     path: '/oferte/radar/',
     anchor: 'semnalele-și-de-unde-vin',
@@ -1845,7 +1869,7 @@ export const helpArticles = [
   { path: '/clienti/instruire/persoane-responsabile/', title: 'Persoane responsabile' },
   { path: '/clienti/posturi/fisa-medicina-muncii/', title: 'Fișa pentru medicina muncii' },
   { path: '/cum-functioneaza/actualizari/', title: 'Actualizări și versiuni noi ale aplicației' },
-  { path: '/cum-functioneaza/cautare/', title: 'Căutarea în aplicație' },
+  { path: '/cum-functioneaza/cautare/', title: 'Căutarea, filtrele și ordinea' },
   { path: '/evaluari-de-risc/', title: 'Evaluări de risc' },
   { path: '/instructiuni/', title: 'Instrucțiuni proprii' },
   { path: '/legislatie/', title: 'Legislație' },
