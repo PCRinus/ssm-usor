@@ -44,12 +44,14 @@ export function refreshSheetsAfterSave(
   clientId: string,
   employeeIds: string[]
 ) {
-  const sheets = new Set(employeeIds.map((id) => getGetTrainingSheetsQueryKey(clientId, id)[0]));
+  const sheets = new Set<unknown>(
+    employeeIds.map((id) => getGetTrainingSheetsQueryKey(clientId, id)[0])
+  );
   for (const delay of sheetRefreshDelays) {
     setTimeout(
       () =>
         void queryClient.invalidateQueries({
-          predicate: ({ queryKey: [key] }) => sheets.has(key as string),
+          predicate: ({ queryKey: [key] }) => sheets.has(key),
         }),
       delay
     );

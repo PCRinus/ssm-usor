@@ -1,9 +1,9 @@
 import type { Context } from 'hono';
 import { z } from 'zod';
 
-import { type AdminClient, adminClient, type AuditActor, auditActorOf } from '../../lib/admin-db';
+import { type AdminClient, adminClient, auditActorOf } from '../../lib/admin-db';
 import { everyRowOf, idBatches } from '../../lib/db';
-import type { ApiEnv, RegenerationMessage } from '../../lib/env';
+import type { ApiEnv } from '../../lib/env';
 import { ApiError, failureLabel } from '../../lib/errors';
 import { signedSheetContextFor, syncRecordRow } from '../signed-sheets/signed-sheets';
 import { smsSenderFor } from '../sms-usage/sender';
@@ -27,14 +27,15 @@ export const trainingSheetRowSchema = z.object({
   actor: actorSchema,
 });
 
-type AfterSaveMessage = Extract<RegenerationMessage, { actor: AuditActor }>;
-type SignatureNotice = Extract<AfterSaveMessage, { kind: 'signature_notice' }>;
-type TrainingSheetRow = Extract<AfterSaveMessage, { kind: 'training_sheet_row' }>;
-type Unaddressed<Message> = Message extends unknown ? Omit<Message, 'actor'> : never;
+type SignatureNotice = z.infer<typeof signatureNoticeSchema>;
+type TrainingSheetRow = z.infer<typeof trainingSheetRowSchema>;
 
 const sendBatchSize = 100;
 
-export async function sendAfterSave(c: Context<ApiEnv>, messages: Unaddressed<AfterSaveMessage>[]) {
+export async function sendAfterSave(
+  c: Context<ApiEnv>,
+  messages: (Omit<SignatureNotice, 'actor'> | Omit<TrainingSheetRow, 'actor'>)[]
+) {
   if (messages.length === 0) return;
   const queue = c.env.REGENERATION_QUEUE;
   if (!queue) throw new Error('REGENERATION_QUEUE is not configured');
@@ -54,7 +55,10 @@ export async function sendAfterSave(c: Context<ApiEnv>, messages: Unaddressed<Af
 }
 
 /** Throws only for what another delivery may get past. */
-export async function consumeAfterSave(env: ApiEnv['Bindings'], message: AfterSaveMessage) {
+export async function consumeAfterSave(
+  env: ApiEnv['Bindings'],
+  message: SignatureNotice | TrainingSheetRow
+) {
   const admin = adminClient(env, undefined, message.actor);
   const background: Promise<unknown>[] = [];
   const later = (work: Promise<unknown>) => void background.push(work);

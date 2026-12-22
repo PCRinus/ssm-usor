@@ -108,7 +108,6 @@ export interface SignedSheetStore {
    * Whether the record has a live electronic signature made at or after `since`, both sides on
    * the database's clock.
    */
-  signedSince(recordId: string, since: string): Promise<boolean>;
   signaturesSince(recordId: string, since: string): Promise<{ live: number; voided: number }>;
   electronicRequested(recordId: string): Promise<boolean>;
 }
@@ -482,10 +481,6 @@ export function supabaseSheetStore(db: DataClient, enqueue?: EnqueueBackup): Sig
         .in('id', rowIds)
         .is('void_noted_at', null);
       if (error) throw fromDatabaseError(error, 'signed sheet rows noted');
-    },
-
-    async signedSince(recordId, since) {
-      return (await signaturesSince(recordId, since)).live > 0;
     },
 
     async electronicRequested(recordId) {

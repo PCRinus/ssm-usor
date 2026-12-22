@@ -466,15 +466,22 @@ async function valuesOf(
   rowKey: SheetRowKey,
   sheet: Pick<StoredSheet, 'form'>
 ) {
-  const facts = await ctx.sheetFacts(record.clientId, record.employeeId);
-  const place = placeOfWork(facts);
-  const byHand = !(await ctx.store.electronicRequested(record.id));
+  const [place, electronic] = await Promise.all([
+    rowKey === 'h2'
+      ? ctx.sheetFacts(record.clientId, record.employeeId).then(placeOfWork)
+      : Promise.resolve(''),
+    ctx.store.electronicRequested(record.id),
+  ]);
+  const byHand = !electronic;
   return rowValues(record.domain, rowKey, record, place, { byHand, form: sheet.form });
 }
 
 async function resultValuesOf(ctx: SignedSheetContext, result: StoreResult, rowKey: SheetRowKey) {
-  const facts = await ctx.sheetFacts(result.clientId, result.employeeId);
-  return resultRowValues(result.domain, rowKey, result, facts.employee.position.name.trim());
+  const occupation =
+    result.domain === 'su'
+      ? (await ctx.sheetFacts(result.clientId, result.employeeId)).employee.position.name.trim()
+      : '';
+  return resultRowValues(result.domain, rowKey, result, occupation);
 }
 
 async function currentValues(
@@ -603,18 +610,18 @@ async function refreshRow(
   row: StoredRow,
   record: StoreRecord,
   sheet: StoredSheet
-) {
-  if (row.printedAsText) return;
-  const values = await valuesOf(ctx, record, row.rowKey, sheet);
-  const digest = await rowDigest(values);
-  if (row.filledDigest === digest) return;
-  if (await ctx.store.signedSince(record.id, row.filledAt)) return;
+): Promise<StoredSheet> {
+  if (row.printedAsText) return sheet;
+  const digest = await rowDigest(await valuesOf(ctx, record, row.rowKey, sheet));
+  if (row.filledDigest === digest) return sheet;
   try {
-    await fillRows(ctx, row.signedSheetId, [{ row, placeable: { kind: 'record', item: record } }]);
+    return await fillRows(ctx, row.signedSheetId, [
+      { row, placeable: { kind: 'record', item: record } },
+    ]);
   } catch (error) {
     if (!(error instanceof ApiError) || error.reason !== 'locked_field') throw error;
     const again = (await ctx.store.rowsOf(row.signedSheetId)).find((each) => each.id === row.id);
-    if (again?.filledDigest === digest) return;
+    if (again?.filledDigest === digest) return (await ctx.store.sheet(row.signedSheetId))!;
     throw rowLocked();
   }
 }
@@ -635,16 +642,21 @@ export async function syncRecordRow(
   const record = await ctx.store.record(recordId);
   if (!record) throw new ApiError('not_found', 'This training record does not exist.');
   const { employeeId, domain } = record;
-  if ((await ctx.store.sheets(employeeId, domain)).length === 0) {
+  const sheets = await ctx.store.sheets(employeeId, domain);
+  if (sheets.length === 0) {
     if (!create) return null;
     await ensureSignedSheet(ctx, employeeId, domain);
   }
   const kind = rowKindOf(domain, record.training.phase);
   let live = await ctx.store.liveRowOf(recordId);
   let liveSheet: StoredSheet | null = null;
+  let signed = false;
   if (live) {
-    liveSheet = (await ctx.store.sheet(live.signedSheetId))!;
+    const { signedSheetId } = live;
+    liveSheet =
+      sheets.find((sheet) => sheet.id === signedSheetId) ?? (await ctx.store.sheet(signedSheetId))!;
     const signatures = await ctx.store.signaturesSince(recordId, live.filledAt);
+    signed = signatures.live > 0;
     const outgrown =
       liveSheet.domain !== domain ||
       !fitsRow(kind, live.rowKey) ||
@@ -658,8 +670,8 @@ export async function syncRecordRow(
     const [placed] = await placeNewRows(ctx, [{ kind: 'record', item: record }]);
     return placed!;
   }
-  await refreshRow(ctx, live, record, liveSheet);
-  return { ...live, sheet: (await ctx.store.sheet(live.signedSheetId))! };
+  const sheet = signed ? liveSheet : await refreshRow(ctx, live, record, liveSheet);
+  return { ...live, sheet };
 }
 
 /**

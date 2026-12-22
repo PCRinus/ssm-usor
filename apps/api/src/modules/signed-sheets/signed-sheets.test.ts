@@ -198,9 +198,6 @@ class MemoryStore implements SignedSheetStore {
     const voided = made.filter((each) => each.voided).length;
     return { live: made.length - voided, voided };
   }
-  async signedSince(recordId: string, since: string) {
-    return (await this.signaturesSince(recordId, since)).live > 0;
-  }
   async electronicRequested(recordId: string) {
     return this.requested.has(recordId);
   }
