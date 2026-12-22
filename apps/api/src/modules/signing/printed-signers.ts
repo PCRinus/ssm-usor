@@ -2,14 +2,14 @@ import type { SignerSlot, TestSheetSignerSlot } from '@ssm-usor/contracts';
 
 // The portal's request lists name whom a signature will print, so they ask here as signing does.
 
-export type RecordSigners = {
+type RecordSigners = {
   occupation: string;
   admitted_by_name: string | null;
   admitted_by_job_title: string | null;
   employees: { last_name: string; first_name: string };
   trainings: {
-    trainer_name: string;
-    trainer_job_title: string;
+    trainer_name: string | null;
+    trainer_job_title: string | null;
     verifier_name: string | null;
     verifier_job_title: string | null;
   };
@@ -23,7 +23,10 @@ export function printedSlot(slot: SignerSlot, record: RecordSigners) {
         jobTitle: record.occupation,
       };
     case 'trainer':
-      return { name: record.trainings.trainer_name, jobTitle: record.trainings.trainer_job_title };
+      return {
+        name: record.trainings.trainer_name ?? '',
+        jobTitle: record.trainings.trainer_job_title ?? '',
+      };
     case 'verifier':
       return {
         name: record.trainings.verifier_name ?? '',

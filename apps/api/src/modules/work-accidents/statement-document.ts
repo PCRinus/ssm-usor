@@ -1,11 +1,10 @@
-import type { CountyCode, StatementDeclaredField } from '@ssm-usor/contracts';
+import type { StatementDeclaredField } from '@ssm-usor/contracts';
 import {
   buildWorkAccidentDocumentData,
   type WorkAccidentDocumentContext,
   workAccidentTypeKeys,
 } from '@ssm-usor/document-engine';
 
-import type { Database } from '../../database';
 import type { AdminClient } from '../../lib/admin-db';
 import { printsBranding } from '../../lib/branding';
 import { fromDatabaseError } from '../../lib/db';
@@ -14,8 +13,6 @@ import { sha256 } from '../../lib/hash';
 import { romanianDay } from '../../lib/romanian';
 import { mergeBuiltIn } from '../../lib/templates';
 import { caseFacts, splitName, statementDeclarant } from './document-context';
-
-type StatementRow = Database['public']['Tables']['work_accident_statements']['Row'];
 
 const statementColumns = `*,
   employees!work_accident_statements_employee(first_name, last_name, cnp, birth_date, birth_place,
@@ -29,39 +26,7 @@ const statementColumns = `*,
       address_line, locality, county_code, contact_phone, legal_representative_name,
       legal_representative_role))`;
 
-type Workplace = { name: string; address_line: string | null; locality: string | null };
-export type LoadedStatement = StatementRow & {
-  employees: {
-    first_name: string;
-    last_name: string;
-    cnp: string | null;
-    birth_date: string | null;
-    birth_place: string | null;
-    home_address: string | null;
-    qualification: string | null;
-    job_title: string;
-    hired_at: string;
-  } | null;
-  work_accident_cases: Parameters<typeof caseFacts>[0] & {
-    id: string;
-    client_workplaces: (Workplace & { county_code: CountyCode | null }) | null;
-    work_accident_victims: {
-      id: string;
-      outside_name: string | null;
-      employees: { first_name: string; last_name: string } | null;
-    }[];
-    work_accident_commission_members: {
-      name: string | null;
-      job_title: string | null;
-      role: string;
-      sort_order: number;
-      user_id: string | null;
-    }[];
-    clients: Parameters<typeof caseFacts>[1];
-  };
-  organizationName: string;
-  branding: boolean;
-};
+export type LoadedStatement = Awaited<ReturnType<typeof loadStatement>>;
 
 export async function loadStatement(admin: AdminClient, statementId: string) {
   const { data, error } = await admin
@@ -77,8 +42,7 @@ export async function loadStatement(admin: AdminClient, statementId: string) {
     .eq('id', data.organization_id)
     .single();
   if (organization.error) throw fromDatabaseError(organization.error, 'read organization name');
-  const loaded = data as Omit<LoadedStatement, 'organizationName' | 'branding'>;
-  const teamIds = loaded.work_accident_cases.work_accident_commission_members.flatMap((member) =>
+  const teamIds = data.work_accident_cases.work_accident_commission_members.flatMap((member) =>
     member.user_id ? [member.user_id] : []
   );
   if (teamIds.length > 0) {
@@ -88,12 +52,12 @@ export async function loadStatement(admin: AdminClient, statementId: string) {
       .in('user_id', teamIds);
     if (profiles.error) throw fromDatabaseError(profiles.error, 'read commission member names');
     const names = new Map(profiles.data.map((profile) => [profile.user_id, profile.full_name]));
-    for (const member of loaded.work_accident_cases.work_accident_commission_members) {
+    for (const member of data.work_accident_cases.work_accident_commission_members) {
       if (member.user_id) member.name = names.get(member.user_id) ?? member.name;
     }
   }
   return {
-    ...loaded,
+    ...data,
     organizationName: organization.data.name,
     branding: printsBranding(organization.data),
   };

@@ -57,7 +57,7 @@ import {
 import { sessionEvidence } from './evidence';
 import { createSigningIdentities } from './identities';
 import { backupProducer, publishPdf } from './pdf-publication';
-import { printedSlot, printedTestSheetSlot, type RecordSigners } from './printed-signers';
+import { printedSlot, printedTestSheetSlot } from './printed-signers';
 import type {
   createMySigningSessionRoute,
   createPortalSigningSessionRoute,
@@ -452,11 +452,6 @@ const failureReasonOf = (error: unknown): SigningItemFailureReason => {
 const requestNotPending = () =>
   new ApiError('conflict', undefined, undefined, 'request_not_pending');
 
-type RecordForSigning = RecordSigners & {
-  employee_id: string;
-  clients: { archived_at: string | null };
-};
-
 type Signing = {
   session: SigningSession;
   identities: Awaited<ReturnType<typeof createSigningIdentities>>;
@@ -593,7 +588,7 @@ async function signRecordRequest(c: Context<ApiEnv>, request: RequestForSigning,
     .eq('id', recordId)
     .maybeSingle();
   if (record.error || !record.data) throw new ApiError('service_unavailable');
-  const row = record.data as RecordForSigning;
+  const row = record.data;
   if (row.clients.archived_at) throw archivedClientError();
   const printed = printedSlot(slot, row);
 
