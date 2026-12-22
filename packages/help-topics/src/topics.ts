@@ -853,12 +853,6 @@ export const helpTopics = {
     title: 'Alte documente',
     heading: 'Alte documente',
   },
-  'fisiere.cautare-filtre': {
-    path: '/clienti/fisiere/',
-    anchor: 'căutarea-și-filtrele',
-    title: 'Alte documente',
-    heading: 'Căutarea și filtrele',
-  },
   'fisiere.documentele-lucratorului': {
     path: '/clienti/fisiere/',
     anchor: 'documentele-lucrătorului',
