@@ -55,7 +55,7 @@ Propunerea împarte datele pe 7 secțiuni. Lângă fiecare valoare, **Vezi în d
 
 Datele lipsă obligatorii și alegerile nerezolvate blochează confirmarea. Avertismentele **De verificat** nu o blochează.
 
-Unele elemente au un comutator. Cât timp este oprit, elementul nu se preia. Dacă oprești un punct de lucru, nu mai ai nimic de ales la el și nu se preiau nici mijloacele lui de stingere.
+Punctele de lucru, posturile, persoanele cu atribuții, mijloacele de stingere, instalațiile, substanțele și articolele de echipament au un comutator. Cât timp este oprit, elementul nu se preia. Dacă oprești un punct de lucru, nu mai ai nimic de ales la el și nu se preiau nici mijloacele lui de stingere.
 
 La un client existent, valorile din aplicație rămân, dacă nu alegi **În documente**. La punctele de lucru, verifică **Destinație la client** sau alege **Adaugă un punct de lucru nou**. Un client poate avea un singur sediu social.
 
@@ -71,7 +71,7 @@ Documentele încărcate ajung în **Alte documente**, în „Dosar importat pe �
 
 Când textul din documente este scris cu majuscule sau fără diacritice, aplicația propune **Scrierea corectată** și păstrează **Ca în document** ca opțiune. Numele, codurile și adresele rămân ca în documente.
 
-Dacă ANAF are altă denumire pentru CUI-ul găsit, este aleasă denumirea de la ANAF. Poți alege **În documente**. Dacă documentele numesc altă firmă decât ANAF, verifică întâi CUI-ul, altfel secțiunea **Identitatea clientului** rămâne **De verificat**.
+Dacă ANAF are altă denumire pentru CUI-ul găsit, este aleasă denumirea de la ANAF. Poți alege **În documente**. Dacă documentele numesc altă firmă decât ANAF, verifică întâi CUI-ul. Cât timp alegi denumirea altei firme, secțiunea **Identitatea clientului** rămâne **De verificat**.
 
 Când documentele dau valori diferite pentru același câmp, nume sau telefon, alege o variantă sau scrie alta la **Altă valoare**.
 
@@ -88,7 +88,7 @@ Pornește-le doar dacă există la client.
 
 Același stingător apare des în mai multe documente, așa că aplicația nu adună numerele. Când documentele dau numere diferite pentru același tip de mijloc, alege numărul actual în **Câte mijloace de stingere sunt**. Confirmarea rămâne blocată până alegi.
 
-Un mijloc pentru care documentele nu dau locul ajunge la punctul de lucru cu activitate, dacă este unul singur. Dacă alegi apoi **Cu activitate** la sediu și mijlocul este acolo, mută-l tu. Când sunt mai multe puncte de lucru, alegi pentru aceste mijloace numărul, apoi locul fiecăruia. Un mijloc fără cantitate se preia ca o bucată.
+Un mijloc pentru care documentele nu dau locul ajunge la punctul de lucru cu activitate, dacă este unul singur. Dacă alegi apoi **Cu activitate** la sediu, mijlocul rămâne la punctul de lucru. Mută-l tu la sediu, dacă este cazul. Când sunt mai multe puncte de lucru, alegi pentru aceste mijloace numărul, apoi locul fiecăruia. Un mijloc fără cantitate se preia ca o bucată.
 
 Dacă la un punct de lucru ajung mijloace de același fel din documente diferite, păstrează rândurile dintr-un singur document. Dacă același total apare la două puncte de lucru și locul nu este clar, alege **Confirmă punctul de lucru** când sunt mijloace diferite. Când sunt aceleași, oprește rândul în plus.
 
@@ -110,7 +110,7 @@ Când documentele nu scriu o valoare SU a unui punct de lucru, de exemplu sursel
 
 Dacă documentele numesc alt punct de lucru și nu pun nimic la sediul social, aplicația propune un sediu fără activitate. Sugestia nu apare dacă sediul este singurul punct de lucru sau dacă există deja în aplicație. Păstrează sugestia sau alege **Cu activitate**.
 
-Dacă păstrezi sugestia, sediul se preia fără date SU, fără punct de adunare și fără mijloace de stingere, nici măcar cele trecute de documente la sediu. Pentru efectele în documente, vezi [La sediul social se desfășoară activitate](/clienti/detalii/puncte-de-lucru/#la-sediul-social-se-desfășoară-activitate).
+Dacă păstrezi sugestia, sediul se preia fără date SU și fără punct de adunare. Nu se preiau nici mijloacele de stingere și instalațiile pe care documentele le trec la sediu. Pentru efectele în documente, vezi [La sediul social se desfășoară activitate](/clienti/detalii/puncte-de-lucru/#la-sediul-social-se-desfășoară-activitate).
 
 ### Programul de instruire
 
@@ -119,9 +119,9 @@ Secțiunea **Instruire** arată doar categoriile de personal cu cel puțin un po
 - la [Instruire SSM](/clienti/instruire/#instruire-ssm), 6 luni pentru execuție și 12 luni pentru tehnico-administrativ;
 - la [Instruire SU](/clienti/instruire/#instruire-su), intervalul SSM din documente, dacă este permis și la SU. Altfel propune 3 luni pentru execuție și 6 luni pentru tehnico-administrativ.
 
-Pentru un program SU nou propune și durata de 2 ore și lunile și zilele de la SSM.
+Pentru un program SU nou propune și durata de 2 ore, iar prima lună și zilele le ia de la SSM.
 
-Confirmarea cere să aprobi fiecare interval propus sau să alegi **Alt interval**. O durată din documente care nu este printre cele acceptate apare ca **Nu e în listă**. Alege una dintre cele din listă. Un interval SSM propriu unui post rămâne la acel post. La un client existent, diferența față de programul din aplicație nu blochează confirmarea.
+Confirmarea cere să aprobi fiecare interval de 3, 6 sau 12 luni propus de aplicație ori să alegi **Alt interval**. Intervalul preluat de la SSM nu cere aprobare, dar îl poți schimba. O durată din documente care nu este printre cele acceptate apare ca **Nu e în listă**. Alege una dintre cele din listă. Un interval SSM propriu unui post rămâne la acel post. La un client existent, diferența față de programul din aplicație nu blochează confirmarea.
 
 ## Ce nu face importul și ce urmează
 

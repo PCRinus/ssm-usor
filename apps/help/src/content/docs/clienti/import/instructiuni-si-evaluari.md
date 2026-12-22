@@ -48,7 +48,7 @@ Dacă o citire se oprește, primești creditele înapoi și poți apăsa **Cite�
 
 ## Instrucțiunile proprii din documente
 
-IPSSM și IPSU apar separat, fiecare cu starea lui. Confirmarea adaugă instrucțiunile noi în [Instrucțiuni proprii](/instructiuni/) și le aplică posturilor alese, fără dubluri. Confirmă și când starea este **Nimic nou**, ca instrucțiunile existente din bibliotecă să se aplice la posturi. Ai 14 zile de la crearea sau completarea clientului.
+IPSSM și IPSU apar separat, fiecare cu starea lui. Confirmarea adaugă instrucțiunile noi în [Instrucțiuni proprii](/instructiuni/) și le aplică posturilor alese, fără dubluri. Confirmă și când starea este **Nimic nou**, ca instrucțiunile existente din bibliotecă să se aplice la posturi. Ai 14 zile de la crearea sau completarea clientului ca să le confirmi.
 
 ### Ce verifici la instrucțiuni
 
@@ -72,7 +72,7 @@ Aplicația folosește metoda I.N.C.D.P.M. Dacă documentul folosește altă meto
 ### Ce alegi la evaluări
 
 - Posturile: alege-le sau lasă evaluarea **Doar în bibliotecă**. Fișa grupurilor sensibile și celelalte fișe în afara posturilor intră doar la client, nu în bibliotecă.
-- Un post care are deja fișă: este ales **Lasă cum e**, deci pe fișă nu se scrie nimic. Alege **Adaugă după cei existenți** sau **Înlocuiește** dacă vrei factorii din document.
+- Un post care are deja o fișă cu factori: este ales **Lasă cum e**, deci pe fișă nu se scrie nimic. Alege **Adaugă după cei existenți** sau **Înlocuiește** dacă vrei factorii din document.
 - Numele în bibliotecă: trebuie să fie unic, inclusiv față de evaluările arhivate. Pentru o evaluare asemănătoare, deschide **Ce diferă** și alege **Folosește ce ai** ori **Adaugă ca nouă**.
 
 ### Avertismentele pe factori

@@ -61,7 +61,7 @@ Importul lucrătorilor citește fotografiile fișelor individuale de instruire �
 
 ## De unde pornești și ce fotografiezi
 
-Pornește din pagina **Lucrători** a clientului, cu **Adaugă cu AI din fișe**, ori din **Importuri AI**, tabul **Lucrători**, cu **Import nou**. Dacă clientul nu are încă posturi de lucru, importă întâi documentația sau apasă **Continuă fără posturi** și adaugă-le la verificare.
+Pornește din pagina **Lucrători** a clientului, cu **Adaugă cu AI din fișe** sau, când există fișe găsite, cu **Adaugă cu AI din fotografii noi**. Poți porni și din **Importuri AI**, tabul **Lucrători**, cu **Import nou**. Dacă clientul nu are încă posturi de lucru, importă întâi documentația sau apasă **Continuă fără posturi** și adaugă-le la verificare.
 
 ### Fișele găsite în documentație
 
@@ -97,23 +97,23 @@ La un client cu mai multe puncte de lucru poți alege și **Fără loc de muncă
 
 ## Datele obligatorii și CNP-ul
 
-Crearea cere nume, prenume, funcția din contract, data angajării și un post. Emailul și telefonul sunt opționale până la invitația în portal. Data angajării se ia de pe fișa SSM ori din declarația de traseu. Data de pe fișa SU devine data angajării doar dacă nicio altă pagină nu dă o dată. Ea rămâne oricum la instruirea SU la locul de muncă, ca dată a admiterii la lucru.
+Crearea cere nume, prenume, funcția din contract, data angajării și un post. Emailul și telefonul sunt opționale până la invitația în portal. Data angajării se ia de pe fișa SSM ori din declarația de traseu. Data admiterii la lucru de pe fișa SU devine data angajării doar dacă nicio altă pagină nu dă o dată. Ea rămâne oricum la instruirea SU la locul de muncă.
 
-CNP-ul se verifică după cifra de control și data nașterii. Când o cifră nu se citește și data nașterii o lămurește, aplicația propune CNP-ul corectat. Altfel îl scrii tu sau alegi **Lasă fără CNP**. Un CNP cu cifra de control greșită nu este folosit la gruparea paginilor și nici la găsirea unui lucrător existent.
+CNP-ul se verifică după cifra de control și data nașterii. Când o cifră nu se citește sau o cifră din dată nu se potrivește cu data nașterii, aplicația poate propune CNP-ul corectat. Altfel îl scrii tu sau alegi **Lasă fără CNP**. Un CNP cu cifra de control greșită nu este folosit la gruparea paginilor și nici la găsirea unui lucrător existent.
 
 ## Lucrătorii pe care clientul îi are deja
 
 Un lucrător pe care clientul îl are deja, găsit după CNP ori după nume și data nașterii, nu se creează a doua oară. Se completează câmpurile goale. Unde fișa spune altceva, rămâne valoarea din aplicație, dacă nu alegi **Folosește valoarea de pe fișă**. Instruirile existente nu se adaugă a doua oară.
 
-Dacă fișa nu are CNP valid și nici data nașterii, iar numele se potrivește, confirmă tu că este același lucrător. Două persoane din import nu pot completa același lucrător.
+Dacă fișa nu are CNP valid și nici data nașterii, iar un singur lucrător are același nume, confirmă că este el sau alege că este altă persoană. Două persoane din import nu pot completa același lucrător.
+
+Dacă ești peste treapta de lucrători de peste o lună, lasă deoparte lucrătorii noi ca să confirmi completarea celor existenți (vezi [Cât folosești](/organizatie/credite-si-sms/#cât-folosești)).
 
 ### Persoanele plecate sau reangajate
 
 Dacă fișa are o dată a încetării, comutatorul persoanei este oprit și ea nu se preia. Pornește-l ca să o preiei ca fost lucrător. Dacă este lucrător actual, șterge data încetării.
 
-Dacă persoana este un fost lucrător reangajat, importul nu îl trece înapoi la lucrătorii actuali (vezi [Reangajarea](/clienti/angajati/plecare/#reangajarea)). Creează-l ca lucrător nou, corectează data angajării sau lasă-l deoparte. CNP-ul și marca fostului lucrător nu se copiază automat.
-
-Dacă ești peste treapta de lucrători de peste o lună, lasă deoparte lucrătorii noi ca să confirmi completarea celor existenți (vezi [Cât folosești](/organizatie/credite-si-sms/#cât-folosești)).
+Dacă persoana este un fost lucrător reangajat, importul nu îl trece înapoi la lucrătorii actuali (vezi [Reangajarea](/clienti/angajati/plecare/#reangajarea)). Creează-l ca lucrător nou sau lasă-l deoparte. Corectează data angajării doar dacă a fost citită greșit. CNP-ul și marca fostului lucrător nu se copiază automat.
 
 ## Rândurile de instruire
 
@@ -143,7 +143,7 @@ Când semnătura din rubrica „Verificat” se vede, importul înregistrează t
 
 ## Confirmarea și ce urmează
 
-Apasă **Creează lucrătorii…** după ce ai verificat cel puțin o persoană. Persoanele neverificate sau oprite rămân în afara importului și pot fi aduse într-un import nou.
+Apasă **Creează lucrătorii…** după ce ai verificat cel puțin o persoană. Persoanele neverificate și cele cu comutatorul oprit rămân în afara importului și pot fi aduse într-un import nou.
 
 Fiecare lucrător primește fotografiile lui în **Documente**. Un PDF cu mai multe persoane se împarte pe lucrători ca imagini și rămâne întreg în **Alte documente**.
 
