@@ -9,9 +9,10 @@ import {
   SheetTrigger,
 } from '@ssm-usor/ui/components/sheet';
 import { useIsDesktop } from '@ssm-usor/ui/hooks/use-mobile';
-import { Link, useLocation } from '@tanstack/react-router';
+import { cn } from '@ssm-usor/ui/lib/utils';
+import { Link, useLocation, useRouter } from '@tanstack/react-router';
 import { ArrowLeftRight, CircleUserRound, LogOut, Menu, X } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { useSignOut } from '@/features/auth/use-sign-out';
 import {
@@ -21,6 +22,9 @@ import {
 
 import type { Place } from './places';
 import { TodoCount } from './todo-count';
+
+const iconButton =
+  'grid size-11 shrink-0 place-items-center rounded-md transition-colors hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none';
 
 const entry =
   'flex min-h-12 w-full items-center gap-3 rounded-md px-3 py-1.5 text-left text-base font-medium transition-colors hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none disabled:opacity-60 data-[status=active]:bg-secondary data-[status=active]:font-semibold [&_svg]:size-5';
@@ -40,14 +44,16 @@ export function PortalMenu({
   const close = useCloseLabel();
   const path = useLocation({ select: ({ pathname }) => pathname });
   const desktop = useIsDesktop();
-  // The page it was opened on: the phone's own Back leaves that page and closes the panel with it.
-  const [openedOn, setOpenedOn] = useState<string | null>(null);
-  if (openedOn !== null && (openedOn !== path || desktop)) setOpenedOn(null);
+  const { history } = useRouter();
+  const [open, setOpen] = useState(false);
+  if (open && desktop) setOpen(false);
+  // The phone's own Back closes it along with the page.
+  useEffect(() => history.subscribe(() => setOpen(false)), [history]);
   // Acasă lists right below what the number counts.
   const waiting = path === '/' ? 0 : todoCount;
 
   return (
-    <Sheet open={openedOn !== null} onOpenChange={(open) => setOpenedOn(open ? path : null)}>
+    <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger
         data-replay-copy
         data-testid="menu"
@@ -62,14 +68,11 @@ export function PortalMenu({
               })
             : t`Meniu`
         }
-        className="relative grid size-11 shrink-0 place-items-center rounded-md transition-colors hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+        className={cn(iconButton, 'relative -ml-3 lg:hidden')}
       >
         <Menu aria-hidden="true" className="size-6" />
         {waiting > 0 && (
-          <span
-            data-testid="menu-count"
-            className="absolute top-0 left-6.5 grid h-4.5 min-w-4.5 place-items-center rounded-full bg-accent px-1 text-xs leading-none font-bold text-accent-foreground tabular-nums ring-2 ring-card"
-          >
+          <span className="absolute top-0 left-6.5 grid h-4.5 min-w-4.5 place-items-center rounded-full bg-accent px-1 text-xs leading-none font-bold text-accent-foreground tabular-nums ring-2 ring-card">
             {waiting}
           </span>
         )}
@@ -86,10 +89,7 @@ export function PortalMenu({
             <SheetTitle data-replay-copy className="text-lg">
               <Trans>Meniu</Trans>
             </SheetTitle>
-            <SheetClose
-              aria-label={close}
-              className="grid size-11 place-items-center rounded-md transition-colors hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
-            >
+            <SheetClose aria-label={close} className={iconButton}>
               <X aria-hidden="true" className="size-5.5" />
             </SheetClose>
           </div>

@@ -36,7 +36,7 @@ export function AccountMenu({ participation }: { participation: Participation })
         <DropdownMenuTrigger
           data-testid="account-menu"
           aria-label={t`Contul tău: ${participation.fullName}, ${participation.clientName}`}
-          className="flex min-w-0 items-center gap-2.5 rounded-full py-1 pr-2.5 pl-1 text-left transition-colors hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none data-[state=open]:bg-muted"
+          className="flex min-w-0 items-center gap-2.5 rounded-full py-1 pr-2.5 pl-1 transition-colors hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none data-[state=open]:bg-muted"
         >
           {/* A name that does not fit beside the places wraps to a second line, out of sight. */}
           <span className="flex h-9 min-w-9 flex-wrap justify-end gap-x-2.5 overflow-hidden">

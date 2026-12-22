@@ -34,14 +34,12 @@ export function PortalShell() {
   }
 
   return (
-    <div className="flex min-h-svh flex-col">
+    <div className="flex min-h-svh flex-col pb-[env(safe-area-inset-bottom)]">
       <PortalHeader participation={participation} />
-      <div className="flex flex-1 flex-col pb-[env(safe-area-inset-bottom)]">
-        <div className="flex-1">
-          <Outlet />
-        </div>
-        <PortalFooter participation={participation} />
+      <div className="flex-1">
+        <Outlet />
       </div>
+      <PortalFooter participation={participation} />
     </div>
   );
 }

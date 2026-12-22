@@ -23,9 +23,7 @@ export function PortalHeader({ participation }: { participation: Participation }
     // A phone on its side is too short to give a strip of it to the header.
     <header className="sticky top-0 z-30 border-b bg-card [@media(max-height:30rem)]:static">
       <div className={cn(pageColumn, 'flex h-15 items-center gap-2 lg:h-16 lg:gap-8')}>
-        <div className="-ml-3 lg:hidden">
-          <PortalMenu participation={participation} places={places} todoCount={todoCount} />
-        </div>
+        <PortalMenu participation={participation} places={places} todoCount={todoCount} />
         <Link
           to="/"
           aria-label={t`SSM Ușor, acasă`}
