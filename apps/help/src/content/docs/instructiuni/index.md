@@ -58,7 +58,7 @@ Nu poți arhiva o instrucțiune și nici nu o poți muta în celălalt domeniu c
 Apasă **Scrie o instrucțiune**, completează titlul, domeniul și categoria, apoi alege de la ce pornești:
 
 - **Structura propusă**: secțiuni potrivite categoriei, pe care le poți redenumi, muta sau șterge. Secțiunile rămase goale nu se salvează și nu se tipăresc;
-- o instrucțiune existentă, din **Pornești de la**: textul ei se copiază în instrucțiunea nouă, iar originalul din bibliotecă rămâne neschimbat.
+- o instrucțiune existentă, din **Pornește de la**: textul ei se copiază în instrucțiunea nouă, iar originalul din bibliotecă rămâne neschimbat.
 
 Instrucțiunea intră în bibliotecă la prima salvare. Textul are doar articole numerotate de la 1 și titluri de secțiune nenumerotate, fără formatare, tabele sau imagini. Fiecare rând dintr-un articol este un paragraf. Un rând care începe cu „a)”, „1.”, „–” sau „•” se tipărește ca punct al unei enumerări.
 
@@ -80,7 +80,7 @@ Pe pagina unui post, în secțiunile **Instrucțiuni specifice SSM** și **Instr
 
 Fiecare post are nevoie de cel puțin o instrucțiune specifică SSM și una SU. Instruirea la locul de muncă cuprinde prevederile instrucțiunilor proprii pentru locul de muncă sau postul de lucru (HG 1425/2006, art. 93 alin. (2) lit. b)). Instructajul specific locului de muncă SU prezintă cauzele potențiale de incendiu și măsurile de prevenire ale acelui loc de muncă (OMAI 712/2005, art. 17 lit. b)).
 
-Un post fără instrucțiuni SSM blochează generarea instrucțiunilor proprii ale clientului (3.1). Un post fără instrucțiuni SU blochează generarea documentelor SU.
+Cât timp un post nu are instrucțiuni SSM, nu poți genera documentația SSM. Cât timp nu are instrucțiuni SU, nu poți genera documentația SU.
 
 ## Unde se tipărește
 
@@ -94,7 +94,7 @@ Tematica de instruire (4.1 în SSM, 3.1 în SU) citează fiecare anexă cu inter
 
 Orice salvare care schimbă textul creează o versiune nouă, chiar dacă schimbă o singură diacritică, o literă mare sau un semn. Versiunile vechi rămân păstrate pentru documentele emise. O salvare care schimbă doar spațiile dintre cuvinte nu creează o versiune nouă.
 
-Documentele emise cu o versiune mai veche apar cu **Instrucțiuni actualizate** în Documentație SSM sau SU și pe pagina [Legislație](/legislatie/#documentele-de-actualizat). Regenerează-le ca să preia versiunea nouă.
+Documentele emise cu o versiune mai veche apar cu **Instrucțiuni actualizate** în Documentație SSM sau SU și cu **Instrucțiuni schimbate** pe pagina [Legislație](/legislatie/#documentele-de-actualizat). Regenerează-le ca să preia versiunea nouă.
 
 ## Instrucțiunile din documentația importată
 

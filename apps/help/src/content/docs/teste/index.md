@@ -30,7 +30,7 @@ sources:
 
 ## Cele trei teste
 
-Testele nu se trimit manual: îl așteaptă pe lucrător în portal de îndată ce este îndeplinită condiția legală.
+Testele nu se trimit: îl așteaptă pe lucrător în portal. Cele la angajare apar după ce înregistrezi instruirea care le cere.
 
 - **SSM la angajare**: încheie instruirea introductiv-generală, care se finalizează cu verificarea însușirii cunoștințelor pe bază de teste (HG 1425/2006, art. 89 alin. (1)).
 - **SU la angajare**: legea cere o verificare pe bază de teste la sfârșitul instructajului introductiv-general și încă una înainte de admiterea definitivă la lucru (OMAI 712/2005, art. 14 și 20). Aplicația le acoperă deocamdată printr-un singur test, după instruirea la locul de muncă.
@@ -54,11 +54,11 @@ Fiecare test pornește cu **întrebări predefinite**, comune tuturor organizaț
 
 Cu **Adaugă o întrebare** scrii **întrebări proprii**: textul, între două și patru variante, cel puțin una corectă, și opțional explicația și temeiul. Pe acestea le poți modifica sau șterge oricând.
 
-Explicația apare pe cardul de studiu dinaintea testului și după un răspuns greșit. Fără explicație, lucrătorul vede doar că a greșit. Aplicația nu verifică dacă o întrebare proprie sau răspunsurile ei respectă legea: conținutul este răspunderea ta.
+Explicația apare în portal, în materialul de studiu dinaintea testului și după un răspuns greșit. Fără explicație, lucrătorul vede doar că a greșit. Aplicația nu verifică dacă o întrebare proprie sau răspunsurile ei respectă legea: conținutul este răspunderea ta.
 
 ## Minimum zece întrebări active
 
-Fiecare test păstrează cel puțin 10 întrebări active, ca să poată extrage o susținere în portal. Decizia privind instruirea în domeniul situațiilor de urgență (1.2) din setul SU prevede tot un test grilă de minimum 10 întrebări.
+Fiecare test păstrează cel puțin 10 întrebări active, ca să ajungă pentru un test în portal. Decizia privind instruirea în domeniul situațiilor de urgență (1.2) din setul SU prevede tot un test grilă de minimum 10 întrebări.
 
 Când testul ajunge la 10 întrebări active, nu mai poți ascunde o întrebare predefinită și nici șterge una proprie. Adaugă întâi o întrebare proprie, apoi o poți scoate pe cealaltă.
 

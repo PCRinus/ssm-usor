@@ -90,7 +90,7 @@ O modificare se încheie în două feluri:
 
 ## Documentele de actualizat
 
-**Documente SSM de actualizat** și **Documente SU de actualizat** arată documentele generate din versiuni vechi ale șablonului, cu **Modificare legislativă** ori **Corectură**. Aici intră și documentele 3.1, 4.1 SSM ori 2.1, 3.1 SU cu **Instrucțiuni schimbate**. Schimbările care mută doar aranjarea în pagină nu apar aici.
+**Documente SSM de actualizat** și **Documente SU de actualizat** arată documentele generate din versiuni vechi ale șablonului, cu **Modificare legislativă** ori **Corectură**. **Corectură** înseamnă că textul șablonului a fost îmbunătățit fără să se schimbe legea. Aici intră și instrucțiunile proprii (3.1 în SSM, 2.1 în SU) și tematicile (4.1 în SSM, 3.1 în SU) cu **Instrucțiuni schimbate**. Schimbările care mută doar aranjarea în pagină nu apar aici.
 
 La regenerare, cu **Regenerează**, **Regenerează toate** ori de pe pagina unei modificări aplicate:
 
@@ -98,4 +98,4 @@ La regenerare, cu **Regenerează**, **Regenerează toate** ori de pe pagina unei
 - o **ciornă** se înlocuiește cu una nouă;
 - o **ciornă editată de mână** rămâne neatinsă și se regenerează manual de pe pagina clientului.
 
-Pe pagina unei modificări, numărul din confirmare poate diferi, pentru că regenerarea urcă la cea mai nouă versiune și sare ciornele editate de mână. Regenerarea continuă dacă părăsești pagina, iar documentele eșuate arată datele lipsă.
+Pe pagina unei modificări, fereastra de confirmare poate arăta alt număr de documente decât pagina. Regenerarea aduce documentul la cea mai nouă versiune a șablonului și nu atinge ciornele editate de mână. Regenerarea continuă dacă părăsești pagina.
