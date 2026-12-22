@@ -192,7 +192,7 @@ Minimul e doar o indicație: nu se tipărește și nu oprește generarea. Anexa 
 
 ### Punctul de adunare
 
-Locul în care se strâng oamenii după evacuare, de exemplu „parcarea din fața clădirii”. Între 2 și 240 de caractere. Documentele SU îl tipăresc pentru fiecare punct de lucru. Când creezi un [plan de evacuare](/clienti/documente-su/#planuri-de-evacuare), editorul preia acest loc și adresa punctului de lucru. Dacă le schimbi ulterior, verifică și planurile pe care le-ai desenat deja.
+Locul în care se strâng oamenii după evacuare, de exemplu „parcarea din fața clădirii”. Între 2 și 240 de caractere. Documentele SU îl tipăresc pentru fiecare punct de lucru. Când creezi un [plan de evacuare](/clienti/planuri-de-evacuare/), editorul preia acest loc și adresa punctului de lucru. Dacă le schimbi ulterior, verifică și planurile pe care le-ai desenat deja.
 
 ### Materialele, sursele de aprindere și echipamentele
 
