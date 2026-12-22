@@ -1,32 +1,20 @@
 ---
 title: Documentația SU
-description: Dosarele documentației SU a unui client, numerele documentelor, documentele cerute de la 10 lucrători, registrul instalațiilor, graficele, formularele pe care le primește orice client și raportul de evaluare pe semestre.
+description: Secțiunile documentației SU, documentele cerute de la 10 lucrători, registrul instalațiilor, graficele, formularele și raportul de evaluare pe semestre.
 sources:
-  - docs/architecture/adr-054-evacuation-plans.md
-  - apps/app/src/features/evacuation-plan/plans-page.tsx
-  - apps/app/src/features/evacuation-plan/plan-wizard.tsx
-  - apps/app/src/features/evacuation-plan/client-plan-page.tsx
-  - apps/api/src/modules/documents/archive.ts
-  - apps/app/src/routes/_authenticated/clienti/$clientId/documente-su/index.tsx
   - docs/architecture/adr-016-fire-safety-documents.md
   - docs/architecture/adr-020-fire-safety-from-ten-employees.md
   - packages/contracts/src/documents.ts
   - packages/contracts/src/fire-safety.ts
+  - apps/api/src/modules/documents/context.ts
+  - apps/api/src/modules/documents/fire-safety.ts
   - apps/api/src/modules/documents/annual-report.ts
-  - packages/document-engine/templates/fire/1.6_fire_decision_instructions.docx
-  - packages/document-engine/templates/fire/5.1_fire_means_list.docx
-  - packages/document-engine/templates/fire/5.3_fire_substances_list.docx
-  - packages/document-engine/templates/fire/5.4_fire_maintenance_schedules.docx
-  - packages/document-engine/templates/fire/3.2_fire_training_schedule.docx
-  - packages/document-engine/templates/fire/4.1_fire_test_hiring.docx
-  - packages/document-engine/templates/fire/4.2_fire_test_annual.docx
+  - apps/api/src/modules/documents/archive.ts
+  - apps/app/src/routes/_authenticated/clienti/$clientId/documente-su/index.tsx
   - apps/app/src/features/documents/document-sections.ts
   - apps/app/src/features/documents/document-labels.ts
   - apps/app/src/features/documents/documents-card.tsx
   - apps/app/src/features/documents/pack-status.ts
-  - apps/app/src/features/documents/pack-layout.tsx
-  - apps/app/src/features/documents/pack-folders.tsx
-  - apps/app/src/features/documents/pack-folder.tsx
   - apps/app/src/features/documents/bulk-pack.ts
   - apps/app/src/features/documents/pack-bulk-steps.tsx
   - apps/app/src/features/documents/bulk-confirm-dialog.tsx
@@ -34,30 +22,11 @@ sources:
   - apps/app/src/features/documents/use-client-document-job.ts
 ---
 
-Pagina **Documentație SU** ține documentele de situații de urgență ale clientului: deciziile, instrucțiunile proprii, tematica, testele, lista mijloacelor de apărare, registrele și documentele pentru inspectorat. Se folosește ca **Documentație SSM**: aceleași dosare, aceleași stări ale documentelor, aceeași generare și descărcare, descrise în [Documentația SSM](/clienti/documente-ssm/). Aici sunt doar diferențele.
-
-## Planuri de evacuare
-
-În **Clienții tăi**, deschide **Planuri de evacuare**. Caută după numele clientului sau al planului. Din pagina **Documentație SU** a unui client, **Vezi planurile** deschide lista filtrată pentru el.
-
-În **Filtre**, alege mai întâi unul sau mai mulți clienți. Apoi poți căuta și după punctul de lucru sau localitate. Vezi doar punctele de lucru cu planuri ale clienților aleși. Dacă există unul singur, lista e deja restrânsă la el și nu mai apare filtrul **Punct de lucru**. Poți filtra oricând după formatul A3 sau A4.
-
-Dacă un punct de lucru nu are încă un plan și are peste 30 de lucrători sau clientul are activitate de cazare, pe pagina **Documentație SU** vezi o recomandare. Verifică numărul de persoane care pot fi prezente în același timp, inclusiv clienții și vizitatorii. Ordinul MAI nr. 163/2007, art. 29 alin. (1), prevede un plan pe nivel pentru mai mult de 30 de persoane, un plan pe încăpere de la 50 de persoane și un plan pentru fiecare cameră de cazare, indiferent de capacitate.
-
-1. Apasă **Adaugă plan** și alege clientul. Dacă ai pornit din documentația lui, clientul e deja ales.
-2. Alege punctul de lucru și scrie nivelul sau încăperea, de exemplu „Etaj 2” sau „Camera 104”. Poți desena planuri pentru spațiile fixe în care se desfășoară activitate.
-3. Pornește de la un plan gol, de la un model sau de la un plan al aceluiași punct de lucru. Cu **După un plan** poți refolosi schița pentru alt nivel sau altă cameră. Originalul rămâne la fel.
-4. Apasă **Deschide editorul**. Verifică datele preluate de la client și completează numele persoanei care a întocmit planul. În **Elemente** găsești și mijloacele de apărare înregistrate la punctul de lucru. Așază-le pe cele de pe nivelul pe care îl desenezi.
-
-Pentru aceeași schiță poți tipări mai multe afișe. Pune câte un punct **Vă aflați aici** în fiecare loc de afișare. Selectează punctul și alege direcția în care privește persoana care citește afișul cu fața la perete. În **Previzualizare tipar** poți trece de la un punct la altul ca să verifici orientarea.
-
-Planul se salvează automat. **Descarcă PDF** îți dă câte o pagină pentru fiecare punct de afișare. Arhiva PDF a documentației SU cuprinde și planurile salvate, chiar dacă încă nu ai emis alte documente. Arhiva Word rămâne doar pentru documentele Word. Poți genera documentația SU și fără să desenezi un plan în aplicație.
-
-Dacă ai început schița în editorul gratuit, deschide-l în același browser după ce te-ai autentificat. Apasă **Salvează la un client** și alege clientul și punctul de lucru. Fotografia folosită ca fundal rămâne în sesiunea de desenare.
+Pagina **Documentație SU** ține documentele de situații de urgență ale clientului. Stările documentelor, generarea, actualizarea și emiterea în bloc și descărcarea funcționează ca la [Documentația SSM](/clienti/documente-ssm/). Aici sunt doar diferențele. Pentru planurile desenate, vezi [Planuri de evacuare](/clienti/planuri-de-evacuare/).
 
 ## Secțiunile și numerele
 
-Fiecare secțiune este un dosar, iar fiecare document are numărul lui din dosarul tipărit, scris înaintea titlului. Coperta unei secțiuni are numărul **X.0**.
+Fiecare document are un număr fix în dosar. Copertele au numărul **X.0**, iar secțiunile **5** și **7** nu au copertă.
 
 | Secțiune                                                   | Documente                                                                                                                                                                                                                                                                                        |
 | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -69,50 +38,71 @@ Fiecare secțiune este un dosar, iar fiecare document are numărul lui din dosar
 | 6. Registre și formulare SU                                | 6.0 coperta, 6.1 evidența exercițiilor, controalelor și permiselor, 6.2 permisul de lucru cu foc, 6.3 registrul instalațiilor, 6.4 registrul stingătoarelor, 6.5 graficul și raportul exercițiilor, 6.6 raportul de control propriu, 6.7 procesul-verbal de instructaj al personalului din afară |
 | 7. Documente pentru inspectorat                            | 7.1 fișa obiectivului, 7.2 raportul de evaluare                                                                                                                                                                                                                                                  |
 
-Secțiunile 5 și 7 nu au copertă, așa că încep de la 5.1 și 7.1.
-
-În deciziile 1.5 și 1.6, cele două rânduri de completat din procesul-verbal de luare la cunoștință rămân lângă ultimul nume din listă, dacă există unul. La fiecare loc de muncă, semnăturile și datele din anexa deciziei 1.6 rămân pe aceeași pagină cu finalul instrucțiunilor. Rubrica **Întocmit** păstrează locul pentru semnătură. Dacă locul de muncă nu are un conducător desemnat, linia pentru numele lui rămâne liberă, de completat de mână.
-
-Lista mijloacelor de apărare (5.1) și graficele de întreținere și verificare (5.4) repetă denumirea locului de muncă atunci când un tabel continuă pe altă pagină. Ultimele două rânduri din grafic rămân cu data și semnăturile când încap împreună. Lista accesoriilor pentru hidranții exteriori privește întreaga unitate. Lista substanțelor periculoase (5.3) repetă denumirea substanței când rubricile ei continuă pe altă pagină.
-
-La testele SU (4.1 și 4.2), exemplarul examinatorului are mențiunea **Specimen cu răspunsurile corecte** în antetul fiecărei pagini.
+Deciziile **1.1–1.9** își primesc numărul după locul în dosar, pornind de la **Numărul primei decizii SU**. Deciziile **1.8** și **1.9** sunt ultimele, așa că nu renumerotează deciziile **1.1–1.7** când clientul ajunge la 10 lucrători.
 
 ## Documentele cerute de la 10 lucrători
 
-Ordinul MAI nr. 163/2007, art. 20, dă unui operator cu mai puțin de 10 salariați o listă mai scurtă de acte și evidențe. Trei documente ale setului sunt cerute doar de art. 17 și art. 18, așa că un client cu mai puțin de 10 lucrători în listă nu le primește:
+Sub 10 salariați, legea cere o listă mai scurtă de acte și evidențe (OMAI 163/2007, art. 20). Trei documente cerute doar de art. 17 și 18 nu se generează sub 10 lucrători actuali:
 
-- 1.8 decizia privind perioadele caniculare și sezonul rece;
-- 1.9 decizia privind controlul propriu;
-- 7.1 fișa obiectivului.
+- **1.8**, decizia privind perioadele caniculare și sezonul rece;
+- **1.9**, decizia privind controlul propriu;
+- **7.1**, fișa obiectivului.
 
-**6.3, registrul de control pentru instalațiile de apărare împotriva incendiilor**, urmează instalațiile clientului (Ordinul MAI nr. 163/2007, art. 142). Clientul îl primește de la 10 lucrători și, sub 10, când are pe pagina **Mijloace de apărare** cel puțin o instalație de detectare, semnalizare și avertizare la incendiu, hidranți interiori sau exteriori, sprinklere, o instalație de evacuare a fumului sau una de detectare a gazelor. Iluminatul de siguranță, instalația de paratrăsnet și celelalte instalații nu îl aduc singure. Se iau în seamă doar instalațiile punctelor de lucru care apar în documentație.
+Ca la [documentele SSM care nu se aplică](/clienti/documente-ssm/#documentele-care-nu-se-aplică), un document neaplicabil nu apare în set. Unul deja generat rămâne în set chiar dacă numărul de lucrători scade sub 10 sau instalațiile sunt șterse.
 
-Registrul are câte o fișă pentru fiecare dintre aceste instalații. Pagina de evenimente arată numărul fișei, instalația și locul ei. Iluminatul de siguranță, paratrăsnetul și celelalte instalații nu primesc fișă. Un client care primește registrul fără nicio astfel de instalație are în el mențiunea că nu are niciuna și o fișă goală, de completat când pune una în funcțiune.
+### Registrul instalațiilor (6.3)
 
-**5.4, graficele de întreținere și verificare**, le primește orice client, oricâți lucrători are: cadrul tehnic întocmește graficele de verificare a mijloacelor de apărare la fiecare client (Legea nr. 307/2006, art. 27 alin. (1) lit. e)). Verificările pe care le adaugi la **Alte verificări periodice**, pe pagina **Mijloace de apărare**, apar în grafice. Pentru fiecare stingător la care ai completat **Anul fabricației**, graficul arată anul în care iese din uz: la 20 de ani de la fabricare, dacă producătorul nu dă un termen mai scurt (Ordinul MAI nr. 135/2023, art. 19).
+**6.3**, registrul de control pentru instalațiile de apărare împotriva incendiilor, se generează de la 10 lucrători (OMAI 163/2007, art. 18 lit. g) și art. 142). Sub 10 lucrători, se generează când clientul are în **Mijloace de apărare**, la un punct de lucru cu activitate, cel puțin o instalație de:
 
-**3.2, graficul anual de instruire**, îl primește orice client. Instructajul periodic se face pe baza tematicii anuale și a graficului de instruire, iar graficul arată periodicitatea și zilele în care se face, pe locuri de muncă și categorii de salariați (Ordinul MAI nr. 712/2005, art. 22 și art. 25). Graficul are câte un rând pentru fiecare categorie de salariați, cu posturile ei, periodicitatea, zilele din fiecare lună de instruire și cine face instruirea. Lunile și zilele sunt cele din decizia privind instruirea (1.2), iar locurile de muncă sunt scrise o dată, deasupra tabelului. Anul îl treci de mână.
+- detectare, semnalizare și avertizare la incendiu;
+- hidranți interiori sau exteriori;
+- sprinklere;
+- evacuare a fumului;
+- detectare a gazelor.
 
-Tot pentru orice client sunt cele trei formulare de la sfârșitul dosarului 6:
+Iluminatul de siguranță, paratrăsnetul și celelalte instalații nu aduc registrul și nu primesc fișă. Registrul are câte o fișă pentru fiecare dintre instalațiile de mai sus. Un client de la 10 lucrători fără nicio astfel de instalație primește o fișă goală.
 
-- **6.5, graficul și raportul exercițiilor de intervenție și evacuare**: exercițiile se fac planificat, pe bază de grafic, și fiecare se încheie cu un raport (Ordinul MAI nr. 163/2007, art. 145 lit. a) și art. 147). Graficul prevede câte un exercițiu pe semestru la fiecare loc de muncă, sediul social primul; data, conducătorul exercițiului și data efectuării le completezi de mână. Pe o pagină separată, după grafic, este raportul unui exercițiu, cu cele șapte puncte cerute de art. 147.
-- **6.6, raportul de control propriu**: controlul se încheie cu un document scris, cu construcțiile și instalațiile cuprinse în control, constatările și măsurile propuse (Ordinul MAI nr. 163/2007, art. 149 alin. (2)). Locurile de muncă apar deja în raport, cu adresa și instalațiile lor; constatările și măsurile le completezi la control.
-- **6.7, procesul-verbal de instructaj pentru personalul din afara operatorului economic**: pentru oamenii altor firme care lucrează la client și pentru grupurile de cel puțin 5 vizitatori (Ordinul MAI nr. 712/2005, art. 40–44). Este un formular de completat de mână, cu categoriile de persoane și problematica de bifat și cu tabelul în care semnează cei instruiți. Tabelul repetă denumirea procesului-verbal și unitatea pe paginile următoare. Locurile de muncă ale clientului și cei care pot face instructajul (cadrul tehnic și conducătorii locurilor de muncă, art. 42) sunt deja trecuți: îl marchezi cu X pe cel potrivit sau scrii altul pe rândul liber de sub ei.
+## Graficele și formularele pentru orice client
 
-Un document care nu i se aplică clientului nu apare în dosare și nici în numărători. Unul care a fost generat rămâne în documentație, chiar dacă numărul de lucrători scade sub 10 sau instalațiile sunt șterse. Fereastra de generare spune ce înseamnă numărul de lucrători și instalațiile clientului.
+### Graficele (3.2 și 5.4)
+
+- **5.4, graficele de întreținere și verificare**: le primește orice client. Cadrul tehnic întocmește graficele de verificare a instalațiilor și echipamentelor de apărare împotriva incendiilor (Legea 307/2006, art. 27 alin. (1) lit. e)). Verificările din **Alte verificări periodice**, pe pagina **Mijloace de apărare**, apar în grafice. Pentru stingătoarele cu **Anul fabricației** completat, graficul arată anul scoaterii din uz: la 20 de ani de la fabricare, dacă producătorul nu dă un termen mai scurt (OMAI 135/2023, art. 19).
+- **3.2, graficul anual de instruire**: îl primește orice client. Instructajul periodic se face după tematica anuală și graficul de instruire (OMAI 712/2005, art. 22). Graficul arată periodicitatea și zilele, pe locuri de muncă și categorii de salariați (OMAI 712/2005, art. 25). Lunile și zilele vin din decizia **1.2**. Anul îl scrii de mână.
+
+### Formularele (6.5–6.7)
+
+Orice client primește cele trei formulare de la sfârșitul secțiunii 6:
+
+- **6.5, graficul și raportul exercițiilor de intervenție și evacuare**: exercițiile se fac planificat, pe bază de grafic, și fiecare se încheie cu un raport cu cele 7 puncte obligatorii (OMAI 163/2007, art. 145 lit. a) și art. 147). Graficul prevede un exercițiu pe semestru la fiecare punct de lucru. Data, conducătorul exercițiului și data efectuării le completezi de mână.
+- **6.6, raportul de control propriu**: controlul propriu se încheie cu un document scris, cu construcțiile și instalațiile verificate, constatările și măsurile propuse (OMAI 163/2007, art. 149 alin. (2)). Punctele de lucru, adresele și instalațiile apar deja. Constatările și măsurile le completezi la control.
+- **6.7, procesul-verbal de instructaj pentru personalul din afara operatorului economic**: pentru personalul altor firme care lucrează temporar în incintă și grupurile de cel puțin 5 vizitatori (OMAI 712/2005, art. 40–44). Punctele de lucru, cadrul tehnic și conducătorii locurilor de muncă sunt deja trecuți ca posibili instructori (OMAI 712/2005, art. 42).
 
 ## Raportul de evaluare pe semestre
 
-Cadrul tehnic prezintă conducerii „semestrial sau ori de câte ori situația impune, raportul de evaluare a capacității de apărare împotriva incendiilor” (Legea nr. 307/2006, art. 27 alin. (1) lit. j), în forma modificată prin OUG nr. 17/2026). De aceea raportul 7.2 îl primește orice client, oricâți lucrători are, câte unul pe semestru: semestrul I (ianuarie – iunie) și semestrul II (iulie – decembrie).
+Cadrul tehnic prezintă conducerii, semestrial sau ori de câte ori situația impune, raportul de evaluare a capacității de apărare împotriva incendiilor (Legea 307/2006, art. 27 alin. (1) lit. j), modificată prin OUG 17/2026). Orice client primește raportul **7.2**, câte unul pe semestru: **Semestrul I (ianuarie – iunie)** și **Semestrul II (iulie – decembrie)**.
 
-La generare alegi semestrul de referință și anul; e propus semestrul în curs. Alt semestru face un document nou, alături de cele de dinainte, nu o revizie a lor. În dosarul 7 apare raportul celui mai nou semestru, iar sub el **Semestrele anterioare** deschide rapoartele de dinainte, fiecare cu meniul lui. Când toate celelalte documente există, butonul de generare devine **Generează pentru alt semestru**. Raportul pe un semestru se întocmește după ce semestrul s-a încheiat, așa că documentația are raportul cât timp există unul pe semestrul încheiat cel mai recent sau pe unul mai nou: din 1 iulie, pe semestrul I al anului sau mai nou; din 1 ianuarie, pe semestrul II al anului trecut sau mai nou. Altfel raportul apare în dosarul 7 ca negenerat, cu rapoartele de dinainte sub el, iar în lista clienților documentația SU trece din nou **În lucru** până îl generezi și îl emiți.
+Fiecare semestru face un document nou, nu o revizie. Rapoartele anterioare stau sub **Semestrele anterioare**. Când celelalte documente există, generezi alt semestru cu **Generează pentru alt semestru**.
 
-Raportul cuprinde semestrul lui: deciziile emise, instruirile ținute și testele promovate în acel semestru. Deciziile sunt cele în vigoare la sfârșitul perioadei, cu data reviziei emise până atunci; o decizie întocmită după perioadă apare separat, sub „Decizii întocmite după perioada analizată”, iar dacă e decizia privind instruirea sau cea privind controlul propriu, raportul spune că planul ei vine după perioadă în loc să-l prezinte. Instruirile și controalele planificate apar doar cu lunile din perioada analizată. Persoanele cu atribuții, numărul angajaților, mijloacele tehnice și starea documentelor sunt cele de la data raportului, și raportul o spune. La un client cu cel puțin 10 lucrători, raportul pe semestrul II ține loc și de raportul anual de evaluare cerut de Ordinul MAI nr. 163/2007, art. 18 lit. c), așa că el cuprinde întregul an, propune măsurile pentru anul următor, iar titlul și antetul lui adaugă „(raport anual)” după semestru; raportul pe semestrul I cuprinde doar semestrul lui. Temeiul tipărit este Legea nr. 307/2006, art. 27 alin. (1) lit. j), și Ordinul MAI nr. 163/2007, art. 151 și art. 152, care spun cum se analizează activitatea și ce cuprinde raportul de analiză; la raportul care ține loc de raport anual se adaugă art. 18 lit. c).
+Documentația SU are raportul la zi cât timp există cel pe ultimul semestru încheiat sau unul mai nou. Din 1 iulie este nevoie de semestrul I al anului, iar din 1 ianuarie de semestrul II al anului trecut. Altfel, **7.2** apare negenerat, iar în lista clienților documentația SU trece **În lucru** până îl emiți.
 
-În tabelul documentelor setului, starea fiecăruia se scrie „emis”, „în curs de întocmire” (doar ciornă), „în curs de actualizare” (o ciornă după o revizie emisă) sau „neîntocmit”. Fraza de sub tabel le numără la fel, de exemplu „Din cele 23 de documente cerute operatorului, 2 sunt emise, 1 este în curs de întocmire și 20 nu sunt întocmite încă.” Dacă tabelul se întinde pe mai multe pagini, fraza rămâne cu ultimele rânduri.
+La un client cu cel puțin 10 lucrători, raportul pe semestrul II ține loc și de raport anual (OMAI 163/2007, art. 18 lit. c)). Cuprinde întregul an, propune măsuri pentru anul următor și adaugă „(raport anual)” în titlu. Toate rapoartele urmează structura din OMAI 163/2007, art. 151 și 152.
 
-Rapoartele anuale făcute înainte de această schimbare au devenit rapoartele pe semestrul II al anului lor, cu reviziile și fișierele lor, fiindcă acela este raportul care ține loc de raport anual.
+### Ce cuprinde raportul 7.2
 
-## Actualizare și emitere în bloc
+Deciziile în vigoare la sfârșitul perioadei apar cu data reviziei emise până atunci. O decizie întocmită după perioadă apare separat, sub „Decizii întocmite după perioada analizată”. Dacă decizia privind instruirea sau cea privind controlul propriu este întocmită după perioadă, raportul menționează acest lucru în locul planului.
 
-Sub bara de progres și în dreapta titlului fiecărei secțiuni deschise apar aceleași acțiuni în bloc ca la documentația SSM: **Actualizează documentele** reface în fundal documentele cu date modificate, șablon actualizat sau instrucțiuni actualizate (lăsând neatinse ciornele editate de mână și actualizând odată cu instrucțiunile proprii și ciorna needitată a tematicii), iar **Emite ciornele** emite în fundal ciornele la zi. Ciornele care mai conțin text „DE COMPLETAT” (de exemplu fișa obiectivului 7.1 sau raportul de evaluare 7.2) sunt sărite automat la emiterea în bloc și apar în rezultat cu legătură directă spre editor, ca să le completezi înainte de emitere. Raportul 7.2 rămâne pentru la final cât timp mai există alte ciorne SU de emis.
+Instruirile și controalele planificate arată doar lunile perioadei analizate. Persoanele cu atribuții, numărul lucrătorilor, mijloacele de apărare și starea documentelor sunt cele de la data raportului.
+
+### Instruirile și testele din raportul 7.2
+
+Rândul „Instruirile efectuate și rezultatele testării” se completează din evidență dacă există cel puțin o instruire SU înregistrată în perioada raportului. Perioada este semestrul raportului, sau întregul an pentru semestrul II la un client cu cel puțin 10 lucrători.
+
+Pe fiecare tip de instruire apar numărul de instruiri, numărul de participanți, lunile instruirilor periodice și câți lucrători au promovat fiecare test SU. O instruire fără participanți nu se numără, iar testele picate nu se consemnează. Fără nicio instruire SU înregistrată în perioadă, rândul rămâne de completat, ca să nu arate mai puțin decât pe hârtie. După ce înregistrezi instruiri, generează din nou raportul.
+
+## Actualizare, emitere și descărcare
+
+Actualizarea în bloc, emiterea în bloc și descărcarea funcționează ca la [Documentația SSM](/clienti/documente-ssm/#actualizare-și-emitere-în-bloc), cu trei diferențe pentru SU:
+
+- la **Emite ciornele**, ciornele care mai conțin „DE COMPLETAT”, cum sunt **7.1** și **7.2**, sunt sărite automat și apar în rezultat cu link spre editor;
+- raportul **7.2** rămâne pentru final cât timp mai există alte ciorne SU de emis, pentru că afișează starea celorlalte documente;
+- **Arhivă cu PDF-urile** cuprinde și planurile de evacuare salvate, chiar dacă nu ai emis încă alte documente SU. **Arhivă cu fișierele Word** cuprinde doar documentele Word (vezi [Descărcarea documentației](/clienti/documente-ssm/#descărcarea-documentației)).
