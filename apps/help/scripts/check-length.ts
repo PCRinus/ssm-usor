@@ -16,14 +16,16 @@ try {
   if (!base) throw new Error('Pass the commit to compare with, such as HEAD^1.');
   const from = git('merge-base', base, 'HEAD').trim();
   const docs = relative(repositoryRoot, docsDirectory).split(sep).join('/');
-  const changes = git('diff', '--name-status', '--no-renames', '-z', from, 'HEAD', '--', docs)
+  const changes = git('diff', '--name-status', '--find-renames', '-z', from, 'HEAD', '--', docs)
     .split('\0')
     .filter(Boolean);
   const texts = [];
-  for (let index = 0; index < changes.length; index += 2) {
-    const [status, file = ''] = changes.slice(index, index + 2);
+  while (changes.length) {
+    const status = changes.shift() ?? '';
+    const oldFile = changes.shift() ?? '';
+    const file = status.startsWith('R') ? (changes.shift() ?? '') : oldFile;
     if (status === 'D' || !/\.mdx?$/.test(file)) continue;
-    const before = status === 'A' ? '' : git('show', `${from}:${file}`);
+    const before = status === 'A' ? '' : git('show', `${from}:${oldFile}`);
     texts.push(...longTexts(file, before, git('show', `HEAD:${file}`)));
   }
   for (const text of texts) console.log(lengthAnnotation(text));

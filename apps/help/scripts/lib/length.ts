@@ -19,7 +19,7 @@ export interface LongText {
   limit: number;
 }
 
-const act = String.raw`(?:H\.?G\.?|O\.?U\.?G\.?|O\.?G\.?|O\.?M\.?A\.?I\.?|Legea|Ordinul|Regulamentul)(?:\s+(?!nr)[\p{L}()]+){0,6}\s+(?:nr\.\s*)?(?<number>\d[\d.]*/\d{4})|(?<code>Codul (?:muncii|civil|penal|fiscal))`;
+const act = String.raw`(?:H\.?G\.?|O\.?U\.?G\.?|O\.?G\.?|O\.?M\.?A\.?I\.?|Legea|Legii|Ordinul(?:ui)?|Regulamentul(?:ui)?)(?:\s+(?!nr)[\p{L}()]+){0,6}\s+(?:nr\.\s*)?(?<number>\d[\d.]*/\d{4})|(?<code>Codul (?:muncii|civil|penal|fiscal))`;
 
 const numbersOf = (text: string) =>
   [...text.matchAll(new RegExp(act, 'gu'))].map(
@@ -33,7 +33,8 @@ const visibleText = (markdown: string) =>
   markdown
     .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
     .replace(/\[([^\]]*)\]\((?:[^()]|\([^()]*\))*\)/g, '$1')
-    .replace(/<[^>]+>/g, ' ');
+    .replace(/<\/?[a-zA-Z!][^<>]*>/g, ' ')
+    .replace(/^\s*\d+\.\s+/gm, '');
 
 // "lit. g)" closes a bracket it never opened, which would end the citation around it early.
 const withoutCitations = (text: string) =>
@@ -63,7 +64,9 @@ export function sectionsOf(source: string): Section[] {
 
 /**
  * What the change made longer than the help-articles skill allows. Text that was already too long
- * and did not grow is left alone: every article written before the skill would be named.
+ * and did not grow is left alone: every article written before the skill would be named. A heading
+ * the article did not have may be an old one reworded, split or moved, so it counts only when the
+ * article grew.
  */
 export function longTexts(file: string, before: string, after: string): LongText[] {
   const old = sectionsOf(before);
@@ -73,14 +76,17 @@ export function longTexts(file: string, before: string, after: string): LongText
     wordsBefore.set(heading, Math.max(words, wordsBefore.get(heading) ?? 0));
   }
   const total = (sections: Section[]) => sections.reduce((sum, { words }) => sum + words, 0);
+  const grew = total(current) > total(old);
   return [
-    ...current.map(({ heading, words, acts }) => ({
-      file,
-      heading,
-      words,
-      before: wordsBefore.get(heading) ?? 0,
-      limit: acts > 1 ? sectionLimitWithSeveralActs : sectionLimit,
-    })),
+    ...current
+      .filter(({ heading }) => grew || wordsBefore.has(heading))
+      .map(({ heading, words, acts }) => ({
+        file,
+        heading,
+        words,
+        before: wordsBefore.get(heading) ?? 0,
+        limit: acts > 1 ? sectionLimitWithSeveralActs : sectionLimit,
+      })),
     { file, heading: null, words: total(current), before: total(old), limit: articleLimit },
   ].filter(({ words, before: earlier, limit }) => words > limit && words > earlier);
 }

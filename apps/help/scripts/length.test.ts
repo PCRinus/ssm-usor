@@ -20,6 +20,14 @@ describe('countWords', () => {
     expect(countWords(`Scrie traseul ${citation}, apoi durata.`)).toBe(4);
   });
 
+  it('leaves out the numbers of a numbered list', () => {
+    expect(countWords('1. Apasă **Adaugă**.\n2. Alege postul.')).toBe(4);
+  });
+
+  it('reads a lone "<" as text, not as the start of a tag', () => {
+    expect(countWords('Scrie „< 50 V” în loc de „> 50 V”.<br />Gata')).toBe(9);
+  });
+
   it('counts parentheses that cite no law', () => {
     expect(countWords('Fișa obiectivului (7.1) numără lucrătorii (toți).')).toBe(6);
   });
@@ -55,6 +63,21 @@ describe('longTexts', () => {
 
   it('leaves alone a long section that did not grow', () => {
     expect(longTexts(file, `## Unu\n\n${words(300)}`, `## Unu\n\n${words(290)}`)).toEqual([]);
+  });
+
+  it('leaves alone a section reworded or split while the article got shorter', () => {
+    const old = `## Vechi\n\n${words(600)}`;
+    expect(longTexts(file, old, `## Nou\n\n${words(300)}`)).toEqual([]);
+    expect(longTexts(file, old, `## Vechi\n\n${words(200)}\n\n## Nou\n\n${words(200)}`)).toEqual(
+      []
+    );
+  });
+
+  it('names a new section past the limit when the article grew', () => {
+    const old = `## Vechi\n\n${words(100)}`;
+    expect(longTexts(file, old, `${old}\n\n## Nou\n\n${words(200)}`)).toEqual([
+      { file, heading: 'Nou', words: 200, before: 0, limit: 150 },
+    ]);
   });
 
   it('gives more room to a section that cites several acts', () => {
