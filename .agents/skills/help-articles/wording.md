@@ -4,17 +4,17 @@ Simplified technical Romanian: short sentences, one idea in each, one word for o
 
 ## Sentences
 
-- At most 20 words in an instruction and 25 in an explanation, not counting the citation.
+- At most 20 words in an instruction and 25 in an explanation or a list item, not counting the citation.
 - „Tu”, and the imperative for an instruction: „Alege postul.”, not „Se alege postul” or „Poți alege postul”.
 - Present for what the app does, perfect compus for what has happened: „lucrătorul a semnat”.
 - „Trebuie” is only for an obligation and „poți” only for a real choice. Advice is an imperative with its reason, not „e bine să”.
 - Name who acts when it matters who: „angajatorul semnează”, not „se semnează”. „Se tipărește” and „se aplică” are fine when the app or the law is the obvious actor.
-- In an instruction the condition comes first: „Dacă clientul are mai multe puncte de lucru, alege unul.” In an explanation the answer comes first.
+- In a step the condition comes first: „Dacă clientul are mai multe puncte de lucru, alege unul.” In an explanation, and in the sentence that opens a section, the answer comes first.
 - Repeat the noun when „îl”, „o” or „acesta” could stand for two things. Otherwise the pronoun reads better.
 - A verb for what a person does: „când semnezi”, not „la momentul semnării”. Short nouns people use stay: „la angajare”, „data semnării”.
 - Say what to do rather than what to avoid. A legal prohibition stays a prohibition.
-- „este”, not „e”. „nu îl”, not „nu-l”; „scrie-l” and „într-o” stay.
-- No em dash, no sentences chained with a semicolon. Parentheses hold a citation, a link or an abbreviation at its first use.
+- „este”, not „e”. The other short forms of standard Romanian stay: „nu-l”, „scrie-l”, „într-o”.
+- No em dash, no sentences chained with a semicolon. Parentheses hold a citation, a link, a document's number or an abbreviation at its first use.
 - Quotes are „…”. Before a noun, numbers from 20 up take „de”: „30 de zile”.
 
 ## One word for one thing
@@ -30,9 +30,10 @@ Never change a word for variety.
 | punct de lucru                                               | an address of the client                                                                                | locație                               |
 | loc de muncă                                                 | only where the law uses it: „instruire la locul de muncă”, the way to work, what a person is exposed to | a synonym for the two above           |
 | instruire                                                    | SSM and SU training                                                                                     | instructaj                            |
-| dosarul accidentului, dosarul de cercetare, dosarul importat | three different things                                                                                  | dosar alone                           |
+| dosarul accidentului, dosarul de cercetare, dosarul importat | three different things; „dosarul” is enough once the section has named one                              | dosar alone at first mention          |
 | pagină, tab, secțiune, fereastră, listă, meniu               | parts of the screen                                                                                     | filă, card, panou, dialog, casetă     |
 | câmp / rând                                                  | what you fill in / what you only read                                                                   | one for the other                     |
+| opțiune                                                      | a checkbox or a choice                                                                                  | căsuță, bifă                          |
 | apasă                                                        | a button                                                                                                | dă clic pe, folosește                 |
 | alege                                                        | an option, a tab, a menu entry                                                                          | selectează, optează                   |
 | bifează, debifează                                           | a checkbox                                                                                              | marchează, activează                  |
@@ -44,7 +45,9 @@ Never change a word for variety.
 | ca să, pentru a                                              | a purpose                                                                                               | în vederea, în scopul                 |
 | email                                                        | as the app's fields write it                                                                            | e-mail, mail                          |
 
-Name a status by its text, not by its colour.
+Name a status by its text, not by its colour. Name a button that has only an icon by what it does, in plain text: „meniul fișierului”, „butonul de descărcare”.
+
+**The screen's word wins** in a bold name: the field **Loc de muncă** stays **Loc de muncă**, even if the sentence around it says „punct de lucru”.
 
 **The law's word wins** where the reader meets it on paper or where the act means something else by it: „salariați” where the act counts salariați, „fișa individuală de instructaj în domeniul situațiilor de urgență” as the title of a document, „incapacitate temporară de muncă”, „a aviza”.
 
@@ -54,8 +57,8 @@ A new thing gets one word before it gets an article. Use the interface's word; i
 
 In parentheses, at the end of the sentence they support, separated by semicolons: „(HG 1093/2006, anexa 1, pct. A.5; HG 1218/2006, anexa 4, nr. 18)”.
 
-- The act: `HG 1425/2006`, `OMAI 163/2007`, `Legea 319/2006`, `OUG 17/2026`, `Codul muncii`. No „nr.”, no dots in the number or in the abbreviation.
-- The place: `art. 30 alin. (1) lit. g)`, `anexa 4, nr. 18`.
+- The act: `HG 1425/2006`, `OMAI 163/2007`, `Legea 319/2006`, `OUG 17/2026`, `Codul muncii`, `Regulamentul (CE) 1907/2006`. No „nr.”, no dots in the number or in the abbreviation, also where `CONTEXT.md` or a document writes „H.G.”.
+- The place: `art. 30 alin. (1) lit. g)`, `art. 121 și 122`, `art. 40–44`, `anexa 4, nr. 18`, `anexa 6, nota`.
 - An article cited from HG 1425/2006 is one of its norme metodologice; say so only where the two could be confused.
 - An order other than an OMAI names its issuer: „Ordinul ministrului muncii 3/2007”.
 

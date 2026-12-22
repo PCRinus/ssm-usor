@@ -17,28 +17,28 @@ A section stays only if it answers one of five questions:
 2. **Ce urmează după asta?** What gets printed, counted, paid, sent, locked or lost, when the screen does not say so.
 3. **De ce mi se cere?** The rule behind a requirement, with the act and the article.
 4. **Cum fac?** A task that crosses more than one screen.
-5. **De ce nu merge?** A block, when the message on the screen does not give the way out.
+5. **De ce nu merge?** A block, when the message on the screen does not give the way out, or a condition on another page that is worth knowing before starting.
 
 Everything else stays out, however true it is:
 
-| Left out                                                                       | Instead                                                                                     |
-| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
-| What the screen shows: columns, colours, where a button sits, the phone layout | Nothing. Name a button only as part of a task                                               |
-| How search, filters and sorting work on one page                               | Link to the search article                                                                  |
-| Limits the form enforces: length, format, file size                            | Nothing, unless the reader must prepare for it, such as the photos to take before an import |
-| A message repeated word for word                                               | The way out of it, if the message does not give one                                         |
-| How the app decides inside: matching, recognition, order, retries              | What the reader has to check or correct because of it                                       |
-| A rare case the app explains when it happens                                   | Nothing                                                                                     |
-| How it worked before a change, internal or test accounts                       | Nothing                                                                                     |
-| A rule another article states                                                  | One sentence and a link                                                                     |
+| Left out                                                                       | Instead                                                                                                           |
+| ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| What the screen shows: columns, colours, where a button sits, the phone layout | Nothing. Name a button only as part of a task, and describe an action only when nothing on the screen hints at it |
+| How search, filters and sorting work on a list                                 | Nothing, unless this list does something the reader would not expect                                              |
+| Limits the form enforces: length, format, file size                            | Nothing, unless the reader must prepare for it, such as the photos to take before an import                       |
+| A message repeated word for word                                               | The way out of it, if the message does not give one                                                               |
+| How the app decides inside: matching, recognition, order, retries              | What the reader has to check or correct because of it                                                             |
+| A rare case the app explains when it happens                                   | Nothing                                                                                                           |
+| How it worked before a change, internal or test accounts                       | Nothing                                                                                                           |
+| A rule another article states                                                  | One sentence and a link                                                                                           |
 
 A field whose section could only repeat its label gets neither a section nor a "?".
 
 ## Tidy
 
-- **One home per rule.** Before writing a rule, search the articles for it. If it has a home, link there. A rule that two articles need lives in the article about the thing it governs: credits in Abonamentul, not in each import.
-- **One article per page of the app or per job.** An article lives in the sidebar area of the page it explains. A part that belongs to another page moves there, with its topics.
-- **A section has one subject and at most 150 words**, not counting citations. Longer means two sections or text to cut.
+- **One home per rule.** Before writing a rule, search the articles for it. If it has a home, write one sentence and link there, legal rules included. A rule that two articles need lives in the article about the thing it governs: credits in Abonamentul, not in each import.
+- **One article per page of the app**, in the sidebar area of that page. A job that crosses several pages, such as an import, has its own article. A part that belongs to another page moves there, with its topics.
+- **A section has one subject and at most 150 words**, not counting the heading and citations. Longer means two sections or text to cut. One field that has both effects in the documents and a legal basis from several acts may reach 250. Headings are `##` and `###` only: the page's contents list shows no deeper level.
 - **An article past about 1,000 words** usually holds a second article. A form whose fields each open from a "?" and a single legal procedure may run longer.
 - **New text replaces old text.** Reread the whole article on every change. Rewrite the section the change touches instead of adding a paragraph after it, and take out what the change made false or needless. An article that only ever grows is going wrong.
 - **Order**: what the page is for in one or two sentences, then the most common question first, the exceptions last. Fields follow the order of the form.
@@ -51,7 +51,7 @@ Steps are numbered, one action each, at most seven; a longer task has named stag
 
 ## What never changes
 
-Shortening cuts explanations, never rules. These stay exactly as they were:
+Shortening cuts explanations, never rules. In the rule's one home, these stay exactly as they were:
 
 - who has the duty, the deadline, the number, the condition and the exception of a legal rule;
 - the act, article and paragraph, attached to the rule they support;
@@ -62,11 +62,11 @@ A legal statement that looks wrong is checked against the law and listed in the 
 
 ## Doing it
 
-1. **Read the screen's code and the whole article**, not only the section. Done when every button, field and status you name traces to a string in the app.
+1. **Read the screen's code, the article's `sources` and the whole article**, not only the section. Done when every button, field and status you name traces to a string in the app, and every effect you state (what is printed, counted, hidden or locked) traces to the code or the ADR that decides it.
 2. **Sort each section** by the five questions: keep, shorten, move, link or cut. When shortening an existing article, write down every legal statement and citation first; that list is what step 5 checks.
 3. **Write** by `wording.md`.
-4. **Keep the "?" links working.** A heading that a topic names keeps its topic id when it is reworded or moved. A topic whose section is cut goes together with its "?" in the app. Then run `pnpm generate:help-topics` and `pnpm --filter @ssm-usor/help build`.
-5. **Compare with the old text.** Go through the list of legal statements one by one: each is still there, moved to a named article, or cut for a reason given in the pull request.
+4. **Keep the links working.** Before renaming, moving or cutting a heading, search `apps/app` for its topic id and `apps/help` for links to its anchor. A reworded or moved heading keeps its topic id. A cut section goes together with its topic and its "?". A topic without a "?" is still in use: the app's search lists it. Then run `pnpm generate:help-topics` and `pnpm --filter @ssm-usor/help build`.
+5. **Compare with the old text.** Go through the list of legal statements one by one: each is still there, linked to its home in a named article or section, or cut for a reason given in the pull request.
 6. **Get a native read.** Another agent reads the Romanian as an editor, with `wording.md` and the text only. Its corrections may change the wording, never a fact.
 
 The pull request gives each article's word count before and after, and lists the legal statements for Mircea to check.
