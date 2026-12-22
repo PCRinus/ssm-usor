@@ -31,6 +31,21 @@ export function useFormatList() {
     new Intl.ListFormat(intlLocaleOf(i18n.locale), { style: 'short', type: 'unit' }).format(items);
 }
 
+const namesShown = 3;
+
+export function useFormatNames() {
+  const { t, i18n } = useLingui();
+  return (names: string[]) => {
+    const more = names.length - namesShown;
+    const others = t({
+      message: plural(more, { one: 'încă unul', few: 'încă #', other: 'încă #' }),
+    });
+    return new Intl.ListFormat(intlLocaleOf(i18n.locale), { type: 'conjunction' }).format(
+      more > 0 ? [...names.slice(0, namesShown), others] : names
+    );
+  };
+}
+
 export function useFormatDuration() {
   const { t } = useLingui();
   return (minutes: number) => {

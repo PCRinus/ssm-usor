@@ -54,8 +54,8 @@ test('an employee signs the agreement and a training with one code, and the clie
   await signIn(page, email);
   // The agreement awaits the employee from the first sign-in, before any member records it.
   await expect(page.getByTestId('home-todo-item')).toHaveCount(1);
-  await expect(page.getByTestId('home-todo-item')).toHaveAttribute('data-kind', 'agreement');
-  await expect(page.getByTestId('home-sign')).toHaveText('Semnează (1)');
+  await expect(page.getByTestId('home-sign')).toContainText('Semnează un document');
+  await expect(page.getByTestId('home-sign')).toContainText('Un act adițional');
 
   await api(`/clients/${provider.clientId}/trainings`, provider.token, {
     method: 'POST',
@@ -72,16 +72,15 @@ test('an employee signs the agreement and a training with one code, and the clie
   });
 
   await page.reload();
-  const panel = page.getByTestId('home-todo');
-  const items = panel.getByTestId('home-todo-item');
+  await expect(page.getByTestId('home-sign')).toContainText('Semnează 2 documente');
+  await expect(page.getByTestId('home-sign')).toContainText('Un act adițional și o instruire');
+
+  await page.getByTestId('home-sign').click();
+  const items = page.getByTestId('signing-item');
   await expect(items).toHaveCount(2);
-  await expect(items.nth(0)).toHaveAttribute('data-kind', 'agreement');
   await expect(items.nth(0)).toContainText('Actul adițional privind semnarea electronică');
   await expect(items.nth(1)).toContainText('Instruire periodică SSM');
   await expect(items.nth(1)).toContainText('semnezi ca instruit');
-  await expect(page.getByTestId('home-sign')).toHaveText('Semnează (2)');
-
-  await page.getByTestId('home-sign').click();
   const checks = page.getByTestId('signing-item-check');
   await expect(checks).toHaveCount(2);
   await expect(checks.nth(0)).toBeChecked();
@@ -120,7 +119,7 @@ test('an employee signs the agreement and a training with one code, and the clie
     );
 
     await openPlace(page, 'home');
-    await expect(page.getByTestId('home-todo')).toContainText('Nimic de semnat deocamdată');
+    await expect(page.getByTestId('home-todo')).toContainText('Ai terminat tot');
     await openPlace(page, 'account');
     await expect(page.getByTestId('account-agreement-state')).toContainText(
       'Așteaptă semnătura angajatorului.'
@@ -134,8 +133,8 @@ test('an employee signs the agreement and a training with one code, and the clie
 
   await signIn(page, administratorEmail);
   // The trainer's request, addressed to the specialist, waits whatever the employee did.
-  await expect(page.getByTestId('home-client-signatures')).toHaveText(
-    signing ? 'O semnătură așteaptă la lucrători' : '2 semnături așteaptă la lucrători'
+  await expect(page.getByTestId('home-client-signatures')).toContainText(
+    signing ? 'Așteptăm o semnătură' : 'Așteptăm 2 semnături'
   );
   await page.getByTestId('home-client-signatures').click();
   await expect(page.getByTestId('client-pending-employee')).toContainText('Pop Ana');

@@ -116,7 +116,7 @@ it('names the participant and their client, and sends no record id', async () =>
   mountPortal(fakeAuthClient(fakeSession({ phone: '40722123456' })), '/');
   await screen.findByTestId('portal-home');
   await waitFor(() => expect(outbound.urls()).toContain('/e/'));
-  await userEvent.click(screen.getByTestId('home-my-data'));
+  await userEvent.click(screen.getByTestId('place-datele-mele'));
   await waitFor(() => expect(outbound.urls()).toContain('/s/'), { timeout: 10_000 });
 
   const events = await outbound.events();

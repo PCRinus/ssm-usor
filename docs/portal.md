@@ -50,11 +50,15 @@ person can only leave by answering, or after a failed save. The participant gate
 visit's first read of the account, and the app's own screen saves through the same hook,
 `useAnalyticsAnswers` of `@ssm-usor/spa-runtime`.
 
-**The client administrator's Acasă** shows the employee counts, which link to _Angajați_,
-and below them the client's responsible persons: name, job title and workplace, and the roles in
-Romanian. They are few, so they sit on _Acasă_ rather than below a list of employees that can
-run to dozens on a phone. The privacy notice tells an administrator that they see the
-employees' records and sheets on the employer's behalf, under the same laws.
+**Acasă** (`src/features/home/`) opens with one list of what the person has to do: one entry for
+everything there is to sign, one for each test that awaits and one for each statement asked of
+them, each leading straight to its step. With nothing to do it says so, and when one of the lists
+cannot be read it says that instead. An employee then sees the state and the next day of their
+training per domain, and the provider with a call button. A client administrator sees the workers
+overdue, those due and the signatures the firm waits for, named, and the responsible persons, whose
+job title, workplace and roles open under the name. An administrator who is also a worker sees
+their own training too. The privacy notice tells an administrator that they see the employees'
+records and sheets on the employer's behalf, under the same laws.
 
 **The shell** (`src/app/portal-shell.tsx`) is a header, the page and a quiet footer. The places
 come from `src/app/places.ts`: an employee has _Acasă_, _Instruiri_ and _Datele mele_; a client
@@ -81,8 +85,8 @@ The header stays in view while scrolling, except on a phone on its side. The vie
 toolbar collapses and `vh` overflows under it.
 
 Pages lay out in a 64 rem column with 20 px gutters on a phone and 32 px from 640 px
-(`pageColumn` in `src/components/page.tsx`), on a 12-column grid from 1024 px: _Acasă_ 7 + 5
-(the side column holds the _Datele mele_ summary and the provider to ask), _Instruiri_ and an
+(`pageColumn` in `src/components/page.tsx`), in two columns from 1024 px: _Acasă_ with a side
+column of 25 rem, _Instruiri_ and an
 employee's page 8 + 4 (the sheets stick in the right column; on a phone they come first, as
 compact rows), _Datele mele_ 8 + 4. The footer names the provider and links the notice, the
 privacy policy and the commit version. The public pages, sign-in, `/alege`, the first-sign-in
@@ -113,7 +117,7 @@ to fill.
 ## Knowledge tests
 
 The tests of [ADR 024](architecture/adr-024-knowledge-tests.md) live in `src/features/tests/`.
-_Acasă_ lists an awaiting test above the signatures (`AwaitingTestsPanel`), _Instruiri_ shows per
+_Acasă_ lists an awaiting test (`TodoPanel`), _Instruiri_ shows per
 domain the test state, the results with their day and grade, and a link while a test awaits
 (`TestsSection`), and the client administrator's _Angajați_ shows the two test states beside the
 training states. An `unverified` state, a hiring test from paper that could not be verified, shows
@@ -135,8 +139,7 @@ the client administrator's pending list), named through Lingui from `testSheet` 
 API's Romanian `label`, with the examiner as a slot of its own.
 
 **Trainings from paper.** A record whose `source` is `paper` reads "Transcrisă de pe fișă.
-Semnată pe hârtie." under _Instruiri_ instead of its slots, and _Acasă_ counts them per
-domain, "N instruiri de pe fișa pe hârtie, semnate acolo."
+Semnată pe hârtie." under _Instruiri_ instead of its slots
 ([ADR 032](architecture/adr-032-employees-imported-from-training-sheets.md)).
 
 What the pages call, all in the portal's generated client ([API, Portal](api.md#portal)):
@@ -251,7 +254,7 @@ Replay masks text by default.
 Only the direct text of elements marked `data-replay-copy` is readable. Mark reviewed interface
 copy such as navigation, headings, field labels and actions. Leave personal values in unmarked
 elements, including inside a marked label. Page headers opt in only where both title and
-description are fixed. The home page title, for example, is the participant's name.
+description are fixed. The home page title, for example, holds the participant's first name.
 
 A test shows its question and all offered options, including the organization's own wording.
 The shared patterns mask recognizable CNPs, phone numbers and emails. They cannot recognize

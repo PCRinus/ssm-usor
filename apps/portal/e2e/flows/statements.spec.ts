@@ -86,7 +86,7 @@ test('a witness writes and signs an accident statement, and a commission member 
 
   await page.reload();
   await expect(page.getByTestId('home-statement')).toHaveCount(1);
-  await page.getByTestId('home-statement-write').click();
+  await page.getByTestId('home-statement').click();
   await page.getByTestId('statement-notice-continue').click();
   const agreement = page.getByTestId('statement-agreement');
   await expect(agreement).toContainText('Semnează-l mai întâi.');

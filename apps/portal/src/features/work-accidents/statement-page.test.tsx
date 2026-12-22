@@ -136,56 +136,39 @@ async function fillAndSign(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByTestId('statement-sign'));
 }
 
+const requested = (role: 'witness' | 'medical_declaration') => ({
+  id: statementId,
+  role,
+  state: 'requested' as const,
+  form: 'commission' as const,
+  occurredAt: '2026-11-14T08:40:00Z',
+  requestedAt: '2026-11-15T07:00:00Z',
+  requestedByName: 'Daniela Popescu',
+  signedAt: null,
+});
+
 describe('Acasă', () => {
-  it('shows a requested statement above the signatures, with a way to write it', async () => {
-    mockQuery(useListPortalStatements, {
-      items: [
-        {
-          id: statementId,
-          role: 'witness',
-          state: 'requested',
-          form: 'commission',
-          occurredAt: '2026-11-14T08:40:00Z',
-          requestedAt: '2026-11-15T07:00:00Z',
-          requestedByName: 'Daniela Popescu',
-          signedAt: null,
-        },
-      ],
-    });
+  it('lists a requested statement, leading to its page', async () => {
+    mockQuery(useListPortalStatements, { items: [requested('witness')] });
     mountPortal(signedIn());
-    const panel = await screen.findByTestId('home-statements');
-    expect(within(panel).getByTestId('home-statements-count').textContent).toBe('1');
-    expect(panel.textContent).toContain('Evenimentul din 14.11.2026');
-    expect(panel.textContent).toContain('Cerută de Daniela Popescu, comisia de cercetare');
-    expect(within(panel).getByTestId('home-statement-write').getAttribute('href')).toBe(path);
+    const statement = await screen.findByTestId('home-statement');
+    expect(statement.getAttribute('href')).toBe(path);
+    expect(statement.textContent).toBe('Scrie declarațiaEvenimentul din 14 noiembrie 2026');
   });
 
-  it('omits „comisia de cercetare” on a minor accident statement', async () => {
-    mockQuery(useListPortalStatements, {
-      items: [
-        {
-          id: statementId,
-          role: 'witness',
-          state: 'requested',
-          form: 'minor',
-          occurredAt: '2026-11-14T08:40:00Z',
-          requestedAt: '2026-11-15T07:00:00Z',
-          requestedByName: 'Daniela Popescu',
-          signedAt: null,
-        },
-      ],
-    });
+  it('says a medical declaration is for the certificate', async () => {
+    mockQuery(useListPortalStatements, { items: [requested('medical_declaration')] });
     mountPortal(signedIn());
-    const panel = await screen.findByTestId('home-statements');
-    expect(panel.textContent).toContain('Cerută de Daniela Popescu');
-    expect(panel.textContent).not.toContain('comisia de cercetare');
+    expect((await screen.findByTestId('home-statement')).textContent).toContain(
+      'Evenimentul din 14 noiembrie 2026, pentru certificatul medical'
+    );
   });
 
   it('shows nothing when no statement waits', async () => {
     mockQuery(useListPortalStatements, { items: [] });
     mountPortal(signedIn());
     await screen.findByTestId('home-todo');
-    expect(screen.queryByTestId('home-statements')).toBeNull();
+    expect(screen.queryByTestId('home-statement')).toBeNull();
   });
 });
 
@@ -675,27 +658,6 @@ describe('Declarația pentru certificatul medical', () => {
     await user.click(screen.getByTestId('statement-sign'));
     await screen.findByTestId('signing-code');
     expect(createPortalSigningSession).toHaveBeenCalled();
-  });
-
-  it('names the certificate, not the commission, on the home panel', async () => {
-    mockQuery(useListPortalStatements, {
-      items: [
-        {
-          id: statementId,
-          role: 'medical_declaration',
-          state: 'requested',
-          form: 'commission',
-          occurredAt: '2026-11-14T08:40:00Z',
-          requestedAt: '2026-11-15T07:00:00Z',
-          requestedByName: 'Daniela Popescu',
-          signedAt: null,
-        },
-      ],
-    });
-    mountPortal(signedIn());
-    const panel = await screen.findByTestId('home-statements');
-    expect(panel.textContent).toContain('Cerută de Daniela Popescu, pentru certificatul medical');
-    expect(panel.textContent).not.toContain('comisia');
   });
 });
 

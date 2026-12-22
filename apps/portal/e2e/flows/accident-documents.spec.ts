@@ -77,9 +77,9 @@ test('a worker with a medical certificate writes and signs the art. 134 declarat
   expect(asked.unreached).toEqual([]);
 
   await signIn(page, worker.email);
-  const panel = page.getByTestId('home-statements');
-  await expect(panel).toContainText('pentru certificatul medical');
-  await page.getByTestId('home-statement-write').click();
+  const asks = page.getByTestId('home-statement');
+  await expect(asks).toContainText('pentru certificatul medical');
+  await asks.click();
   await expect(page.getByTestId('statement-privacy-notice')).toContainText('art. 134');
   await page.getByTestId('statement-notice-continue').click();
   await expect(page.getByTestId('statement-form')).toBeVisible();
