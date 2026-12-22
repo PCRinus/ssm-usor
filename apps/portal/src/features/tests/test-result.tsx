@@ -8,7 +8,7 @@ import type { ReactNode } from 'react';
 import type { TestAttemptOutcome } from '@/api/generated/api';
 import { DocumentRow } from '@/components/document-opening';
 import { StepHeading, SuccessBadge } from '@/components/focus-page';
-import { Rows } from '@/components/rows';
+import { Rows, Section } from '@/components/rows';
 
 import { type TestResult, useTestSheetOpening } from './use-test-sheet-opening';
 
@@ -25,11 +25,11 @@ function ResultFrame({ passed, children }: { passed: boolean; children: ReactNod
   );
 }
 
-function Score({ outcome: { score: correct, total } }: { outcome: TestAttemptOutcome }) {
+function Score({ outcome }: { outcome: TestAttemptOutcome }) {
   return (
     <span data-testid="test-score">
       <Trans>
-        {correct} din {total} răspunsuri corecte.
+        {outcome.score} din {outcome.total} răspunsuri corecte.
       </Trans>
     </span>
   );
@@ -39,15 +39,19 @@ export function PassedResult({
   participantId,
   outcome,
   result,
+  refreshing,
 }: {
   participantId: string;
   outcome: TestAttemptOutcome;
   /** Missing until the results, asked for again after the pass, come back with it. */
   result: TestResult | undefined;
+  refreshing: boolean;
 }) {
-  const { t } = useLingui();
+  const loading = !result && refreshing;
   // The pass draws the sheet up; one it could not is drawn when it is opened from Documente.
-  const sheetMissing = result?.sheet.available === false;
+  const available = result?.sheet.available === true;
+  // A worker who went back to signing by hand gets no request for the sheet.
+  const toSign = available && result.sheet.signed.trainee === 'pending';
   return (
     <ResultFrame passed>
       <SuccessBadge />
@@ -57,33 +61,48 @@ export function PassedResult({
         description={
           <>
             <Score outcome={outcome} />{' '}
-            {sheetMissing ? (
-              <Trans>Fișa de test nu e gata încă. O găsești la Documente.</Trans>
-            ) : (
+            {loading ? null : toSign ? (
               <Trans>Mai e un pas: semnezi fișa de test.</Trans>
+            ) : available ? (
+              <Trans>Fișa de test o semnezi pe hârtie.</Trans>
+            ) : (
+              <Trans>Fișa de test nu e gata încă. O găsești la Documente.</Trans>
             )}
           </>
         }
       />
-      {result?.sheet.available && <TestSheetRow participantId={participantId} result={result} />}
+      {available && <TestSheetRow participantId={participantId} result={result} />}
       <div className="grid gap-1.5">
-        <Button asChild className="h-12 text-base">
-          {sheetMissing ? (
-            <Link to="/documente" data-testid="test-result-documents">
-              <Trans>Mergi la Documente</Trans>
+        {loading ? (
+          <Button disabled className="h-12 text-base" data-testid="test-result-loading">
+            <LoaderCircle aria-hidden="true" className="animate-spin" />
+            <Trans>Se pregătește fișa…</Trans>
+          </Button>
+        ) : (
+          <Button asChild className="h-12 text-base">
+            {toSign ? (
+              <Link to="/semneaza" replace data-testid="test-result-sign">
+                <PenLine aria-hidden="true" className="size-4.5" />
+                <Trans>Semnează fișa de test</Trans>
+              </Link>
+            ) : available ? (
+              <Link to="/" data-testid="test-result-home">
+                <Trans>Înapoi la Acasă</Trans>
+              </Link>
+            ) : (
+              <Link to="/documente" data-testid="test-result-documents">
+                <Trans>Mergi la Documente</Trans>
+              </Link>
+            )}
+          </Button>
+        )}
+        {(toSign || !available) && (
+          <Button asChild variant="link" className="h-12 text-base">
+            <Link to="/" data-testid="test-result-later">
+              <Trans>Mai târziu</Trans>
             </Link>
-          ) : (
-            <Link to="/semneaza" replace data-testid="test-result-sign">
-              <PenLine aria-hidden="true" className="size-4.5" />
-              {t`Semnează fișa de test`}
-            </Link>
-          )}
-        </Button>
-        <Button asChild variant="link" className="h-12 text-base">
-          <Link to="/" data-testid="test-result-later">
-            <Trans>Mai târziu</Trans>
-          </Link>
-        </Button>
+          </Button>
+        )}
       </div>
     </ResultFrame>
   );
@@ -127,15 +146,12 @@ export function FailedResult({
         description={
           <>
             <Score outcome={outcome} />{' '}
-            <Trans>Întrebările și ordinea răspunsurilor se schimbă la fiecare încercare.</Trans>
+            <Trans>Întrebările și răspunsurile sunt amestecate din nou la fiecare încercare.</Trans>
           </>
         }
       />
       {outcome.mistakes.length > 0 && (
-        <section aria-labelledby="test-mistakes-title" className="grid gap-2.5">
-          <h2 id="test-mistakes-title" className="text-lg font-semibold">
-            <Trans>Unde ai greșit</Trans>
-          </h2>
+        <Section title={t`Unde ai greșit`} replayCopy={false}>
           <Rows>
             {outcome.mistakes.map((mistake) => {
               const number = mistake.index + 1;
@@ -158,7 +174,7 @@ export function FailedResult({
               );
             })}
           </Rows>
-        </section>
+        </Section>
       )}
       {retakeFailure && (
         <Notice variant="destructive" data-testid="test-start-error">

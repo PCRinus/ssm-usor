@@ -53,9 +53,12 @@ msgstr "{0, plural, one {One employee with training due} other {# employees with
 msgid "{0} din {1}"
 msgstr "{0} of {1}"
 
+#. placeholder {0}: outcome.score
 #. placeholder {0}: testSheet.score
+#. placeholder {1}: outcome.total
 #. placeholder {1}: testSheet.total
 #: src/features/signing/signing-item-view.tsx
+#: src/features/tests/test-result.tsx
 msgid "{0} din {1} răspunsuri corecte."
 msgstr "{0} of {1} answers correct."
 
@@ -78,10 +81,6 @@ msgstr "{0}: the addendum"
 #: src/features/home/todo-panel.tsx
 msgid "{agreements, plural, one {un act adițional} few {# acte adiționale} other {# de acte adiționale}}"
 msgstr "{agreements, plural, one {an addendum} other {# addenda}}"
-
-#: src/features/tests/test-result.tsx
-msgid "{correct} din {total} răspunsuri corecte."
-msgstr "{correct} of {total} answers correct."
 
 #: src/app/todo-count.tsx
 msgid "{count, plural, one {, un lucru de făcut} few {, # lucruri de făcut} other {, # de lucruri de făcut}}"
@@ -1224,6 +1223,10 @@ msgstr "The test sheet is not ready yet. You will find it under Documents."
 msgid "Fișa de test nu este gata încă. Încearcă din nou peste câteva minute."
 msgstr "The test sheet is not ready yet. Try again in a few minutes."
 
+#: src/features/tests/test-result.tsx
+msgid "Fișa de test o semnezi pe hârtie."
+msgstr "You sign the test sheet on paper."
+
 #: src/features/signing/signing-messages.ts
 msgid "Fișa era folosită chiar atunci de altă semnătură. Încearcă din nou peste un minut."
 msgstr "The sheet was taking another signature at that moment. Try again in a minute."
@@ -1337,6 +1340,7 @@ msgid "Înapoi"
 msgstr "Back"
 
 #: src/features/signing/signing-page.tsx
+#: src/features/tests/test-result.tsx
 msgid "Înapoi la Acasă"
 msgstr "Back to Home"
 
@@ -1486,8 +1490,8 @@ msgid "Întrebarea {number}"
 msgstr "Question {number}"
 
 #: src/features/tests/test-result.tsx
-msgid "Întrebările și ordinea răspunsurilor se schimbă la fiecare încercare."
-msgstr "The questions and the order of the answers change with every attempt."
+msgid "Întrebările și răspunsurile sunt amestecate din nou la fiecare încercare."
+msgstr "The questions and answers are shuffled again on every attempt."
 
 #: src/features/tests/test-result.tsx
 msgid "Întrebările și răspunsurile tale"
@@ -2311,6 +2315,7 @@ msgstr "Drawn up after the first {label} training."
 msgid "Se pregătește documentul…"
 msgstr "Preparing the document…"
 
+#: src/features/tests/test-result.tsx
 #: src/features/tests/use-test-sheet-opening.ts
 #: src/features/training/use-sheet-actions.ts
 msgid "Se pregătește fișa…"

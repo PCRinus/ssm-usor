@@ -10,10 +10,11 @@ import {
 } from '@ssm-usor/contracts';
 import { useQueryClient } from '@tanstack/react-query';
 import { Navigate } from '@tanstack/react-router';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import {
   getGetPortalTestsQueryKey,
+  getListPortalClientEmployeesQueryKey,
   startPortalTestAttempt,
   type TestAttemptOutcome,
   useGetPortalTests,
@@ -133,7 +134,13 @@ function KnowledgeTestFlow({
 
   function finished(outcome: TestAttemptOutcome) {
     invalidateTests();
-    if (outcome.passed) void invalidateSigningQueries(queryClient);
+    if (outcome.passed) {
+      void invalidateSigningQueries(queryClient);
+      // An administrator who is also a worker sees their own test in the list of workers.
+      void queryClient.invalidateQueries({
+        queryKey: getListPortalClientEmployeesQueryKey(participantId),
+      });
+    }
     if (mountedRef.current) setScreen({ kind: 'result', outcome });
   }
 
@@ -141,87 +148,79 @@ function KnowledgeTestFlow({
     setScreen((current) => (current.kind === 'sitting' ? { ...current, index } : current));
   }
 
-  const page = (progress: { at: number; of: number } | undefined, children: ReactNode) => (
+  const domainTests = tests.data?.[domain];
+  const progress =
+    screen.kind === 'sitting'
+      ? { at: screen.index + 1, of: screen.attempt.questions.length }
+      : undefined;
+
+  return (
     <FocusPage
       testId="test-page"
       title={title}
       progress={progress && { ...progress, label: t`${progress.at} din ${progress.of}` }}
       screen={screen.kind}
     >
-      {children}
-    </FocusPage>
-  );
-
-  if (screen.kind === 'sitting') {
-    return page(
-      { at: screen.index + 1, of: screen.attempt.questions.length },
-      <TestSitting
-        key={screen.attempt.id}
-        participantId={participantId}
-        attempt={screen.attempt}
-        index={screen.index}
-        onQuestion={goToQuestion}
-        initialError={screen.initialError}
-        saveController={saveController}
-        onAbandonedSettle={() => invalidateTests()}
-        onLeave={() => {
-          setScreen({ kind: 'card' });
-          invalidateTests();
-        }}
-        onFinished={finished}
-      />
-    );
-  }
-
-  const domainTests = tests.data?.[domain];
-
-  if (screen.kind === 'result') {
-    const { outcome } = screen;
-    return page(
-      undefined,
-      outcome.passed ? (
-        <PassedResult
+      {screen.kind === 'sitting' && (
+        <TestSitting
+          key={screen.attempt.id}
           participantId={participantId}
-          outcome={outcome}
-          result={domainTests?.results.find((result) => result.attemptId === outcome.id)}
-        />
-      ) : (
-        <FailedResult
-          outcome={outcome}
-          retaking={starting}
-          retakeFailure={startFailure}
-          onRetake={() => void start()}
-          onStudy={() => setScreen({ kind: 'card' })}
-        />
-      )
-    );
-  }
-
-  return page(
-    undefined,
-    <>
-      <StepHeading title={t`Ce trebuie să știi`} />
-      {card.isPending || tests.isPending ? (
-        <PageLoading />
-      ) : card.isError || tests.isError || !card.data || !domainTests ? (
-        <PageFailed
-          onRetry={() => {
-            void card.refetch();
-            void tests.refetch();
+          attempt={screen.attempt}
+          index={screen.index}
+          onQuestion={goToQuestion}
+          initialError={screen.initialError}
+          saveController={saveController}
+          onAbandonedSettle={() => invalidateTests()}
+          onLeave={() => {
+            setScreen({ kind: 'card' });
+            invalidateTests();
           }}
-        />
-      ) : (
-        <StudyCard
-          participantId={participantId}
-          domain={domain}
-          card={card.data}
-          awaiting={domainTests.status.awaitingTest === knowledgeTest}
-          inProgress={domainTests.inProgress?.test === knowledgeTest}
-          starting={starting}
-          startFailure={startFailure}
-          onStart={() => void start()}
+          onFinished={finished}
         />
       )}
-    </>
+      {screen.kind === 'result' &&
+        (screen.outcome.passed ? (
+          <PassedResult
+            participantId={participantId}
+            outcome={screen.outcome}
+            result={domainTests?.results.find((result) => result.attemptId === screen.outcome.id)}
+            refreshing={tests.isFetching}
+          />
+        ) : (
+          <FailedResult
+            outcome={screen.outcome}
+            retaking={starting}
+            retakeFailure={startFailure}
+            onRetake={() => void start()}
+            onStudy={() => setScreen({ kind: 'card' })}
+          />
+        ))}
+      {screen.kind === 'card' && (
+        <>
+          <StepHeading title={t`Ce trebuie să știi`} />
+          {card.isPending || tests.isPending ? (
+            <PageLoading />
+          ) : card.isError || tests.isError || !card.data || !domainTests ? (
+            <PageFailed
+              onRetry={() => {
+                void card.refetch();
+                void tests.refetch();
+              }}
+            />
+          ) : (
+            <StudyCard
+              participantId={participantId}
+              domain={domain}
+              card={card.data}
+              awaiting={domainTests.status.awaitingTest === knowledgeTest}
+              inProgress={domainTests.inProgress?.test === knowledgeTest}
+              starting={starting}
+              startFailure={startFailure}
+              onStart={() => void start()}
+            />
+          )}
+        </>
+      )}
+    </FocusPage>
   );
 }

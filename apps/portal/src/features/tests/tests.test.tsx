@@ -11,7 +11,6 @@ import {
   finishPortalTestAttempt,
   getPortalMaterialLink,
   getPortalTestSheetLink,
-  type PortalTestsResponse,
   startPortalTestAttempt,
   type TestAttemptOutcome,
   type TestAttemptResponseAttempt,
@@ -31,6 +30,7 @@ import {
   participation,
   portalTests,
   stubEmployeePortal,
+  testResult,
   testStatus,
 } from '@/test/portal';
 
@@ -177,29 +177,6 @@ describe('Acasă', () => {
     expect(screen.queryByTestId('home-test')).toBeNull();
   });
 });
-
-type ResultRow = PortalTestsResponse['ssm']['results'][number];
-const sheetResult = (overrides: Partial<ResultRow> = {}): ResultRow => ({
-  id: '6f0c3e43-0c1b-4f4b-8a1e-0000000e0002',
-  employeeId: participation().employeeId!,
-  domain: 'ssm',
-  test: 'hiring',
-  takenOn: '2026-10-21',
-  material: 'Test de verificare a cunoștințelor la angajare (TASSM)',
-  grade: 'admis',
-  examiner: { name: 'Ana Ionescu', jobTitle: 'Inspector SSM' },
-  source: 'portal',
-  attemptId: firstAttempt.id,
-  sheet: { available: true, signed: { trainee: 'pending', examiner: 'pending' } },
-  createdAt: '2026-10-21T08:10:00Z',
-  updatedAt: '2026-10-21T08:10:00Z',
-  ...overrides,
-});
-
-const passedWith = (results: ResultRow[]) =>
-  portalTests({
-    ssm: { status: testStatus({ state: 'passed', lastPassedOn: '2026-10-21' }), results },
-  });
 
 describe('the study card', () => {
   it('lists the explanations one per line, then the material, then the start', async () => {
@@ -899,9 +876,6 @@ describe('the sitting', () => {
       screen.getByTestId('test-score').closest('[data-no-replay].ph-no-capture')
     ).not.toBeNull();
     expect(screen.getByTestId('test-score').textContent).toBe('7 din 10 răspunsuri corecte.');
-    expect(result.textContent).toContain('Mai e un pas: semnezi fișa de test.');
-    expect(screen.getByTestId('test-result-sign').getAttribute('href')).toBe('/semneaza');
-    expect(screen.queryByTestId('test-result-sheet')).toBeNull();
   });
 });
 
@@ -950,10 +924,23 @@ describe('an outdated portal during the sitting', () => {
 });
 
 describe('the sheet of a passed test', () => {
-  async function passWith(result: ResultRow) {
+  const toSign = testResult({ domain: 'ssm', trainee: 'pending' });
+
+  async function passWith(result: ReturnType<typeof testResult> | null, refreshing = false) {
     vi.mocked(startPortalTestAttempt).mockResolvedValue({ attempt: attempt(firstAttempt.id, 9) });
     vi.mocked(finishPortalTestAttempt).mockImplementationOnce(async () => {
-      mockQuery(useGetPortalTests, passedWith([result]));
+      mockQuery(
+        useGetPortalTests,
+        portalTests({
+          ssm: { status: testStatus({ state: 'passed' }), results: result ? [result] : [] },
+        })
+      );
+      if (refreshing) {
+        vi.mocked(useGetPortalTests).mockReturnValue({
+          ...vi.mocked(useGetPortalTests)(participantId),
+          isFetching: true,
+        } as never);
+      }
       return outcome();
     });
     const user = await openSitting();
@@ -963,23 +950,54 @@ describe('the sheet of a passed test', () => {
     return user;
   }
 
+  it('is not offered while the results are still being asked for', async () => {
+    await passWith(null, true);
+    expect(screen.getByTestId('test-result-loading')).toHaveProperty('disabled', true);
+    expect(screen.queryByTestId('test-result-sign')).toBeNull();
+    expect(screen.getByTestId('test-result-later').getAttribute('href')).toBe('/');
+  });
+
+  it('is left to Documente when the results could not be asked for again', async () => {
+    await passWith(null);
+    expect(screen.queryByTestId('test-result-sign')).toBeNull();
+    expect(screen.getByTestId('test-result-documents').getAttribute('href')).toBe('/documente');
+  });
+
+  it('is signed by hand when the worker has no request for it', async () => {
+    await passWith(testResult({ domain: 'ssm', trainee: 'unassigned' }));
+    expect(screen.getByTestId('test-result').textContent).toContain(
+      'Fișa de test o semnezi pe hârtie.'
+    );
+    expect(screen.getByTestId('test-result-sheet')).toBeTruthy();
+    expect(screen.queryByTestId('test-result-sign')).toBeNull();
+    expect(screen.getByTestId('test-result-home').getAttribute('href')).toBe('/');
+  });
+
+  it('refreshes the list of workers an administrator who is also a worker sees', async () => {
+    const invalidateSpy = vi.spyOn(QueryClient.prototype, 'invalidateQueries');
+    await passWith(toSign);
+    expect(invalidateSpy).toHaveBeenCalledWith({
+      queryKey: [`/portal/participants/${participantId}/employees`],
+    });
+    invalidateSpy.mockRestore();
+  });
+
   it('opens from a real link before it is signed', async () => {
-    await passWith(sheetResult());
+    await passWith(toSign);
+    expect(screen.getByTestId('test-result').textContent).toContain(
+      'Mai e un pas: semnezi fișa de test.'
+    );
     const row = await screen.findByRole('link', { name: /Întrebările și răspunsurile tale/ });
     expect(row.getAttribute('target')).toBe('_blank');
     expect(getPortalTestSheetLink).toHaveBeenCalledWith(
       participantId,
-      sheetResult().id,
+      toSign.id,
       expect.anything()
     );
   });
 
   it('is not asked to be signed when the pass could not draw it up', async () => {
-    await passWith(
-      sheetResult({
-        sheet: { available: false, signed: { trainee: 'unassigned', examiner: 'unassigned' } },
-      })
-    );
+    await passWith(testResult({ domain: 'ssm', trainee: 'unassigned', available: false }));
     const result = screen.getByTestId('test-result');
     expect(result.textContent).toContain('Fișa de test nu e gata încă.');
     expect(screen.queryByTestId('test-result-sign')).toBeNull();
@@ -992,6 +1010,10 @@ describe('the sheet of a passed test', () => {
     vi.mocked(startPortalTestAttempt).mockResolvedValue({ attempt: attempt(firstAttempt.id, 9) });
     await user.click(await screen.findByTestId('home-test'));
     await user.click(await screen.findByTestId('test-start'));
+    mockQuery(
+      useGetPortalTests,
+      portalTests({ ssm: { status: testStatus({ state: 'passed' }), results: [toSign] } })
+    );
     await user.click(await screen.findByRole('checkbox', { name: 'Varianta A' }));
     await user.click(screen.getByTestId('test-submit'));
     await user.click(await screen.findByTestId('test-result-sign'));
