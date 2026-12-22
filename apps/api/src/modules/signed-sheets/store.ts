@@ -93,6 +93,7 @@ export interface SignedSheetStore {
   createSheet(sheet: NewSheet, discard?: () => Promise<void>): Promise<StoredSheet | null>;
   /** Null when a key is taken on its sheet or a record already has a live row. */
   addRows(rows: NewRow[]): Promise<StoredRow[] | null>;
+  /** Nothing once the row is filled: another write put it on the sheet, where it may be signed. */
   removeRow(rowId: string): Promise<void>;
   /** The next version of the sheet; null when another write moved it on first. */
   advance(
@@ -435,7 +436,11 @@ export function supabaseSheetStore(db: DataClient, enqueue?: EnqueueBackup): Sig
     },
 
     async removeRow(rowId) {
-      const { error } = await db.from('signed_sheet_rows').delete().eq('id', rowId);
+      const { error } = await db
+        .from('signed_sheet_rows')
+        .delete()
+        .eq('id', rowId)
+        .is('filled_digest', null);
       if (error) throw fromDatabaseError(error, 'remove signed sheet row');
     },
 

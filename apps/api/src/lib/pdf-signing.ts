@@ -5,9 +5,9 @@ import type { ApiEnv } from './env';
 import type { ApiError } from './errors';
 import { adminFileStore } from './files';
 import { sha256 } from './hash';
-import { createPdfConverter, type PdfConverter } from './pdf';
+import { type PdfConverter, pdfConverterFor } from './pdf';
 import { printedDay } from './romanian';
-import { createSigner } from './signer';
+import { signerFor } from './signer';
 
 type PdfSigningFiles = {
   readTemplate(path: string): Promise<Uint8Array>;
@@ -28,11 +28,13 @@ export type PdfSigningServices = {
  * request signal: a signature the signer has put on a file must reach its evidence even when the
  * caller has gone.
  */
-export function pdfSigningServices(c: Context<ApiEnv>): PdfSigningServices {
+export const pdfSigningServices = (c: Context<ApiEnv>) => pdfSigningServicesFor(c.env);
+
+export function pdfSigningServicesFor(env: ApiEnv['Bindings']): PdfSigningServices {
   return {
-    files: adminFileStore(c.env),
-    pdf: createPdfConverter(c),
-    signer: createSigner(c),
+    files: adminFileStore(env),
+    pdf: pdfConverterFor(env),
+    signer: signerFor(env),
     now: () => new Date(),
   };
 }

@@ -72,10 +72,12 @@ function postTo(url: string): SignerPost {
   };
 }
 
-export function createSigner(c: Context<ApiEnv>): SignerService | null {
-  const { SIGNER_URL } = c.env;
+export const createSigner = (c: Context<ApiEnv>) => signerFor(c.env);
+
+export function signerFor(env: ApiEnv['Bindings']): SignerService | null {
+  const { SIGNER_URL } = env;
   const service =
-    (c.env.PDF_CONVERSION === 'service' ? c.env.SIGNER : undefined) ??
+    (env.PDF_CONVERSION === 'service' ? env.SIGNER : undefined) ??
     (SIGNER_URL ? signerOverHttp(postTo(SIGNER_URL)) : undefined);
   if (!service) return null;
 

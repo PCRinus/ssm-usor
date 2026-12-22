@@ -50,14 +50,14 @@ export const auditActorHeader = 'x-audit-actor';
 // admin's active impersonation, as only then did effective_user_id() act as the member.
 export const auditAssuranceHeader = 'x-audit-aal';
 
-interface AuditActor {
+export interface AuditActor {
   id: string;
   platformAdmin: boolean;
 }
 
 // The signed-in account, the platform admin during an impersonation: the database finds whom
 // they impersonate itself. Unset before requireAuth, and for work no one signed in asked for.
-function auditActorOf(c: Context<ApiEnv>): AuditActor | undefined {
+export function auditActorOf(c: Context<ApiEnv>): AuditActor | undefined {
   const user: ApiEnv['Variables']['user'] | undefined = c.get('user');
   return user && { id: user.id, platformAdmin: c.get('platformAdmin') };
 }

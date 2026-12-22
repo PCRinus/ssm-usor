@@ -6,14 +6,18 @@ import {
 } from '@ssm-usor/contracts';
 import type { Context } from 'hono';
 
-import { createAdminClient } from '../../lib/admin-db';
-import { type DataClient, everyRowOf, fromDatabaseError, idBatches } from '../../lib/db';
+import { type DataClient, everyRowOf, fromDatabaseError } from '../../lib/db';
 import type { ApiEnv } from '../../lib/env';
 import { ApiError } from '../../lib/errors';
 import { isImpersonating } from '../../lib/impersonation';
-import { type SmsSender, smsSenderOf } from '../sms-usage/sender';
-import { notifySigner } from './notify';
-import { placeOf, type Signer, signersOfClient, traineeSignerOf } from './signers';
+import { sendAfterSave } from './after-save';
+import {
+  placeOf,
+  type Signer,
+  signersOfClient,
+  type SigningPlace,
+  traineeSignerOf,
+} from './signers';
 
 export type SlotSigners = TrainingRequest['signers'];
 
@@ -195,83 +199,37 @@ export async function issueSignatureRequests(
     ids.map((id) => ({ id, slot, signer_account_id }))
   );
 
-  await notifySigners(c, db, directory, rows);
+  await notifySigners(c, directory, rows);
   return rows.length;
 }
 
 // Best effort: the requests stand without the message, the member sees them unsigned, and a
-// request without `notified_at` is one whose signer was not told.
+// request without `notified_at` is one whose signer was not told. One message per signer, sent
+// from the queue: a training of hundreds of people has hundreds of them.
 export async function notifySigners(
   c: Context<ApiEnv>,
-  db: DataClient,
   directory: Signer[],
   issued: { id: string; slot: string; signer_account_id: string | null }[]
 ) {
   // The requests stand untold, as when a message fails: an admin acting as a member sends nobody
   // a message in their name (ADR 038).
   if (await isImpersonating(c)) return;
-  const groups = new Map<string, { signer: Signer; place: 'portal' | 'app'; ids: string[] }>();
-  for (const request of issued) {
-    if (!request.signer_account_id) continue;
-    const found = placeOf(directory, request.signer_account_id, request.slot === 'trainee');
+  const groups = new Map<
+    string,
+    { accountId: string; place: SigningPlace; requestIds: string[] }
+  >();
+  for (const { id, slot, signer_account_id: accountId } of issued) {
+    if (!accountId) continue;
+    const found = placeOf(directory, accountId, slot === 'trainee');
     if (!found?.signer.contact) continue;
-    const key = `${found.place}:${request.signer_account_id}`;
-    const group = groups.get(key) ?? { signer: found.signer, place: found.place, ids: [] };
-    group.ids.push(request.id);
+    const { place } = found;
+    const key = `${place}:${accountId}`;
+    const group = groups.get(key) ?? { accountId, place, requestIds: [] };
+    group.requestIds.push(id);
     groups.set(key, group);
   }
-  if (groups.size === 0) return;
-
-  const organization = await db
-    .from('organizations')
-    .select('name')
-    .eq('id', c.get('membership').organizationId)
-    .maybeSingle();
-  if (organization.error || !organization.data) {
-    console.error('Signature requests not notified: the organization could not be read.');
-    return;
-  }
-
-  const notified: string[] = [];
-  let sms: SmsSender | null = null;
-  for (const { signer, place, ids } of groups.values()) {
-    try {
-      sms ??= smsSenderOf(c);
-      const outcome = await notifySigner(
-        { env: c.env, sms },
-        { contact: signer.contact!, place },
-        {
-          count: ids.length,
-          organizationId: c.get('membership').organizationId,
-          organizationName: organization.data.name,
-        }
-      );
-      if (outcome.sent) notified.push(...ids);
-      else console.warn(`Signature request SMS skipped: ${outcome.reason}`);
-    } catch (error) {
-      console.error(
-        `Signature request ${signer.contact!.channel} failed: ${error instanceof Error ? error.name : 'unknown'}`
-      );
-    }
-  }
-  if (notified.length === 0) return;
-
-  // Members may insert requests but not change them; notified_at is the API's to set.
-  try {
-    const admin = createAdminClient(c);
-    const notifiedAt = new Date().toISOString();
-    await Promise.all(
-      idBatches(notified).map(async (batch) => {
-        const { error } = await admin
-          .from('signature_requests')
-          .update({ notified_at: notifiedAt })
-          .in('id', batch);
-        if (error) {
-          console.error(`Signature requests notified_at failed: ${error.code ?? 'no code'}`);
-        }
-      })
-    );
-  } catch {
-    console.error('Signature requests notified_at failed: no secret key.');
-  }
+  await sendAfterSave(
+    c,
+    [...groups.values()].map((group) => ({ kind: 'signature_notice', ...group }))
+  );
 }

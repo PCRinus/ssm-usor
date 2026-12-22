@@ -168,7 +168,7 @@ class MemoryStore implements SignedSheetStore {
     return added;
   }
   async removeRow(id: string) {
-    this.rows = this.rows.filter((row) => row.id !== id);
+    this.rows = this.rows.filter((row) => row.id !== id || row.filledDigest);
   }
   async advance(sheet: StoredSheet, changes: Parameters<SignedSheetStore['advance']>[1]) {
     const index = this.sheetRows.findIndex((each) => each.id === sheet.id);
@@ -641,6 +641,38 @@ describe('syncTrainingRows', () => {
     expect((await ctx.store.liveRowOf(onSheet.id))?.rowKey).toBe('p1');
     expect(await ctx.store.liveRowOf(fire.id)).toBeNull();
     expect(memory.sheetRows.filter((sheet) => sheet.domain === 'su')).toEqual([]);
+  });
+
+  it('keeps an edit when the write of the save before it lands last', async () => {
+    await ensureSignedSheet(ctx, employeeId, 'ssm');
+    const record = add(sheetRecord('periodic', '2026-04-03', { occupation: 'Sudor' }));
+    const write = ctx.files.writeDocument;
+    vi.spyOn(ctx.files, 'writeDocument').mockImplementationOnce(async (...args) => {
+      const at = memory.recordList.findIndex((each) => each.id === record.id);
+      memory.recordList[at] = { ...memory.recordList[at]!, occupation: 'Lăcătuș' };
+      memory.raceAdvances = 1;
+      return write(...args);
+    });
+
+    await placeRecord(ctx, record.id);
+
+    expect(signer.fillFields.mock.lastCall?.[1]).toMatchObject({ p1_occupation: 'Lăcătuș' });
+    const filled = signer.fillFields.mock.calls.length;
+    await placeRecord(ctx, record.id);
+    expect(signer.fillFields).toHaveBeenCalledTimes(filled);
+  });
+
+  it('leaves a row that another write filled and a signature locked in the meantime', async () => {
+    await ensureSignedSheet(ctx, employeeId, 'ssm');
+    const record = add(sheetRecord('periodic', '2026-04-03'));
+    signer.fillFields.mockImplementationOnce(async () => {
+      memory.rows[0]!.filledDigest = 'f'.repeat(64);
+      throw new ApiError('conflict', undefined, undefined, 'locked_field');
+    });
+
+    await expect(placeRecord(ctx, record.id)).rejects.toMatchObject({ reason: 'locked_field' });
+
+    expect(memory.rows).toHaveLength(1);
   });
 
   it('reads no record of an employee without a stored sheet', async () => {

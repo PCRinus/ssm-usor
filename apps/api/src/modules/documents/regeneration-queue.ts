@@ -11,6 +11,11 @@ import type { ApiEnv } from '../../lib/env';
 import { ApiError, errorMessage } from '../../lib/errors';
 import { adminFileStore, type FileStore } from '../../lib/files';
 import {
+  consumeAfterSave,
+  signatureNoticeSchema,
+  trainingSheetRowSchema,
+} from '../signing/after-save';
+import {
   type ClientDocumentJobConsumerDeps,
   clientJobConsumerDeps,
   consumeClientDocumentJob,
@@ -25,6 +30,8 @@ const retryDelaySeconds = 30;
 
 const messageSchema = z.union([
   z.object({ kind: z.literal('client_bulk'), jobId: z.uuid() }),
+  signatureNoticeSchema,
+  trainingSheetRowSchema,
   z.object({ jobId: z.uuid(), clientId: z.uuid() }),
 ]);
 
@@ -67,7 +74,9 @@ export async function consumeRegenerationBatch(
       continue;
     }
     try {
-      if ('kind' in parsed.data) {
+      if (!('jobId' in parsed.data)) {
+        await consumeAfterSave(env, parsed.data);
+      } else if ('kind' in parsed.data) {
         await consumeClientDocumentJob(
           admin,
           files,
@@ -91,15 +100,24 @@ export async function consumeRegenerationBatch(
         message.retry({ delaySeconds: error.delaySeconds });
         continue;
       }
-      const label =
-        'kind' in parsed.data
-          ? `client job ${parsed.data.jobId}`
-          : `client ${parsed.data.clientId} of job ${parsed.data.jobId}`;
+      const label = labelOf(parsed.data);
       console.error(
         `Processing ${label} failed on delivery ${message.attempts}: ${errorMessage(error, 'unknown error')}`
       );
       message.retry({ delaySeconds: retryDelaySeconds });
     }
+  }
+}
+
+function labelOf(message: z.infer<typeof messageSchema>) {
+  if (!('kind' in message)) return `client ${message.clientId} of job ${message.jobId}`;
+  switch (message.kind) {
+    case 'client_bulk':
+      return `client job ${message.jobId}`;
+    case 'signature_notice':
+      return `a notice of ${message.requestIds.length} signature requests`;
+    case 'training_sheet_row':
+      return `the sheet row of training record ${message.recordId}`;
   }
 }
 

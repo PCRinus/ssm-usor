@@ -8,7 +8,6 @@ import {
 } from '@ssm-usor/contracts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { ApiEnv } from '../../lib/env';
 import { ApiError } from '../../lib/errors';
 import { apiRequest } from '../../test/request';
 import {
@@ -1113,11 +1112,12 @@ describe('GET /organization/itm-reports/{year}/{half}/signing/proposals', () => 
 
 describe('POST /organization/itm-reports/{year}/{half}/signing', () => {
   it('starts the round on the report as it stands, then tells each signer', async () => {
-    const sendSignatureRequest = vi.fn(async () => {});
-    const mailEnv = testEnv({
+    const queued: unknown[] = [];
+    const queueEnv = testEnv({
       SUPABASE_SECRET_KEY: testSecretKey,
-      APP_ORIGIN: 'https://app.example.ro',
-      MAIL: { sendSignatureRequest } as unknown as ApiEnv['Bindings']['MAIL'],
+      REGENERATION_QUEUE: {
+        sendBatch: async (messages) => queued.push(...[...messages].map(({ body }) => body)),
+      },
     });
     let live: unknown = null;
     const stored = storedRow({ report_number: '12' });
@@ -1140,7 +1140,7 @@ describe('POST /organization/itm-reports/{year}/{half}/signing', () => {
     const response = await apiRequest(
       `${path}/signing`,
       { method: 'POST', body: { confirmed: ['head_of_service'], replacingRound: null } },
-      mailEnv
+      queueEnv
     );
 
     expect(response.status).toBe(200);
@@ -1153,9 +1153,14 @@ describe('POST /organization/itm-reports/{year}/{half}/signing', () => {
     });
     expect(start.report).toMatchObject({ reportNumber: '12', frozenAt: null });
     expect((await reportOf(response)).signing?.round).toBe(2);
-    expect(sendSignatureRequest).toHaveBeenCalledWith(
-      expect.objectContaining({ to: 'ion@safety.example', count: 1, place: 'app' })
-    );
+    expect(queued).toEqual([
+      expect.objectContaining({
+        kind: 'signature_notice',
+        accountId: headId,
+        place: 'app',
+        requestIds: ['f5555555-5555-4555-8555-555555555555'],
+      }),
+    ]);
     const [requests] = callsTo('/rest/v1/signature_requests');
     expect(Object.fromEntries(requests!.url.searchParams)).toMatchObject({
       organization_id: `eq.${organizationId}`,

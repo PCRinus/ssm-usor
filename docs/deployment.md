@@ -67,7 +67,9 @@ start without those user scopes and add them only if Wrangler reports an account
 
 The marketing site does not currently need Workers KV, R2, D1, DNS Edit, or Zone Settings Edit.
 The API needs three Cloudflare Queues, which it consumes: `ssm-usor-regeneration` for bulk
-regeneration ([ADR 017](architecture/adr-017-legislation-monitoring.md)), `ssm-usor-import` for
+regeneration ([ADR 017](architecture/adr-017-legislation-monitoring.md)) and for the signature
+notices and sheet rows of a saved training
+([ADR 023](architecture/adr-023-advanced-electronic-signature.md)), `ssm-usor-import` for
 imports from documents ([ADR 030](architecture/adr-030-import-from-documents.md)), both of which
 it also sends to, and `ssm-usor-import-dead-letter`, where the import queue puts a message whose
 every delivery died before recording a failure. Each has `-non-prod` after it in non-prod.

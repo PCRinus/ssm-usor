@@ -31,8 +31,9 @@
     // And for reading an import's files (ADR 030).
     { "binding": "EXTRACTOR", "service": "ssm-usor-pdf", "entrypoint": "Pdf" },
   ],
-  // Bulk regeneration (ADR 017) and per-client bulk update/issue jobs: this Worker sends and
-  // consumes both on `ssm-usor-regeneration`. `wrangler deploy` fails while the queue does not
+  // Bulk regeneration (ADR 017), per-client bulk update/issue jobs, and the signature notices and
+  // sheet rows of a saved training (ADR 023): this Worker sends and consumes all of them on
+  // `ssm-usor-regeneration`. `wrangler deploy` fails while the queue does not
   // exist; the deploy workflow creates it.
   // Imports from documents (ADR 030): one message per file and per step, sent and consumed here
   // too, and the messages whose every delivery died unrecorded, consumed from the dead-letter

@@ -1962,8 +1962,10 @@ its replacement, answered one row per signer and slot so that a training of 500 
 under the data API's 1,000 rows; a refusal there (the database's `SIG05`, `SIG03`) is logged and the save still
 answers `201` or `200`, the next save issuing what is missing. A signed request is never touched by
 a save. Then the rows: one read finds the records whose employee has a stored sheet of the domain, and each
-of those takes a row if it has none and has its row filled again from the
-record as it is now while no live electronic signature holds it (see the signed sheet below), also best effort.
+of those is a `training_sheet_row` message on the queue `ssm-usor-regeneration`, so the save does not wait
+for the PDFs. The consumer (`consumeAfterSave` in `modules/signing/after-save.ts`) gives the record a row if it has none and fills its row again from the
+record as it is then, while no live electronic signature holds it (see the signed sheet below); an unreachable service or a busy sheet is tried
+again, up to four deliveries, and a signature that comes first fills the row itself.
 `GET …/trainings/{trainingId}` answers `signers: { trainer, verifier, admitter }`, the account
 each slot's live request (pending or signed) is addressed to on any of the records, the first
 issued, null when none is, for the form to start from.
@@ -1971,9 +1973,12 @@ issued, null when none is, for the form to start from.
 Each signer is then told once per save, with the number of requests issued to them and never
 the list: by email whenever the person has one (a member's account email; an employee's email
 on their row; otherwise the address of the participant's accepted invitation), else by SMS to
-the phone, through `sendSignatureRequest` of the mail or SMS Worker. A member is sent to the
+the phone, through `sendSignatureRequest` of the mail or SMS Worker. Each signer is one
+`signature_notice` message on the same queue, naming the account and the request ids and never the address:
+the consumer reads the contact, and counts the requests still pending and untold, so a message delivered
+twice tells nobody again. A member is sent to the
 app's address and signs there; a participant, and every trainee, to the portal's. A message
-that fails leaves its requests standing; `notified_at`, which members may not write, is set
+that fails is tried again as above and otherwise leaves its requests standing; `notified_at`, which members may not write, is set
 with the secret key on the requests whose signer was told.
 
 **Slots.** A slot is `pending` (with `signer: { accountId, name }`), `signed` electronically or
