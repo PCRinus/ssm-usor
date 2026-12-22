@@ -84,13 +84,13 @@ Furnizorul unui produs periculos trebuie să dea gratuit fișa cu date de securi
 
 ### Completarea din fișa cu date de securitate
 
-Apasă **Alege fișa (PDF)** în fereastra unei substanțe ca să citești PDF-ul de la furnizor. O fișă corespunde unei substanțe și consumă 3 credite AI (vezi [Creditele AI](/organizatie/credite-si-sms/#creditele-ai)).
+Apasă **Alege fișa (PDF)** în fereastra substanței. O fișă corespunde unei substanțe și consumă 3 credite AI (vezi [Creditele AI](/organizatie/credite-si-sms/#creditele-ai)).
 
-Aplicația citește doar PDF-uri cu text, de cel mult 10 MB și 40 de pagini. Nu citește fișe scanate, fișiere protejate ori deteriorate sau documente fără cele 16 secțiuni ale unei FDS. Fereastra rămâne deschisă cât durează citirea.
+Aplicația citește doar PDF-uri cu text, până la 10 MB și 40 de pagini. Refuză fișe scanate, protejate ori deteriorate și documente fără cele 16 secțiuni ale unei FDS. Fereastra rămâne deschisă cât durează citirea.
 
-- Câmpurile goale se completează în română și primesc eticheta **Din fișă** până le modifici.
-- Câmpurile deja completate își păstrează textul, cu **Folosește textul din fișă** dacă fișa diferă.
-- **Citește altă fișă** completează doar câmpurile goale și pe cele încă marcate **Din fișă**.
+- Câmpurile goale se completează în română și primesc **Din fișă** până le modifici.
+- Câmpurile completate își păstrează textul, cu **Folosește textul din fișă** dacă fișa diferă.
+- **Citește altă fișă** completează doar câmpurile goale și pe cele marcate **Din fișă**.
 - **Cantitatea deținută** și **Locul de depozitare** nu se preiau din fișă.
 
-Codurile H, EUH, CAS, CE și ONU absente din PDF sunt eliminate, iar fereastra spune câte. Nimic nu se salvează până apeși **Salvează**, iar PDF-ul nu se păstrează. Încarcă-l în [Alte documente](/clienti/fisiere/) dacă vrei să-l arhivezi.
+Codurile H, EUH, CAS, CE și ONU absente din PDF sunt eliminate, iar fereastra spune câte. Nimic nu se salvează până apeși **Salvează**, iar PDF-ul nu se păstrează. Încarcă-l în [Alte documente](/clienti/fisiere/) dacă îl arhivezi.
