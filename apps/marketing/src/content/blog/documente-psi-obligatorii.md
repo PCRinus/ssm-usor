@@ -42,11 +42,11 @@ Obligațiile administratorului sunt în Legea nr. 307/2006 privind apărarea îm
 Administratorul are, între altele, aceste obligații (art. 19 alin. (1) din lege):
 
 - stabilește prin dispoziții scrise cum se organizează apărarea împotriva incendiilor și cine răspunde de ea, le ține la zi și le aduce la cunoștința salariaților, a utilizatorilor și a oricăror persoane interesate (lit. a);
-- obține avizele și autorizațiile de securitate la incendiu prevăzute de lege și respectă condițiile în care au fost eliberate (lit. c);
+- obține avizele și autorizațiile de securitate la incendiu prevăzute de lege și asigură respectarea condițiilor pe baza cărora au fost eliberate (lit. c);
 - permite controalele și prezintă documentele cerute (lit. d);
 - ține la zi lista substanțelor periculoase pe care le folosește firma și o trimite inspectoratului (lit. f);
 - întocmește instrucțiunile, stabilește atribuțiile salariaților și verifică dacă aceștia cunosc și respectă instrucțiunile (lit. g și h);
-- dotează clădirile cu mijloace de apărare certificate, verificate, întreținute și reparate de persoane autorizate (lit. m și r);
+- dotează clădirile cu mijloace de apărare certificate (lit. r) și se ocupă ca persoane autorizate să le verifice, să le întrețină și să le repare (lit. m);
 - păstrează căile de evacuare practicabile cât timp se lucrează (lit. r¹⁰).
 
 Când izbucnește un incendiu și îl stingeți cu forțe proprii, administratorul anunță imediat inspectoratul, prin orice mijloc, și despre izbucnire, și despre stingere. Raportul de intervenție îl trimite în **3 zile lucrătoare** (lit. q). Când nu funcționează instalațiile de detectare, semnalizare și alarmare sau cele automate de stingere, anunță inspectoratul în scris și prin e-mail, în **cel mult 24 de ore** de la constatare (lit. r¹).
@@ -70,7 +70,7 @@ Lista completă de acte și evidențe se aplică firmelor cu **cel puțin număr
 - dispoziția de numire a cadrului tehnic sau a personalului de specialitate;
 - măsurile speciale pentru perioadele de caniculă sau secetă.
 
-Pentru celelalte categorii de salariați, atribuțiile PSI se trec în fișa postului (art. 9 din norme). Compară fișele cu dispozițiile.
+Pentru salariații din afara structurilor de apărare împotriva incendiilor (compartiment, cadru tehnic, serviciu pentru situații de urgență), atribuțiile PSI se trec în fișa postului (art. 9 din norme). Compară fișele cu dispozițiile.
 
 ## Dosarul PSI: lista completă
 
@@ -88,7 +88,7 @@ Pe lângă actele administratorului, dosarul cuprinde **cel puțin** (art. 18 di
 
 ### Instalațiile și echipamentele
 
-- certificatele și agrementele tehnice pentru mijloacele de apărare și echipamentele de protecție folosite;
+- certificatele EC, certificatele de conformitate și agrementele tehnice pentru mijloacele de apărare și echipamentele de protecție folosite;
 - registrele instalațiilor de detectare, semnalizare și stingere;
 - copii după atestatele firmelor care au proiectat, montat, verificat, întreținut ori reparat aceste instalații, ale celor care fac acum asemenea lucrări și ale celor care prestează servicii în domeniu;
 - graficele de întreținere și verificare pentru utilajele, instalațiile și sistemele care pot genera incendii sau se folosesc în caz de incendiu, după instrucțiunile producătorului ori ale furnizorului.
@@ -127,7 +127,7 @@ Administratorul emite (art. 20 alin. (2) din norme):
 
 - documentația tehnică specifică;
 - avizele și autorizațiile, cu documentele vizate spre neschimbare;
-- certificatele și agrementele tehnice pentru mijloacele și echipamentele folosite;
+- certificatele CE, certificatele de conformitate și agrementele tehnice pentru mijloacele și echipamentele folosite;
 - registrul permiselor de lucru cu focul;
 - organizarea apărării împotriva incendiilor la locul de muncă;
 - fișele de instruire;
@@ -151,13 +151,13 @@ Aceeași obligație o are firma cu **peste 50 de angajați** care desfășoară 
 
 ![Arbore de decizie: dacă operatorul îndeplinește oricare dintre criteriile O.M.A.I. nr. 106/2007, angajează cel puțin un cadru tehnic; dacă nu, desemnează un angajat propriu prin cumul sau contractează o persoană autorizată.](../../assets/blog/posts/documente-psi-obligatorii-1.svg 'Cadru tehnic angajat, angajat desemnat prin cumul sau contract, după criteriile operatorului (art. 12 alin. (2) și (3) din Legea nr. 307/2006; art. 1 din anexa la O.M.A.I. nr. 106/2007).')
 
-Firma care nu îndeplinește niciun criteriu desemnează un angajat propriu, care primește și atribuții PSI, sau încheie un contract cu o persoană fizică ori juridică autorizată (art. 12 alin. (3)). Verifică criteriile înainte să semnezi contractul. Dacă firma desemnează un angajat, administratorul asigură formarea lui (art. 19 alin. (1) lit. r¹²) din lege).
+Firma care nu îndeplinește niciun criteriu desemnează un angajat propriu, care primește și atribuții PSI, sau încheie un contract cu o persoană fizică ori juridică autorizată (art. 12 alin. (3)). Verifică criteriile înainte să semnezi contractul: dacă firma îndeplinește unul, trebuie să angajeze un cadru tehnic, iar contractul cu tine nu ține loc de el (art. 12 alin. (2) din lege și art. 6 alin. (2) din norme). Dacă firma desemnează un angajat, administratorul asigură formarea lui (art. 19 alin. (1) lit. r¹²) din lege).
 
 ## Ce face cadrul tehnic pe parcursul anului
 
 Ca persoană autorizată, ai aceleași obligații principale ca un cadru tehnic angajat (art. 27 alin. (1) din lege):
 
-- urmărești dacă se respectă măsurile de apărare la investiții și în exploatare, inclusiv cele care au stat la baza autorizației, și dacă funcționează stingătoarele, iluminatul de siguranță și instalațiile cu rol în securitatea la incendiu;
+- urmărești dacă se respectă măsurile de apărare la investiții și în exploatare, inclusiv cele care au stat la baza autorizației, dacă spațiile sunt dotate cu stingătoare și dacă funcționează acestea, iluminatul de siguranță și instalațiile cu rol în securitatea la incendiu;
 - întocmești graficele de verificare și urmărești dacă sunt respectate;
 - organizezi exerciții de evacuare și intervenție, planificate și inopinate;
 - stabilești conținutul documentelor de instruire și faci instructajele stabilite de administrator;
@@ -169,14 +169,14 @@ Ca persoană autorizată, ai aceleași obligații principale ca un cadru tehnic 
 
 ## Ce amenzi riscă clientul și ce riști tu
 
-Clientul riscă, între altele (art. 45 din lege):
+Amenzile pentru firmă sau, după caz, pentru administratorul ei sunt, între altele (art. 45 din lege):
 
 - **500–1.000 lei** dacă administratorul nu anunță un incendiu stins cu forțe proprii sau nu trimite raportul de intervenție;
 - **1.000–2.500 lei** dacă firma nu angajează cadrul tehnic obligatoriu;
 - **2.500–5.000 lei** dacă lipsesc instrucțiunile sau atribuțiile salariaților, dacă mijloacele de apărare nu sunt verificate și întreținute de persoane autorizate ori dacă administratorul nu anunță în 24 de ore că instalațiile nu funcționează;
 - **5.000–10.000 lei** dacă lipsesc dispozițiile scrise privind organizarea și responsabilitățile ori lista substanțelor periculoase, dacă administratorul nu permite controlul sau nu prezintă documentele cerute ori dacă nu păstrează căile de evacuare practicabile, în afara cazului de la punctul următor;
 - **10.000–20.000 lei** dacă ușile de evacuare sunt blocate în poziție închisă cu cheie, lacăt sau altele asemenea, cu excepția sistemelor prevăzute de reglementările tehnice;
-- **20.000–50.000 lei** dacă firma începe lucrări la o construcție nouă, modifică una existentă sau îi schimbă destinația fără avizul de securitate la incendiu ori funcționează fără autorizație, când legea le cere;
+- **20.000–50.000 lei** dacă firma începe lucrări la o construcție nouă, modifică una existentă sau îi schimbă destinația fără avizul de securitate la incendiu ori funcționează fără autorizație, când legea le cere, sau dacă nu mai respectă cerințele pe baza cărora a primit avizul ori autorizația, iar acestea își pierd valabilitatea;
 - **30.000–100.000 lei și oprirea funcționării** dacă administratorul nu ia măsurile alternative sau nu suspendă activitatea când legea o cere.
 
 Ca persoană autorizată, riști **5.000–10.000 lei** dacă nu faci graficele, exercițiile sau instructajele și **2.500–5.000 lei** dacă nu îți îndeplinești celelalte obligații din art. 27 alin. (1). Dacă nu înregistrezi clientul pe platformă în 10 zile, amenda e de **5.000–10.000 lei** și **ți se retrage autorizația**.
@@ -187,4 +187,4 @@ Notează numărul de salariați și domeniul de activitate, ca să alegi lista, 
 
 ## Dacă ești administrator
 
-Tu emiți actele și prezinți documentele la control, așa că ține dosarul la îndemână. Află cine se ocupă de apărarea împotriva incendiilor în firma ta: un cadru tehnic (specialistul angajat pentru asta), un salariat desemnat sau o persoană autorizată, cu contract. Apoi mergi până la ieșirile de evacuare și vezi dacă drumul e liber și dacă ușile nu sunt blocate cu cheie sau lacăt, în afara sistemelor permise de reglementările tehnice.
+Tu emiți actele și prezinți documentele la control, așa că ține dosarul la îndemână. Află cine se ocupă de apărarea împotriva incendiilor în firma ta. Dacă firma îndeplinește vreunul dintre criterii, trebuie să fie un cadru tehnic, adică specialistul angajat pentru asta. Dacă nu, poate fi un salariat desemnat sau o persoană autorizată, cu contract. Apoi mergi până la ieșirile de evacuare și vezi dacă drumul e liber și dacă ușile nu sunt blocate cu cheie sau lacăt, în afara sistemelor permise de reglementările tehnice.
