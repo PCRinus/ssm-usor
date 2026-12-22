@@ -176,11 +176,19 @@ export function ConfirmedImportHub({ detail }: { detail: ImportDetail }) {
   );
 }
 
-function StepTitle({ step, className }: { step: Step; className?: string }) {
+function StepTitle({
+  step,
+  showHelp = false,
+  className,
+}: {
+  step: Step;
+  showHelp?: boolean;
+  className?: string;
+}) {
   return (
     <span className={cn('flex items-center gap-1', className)}>
       {step.label}
-      <HelpLink topic={step.help.topic} label={step.help.label} />
+      {showHelp && <HelpLink topic={step.help.topic} label={step.help.label} />}
     </span>
   );
 }
@@ -231,7 +239,13 @@ function NextSteps({ open, now }: { open: Step[]; now: number }) {
             </span>
             <span className="grid min-w-0 gap-0.5">
               <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-                <StepTitle step={step} className="font-semibold" />
+                <StepTitle
+                  step={step}
+                  showHelp={
+                    open.findIndex((other) => other.help.topic === step.help.topic) === index
+                  }
+                  className="font-semibold"
+                />
                 {(step.part.status === 'reading' || step.part.status === 'failed') && (
                   <PartStatusTag part={step.part} />
                 )}

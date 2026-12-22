@@ -40,7 +40,7 @@ sources:
   - apps/app/src/features/missing-data/missing-rows.ts
 ---
 
-Orice membru poate adăuga un client din **Clienți**, cu **Adaugă manual**. Pentru salvare ajung **CUI** și **Denumire**. Restul câmpurilor le poți completa mai târziu pe pagina [Firmă și puncte de lucru](/clienti/detalii/). Dacă ai deja dosarul SSM și SU al firmei, folosește **Adaugă cu AI** (vezi [Importul](/clienti/import/)).
+Orice membru poate adăuga un client din **Clienți**, cu **Adaugă manual**. Pentru salvare ajung **CUI** și **Denumire**. Restul câmpurilor le poți completa mai târziu pe pagina [Firmă și puncte de lucru](/clienti/detalii/). Dacă ai deja dosarul SSM și SU al firmei, folosește **Adaugă cu AI** (vezi [Importul unui client](/clienti/import/client/)).
 
 ## CUI-ul
 
