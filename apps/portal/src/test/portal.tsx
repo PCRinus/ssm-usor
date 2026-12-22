@@ -320,3 +320,32 @@ export function portalTests(
     su: domain(overrides.su) as PortalTestsResponse['su'],
   };
 }
+
+type TestResult = PortalDomainTests['results'][number];
+
+// One of the SU tests unless said otherwise: the only area with both a hiring and an annual one.
+export function testResult({
+  trainee = 'signed',
+  available = true,
+  ...overrides
+}: Partial<Omit<TestResult, 'sheet'>> & {
+  trainee?: TestResult['sheet']['signed']['trainee'];
+  available?: boolean;
+} = {}): TestResult {
+  return {
+    id: '6f0c3e43-0c1b-4f4b-8a1e-0000000e0002',
+    employeeId: participation().employeeId!,
+    domain: 'su',
+    test: 'hiring',
+    takenOn: '2026-10-21',
+    material: 'Test de verificare a cunoștințelor',
+    grade: 'admis',
+    examiner: { name: 'Ana Ionescu', jobTitle: 'Inspector SSM' },
+    source: 'portal',
+    attemptId: '6f0c3e43-0c1b-4f4b-8a1e-0000000a0001',
+    sheet: { available, signed: { trainee, examiner: 'pending' } },
+    createdAt: '2026-10-21T08:10:00Z',
+    updatedAt: '2026-10-21T08:10:00Z',
+    ...overrides,
+  };
+}

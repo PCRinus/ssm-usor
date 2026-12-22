@@ -1,16 +1,25 @@
-import { useLingui } from '@lingui/react/macro';
-import { Navigate } from '@tanstack/react-router';
+import { Trans, useLingui } from '@lingui/react/macro';
+import { useIsDesktop } from '@ssm-usor/ui/hooks/use-mobile';
+import { Link, Navigate } from '@tanstack/react-router';
 
-import { useListPortalSignatureRequests, useListPortalTrainingRecords } from '@/api/generated/api';
-import { Page, PageGrid, PageHeader } from '@/components/page';
+import { useGetPortalTests, useListPortalTrainingRecords } from '@/api/generated/api';
+import { DocumentRow } from '@/components/document-opening';
+import { Page, PageFailed, PageHeader, PageLoading } from '@/components/page';
+import { rowClass, RowContent, Rows, Section } from '@/components/rows';
 import { useParticipation } from '@/features/participation/participation-context';
-import { TestsSection } from '@/features/tests/tests-section';
+import { type TestResult, useTestSheetOpening } from '@/features/tests/use-test-sheet-opening';
 import { useApiRequest } from '@/lib/request';
 
-import { pendingByRecord } from './pending-signatures';
-import { useOwnSheetAccess } from './sheet-access';
-import { TrainingRecordsSection } from './training-records-section';
-import { TrainingSheets } from './training-sheets';
+import {
+  type DatedItem,
+  pageOf,
+  sheetToOpen,
+  type TrainingItem,
+  trainingItemKey,
+  trainingItemsOf,
+  useTrainingItemText,
+} from './training-items';
+import { TrainingTable } from './training-table';
 
 export function TrainingPage() {
   const { t } = useLingui();
@@ -18,11 +27,7 @@ export function TrainingPage() {
   if (participation.employeeId === null) return <Navigate to="/" replace />;
   return (
     <Page testId="training-page">
-      <PageHeader
-        replayCopy
-        title={t`Instruirile tale`}
-        description={t`Fiecare instruire la care ai participat, cea mai recentă prima. Fișele adună aceste rânduri.`}
-      />
+      <PageHeader replayCopy title={t`Instruiri`} />
       <OwnTraining participantId={participation.participantId} />
     </Page>
   );
@@ -31,27 +36,88 @@ export function TrainingPage() {
 function OwnTraining({ participantId }: { participantId: string }) {
   const { t } = useLingui();
   const apiRequest = useApiRequest();
+  const desktop = useIsDesktop();
   const records = useListPortalTrainingRecords(participantId, { request: apiRequest });
-  const sheets = useOwnSheetAccess(participantId);
-  const requests = useListPortalSignatureRequests(participantId, { request: apiRequest });
+  const tests = useGetPortalTests(participantId, { request: apiRequest });
 
-  return (
-    <PageGrid>
-      <div className="grid gap-6 lg:sticky lg:top-22 lg:col-span-4 lg:col-start-9 lg:row-start-1">
-        <TrainingSheets
-          title={t`Fișele tale`}
-          access={sheets.access}
-          records={records.isError ? null : records.data?.items}
-          failed={sheets.failed}
-        />
-        <TestsSection participantId={participantId} />
-      </div>
-      <TrainingRecordsSection
-        className="lg:col-span-8 lg:row-start-1"
-        title={t`Instruirile tale`}
-        records={records}
-        pending={requests.data && pendingByRecord(requests.data.items, true)}
+  if (records.isPending || tests.isPending) return <PageLoading />;
+  if (records.isError || tests.isError) {
+    return (
+      <PageFailed
+        onRetry={() => {
+          void records.refetch();
+          void tests.refetch();
+        }}
       />
-    </PageGrid>
+    );
+  }
+
+  const { todo, history } = trainingItemsOf(records.data.items, tests.data);
+  if (todo.length + history.length === 0) {
+    return (
+      <p data-replay-copy data-testid="training-empty" className="text-muted-foreground">
+        <Trans>Nicio instruire înregistrată încă.</Trans>
+      </p>
+    );
+  }
+  if (desktop) {
+    return <TrainingTable participantId={participantId} items={[...todo, ...history]} />;
+  }
+  const rows = (items: TrainingItem[]) => (
+    <Rows>
+      {items.map((item) => (
+        <ItemRow key={trainingItemKey(item)} participantId={participantId} item={item} />
+      ))}
+    </Rows>
   );
+  return (
+    <>
+      {todo.length > 0 && (
+        <Section title={t`De făcut`} testId="training-todo">
+          {rows(todo)}
+        </Section>
+      )}
+      {byYear(history).map(([year, items]) => (
+        <Section key={year} title={year} replayCopy={false} testId="training-year">
+          {rows(items)}
+        </Section>
+      ))}
+    </>
+  );
+}
+
+function byYear(items: DatedItem[]) {
+  const years = new Map<string, DatedItem[]>();
+  for (const item of items) {
+    const year = item.day.slice(0, 4);
+    years.set(year, [...(years.get(year) ?? []), item]);
+  }
+  return [...years];
+}
+
+function ItemRow({ participantId, item }: { participantId: string; item: TrainingItem }) {
+  const { rowText } = useTrainingItemText();
+  const text = rowText(item);
+  const sheet = sheetToOpen(item);
+  if (sheet) return <TestSheetRow participantId={participantId} result={sheet} text={text} />;
+  return (
+    <li>
+      <Link {...pageOf(item)} data-testid="training-item" className={rowClass}>
+        <RowContent {...text} />
+      </Link>
+    </li>
+  );
+}
+
+function TestSheetRow({
+  participantId,
+  result,
+  text,
+}: {
+  participantId: string;
+  result: TestResult;
+  text: ReturnType<ReturnType<typeof useTrainingItemText>['rowText']>;
+}) {
+  const opening = useTestSheetOpening(participantId, result);
+  return <DocumentRow opening={opening} testId="training-item" {...text} />;
 }

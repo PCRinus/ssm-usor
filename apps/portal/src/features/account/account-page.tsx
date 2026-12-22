@@ -14,7 +14,6 @@ import {
   useParticipations,
 } from '@/features/participation/participation-context';
 import { SignOutButton } from '@/features/participation/sign-out-button';
-import { AgreementSection } from '@/features/signing/agreement-section';
 import { ThemePicker } from '@/features/theme/theme-picker';
 import { formatSignInAddress } from '@/lib/format';
 import { participationKindMessages } from '@/lib/labels';
@@ -68,7 +67,6 @@ export function AccountPage() {
           <SignOutButton className="sm:max-lg:w-60" />
         </div>
       </div>
-      <AgreementSection participation={participation} />
     </Page>
   );
 }

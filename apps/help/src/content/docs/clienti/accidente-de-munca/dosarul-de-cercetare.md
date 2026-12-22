@@ -34,7 +34,7 @@ sources:
   - apps/app/src/features/work-accidents/statements/statements-step.tsx
   - apps/portal/src/features/work-accidents/statement-form.tsx
   - apps/portal/src/features/work-accidents/statement-id-photo.tsx
-  - apps/portal/src/features/work-accidents/accident-documents.tsx
+  - apps/portal/src/features/documents/accident-rows.tsx
   - apps/api/src/modules/portal/statement-id-read.ts
   - apps/api/src/modules/portal/accident-documents.ts
   - apps/api/src/modules/work-accidents/statement-signing.ts
@@ -138,7 +138,7 @@ Dacă faptele pot constitui infracțiuni într-un caz de incapacitate temporară
 
 ## Documentele lucrătorului după un accident
 
-În secțiunea **Accidente de muncă** din portal, lucrătorul își poate descărca doar documentele proprii:
+În portal, la **Documente**, lucrătorul găsește câte o secțiune pentru fiecare accident, doar cu documentele lui:
 
 - **Declarația ta**: apare după punerea în dosar. Este originalul, dacă lucrătorul a semnat în portal, sau copia tehnoredactată certificată, dacă a dat declarația pe hârtie. Martorul vede doar declarația lui.
 - **Formularul de înregistrare (FIAM)**: apare pentru persoana accidentată înregistrată de client, după consemnarea avizării FIAM de către ITM (HG 1425/2006, art. 140 alin. (4)).

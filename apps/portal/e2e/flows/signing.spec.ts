@@ -97,13 +97,20 @@ test('an employee signs the agreement and a training with one code, and the clie
     await expect(page.getByTestId('signing-outcome')).toHaveCount(2);
 
     await page.getByTestId('signing-trainings').click();
-    await expect(page.getByTestId('training-record')).toHaveCount(1);
-    await expect(page.getByTestId('training-record-signatures')).toHaveCount(0);
-    await expect(page.getByTestId('training-sheet-ssm-stored')).toHaveText(
-      'Fișă semnată electronic'
+    await expect(page.getByTestId('training-item')).toHaveCount(1);
+    await expect(page.getByTestId('training-todo')).toHaveCount(0);
+    await page.getByTestId('training-item').click();
+    await expect(
+      page.getByTestId('training-record-signature').filter({ hasText: /Semnat electronic pe/ })
+    ).toHaveCount(1);
+
+    await openPlace(page, 'documente');
+    await expect(page.getByTestId('documents-agreement')).toContainText(
+      'Așteaptă semnătura angajatorului.'
     );
+    const open = page.getByTestId('documents-sheet-ssm');
+    await expect(open).toContainText('1 instruire, semnată electronic');
     // The link opens in a tab of its own, so the test reads what it serves.
-    const open = page.getByTestId('training-sheet-ssm-open');
     await expect(open).toHaveAttribute('href', /\/files\/download\?/);
     await expect(open).toHaveAttribute('target', '_blank');
     const sheet = await page.request.get((await open.getAttribute('href'))!);
@@ -113,21 +120,14 @@ test('an employee signs the agreement and a training with one code, and the clie
       /^inline; filename="Fisa-SSM-Pop-Ana\.pdf"/
     );
     expect((await sheet.body()).subarray(0, 5).toString()).toBe('%PDF-');
-    await expect(page.getByTestId('training-sheet-ssm-download')).toHaveAttribute(
-      'href',
-      /disposition=attachment/
-    );
 
     await openPlace(page, 'home');
     await expect(page.getByTestId('home-todo')).toContainText('Ai terminat tot');
-    await openPlace(page, 'account');
-    await expect(page.getByTestId('account-agreement-state')).toContainText(
-      'Așteaptă semnătura angajatorului.'
-    );
   } else {
-    await openPlace(page, 'account');
-    await expect(page.getByTestId('account-agreement-state')).toHaveText('Așteaptă semnătura ta.');
+    await openPlace(page, 'documente');
+    await expect(page.getByTestId('documents-agreement')).toContainText('De semnat');
   }
+  await openPlace(page, 'account');
   await page.getByTestId('sign-out').click();
   await expect(page).toHaveURL(/\/sign-in$/);
 

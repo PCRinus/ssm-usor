@@ -9,7 +9,6 @@ import { BackHeader, Page, PageFailed, PageGrid, PageLoading } from '@/component
 import { useParticipation } from '@/features/participation/participation-context';
 import { useApiRequest } from '@/lib/request';
 
-import { EmployeeArchiveCard } from './employee-archive-card';
 import { type EmployeeFact, useEmployeeFacts } from './employee-facts';
 
 type Employee = PortalEmployeeDataResponse['employee'];
@@ -39,7 +38,6 @@ export function WorkDataPage() {
 export function PersonalDataPage() {
   const { t } = useLingui();
   const { personal } = useEmployeeFacts();
-  const { participantId } = useParticipation();
   return (
     <DataPage
       title={t`Date personale`}
@@ -55,12 +53,6 @@ export function PersonalDataPage() {
             </>
           )}
         </>
-      )}
-      after={({ lastName, firstName }) => (
-        <EmployeeArchiveCard
-          participantId={participantId}
-          employeeName={`${lastName} ${firstName}`}
-        />
       )}
     />
   );
@@ -93,14 +85,12 @@ function DataPage({
   intro,
   facts,
   note,
-  after,
 }: {
   title: string;
   description?: string;
   intro?: string;
   facts: (employee: Employee) => EmployeeFact[];
   note: (employee: Employee) => ReactNode;
-  after?: (employee: Employee) => ReactNode;
 }) {
   const { t } = useLingui();
   const { employeeId, participantId } = useParticipation();
@@ -140,9 +130,8 @@ function DataPage({
               {note(data.data.employee)}
             </p>
           </div>
-          <div className="grid gap-6 lg:col-span-5">
+          <div className="lg:col-span-5">
             <AskProvider provider={data.data.provider} />
-            {after?.(data.data.employee)}
           </div>
         </PageGrid>
       )}

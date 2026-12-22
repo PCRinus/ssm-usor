@@ -13,7 +13,7 @@ import { useApiRequest } from '@/lib/request';
 
 function failureOf(cause: unknown): MessageDescriptor {
   if (cause instanceof PreviewBlockedError) {
-    return msg`Browserul a blocat fereastra nouă. Permite ferestrele noi pentru portal sau descarcă fișa.`;
+    return msg`Browserul a blocat fereastra nouă. Permite ferestrele noi pentru portal.`;
   }
   const reason = apiErrorReason(cause);
   if (reason === 'missing_sheet_data') {

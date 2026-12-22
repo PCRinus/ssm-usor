@@ -13,9 +13,9 @@ import {
   type Participation,
   useParticipation,
 } from '@/features/participation/participation-context';
-import { AccidentDocuments } from '@/features/work-accidents/accident-documents';
 import { useApiRequest } from '@/lib/request';
 
+import { DocumentsRow } from './documents-row';
 import { OwnTraining } from './own-training';
 import { ResponsiblePersons } from './responsible-persons';
 import { useTodos } from './todo';
@@ -52,12 +52,12 @@ function EmployeeHome({ participation }: { participation: Participation }) {
             description={employee ? t`${employee.position} la ${firm}` : firm}
           />
           <div className={columns}>
-            <div className="grid content-start gap-6 lg:gap-7">
+            <div className="grid content-start">
               <TodoPanel {...todos} />
-              <AccidentDocuments participation={participation} />
             </div>
             <div className="grid content-start gap-6 lg:gap-7">
               <OwnTraining training={data.data?.training} refetch={() => void data.refetch()} />
+              <DocumentsRow />
               {data.data && <AskProvider provider={data.data.provider} />}
             </div>
           </div>
@@ -107,7 +107,7 @@ function AdministratorHome({ participation }: { participation: Participation }) 
             {employed && (
               <div className="grid content-start gap-6 lg:gap-7">
                 <OwnTraining training={data.data?.training} refetch={() => void data.refetch()} />
-                <AccidentDocuments participation={participation} />
+                <DocumentsRow />
               </div>
             )}
             <ResponsiblePersons persons={persons} />

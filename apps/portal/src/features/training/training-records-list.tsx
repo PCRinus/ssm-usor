@@ -1,5 +1,4 @@
 import { Trans, useLingui } from '@lingui/react/macro';
-import { Link } from '@tanstack/react-router';
 import { GraduationCap, PenLine, Signature } from 'lucide-react';
 
 import type { PortalTrainingRecordsResponse } from '@/api/generated/api';
@@ -171,8 +170,6 @@ function SignedLines({ slots }: { slots: RecordSlot[] }) {
 function PendingLine({ pending }: { pending: PendingSignature[] }) {
   const { t, i18n } = useLingui();
   const formatList = useFormatList();
-  const mine = pending.filter((each) => each.mine);
-  const roles = formatList(pending.map((each) => i18n._(slotRoleMessages[each.slot])));
   const people = formatList(
     pending.map((each) => `${each.signerName} (${i18n._(slotRoleMessages[each.slot])})`)
   );
@@ -182,18 +179,7 @@ function PendingLine({ pending }: { pending: PendingSignature[] }) {
       className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md bg-warning px-2.5 py-1.5 text-[0.8125rem] text-warning-foreground"
     >
       <PenLine aria-hidden="true" className="size-3.5 shrink-0" />
-      <span className="min-w-0 flex-1">
-        {mine.length > 0 ? t`Așteaptă semnătura ta (${roles}).` : t`Așteaptă semnătura: ${people}.`}
-      </span>
-      {mine.length > 0 && (
-        <Link
-          to="/semneaza"
-          data-testid="training-record-sign"
-          className="font-semibold underline underline-offset-4"
-        >
-          <Trans>Semnează</Trans>
-        </Link>
-      )}
+      <span className="min-w-0 flex-1">{t`Așteaptă semnătura: ${people}.`}</span>
     </p>
   );
 }

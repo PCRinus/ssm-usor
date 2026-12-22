@@ -14,6 +14,7 @@ import {
   createProvider,
   inviteByEmail,
   lastSigningCode,
+  openPlace,
   signIn,
 } from './support';
 
@@ -234,11 +235,10 @@ test('the injured worker downloads their filed statement and the approved FIAM',
   await approvedFiam(provider, accident, victimId);
 
   await signIn(page, worker.email);
-  const section = page.getByTestId('home-accident-documents');
-  await expect(section.getByTestId('home-accident-case')).toContainText(
-    'Evenimentul din 14.11.2026'
-  );
-  const rows = section.getByTestId('home-accident-document');
+  await openPlace(page, 'documente');
+  const section = page.getByTestId('documents-accident');
+  await expect(section.getByRole('heading')).toHaveText('Accidentul din 14 noiembrie 2026');
+  const rows = section.getByTestId('documents-accident-document');
   await expect(rows).toHaveCount(2);
   await expect(rows.nth(0)).toContainText('Declarația ta');
   await expect(rows.nth(1)).toContainText('Formularul de înregistrare (FIAM)');
@@ -247,13 +247,11 @@ test('the injured worker downloads their filed statement and the approved FIAM',
     [0, 'Declarația ta - evenimentul din 14.11.2026.pdf'],
     [1, 'FIAM - evenimentul din 14.11.2026.pdf'],
   ] as const) {
-    const link = rows.nth(index).getByTestId('home-accident-document-download');
-    await expect(link).toHaveAttribute('href', /\/files\/download\?/);
-    const download = page.waitForEvent('download');
-    await link.click();
-    const file = await download;
-    expect(file.suggestedFilename()).toBe(name);
-    const saved = await file.path();
-    expect(saved).toBeTruthy();
+    // The link opens in a tab of its own, so the test reads what it serves.
+    await expect(rows.nth(index)).toHaveAttribute('href', /\/files\/download\?/);
+    const file = await page.request.get((await rows.nth(index).getAttribute('href'))!);
+    expect(file.status()).toBe(200);
+    expect(file.headers()['content-disposition']).toMatch(/^inline;/);
+    expect(file.headers()['content-disposition']).toContain(encodeURIComponent(name));
   }
 });

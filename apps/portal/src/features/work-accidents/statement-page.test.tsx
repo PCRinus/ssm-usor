@@ -1,12 +1,11 @@
 import '@/test/api-mock';
 
-import { cleanup, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   createPortalSigningSession,
-  getPortalAccidentDocumentLink,
   type PortalStatementResponseStatement,
   readPortalStatementId,
   reportPortalStatementCorrection,
@@ -14,7 +13,6 @@ import {
   signPortalSigningSession,
   useGetPortalSigningAgreementState,
   useGetPortalStatement,
-  useListPortalAccidentDocuments,
   useListPortalStatements,
 } from '@/api/generated/api';
 import {
@@ -659,53 +657,5 @@ describe('Declarația pentru certificatul medical', () => {
     await user.click(screen.getByTestId('statement-sign'));
     await screen.findByTestId('signing-code');
     expect(createPortalSigningSession).toHaveBeenCalled();
-  });
-});
-
-describe('Documentele de la accidente', () => {
-  const caseId = '6f0c3e43-0c1b-4f4b-8a1e-0000000005f1';
-  const fiamId = '6f0c3e43-0c1b-4f4b-8a1e-0000000005f2';
-
-  it('lists the worker’s own documents per event, each on a real download link', async () => {
-    mockQuery(useListPortalAccidentDocuments, {
-      items: [
-        {
-          caseId,
-          occurredAt: '2026-11-14T08:40:00Z',
-          documents: [
-            { kind: 'statement', id: statementId },
-            { kind: 'fiam', id: fiamId },
-          ],
-        },
-      ],
-    });
-    vi.mocked(getPortalAccidentDocumentLink).mockImplementation(async (_participant, id) => ({
-      url: `https://files.example.test/signed/${id}`,
-      fileName: id === fiamId ? 'FIAM - evenimentul din 14.11.2026.pdf' : 'Declarația ta.pdf',
-      expiresInSeconds: 600,
-    }));
-    mountPortal(signedIn());
-    const section = await screen.findByTestId('home-accident-documents');
-    expect(within(section).getByTestId('home-accident-case').textContent).toContain(
-      'Evenimentul din 14.11.2026'
-    );
-    const rows = within(section).getAllByTestId('home-accident-document');
-    expect(rows.map((row) => row.textContent)).toEqual([
-      expect.stringContaining('Declarația ta'),
-      expect.stringContaining('Formularul de înregistrare (FIAM)'),
-    ]);
-    const fiamLink = () => within(rows[1]!).getByTestId('home-accident-document-download');
-    await waitFor(() => expect(fiamLink().getAttribute('href')).toContain('/files/download?'));
-    const address = new URL(fiamLink().getAttribute('href')!);
-    expect(address.searchParams.get('source')).toBe(`https://files.example.test/signed/${fiamId}`);
-    expect(address.searchParams.get('name')).toBe('FIAM - evenimentul din 14.11.2026.pdf');
-    expect(address.searchParams.get('disposition')).toBe('attachment');
-  });
-
-  it('shows no section when there is nothing to give', async () => {
-    mockQuery(useListPortalAccidentDocuments, { items: [] });
-    mountPortal(signedIn());
-    await screen.findByTestId('home-todo');
-    expect(screen.queryByTestId('home-accident-documents')).toBeNull();
   });
 });

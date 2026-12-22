@@ -154,7 +154,7 @@ describe('the participant shell', () => {
 
   it('gives an employee their places and marks the current one', async () => {
     mountPortal(signedIn(), '/instruiri');
-    expect(await placeNames()).toEqual(['Acasă', 'Instruiri']);
+    expect(await placeNames()).toEqual(['Acasă', 'Instruiri', 'Documente']);
     expect(screen.getByTestId('place-instruiri').getAttribute('aria-current')).toBe('page');
     expect(screen.getByTestId('place-home').getAttribute('aria-current')).toBeNull();
   });
@@ -171,7 +171,7 @@ describe('the participant shell', () => {
       within(panel)
         .getAllByRole('link')
         .map((link) => link.textContent)
-    ).toEqual(['Acasă', 'Instruiri', 'Contul meu', 'Schimbă firma']);
+    ).toEqual(['Acasă', 'Instruiri', 'Documente', 'Contul meu', 'Schimbă firma']);
     expect(panel.textContent).toContain('Pop Ana');
     expect(panel.textContent).toContain('Mobilă Bună S.A.');
 
@@ -280,7 +280,7 @@ describe('the participant shell', () => {
   it('gives a client administrator who is an employee their own places too', async () => {
     mockQuery(useGetPortalMe, portalMe(participation({ kind: 'client_administrator' })));
     mountPortal(signedIn(), '/');
-    expect(await placeNames()).toEqual(['Acasă', 'Lucrători', 'Instruiri']);
+    expect(await placeNames()).toEqual(['Acasă', 'Lucrători', 'Instruiri', 'Documente']);
   });
 
   it('asks an account with several participations which client to open and remembers it', async () => {

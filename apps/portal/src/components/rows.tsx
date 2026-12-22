@@ -1,16 +1,18 @@
 import { cn } from '@ssm-usor/ui/lib/utils';
-import { ChevronRight, type LucideIcon } from 'lucide-react';
+import { ChevronRight, LoaderCircle, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import { cardClass } from './page';
 
 export function Section({
   title,
+  replayCopy = true,
   testId,
   className,
   children,
 }: {
   title: string;
+  replayCopy?: boolean;
   testId?: string;
   className?: string;
   children: ReactNode;
@@ -21,7 +23,7 @@ export function Section({
       data-testid={testId}
       className={cn('grid content-start gap-2.5', className)}
     >
-      <h2 data-replay-copy className="text-lg font-semibold">
+      <h2 data-replay-copy={replayCopy || undefined} className="text-lg font-semibold">
         {title}
       </h2>
       {children}
@@ -50,6 +52,20 @@ const toneClasses: Record<Tone, string> = {
   danger: 'font-semibold text-destructive',
 };
 
+type RowState = { text: string; tone: Tone; testId?: string };
+
+export function StateText({ text, tone, testId, className }: RowState & { className?: string }) {
+  return (
+    <span
+      data-testid={testId}
+      data-tone={tone}
+      className={cn('shrink-0 text-sm', toneClasses[tone], className)}
+    >
+      {text}
+    </span>
+  );
+}
+
 export function RowContent({
   icon: Icon,
   replayCopy,
@@ -57,6 +73,7 @@ export function RowContent({
   description,
   value,
   state,
+  busy = false,
   trailing: Trailing = ChevronRight,
 }: {
   icon?: LucideIcon;
@@ -65,7 +82,8 @@ export function RowContent({
   title: string;
   description?: ReactNode;
   value?: ReactNode;
-  state?: { text: string; tone: Tone; testId?: string };
+  state?: RowState;
+  busy?: boolean;
   trailing?: LucideIcon | null;
 }) {
   const valueWraps = Boolean(value) && !description;
@@ -90,17 +108,16 @@ export function RowContent({
           </span>
         )}
       </span>
-      {state && (
-        <span
-          data-testid={state.testId}
-          data-tone={state.tone}
-          className={cn('shrink-0 text-sm', toneClasses[state.tone])}
-        >
-          {state.text}
-        </span>
-      )}
-      {Trailing && (
-        <Trailing aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />
+      {state && <StateText {...state} />}
+      {busy ? (
+        <LoaderCircle
+          aria-hidden="true"
+          className="size-5 shrink-0 animate-spin text-muted-foreground"
+        />
+      ) : (
+        Trailing && (
+          <Trailing aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />
+        )
       )}
     </>
   );

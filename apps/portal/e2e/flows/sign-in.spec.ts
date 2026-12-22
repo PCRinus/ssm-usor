@@ -59,15 +59,12 @@ test('an invited employee signs in with an emailed code and finds their places',
 
   await openPlace(page, 'instruiri');
   await expectOpenPlace(page, 'instruiri');
-  await expect(page.getByTestId('training-sheet-ssm-untrained')).toHaveText(
-    'Se întocmește după prima instruire SSM.'
-  );
-  await expect(page.getByTestId('training-records-empty')).toHaveText(
-    'Nicio instruire înregistrată încă.'
-  );
-  await expect(page.getByTestId('training-sheet-ssm-missing')).toHaveText(
-    'Fișa nu poate fi întocmită încă: lipsește traseul de deplasare; spune-i specialistului.'
-  );
+  await expect(page.getByTestId('training-empty')).toHaveText('Nicio instruire înregistrată încă.');
+
+  await openPlace(page, 'documente');
+  await expectOpenPlace(page, 'documente');
+  await expect(page.getByTestId('documents-agreement')).toContainText('De semnat');
+  await expect(page.getByTestId('documents-sheets')).toHaveCount(0);
 
   await openPlace(page, 'account');
   await expect(page.getByTestId('account-address')).toHaveText(email);

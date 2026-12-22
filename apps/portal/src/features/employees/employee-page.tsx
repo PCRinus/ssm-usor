@@ -88,8 +88,7 @@ function EmployeeDetail({
           pending={
             requests.data &&
             pendingByRecord(
-              requests.data.items.filter((request) => request.employee.id === employeeId),
-              false
+              requests.data.items.filter((request) => request.employee.id === employeeId)
             )
           }
         />

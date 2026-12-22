@@ -7,6 +7,7 @@
 - Amended 2026-12-20 by [ADR 029](adr-029-billing-plans-and-trials.md#the-employees-download-in-the-portal): an employee downloads their own documents and data from Datele mele in one zip.
 - Amended 2026-12-22: the places of the portal open from a menu instead of a bar at the bottom; see the amendment below.
 - Amended 2026-12-22: _Datele mele_ is a part of _Contul meu_, not a place of its own; see the amendment below.
+- Amended 2026-12-22: _Documente_ is a place of its own and holds every file; _Instruiri_ keeps the history; see the amendment below.
 
 ## Context
 
@@ -138,4 +139,8 @@ The limit of four entries went with the bar. A client administrator who is also 
 
 ## Amendment (2026-12-22): Datele mele inside Contul meu
 
-A person looks at their data a few times a year, mostly to check it, so it does not need a place in the menu. _Contul meu_ opens with it: three rows, each with a page of its own, that say what is inside or what is not filled in, and a row that calls the provider about a mistake. The pages show what the sheets print, read-only, as decided above, and the employee's download of [ADR 029](adr-029-billing-plans-and-trials.md#the-employees-download-in-the-portal) moved with them. Everyone who is employed has them, an administrator too. The old address is not redirected: the portal has no users yet.
+A person looks at their data a few times a year, mostly to check it, so it does not need a place in the menu. _Contul meu_ opens with it: three rows, each with a page of its own, that say what is inside or what is not filled in, and a row that calls the provider about a mistake. The pages show what the sheets print, read-only, as decided above. Everyone who is employed has them, an administrator too. The old address is not redirected: the portal has no users yet.
+
+## Amendment (2026-12-22): a place for the documents
+
+A worker's files were spread over four pages: the sheets on _Instruiri_, the agreement on _Contul meu_, the download on _Datele mele_ ([ADR 029](adr-029-billing-plans-and-trials.md#the-employees-download-in-the-portal)) and the papers of an accident on _Acasă_ ([ADR 050](adr-050-work-accidents.md#the-workers-own-documents-in-the-portal)). They are now all on _Documente_, with the test sheets, for everyone who is employed, an administrator too. _Instruiri_ is left with what waits and what was done, and each training has a page. What the worker may see, and under which conditions, did not change.
