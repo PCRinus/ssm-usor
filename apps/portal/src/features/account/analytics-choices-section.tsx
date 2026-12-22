@@ -61,27 +61,18 @@ export function AnalyticsChoicesSection() {
           <Link
             to="/contul-meu/ce-vedem"
             data-testid="account-analytics-about"
-            className={cn(rowClass, 'min-h-14')}
+            className={rowClass}
           >
             <RowContent replayCopy title={t`Ce vedem și de ce`} />
           </Link>
         </li>
         <li>
-          <Link
-            to="/informare"
-            data-testid="account-privacy-notice"
-            className={cn(rowClass, 'min-h-14')}
-          >
+          <Link to="/informare" data-testid="account-privacy-notice" className={rowClass}>
             <RowContent replayCopy title={t`Cum folosim datele tale`} />
           </Link>
         </li>
         <li>
-          <a
-            href={privacyPolicyUrl}
-            target="_blank"
-            rel="noreferrer"
-            className={cn(rowClass, 'min-h-14')}
-          >
+          <a href={privacyPolicyUrl} target="_blank" rel="noreferrer" className={rowClass}>
             <RowContent replayCopy title={t`Politica de confidențialitate`} />
           </a>
         </li>

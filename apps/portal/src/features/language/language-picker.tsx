@@ -9,8 +9,7 @@ import {
   useSetPortalLanguage,
 } from '@/api/generated/api';
 import { type Locale, useRequestedLocale } from '@/app/i18n';
-import { Picker, type PickerLook, type PickerOption } from '@/components/picker';
-import { RowContent } from '@/components/rows';
+import { Picker, type PickerOption } from '@/components/picker';
 import type { Participation } from '@/features/participation/participation-context';
 import { useApiRequest } from '@/lib/request';
 
@@ -22,20 +21,14 @@ const options: PickerOption<Locale>[] = [
   { value: 'en', label: 'English', lang: 'en' },
 ];
 
-function LanguagePicker({
-  look = 'pill',
-  onChoose,
-}: {
-  look?: PickerLook;
-  onChoose: (locale: Locale) => void;
-}) {
+function LanguagePicker({ row, onChoose }: { row?: boolean; onChoose: (locale: Locale) => void }) {
   const { t, i18n } = useLingui();
   const requested = useRequestedLocale() ?? i18n.locale;
   const selected = options.find(({ value }) => value === requested) ?? options[0]!;
   const name = selected.label;
   return (
     <Picker
-      look={look}
+      {...(row && { rowTitle: t`Limba` })}
       testId="language"
       label={t`Limba: ${name}`}
       title={t`Alege limba`}
@@ -50,14 +43,8 @@ function LanguagePicker({
       value={selected.value}
       onChoose={onChoose}
     >
-      {look === 'row' ? (
-        <RowContent replayCopy title={t`Limba`} value={<span data-replay-copy>{name}</span>} />
-      ) : (
-        <>
-          <Globe aria-hidden="true" className="size-4.5" />
-          <span className="max-[22.5rem]:hidden">{name}</span>
-        </>
-      )}
+      <Globe aria-hidden="true" className="size-4.5" />
+      <span className="max-[22.5rem]:hidden">{name}</span>
     </Picker>
   );
 }
@@ -68,10 +55,10 @@ export function DeviceLanguagePicker() {
 
 export function ParticipantLanguagePicker({
   participation,
-  look = 'pill',
+  row,
 }: {
   participation: Participation;
-  look?: PickerLook;
+  row?: boolean;
 }) {
   const apiRequest = useApiRequest();
   const queryClient = useQueryClient();
@@ -105,5 +92,5 @@ export function ParticipantLanguagePicker({
     );
   }
 
-  return <LanguagePicker look={look} onChoose={choose} />;
+  return <LanguagePicker {...(row && { row })} onChoose={choose} />;
 }

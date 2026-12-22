@@ -1,6 +1,5 @@
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useIsDesktop } from '@ssm-usor/ui/hooks/use-mobile';
-import { cn } from '@ssm-usor/ui/lib/utils';
 import { Link } from '@tanstack/react-router';
 
 import { useGetPortalEmployeeData } from '@/api/generated/api';
@@ -85,7 +84,7 @@ function SettingsSection() {
   return (
     <Section title={t`Setări`}>
       <Rows>
-        <li className={cn(rowLayout, 'min-h-14')}>
+        <li className={rowLayout}>
           <RowContent
             replayCopy
             title={t`Intri cu`}
@@ -120,10 +119,10 @@ function SettingsSection() {
         {!desktop && (
           <>
             <li data-testid="account-language">
-              <ParticipantLanguagePicker look="row" participation={participation} />
+              <ParticipantLanguagePicker row participation={participation} />
             </li>
             <li data-testid="account-theme">
-              <ThemePicker look="row" />
+              <ThemePicker row />
             </li>
           </>
         )}

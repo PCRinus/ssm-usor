@@ -37,7 +37,7 @@ export function Rows({ testId, children }: { testId?: string; children: ReactNod
   );
 }
 
-export const rowLayout = 'flex w-full items-center gap-3 px-4 py-3 text-left';
+export const rowLayout = 'flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left';
 
 // For the link or the button around a RowContent.
 export const rowClass = `${rowLayout} transition-colors hover:bg-muted/50 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none focus-visible:ring-inset`;
