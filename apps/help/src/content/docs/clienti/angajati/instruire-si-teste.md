@@ -187,7 +187,7 @@ Panoul **Testare** arată starea testării, ce urmează, rezultatele și încerc
 Un test nu se trimite. Îl așteaptă pe lucrător de la sine, din momentul în care e îndeplinită condiția:
 
 - **Testul la angajare SSM** (TASSM), după ce înregistrezi instruirea introductiv-generală ținută în aplicație, pe care o încheie (HG 1425/2006, art. 89 alin. (1)).
-- **Testul la angajare SU** (TASU), după ce înregistrezi instruirea la locul de muncă ținută în aplicație. OMAI 712/2005 cere câte o verificare pe bază de teste: la sfârșitul instructajului introductiv-general (art. 14) și înainte de admiterea definitivă la lucru, după instructajul la locul de muncă (art. 20). Aplicația le acoperă deocamdată cu un singur test, după instruirea la locul de muncă.
+- **Testul la angajare SU** (TASU), după ce înregistrezi instruirea la locul de muncă ținută în aplicație. Aplicația acoperă cele două verificări cerute la angajare printr-un singur test (vezi [Cele trei teste](/teste/#cele-trei-teste)).
 - **Testul anual SU** (TPSU). OMAI 712/2005 cere o verificare anuală pe bază de test, consemnată în fișa individuală (art. 30); aplicația o cere la 12 luni de la ultimul test SU promovat, până lucrătorul îl promovează.
 
 În SSM nu există test periodic.
