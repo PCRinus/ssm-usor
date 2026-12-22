@@ -1,6 +1,6 @@
 ---
 title: 'Temperaturi extreme la locul de muncă: măsuri și program'
-description: 'Ce asigură angajatorul la caniculă și ger: pragurile de +37 °C și -20 °C, apă, ceai, pauze, program redus, plata timpului nelucrat și amenda.'
+description: 'Ce cere ordonanța pe caniculă și ger: pragurile de +37 °C și -20 °C, apă, ceai, pauze, program redus, plata timpului nelucrat și amenda.'
 lede: Afli ce le ceri clienților tăi la caniculă și la ger, cine stabilește măsurile și ce urmează când ele nu pot fi asigurate.
 topic: ssm
 published: 2026-12-08
@@ -100,7 +100,7 @@ Când scurtează ziua de lucru sau întrerupe colectiv lucrul, angajatorul stabi
 - **cu recuperare în următoarele 6 luni**: salariații își păstrează drepturile salariale avute anterior;
 - **fără recuperare**: salariații primesc drepturile salariale proporțional cu timpul efectiv lucrat.
 
-După caz, varianta o stabilesc ordonatorii de credite sau conducătorii instituțiilor finanțate din fonduri extrabugetare.
+La fel stabilesc aceste modalități, după caz, ordonatorii de credite sau conducătorii instituțiilor finanțate din fonduri extrabugetare.
 
 Pe durata întreruperii colective, contractele individuale de muncă **se mențin**, iar perioada este **vechime în muncă** (art. 9).
 
@@ -125,8 +125,8 @@ Verifică deci mai întâi dacă sunt la zi controalele medicale, cum sunt organ
 1. Fă lista clienților cu oameni care lucrează afară sau în spații foarte calde. Notează la fiecare cine stabilește măsurile și cu cine se pune de acord clientul când trebuie schimbat programul.
 2. Trimite-i fiecăruia o propunere cu apa și ceaiul deja calculate, locul de pauză și variantele de program, ca s-o discute înainte de caniculă sau de ger.
 
-## Dacă ești angajator și ai oameni care lucrează afară
+## Dacă ești angajator și ai oameni expuși la caniculă sau ger
 
-Urmărește prognoza, direct sau prin persoana care se ocupă de protecția muncii în firma ta. Pregătește din timp ce trebuie să primească oamenii: apă, dușuri și pauze la umbră pe caniculă, ceai fierbinte și un loc în care să se încălzească pe ger, echipament de protecție în ambele cazuri.
+Urmărește prognoza, direct sau prin persoana care se ocupă de protecția muncii în firma ta. Pregătește din timp ce trebuie să primească oamenii. Pe caniculă: apă minerală, dușuri, pauze la umbră și echipament de protecție. Pe ger, cei care lucrează afară primesc ceai fierbinte, echipament de protecție și un loc în care să se încălzească.
 
 Vorbește de pe acum cu reprezentanții sindicatului sau cu reprezentanții aleși ai salariaților despre program, ca să nu începeți discuția în a doua zi de caniculă. Dacă ai un serviciu extern de securitate și sănătate în muncă, cere-i o propunere de măsuri pentru fiecare punct de lucru.
