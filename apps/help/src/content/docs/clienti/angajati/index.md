@@ -37,7 +37,7 @@ sources:
 
 Aici ții evidența lucrătorilor unui client. Pe baza ei se întocmesc fișele individuale de instruire, se dau testele din portal și se cer semnăturile.
 
-Adaugă lucrătorii [din formular](/clienti/angajati/adaugare-si-editare/) sau, cu AI, [din fotografiile fișelor lor de instruire](/clienti/import/#importul-lucrătorilor-din-fișe). Când un lucrător pleacă, [trece-l la foști](/clienti/angajati/plecare/).
+Adaugă lucrătorii [din formular](/clienti/angajati/adaugare-si-editare/) sau, cu AI, [din fotografiile fișelor lor de instruire](/clienti/import/angajati/). Când un lucrător pleacă, [trece-l la foști](/clienti/angajati/plecare/).
 
 ## Starea instruirii
 

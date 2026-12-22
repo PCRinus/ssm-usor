@@ -37,7 +37,7 @@ sources:
   - supabase/migrations/20261118100000_client_list_filters.sql
 ---
 
-Un client este o firmă pentru care lucrezi. Adaugă un client cu **Adaugă cu AI**, dacă ai deja dosarul lui SSM și SU (vezi [Importul](/clienti/import/)), sau cu **Adaugă manual** (vezi [Adăugarea și modificarea unui client](/clienti/adaugare-si-modificare/)).
+Un client este o firmă pentru care lucrezi. Adaugă un client cu **Adaugă cu AI**, dacă ai deja dosarul lui SSM și SU (vezi [Importul unui client](/clienti/import/client/)), sau cu **Adaugă manual** (vezi [Adăugarea și modificarea unui client](/clienti/adaugare-si-modificare/)).
 
 Firmele cu care discuți și care nu sunt încă clienți au lista lor, [Oferte](/oferte/).
 

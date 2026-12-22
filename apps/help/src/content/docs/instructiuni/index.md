@@ -98,4 +98,4 @@ Documentele emise cu o versiune mai veche apar cu **Instrucțiuni actualizate** 
 
 ## Instrucțiunile din documentația importată
 
-La importul unui client din documentație, aplicația citește separat instrucțiunile proprii din pachet și le propune pentru bibliotecă, cu posturile lor. Le verifici în pagina importului, la **Instrucțiuni proprii**, după crearea clientului (vezi [Importul din documente](/clienti/import/#instrucțiunile-proprii-din-documentație)).
+La importul unui client din documentație, aplicația citește separat instrucțiunile proprii din pachet și le propune pentru bibliotecă, cu posturile lor. Le verifici în pagina importului, la **Instrucțiuni proprii**, după crearea clientului (vezi [Instrucțiunile proprii din documente](/clienti/import/instructiuni-si-evaluari/#instrucțiunile-proprii-din-documente)).

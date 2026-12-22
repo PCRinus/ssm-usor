@@ -56,6 +56,7 @@ function group(label, directory, subgroups = []) {
 }
 
 const clientAreas = [
+  { label: 'Importuri AI', directory: 'import' },
   { label: 'Detalii', directory: 'detalii' },
   { label: 'Mijloace de apărare', directory: 'mijloace-de-aparare' },
   { label: 'Lucrători', directory: 'angajati' },

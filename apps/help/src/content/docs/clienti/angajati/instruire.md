@@ -106,7 +106,7 @@ Pentru instruirile ținute anterior pe hârtie, bifează **Transcrisă de pe fi�
 
 Pentru termene corecte ajung instruirile la angajare și ultima instruire periodică. Semnăturile rămân pe fișa pe hârtie, așa că aplicația nu cere semnături electronice. Nu cere nici [testul la angajare](/clienti/angajati/teste/#după-o-instruire-de-pe-fișa-pe-hârtie), consemnat și el pe hârtie.
 
-Poți transcrie astfel și instruirile unui fost lucrător. Scanul fișei pe hârtie îl încarci pe tabul **Documente**. Dacă ai fișele mai multor lucrători, folosește [importul din fișe](/clienti/import/#importul-lucrătorilor-din-fișe).
+Poți transcrie astfel și instruirile unui fost lucrător. Scanul fișei pe hârtie îl încarci pe tabul **Documente**. Dacă ai fișele mai multor lucrători, folosește [importul din fișe](/clienti/import/angajati/).
 
 ## Modificarea și ștergerea unei instruiri
 
