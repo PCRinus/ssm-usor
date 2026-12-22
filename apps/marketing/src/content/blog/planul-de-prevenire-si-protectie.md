@@ -1,9 +1,10 @@
 ---
 title: 'Planul de prevenire și protecție: ce conține și cine îl semnează'
-description: Ce trebuie să conțină planul de prevenire și protecție după anexa nr. 7, cine îl elaborează și semnează, când îl revizuiești și ce amendă riști fără el.
-lede: Afli ce coloane trebuie să aibă planul tău, pe cine consulți, ce semnezi și cum ții planul la zi.
+description: Ce coloane are planul de prevenire și protecție, cine îl întocmește și îl semnează, când se revizuiește și ce amendă riști dacă lipsește.
+lede: Afli ce scrii în fiecare coloană, cui dai planul la analizat, cine îl semnează și cum duci la capăt măsurile din el.
 topic: ssm
 published: 2026-12-19
+updated: 2026-12-22
 sources:
   - act: lege-319-2006
     portalId: 73772
@@ -30,99 +31,109 @@ image:
   sourceUrl: https://pixabay.com/photos/meeting-business-architect-office-2284501/
 ---
 
-Dacă ai salariați, ai nevoie de un plan de prevenire și protecție. Tu îl semnezi și îl aplici în firmă. Pentru riscurile găsite la evaluare, treci în plan măsurile, fiecare cu un termen și cu un om care răspunde de ea.
+Ai evaluarea riscurilor, iar acum ai pe birou și planul de prevenire și protecție. Citește-l înainte să îl semnezi, pentru că tot tu trebuie să îl aplici.
 
-## La ce folosește planul și de unde pornește
+Planul adună măsurile tehnice, sanitare, organizatorice și de altă natură prin care îi ferești pe lucrători de accidente de muncă și de boli profesionale. Legea securității și sănătății în muncă (SSM) nr. 319/2006 îți cere să îl întocmești pe baza evaluării riscurilor și să îl aplici potrivit condițiilor de muncă din firma ta (art. 13 lit. b). Detaliile sunt în Normele metodologice aprobate prin H.G. nr. 1425/2006.
 
-Ca angajator, trebuie să ai o evaluare a riscurilor pentru securitatea și sănătatea în muncă (SSM), inclusiv pentru grupurile sensibile la riscuri specifice. Tot tu decizi ce măsuri de protecție iei și, după caz, ce echipament de protecție folosesc oamenii (art. 12 alin. 1 lit. a și b din Legea nr. 319/2006 a securității și sănătății în muncă).
+## De la evaluarea riscurilor la plan
 
-Planul adună aceste măsuri: tehnice, sanitare, organizatorice și de altă natură. Îl întocmești pe baza evaluării riscurilor și îl aplici potrivit condițiilor de muncă din firma ta (art. 13 lit. b din Legea nr. 319/2006). Normele metodologice aprobate prin H.G. nr. 1425/2006 descriu pașii (art. 46 alin. 2–3):
+Evaluarea îți arată ce riscuri există la fiecare loc de muncă, iar planul spune ce faci în privința lor. Trebuie să ai evaluarea făcută, inclusiv pentru grupurile sensibile la riscuri specifice. Tot tu decizi ce măsuri de protecție iei și, după caz, ce echipament de protecție folosesc oamenii (art. 12 alin. 1 lit. a și b din Legea nr. 319/2006).
 
-1. Pentru fiecare loc de muncă sau post de lucru, pornești de la riscurile evaluate și stabilești măsurile de prevenire și protecție: tehnice, organizatorice, igienico-sanitare și de altă natură.
-2. Analizezi măsurile și stabilești de câți oameni și de ce resurse materiale ai nevoie ca să le pui în aplicare.
+Stabilești măsurile necesare pentru fiecare loc de muncă sau post de lucru evaluat. Le analizezi, apoi vezi de ce oameni și de ce resurse materiale ai nevoie ca să le pui în aplicare (art. 46 alin. 2–3).
 
-După evaluare, dacă este necesar, măsurile de prevenire și metodele de lucru și de producție pe care le aplici trebuie să îmbunătățească securitatea și protecția sănătății lucrătorilor. În acest caz, le integrezi în toate activitățile firmei, la toate nivelurile ierarhice (art. 7 alin. 4 lit. b din Legea nr. 319/2006). Măsurile de SSM nu pot crea în nicio situație obligații financiare pentru lucrători (art. 7 alin. 6 din Legea nr. 319/2006).
+Alegi măsurile după principiile generale de prevenire din lege (art. 7 alin. 3 din Legea nr. 319/2006). Printre ele:
 
-Când primești evaluarea riscurilor, pune-o lângă plan și verifică măsurile stabilite pentru fiecare post.
+- eviți riscurile;
+- combați riscurile la sursă;
+- înlocuiești ce este periculos cu ceva nepericulos sau mai puțin periculos;
+- pui protecția colectivă înaintea celei individuale.
 
-## Ce coloane trebuie să aibă planul
+**Măsurile de SSM nu îi pot costa nimic pe lucrători**, în nicio situație (art. 7 alin. 6 din Legea nr. 319/2006).
 
-Planul cuprinde **cel puțin** informațiile din anexa nr. 7 la norme (art. 46 alin. 4). Poți adăuga detalii. Anexa are următoarele coloane:
+## Ce conține planul de prevenire și protecție
 
-- coloana 0: Nr. crt.
-- coloana 1: Loc de muncă/post de lucru
-- coloana 2: Riscuri evaluate
-- coloana 3: Măsuri tehnice
-- coloana 4: Măsuri organizatorice
-- coloana 5: Măsuri igienico-sanitare
-- coloana 6: Măsuri de altă natură
-- coloana 7: Acțiuni în scopul realizării măsurii
-- coloana 8: Termen de realizare
-- coloana 9: Persoana care răspunde de realizarea măsurii
-- coloana 10: Observații
+Planul trebuie să cuprindă **cel puțin informațiile din formularul din anexa nr. 7** la norme (art. 46 alin. 4). Poți adăuga și altele. Exemplele din listă sunt inventate, pentru un depozit în care se udă pardoseala de la intrare când plouă:
 
-Sub tabel, formularul are mențiunile „Avizat”, „Angajator” și „CSSM” (comitetul de securitate și sănătate în muncă).
+- Coloana 0, „Nr. crt.”: numărul rândului.
+- Coloana 1, „Loc de muncă/post de lucru”: locul sau postul la care se referă rândul, de exemplu intrarea în depozit.
+- Coloana 2, „Riscuri evaluate”: riscul găsit acolo la evaluare, de exemplu alunecarea pe pardoseala udă.
+- Coloana 3, „Măsuri tehnice”: de exemplu, un covor antiderapant la intrare.
+- Coloana 4, „Măsuri organizatorice”: de exemplu, stabilești cine șterge pardoseala în zilele ploioase.
+- Coloana 5, „Măsuri igienico-sanitare”: ce ține de igienă și de sănătate.
+- Coloana 6, „Măsuri de altă natură”: ce nu intră în celelalte trei categorii.
+- Coloana 7, „Acțiuni în scopul realizării măsurii”: pașii prin care pui măsura în aplicare, de exemplu ceri o ofertă, cumperi covorul și îl montezi.
+- Coloana 8, „Termen de realizare”: până când trebuie să fie gata.
+- Coloana 9, „Persoana care răspunde de realizarea măsurii”: omul care se ocupă de ea.
+- Coloana 10, „Observații”: ce mai ai de notat, de exemplu data la care ai montat covorul.
 
-Ca sfat de lucru, treci o dată concretă în coloana 8 și numele persoanei responsabile în coloana 9.
+Ca sfat de lucru, scrie în coloana 8 o dată exactă și în coloana 9 numele unui om. Evită „cât mai repede” și „conducerea”.
 
-## Cine scrie planul, pe cine consulți și cine semnează
+Sub tabel, formularul are mențiunile „Avizat CSSM” și „Angajator”. CSSM este comitetul de securitate și sănătate în muncă.
 
-Planul face parte din activitățile de prevenire și protecție: îl întocmești, îl aplici, urmărești cum se aplică și îl actualizezi (art. 15 alin. 1 pct. 2). Poți organiza aceste activități astfel (art. 14):
+## Cine întocmește planul?
 
-- le preiei chiar tu, în condițiile prevăzute de lege;
-- desemnezi unul sau mai mulți lucrători care să se ocupe de ele;
-- înființezi unul sau mai multe servicii interne de prevenire și protecție;
-- apelezi la un serviciu extern de prevenire și protecție.
+Obligația de a întocmi planul este a ta (art. 46 alin. 1). Poți organiza activitățile de prevenire și protecție în mai multe feluri (art. 14):
 
-Serviciul extern (art. 14 lit. d) poate întocmi planul ca parte din aceste activități (art. 15 alin. 1 pct. 2). Răspunderea pentru SSM rămâne a ta (art. 6 alin. 2 din Legea nr. 319/2006). Citește planul rând cu rând și întreabă ce nu înțelegi înainte să-l semnezi.
+- te ocupi chiar tu de ele, în condițiile prevăzute de lege;
+- desemnezi unul sau mai mulți lucrători;
+- înființezi unul sau mai multe servicii interne, adică structuri din propria firmă;
+- apelezi la servicii externe, adică la specialiști din afara firmei.
 
-Pui planul la dispoziția lucrătorilor și/sau a reprezentanților lor ori a CSSM, după caz, ca să îl analizeze. Planul trebuie **semnat de tine, ca angajator** (art. 46 alin. 5).
+Planul intră și el aici: trebuie scris, aplicat, urmărit și actualizat (art. 15 alin. 1 pct. 2). Un serviciu extern îți poate scrie planul, dar **răspunderea pentru securitatea și sănătatea în muncă rămâne la tine** (art. 6 alin. 2 din Legea nr. 319/2006).
 
-Discuți cu lucrătorii și/sau cu reprezentanții lor toate problemele de securitate și sănătate în muncă, iar ei au dreptul să facă propuneri (art. 18 alin. 1–2 din Legea nr. 319/2006). La orice măsură care ar avea un impact important asupra securității și sănătății în muncă, îi implici în mod echilibrat sau îi consulți dinainte și în timp util (art. 18 alin. 3 lit. a din Legea nr. 319/2006). Reprezentanții lucrătorilor cu răspunderi specifice în SSM îți pot cere să iei măsuri și îți pot face propuneri ca să reduci riscurile sau să elimini sursele de pericol (art. 18 alin. 4 din Legea nr. 319/2006).
+Spune-i celui care scrie planul ce buget ai și pe cine te poți baza, ca să propună termene realiste. Întreabă tot ce nu înțelegi înainte să semnezi.
 
-În firmele care au CSSM, comitetul analizează planul și face propuneri pentru el (art. 67 lit. a). Tot comitetul analizează propunerile lucrătorilor despre prevenirea accidentelor de muncă și a îmbolnăvirilor profesionale și propune să fie introduse în plan (art. 67 lit. i).
+## Cui dai planul la analizat și cine îl semnează
 
-Pune planul la dispoziția celor care îl analizează din timp, cât încă poți schimba măsurile și termenele fără să o iei de la capăt.
+Trebuie să dai planul la analizat lucrătorilor și/sau reprezentanților lor ori CSSM, după caz, și **să îl semnezi tu, ca angajator** (art. 46 alin. 5).
 
-## Când trebuie să revizuiești planul
+E bine să îl dai întâi la analizat și să îl semnezi după aceea, ca să nu refaci un plan deja semnat. Întreabă-i pe oameni ce nu merge la locul lor de muncă și ce ar face altfel.
 
-Revizuiești planul în trei situații (art. 46 alin. 1):
+Lucrătorii și/sau reprezentanții lor au dreptul să facă propuneri. Dacă o măsură ar avea un impact important asupra securității și sănătății în muncă, îi implici în mod echilibrat sau îi consulți din timp, înainte să o iei (art. 18 alin. 2 și alin. 3 lit. a din Legea nr. 319/2006).
 
-- ori de câte ori se schimbă condițiile de muncă;
+Reprezentanții lucrătorilor cu răspunderi specifice în SSM îți pot cere să iei măsuri și îți pot face propuneri ca să reduci riscurile (art. 18 alin. 4 din Legea nr. 319/2006). Ei pot însoți persoana care evaluează riscurile și pot urmări dacă măsurile din plan sunt duse la capăt (art. 56 lit. b și e).
+
+Dacă ai CSSM, comitetul analizează planul și face propuneri. Analizează și propunerile lucrătorilor despre prevenirea accidentelor de muncă și a bolilor profesionale sau despre îmbunătățirea condițiilor de muncă și propune să le treci în plan. Tot el urmărește cum se aplică planul, dacă ai alocat mijloacele necesare și cât au îmbunătățit ele condițiile de muncă (art. 67 lit. a, b și i).
+
+## Când revizuiești planul de prevenire și protecție
+
+Revizuiești planul în **trei situații** (art. 46 alin. 1):
+
+- ori de câte ori se modifică condițiile de muncă;
 - când apar riscuri noi;
-- după ce se produce un eveniment.
+- după ce s-a produs un eveniment.
 
-Legea îți cere să urmărești cum poți adapta măsurile de securitate și sănătate la schimbările din firmă, ca să îmbunătățești situația existentă (art. 7 alin. 2 din Legea nr. 319/2006).
+Evaluarea riscurilor are propria listă. O revizuiești **cel puțin** în aceste situații (art. 15 alin. 3):
 
-Evaluarea riscurilor are propria listă de situații în care se revizuiește (art. 15 alin. 3):
+- se schimbă tehnologia, echipamentele de muncă, substanțele ori preparatele chimice folosite sau amenajarea locurilor ori a posturilor de muncă;
+- s-a produs un eveniment;
+- constați că ai omis un risc sau apare unul nou;
+- pe post ajunge un lucrător dintr-un grup sensibil la riscuri specifice;
+- se execută lucrări speciale.
 
-- schimbări de tehnologie, de echipamente de muncă, de substanțe sau preparate chimice ori de amenajare a locurilor de muncă;
-- după ce se produce un eveniment;
-- riscuri omise sau riscuri noi;
-- un post de lucru folosit de un lucrător dintr-un grup sensibil la riscuri specifice;
-- lucrări speciale.
+Anunță din timp persoana care se ocupă de SSM când vrei să cumperi un utilaj, să muți un atelier sau să schimbi un produs chimic. Dacă trebuie să revizuiți și evaluarea, și planul, începeți cu evaluarea, pentru că planul se bazează pe ea.
 
-Ori de câte ori se revizuiește evaluarea, verifică dacă măsurile din plan mai acoperă riscurile. Când cumperi o mașină nouă, muți un atelier sau schimbi un produs chimic, anunță chiar atunci persoana care se ocupă de prevenire în firma ta.
+## Cum duci la capăt măsurile din plan
 
-## Cum ții planul la zi, măsură cu măsură
+Trece termenele în calendarul firmei. Cu câteva zile înainte de fiecare termen, întreabă-l pe responsabil cum stă treaba. Când măsura e gata, notează data la „Observații” și păstrează o dovadă, de exemplu factura sau o fotografie.
 
-Legea îți cere să aplici planul (art. 13 lit. b din Legea nr. 319/2006). Trebuie să iei măsurile necesare ca toți lucrătorii să cunoască și să aplice măsurile din plan și să verifici că o fac. Te ocupi de asta prin lucrătorii desemnați, prin propria competență sau prin servicii externe (art. 13 lit. f din Legea nr. 319/2006).
+Trebuie să te ocupi ca toți lucrătorii să cunoască și să aplice măsurile din plan și să verifici că o fac: direct, prin lucrătorii desemnați sau prin servicii externe (art. 13 lit. f din Legea nr. 319/2006). Cine face controalele interne la locurile de muncă îți comunică în scris ce deficiențe a găsit și ce măsuri propune (art. 15 alin. 1 pct. 17). Ține aceste informări lângă plan. Dacă arată că a apărut un risc nou, revizuiești planul.
 
-Prin activitățile de prevenire și protecție verifici și că toți lucrătorii și-au însușit măsurile din plan și le aplică (art. 15 alin. 1 pct. 5). Tot aici intră controalele interne la locurile de muncă. Cei care le fac îți comunică în scris ce deficiențe au găsit și ce măsuri propun ca să le remedieze (art. 15 alin. 1 pct. 17). Păstrează aceste informări lângă plan. Dacă o deficiență scoate la iveală un risc nou, revizuiești planul (art. 46 alin. 1).
+La un control, trebuie să le prezinți inspectorilor de muncă documentele pe care ți le cer și să aplici măsurile pe care le dispun (art. 13 lit. m și n din Legea nr. 319/2006). Notează-ți și la acestea un termen și un responsabil.
 
-La urmărirea măsurilor din plan participă și reprezentanții lucrătorilor și CSSM:
+Dacă ai CSSM, îi prezinți **cel puțin o dată pe an** un raport scris despre situația SSM. Treci în el ce ai făcut în anul încheiat, cât de eficiente au fost măsurile luate și ce propui pentru planul din anul următor. Trimiți raportul, avizat de membrii comitetului, la inspectoratul teritorial de muncă (ITM) **în termen de 10 zile** (art. 69).
 
-- reprezentanții lucrătorilor cu răspunderi specifice în SSM pot urmări dacă măsurile din plan sunt duse la îndeplinire (art. 56 lit. e);
-- CSSM urmărește cum se aplică planul, dacă ai alocat mijloacele necesare și în ce măsură acestea au îmbunătățit condițiile de muncă (art. 67 lit. b).
+## Ce amenzi riști
 
-Dacă ai CSSM, îi prezinți **cel puțin o dată pe an** un raport scris. În raport descrii situația SSM, ce ai făcut în anul încheiat și ce rezultate ai obținut. Incluzi și propunerile pentru planul de prevenire și protecție de anul următor (art. 69 alin. 1). Comitetul dezbate raportul (art. 67 lit. l). Trimiți raportul avizat de membrii CSSM inspectoratului teritorial de muncă (ITM) **în termen de 10 zile** (art. 69 alin. 2).
+Amenzile sunt în art. 39 din Legea nr. 319/2006:
 
-La un control, prezinți documentele și dai informațiile pe care ți le cer inspectorii de muncă (art. 13 lit. m din Legea nr. 319/2006). Trebuie să aplici măsurile pe care ți le dispun la control sau la cercetarea unui eveniment (art. 13 lit. n din Legea nr. 319/2006). Notează-le pe o listă separată, cu termenul și persoana care se ocupă de fiecare.
+- **5.000–10.000 lei** dacă nu ai întocmit planul pe baza evaluării riscurilor sau nu îl aplici (alin. 2);
+- **4.000–8.000 lei** dacă nu te ocupi ca toți lucrătorii să cunoască și să aplice măsurile din plan sau nu verifici că o fac (alin. 4);
+- **4.000–8.000 lei** dacă nu ai evaluarea riscurilor sau nu ai decis ce măsuri de protecție iei (alin. 4);
+- **3.500–7.000 lei** dacă îi pui pe lucrători să plătească măsurile de SSM (alin. 5).
 
-Când se apropie termenul din coloana 8, întreabă persoana din coloana 9 cum stă treaba. După ce măsura e gata, păstrează o dovadă a ceea ce s-a făcut.
+## De unde începi
 
-## Ce amendă riști fără plan
+Dacă nu ai încă un plan, cere-l acum persoanei care se ocupă de SSM în firma ta. Dacă îl ai deja, pune-l lângă evaluarea riscurilor. Caută în coloana 2 câteva riscuri din evaluare, citește rândurile până la capăt și completează ce lipsește.
 
-Dacă nu întocmești planul pe baza evaluării riscurilor sau nu îl aplici, amenda este de **5.000–10.000 lei** (art. 39 alin. 2 din Legea nr. 319/2006). Riști **4.000–8.000 lei** dacă nu iei măsurile necesare ca lucrătorii să cunoască și să aplice măsurile din plan sau nu verifici că o fac. Aceeași amendă o riști dacă nu ai evaluarea riscurilor sau nu decizi măsurile de protecție (art. 39 alin. 4 din Legea nr. 319/2006).
-
-Dacă încă nu ai un plan, cere-l acum persoanei care se ocupă de prevenire în firma ta și păstrează-l lângă evaluarea riscurilor. Dacă ai deja un plan, verifică în coloanele 8 și 9 dacă lipsește vreun termen sau vreo persoană responsabilă și completează rândurile respective.
+După ce ai dat planul la analizat și l-ai semnat, trimite-i fiecărui responsabil rândurile de care se ocupă.
