@@ -668,10 +668,6 @@ function administeredClient(c: Context<ApiEnv>, participantId: string) {
   return participation.clientId;
 }
 
-type AgreementListRow = AgreementRow & {
-  employees: { id: string; last_name: string; first_name: string };
-};
-
 export const listPortalSigningAgreements: RouteHandler<
   typeof listPortalSigningAgreementsRoute,
   ApiEnv
@@ -698,7 +694,7 @@ export const listPortalSigningAgreements: RouteHandler<
         .range(from, to),
     'portal signing agreements'
   );
-  const items = (data as unknown as AgreementListRow[])
+  const items = data
     .map((row) => ({
       employee: {
         id: row.employees.id,

@@ -149,7 +149,7 @@ const readSinceFields = new Set<string>([
 ]);
 
 function laterFields<const K extends string, T extends z.ZodType>(names: readonly K[], field: T) {
-  const defaulted = (field as unknown as z.ZodType<Field<unknown>>).default({ options: [] });
+  const defaulted = (field as z.ZodType<Field<unknown>>).default({ options: [] });
   return z.object(
     Object.fromEntries(
       names.map((name) => [name, readSinceFields.has(name) ? defaulted : field])

@@ -224,7 +224,7 @@ export async function ownAccidentDocuments(
       )
     );
   }
-  for (const accident of cases.data as unknown as VictimCase[]) {
+  for (const accident of cases.data) {
     const victim = accident.mine[0];
     // After a death the copies go to the family, who have no portal account (ADR 050).
     if (!victim || victim.consequence === 'death') continue;

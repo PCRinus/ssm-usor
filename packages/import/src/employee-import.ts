@@ -517,7 +517,7 @@ export function toEmployeeProposal(input: EmployeeImportInput): EmployeeImportPr
     people.push({
       id,
       pageIds,
-      fields: fields as unknown as SheetPersonFields,
+      fields: fields as SheetPersonFields,
       cnpCorrection,
       existing: found ? { employeeId: found.employee.id, matchedBy: found.matchedBy } : null,
       jobTitleId: null,

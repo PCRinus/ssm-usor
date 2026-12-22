@@ -57,12 +57,7 @@ import {
 import { sessionEvidence } from './evidence';
 import { createSigningIdentities } from './identities';
 import { backupProducer, publishPdf } from './pdf-publication';
-import {
-  printedSlot,
-  printedTestSheetSlot,
-  type RecordSigners,
-  type TestSheetSigners,
-} from './printed-signers';
+import { printedSlot, printedTestSheetSlot, type RecordSigners } from './printed-signers';
 import type {
   createMySigningSessionRoute,
   createPortalSigningSessionRoute,
@@ -598,7 +593,7 @@ async function signRecordRequest(c: Context<ApiEnv>, request: RequestForSigning,
     .eq('id', recordId)
     .maybeSingle();
   if (record.error || !record.data) throw new ApiError('service_unavailable');
-  const row = record.data as unknown as RecordForSigning;
+  const row = record.data as RecordForSigning;
   if (row.clients.archived_at) throw archivedClientError();
   const printed = printedSlot(slot, row);
 
@@ -616,11 +611,6 @@ async function signRecordRequest(c: Context<ApiEnv>, request: RequestForSigning,
   return { employeeId: row.employee_id };
 }
 
-type SheetForSigning = TestSheetSigners & {
-  employee_id: string;
-  clients: { archived_at: string | null };
-};
-
 async function signTestSheetRequest(
   c: Context<ApiEnv>,
   request: RequestForSigning,
@@ -637,7 +627,7 @@ async function signTestSheetRequest(
     .eq('id', request.test_sheet_id!)
     .maybeSingle();
   if (read.error || !read.data) throw new ApiError('service_unavailable');
-  const sheet = read.data as unknown as SheetForSigning;
+  const sheet = read.data;
   if (sheet.clients.archived_at) throw archivedClientError();
   const printed = printedTestSheetSlot(slot, sheet);
   if (!printed.name) throw requestNotPending();

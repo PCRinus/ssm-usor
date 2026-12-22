@@ -240,6 +240,6 @@ export const listEquipmentSuggestions: RouteHandler<
     .order('updated_at', { ascending: false })
     .limit(1000);
   if (error) throw fromDatabaseError(error, 'list equipment suggestions');
-  const values = (data as unknown as Record<string, string>[]).map((row) => row[field]!);
+  const values = (data as Record<string, string>[]).map((row) => row[field]!);
   return c.json({ items: pickSuggestions(values, query) }, 200);
 };

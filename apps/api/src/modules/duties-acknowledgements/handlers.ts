@@ -300,7 +300,7 @@ type PrintedSnapshot = {
 // The template holds the duties' fixed wording, which the snapshot does not: once a deploy changes
 // it, the sheet would print duties the issued revision never said.
 async function requireIssuedWording(annex: PrintedDutyAnnex, state: StateRow) {
-  const today = await ssmDutiesFingerprints([annex as unknown as DutyAnnexContext]);
+  const today = await ssmDutiesFingerprints([annex as DutyAnnexContext]);
   const roleToday = new Map(today.roles.map((role) => [role.role, role.fingerprint]));
   const unchanged =
     today.annexes[0]?.fingerprint === state.annex_fingerprint &&

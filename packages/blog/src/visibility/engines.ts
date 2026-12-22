@@ -243,7 +243,7 @@ export function createSearchClient({
     const texts: string[] = [];
     const urls = new Set<string>();
 
-    for (const block of message.content as unknown as Record<string, unknown>[]) {
+    for (const block of message.content) {
       if (block.type === 'text' && typeof block.text === 'string') {
         texts.push(block.text);
         const citations = Array.isArray(block.citations) ? block.citations : [];
@@ -259,9 +259,7 @@ export function createSearchClient({
       }
     }
 
-    const serverUsage = (
-      message.usage as unknown as { server_tool_use?: { web_search_requests?: number } }
-    ).server_tool_use;
+    const serverUsage = message.usage.server_tool_use;
     const searchCalls = serverUsage?.web_search_requests ?? 0;
     const citedUrls = [...urls];
     const costUsd =

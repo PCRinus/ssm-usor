@@ -172,7 +172,7 @@ export async function employeeTestSheets(
     .order('generated_at')
     .order('id');
   if (error) throw fromDatabaseError(error, 'employee test sheets');
-  return data as unknown as EmployeeTestSheetRow[];
+  return data as EmployeeTestSheetRow[];
 }
 
 async function drawTestSheet(deps: TestSheetDeps, result: ResultRow) {
@@ -452,13 +452,7 @@ async function examinerCandidates(admin: AdminClient, result: ResultRow): Promis
       name: row.full_name ?? '',
       member: true,
     })),
-    ...(
-      participants as unknown as {
-        user_id: string;
-        full_name: string | null;
-        employees: { last_name: string; first_name: string } | null;
-      }[]
-    ).map((row) => ({
+    ...participants.map((row) => ({
       accountId: row.user_id,
       name: row.employees
         ? `${row.employees.last_name} ${row.employees.first_name}`

@@ -77,7 +77,7 @@ export async function loadStatement(admin: AdminClient, statementId: string) {
     .eq('id', data.organization_id)
     .single();
   if (organization.error) throw fromDatabaseError(organization.error, 'read organization name');
-  const loaded = data as unknown as Omit<LoadedStatement, 'organizationName' | 'branding'>;
+  const loaded = data as Omit<LoadedStatement, 'organizationName' | 'branding'>;
   const teamIds = loaded.work_accident_cases.work_accident_commission_members.flatMap((member) =>
     member.user_id ? [member.user_id] : []
   );

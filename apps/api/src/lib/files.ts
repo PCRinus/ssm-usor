@@ -68,7 +68,7 @@ function setCachedTemplate(key: string, bytes: Uint8Array) {
 
 function workerDefaultCache(): Cache | null {
   if (typeof caches === 'undefined' || !('default' in caches)) return null;
-  return (caches as unknown as { default?: Cache }).default ?? null;
+  return (caches as { default?: Cache }).default ?? null;
 }
 
 function templateEdgeCacheKey(supabaseUrl: string, path: string) {

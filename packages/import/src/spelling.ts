@@ -129,7 +129,7 @@ interface Item {
 }
 
 function correctValue<T extends Item>(item: T, field: keyof T & string, sources = item.sources) {
-  const values = item as unknown as Record<string, unknown>;
+  const values = item as Record<string, unknown>;
   const written = values[field];
   if (typeof written !== 'string') return;
   const { value, spelling } = correctSpelling(written, sources);
