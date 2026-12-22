@@ -216,8 +216,8 @@ export function EquipmentCard({
             )
           }
         >
-          Postul nu necesită echipament individual de protecție. Lista internă de dotare îl lasă
-          deoparte.
+          Postul nu necesită echipament individual de protecție. Lista internă de dotare îl trece la
+          posturile fără echipament.
         </Notice>
       ) : items.length === 0 ? (
         <EmptyState

@@ -187,4 +187,6 @@ Instruirile înregistrate nu se schimbă când modifici datele lucrătorului: fi
 
 Când lucrătorul trece pe alt post, apasă **Schimbă postul…** pe pagina lui. Noul post aduce alte riscuri, alt echipament și, poate, alt interval de instruire. Dacă are și alte atribuții SSM, lucrătorul [semnează din nou fișa atribuțiilor](/clienti/angajati/fise-si-atributii/#de-semnat-din-nou).
 
+Dacă i se schimbă și locul de muncă din firmă, lucrătorul face din nou instruirea SSM la locul de muncă (HG 1425/2006, art. 90 alin. (2)). Aplicația nu o cere singură, așa că [înregistreaz-o tu](/clienti/angajati/instruire/#înregistrarea-unei-instruiri).
+
 Funcția din contract se schimbă odată cu postul doar dacă avea același nume cu el. Dacă s-a schimbat și contractul, scrie noua funcție în fereastra în care schimbi postul.
