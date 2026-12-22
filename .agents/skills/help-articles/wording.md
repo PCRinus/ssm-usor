@@ -83,4 +83,4 @@ The new one has about 150:
 >
 > Praful de lemn de esență tare este cancerigen (HG 1093/2006, anexa 1, pct. A.5; HG 1218/2006, anexa 4, nr. 18). Dacă este amestecat cu alt praf de lemn, valoarea-limită a esenței tari se aplică întregului amestec (HG 1218/2006, anexa 4, nota 3).
 
-What stayed: the answer first, every substance that counts, every citation, and what does not count. What went: the synonyms the app also recognises, the list of softwood species, and how it reads „fără” and „non”. Those became two instructions about what to write.
+What stayed: the answer first, every substance that counts, every citation, and what does not count. What went: the synonyms the app also recognises, the list of softwood species, and how it reads „fără” and „non”. The rest of how it reads the text became two instructions about what to write.
