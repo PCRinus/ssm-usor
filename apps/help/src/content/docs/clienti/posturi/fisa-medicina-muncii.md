@@ -74,7 +74,7 @@ Pe pagina postului, în secțiunea **Fișa pentru medicina muncii**, răspunzi l
 - **2 sugestii**: fișa este completă, dar datele postului mai propun răspunsuri.
 - **Completă**: totul este completat și nu mai sunt sugestii.
 
-Cât timp o întrebare nu are răspuns, documentul 14 este oprit. Aplicația nu tipărește „nu” în locul unui răspuns lipsă (HG 355/2007, art. 8 alin. (5)). Doar câmpul **Observații** poate rămâne gol.
+Cât timp o întrebare nu are răspuns, documentul 14 nu se generează. Aplicația nu tipărește „nu” în locul unui răspuns lipsă (HG 355/2007, art. 8 alin. (5)). Doar câmpul **Observații** poate rămâne gol.
 
 În lista **Posturi și riscuri**, numărul de răspunsuri lipsă socotește doar întrebările postului, nu și punctul de lucru.
 
@@ -88,7 +88,7 @@ Mai târziu, **Completează din nou…** deschide fereastra **Completează fișa
 - este bifat și „da”-ul cerut de o opțiune din **În plus**;
 - rămân nebifate celelalte răspunsuri care ar înlocui unul existent, inclusiv „nu”, „nu este cazul”, „nu se aplică”, „-” sau „n/a”.
 
-Ce rămâne nebifat nu se schimbă. Uneori un răspuns nou aduce un agent sau o pulbere cancerigenă, iar la **Noxe cancerigene** ai „nu este cazul”. Atunci rândul **Noxe cancerigene** și rândurile cu agentul sau pulberea se bifează și se debifează împreună.
+Ce rămâne nebifat nu se schimbă. Uneori un răspuns nou aduce un agent sau o pulbere cancerigenă, iar la **Noxe cancerigene** ai „nu este cazul”. Atunci rândul **Noxe cancerigene** și rândurile cu agentul sau pulberea sunt nebifate. Se bifează și se debifează împreună.
 
 ### Cum se combină răspunsurile
 
@@ -96,7 +96,7 @@ Când bifezi mai multe opțiuni sau posturi, răspunsurile se adună întrebare 
 
 - „da” trece înaintea lui „nu”, iar varianta mai grea înaintea celei mai ușoare. De exemplu, „nu s-au efectuat determinări” trece înaintea lui „sub V.L.E.”;
 - listele și textele se reunesc fără dubluri, iar „nu este cazul” lasă locul unui răspuns real;
-- dacă rezultatul depășește lungimea permisă, răspunsul actual rămâne neschimbat. Scurtează textul, apoi adaugă manual ce încape;
+- dacă rezultatul depășește lungimea permisă, răspunsul actual rămâne neschimbat. Scurtează răspunsul, apoi adaugă manual ce încape;
 - dacă un fel de muncă este așezat și altul în picioare, poziția devine **mixtă**. Dacă microclimatul diferă, îl alegi tu;
 - o întrebare pe care un fel de muncă o lasă clientului rămâne deschisă, chiar dacă altul răspunde „nu”. O închide doar un „da” sau un răspuns real al unui post copiat.
 
@@ -127,10 +127,10 @@ Nimic nu se salvează până nu apeși **Adaugă**. Dacă apeși **Nu se aplică
 
 ## Când răspunzi „Da”
 
-- **Schimb de noapte**: și când lucrătorul face noaptea doar prin rotație.
-- **Conduce mașina firmei**: când o conduce pe drumurile publice.
-- **Lucrează în sectorul alimentar**: când lucrătorul vine în contact cu alimentele, de exemplu la producere, ambalare sau vânzare. Medicul cere atunci și examenele pentru sectorul alimentar.
-- **Radiații neionizante**: când lucrătorul este expus la radiații ultraviolete sau infraroșii, laser, microunde ori câmpuri electromagnetice.
+- **Schimb de noapte**: răspunde **Da** și dacă lucrătorul face noaptea doar prin rotație.
+- **Conduce mașina firmei**: răspunde **Da** dacă lucrătorul conduce un vehicul al firmei pe drumurile publice.
+- **Lucrează în sectorul alimentar**: răspunde **Da** dacă lucrătorul vine în contact cu alimentele, de exemplu la producere, ambalare sau vânzare. Medicul cere atunci și examenele pentru sectorul alimentar.
+- **Radiații neionizante**: răspunde **Da** dacă lucrătorul este expus la radiații ultraviolete sau infraroșii, laser, microunde ori câmpuri electromagnetice.
 
 ## Condiții normale, deosebite sau speciale
 
@@ -221,7 +221,7 @@ Ca să o descarci, trebuie să ai:
 
 - documentul 14 emis pe forma actuală, cu fișa postului și punctul de lucru al lucrătorului;
 - adresa completă a sediului, cu județ, localitate și stradă, telefonul de contact și numele și funcția reprezentantului legal (HG 355/2007, art. 8 alin. (5));
-- dacă lucrătorul are punct de lucru, unul care nu este arhivat. Altfel, mută-l întâi la alt punct de lucru.
+- dacă lucrătorul are punct de lucru, unul care nu este arhivat. Dacă este arhivat, mută întâi lucrătorul la altul.
 
 Pentru un lucrător fără punct de lucru, vezi [Punctul de lucru](#punctul-de-lucru).
 
@@ -245,7 +245,7 @@ La angajare, angajatorul completează și fișa de solicitare, după modelul din
 
 Pentru **angajare** și **schimbarea locului de muncă**, fișa de solicitare se descarcă mereu împreună cu fișa lucrătorului. Pentru celelalte examene, poți bifa **Adaugă și fișa de solicitare a examenului medical**.
 
-Fișa de solicitare cere codul CAEN al clientului. Fără cod, poți descărca doar fișa lucrătorului, la examenele care nu cer fișa de solicitare.
+Pe fișa de solicitare apare codul CAEN al clientului. Fără cod, poți descărca doar fișa lucrătorului, la examenele pentru care fișa de solicitare nu este obligatorie.
 
 ## Fișele pentru controlul medical periodic
 
