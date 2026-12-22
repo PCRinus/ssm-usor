@@ -92,6 +92,6 @@ Lista datelor lipsă la generare te aduce direct la câmpul care lipsește pentr
 - [datele SU ale punctelor de lucru](/clienti/detalii/puncte-de-lucru/#datele-su), la documentația SU;
 - adresa sediului, telefonul persoanei de contact și [condițiile de la punctele de lucru](/clienti/detalii/puncte-de-lucru/#fișa-pentru-medicina-muncii), la documentul **14**;
 - adresa sediului, telefonul persoanei de contact, reprezentantul legal și, pentru fișa de solicitare, codul CAEN, la fișa lucrătorului pentru examenul medical;
-- numărul din Registrul Comerțului, adresa sediului și reprezentantul legal, la contractul de prestări servicii.
+- numărul din Registrul Comerțului, adresa sediului și reprezentantul legal cu funcția lui, la [contractul de prestări servicii](/clienti/contract/#datele-cerute-la-generare).
 
 După salvare, apasă **Înapoi la generare** sau **Înapoi la contract** ca să revii de unde ai plecat.
