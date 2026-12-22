@@ -68,8 +68,8 @@ Diacriticele și majusculele nu contează. Fiecare cuvânt scris trebuie să apa
 
 ### Liste care caută altfel
 
-- La **Alte documente**, în tabul **Documente** al lucrătorului și la **Planuri de evacuare**, textul trebuie să apară exact în ordinea în care l-ai scris. Pe **Planuri de evacuare**, punctul de lucru și localitatea intră în căutare doar după ce alegi un client din **Filtre**.
-- La **Legislație**, textul trebuie să apară tot în ordinea scrisă, dar spațiile, punctele, barele, „nr.” și „din” nu contează. Căutarea tratează „Ordin” sau „Ordinul” la fel ca „OMAI”.
+- La **Alte documente**, în tabul **Documente** al lucrătorului și la **Planuri de evacuare**, textul trebuie să apară întocmai cum l-ai scris, cu cuvintele unul după altul. Pe **Planuri de evacuare**, punctul de lucru și localitatea intră în căutare doar după ce alegi un client din **Filtre**.
+- La **Legislație**, cuvintele trebuie să apară tot unul după altul, dar spațiile, punctele, barele, „nr.” și „din” nu contează. Căutarea tratează „Ordin” sau „Ordinul” la fel ca „OMAI”.
 - La **Instruiri ținute** și **Semnături**, toate cuvintele scrise trebuie să fie în numele aceluiași lucrător.
 
 ## Cum se combină filtrele
