@@ -974,8 +974,8 @@ msgid "Domiciliul"
 msgstr "Domiciliul"
 
 #: src/features/my-data/my-data-page.tsx
-msgid "Drumul tău obișnuit între casă și muncă. Un accident pe acest traseu, în durata lui normală, este accident de muncă."
-msgstr "Drumul tău obișnuit între casă și muncă. Un accident pe acest traseu, în durata lui normală, este accident de muncă."
+msgid "Drumul tău obișnuit între casă și muncă. Un accident pe acest traseu, în durata lui normală, poate fi accident de muncă."
+msgstr "Drumul tău obișnuit între casă și muncă. Un accident pe acest traseu, în durata lui normală, poate fi accident de muncă."
 
 #: src/features/my-data/my-data-page.tsx
 msgid "Durata"

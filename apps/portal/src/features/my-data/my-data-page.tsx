@@ -85,7 +85,7 @@ function MyData({ participantId }: { participantId: string }) {
         <DataCard
           id="my-data-commute"
           title={t`Traseul de deplasare`}
-          description={t`Drumul tău obișnuit între casă și muncă. Un accident pe acest traseu, în durata lui normală, este accident de muncă.`}
+          description={t`Drumul tău obișnuit între casă și muncă. Un accident pe acest traseu, în durata lui normală, poate fi accident de muncă.`}
         >
           <Facts>
             <Fact label={t`Ruta`}>{employee.commuteRoute}</Fact>

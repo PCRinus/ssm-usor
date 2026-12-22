@@ -223,29 +223,11 @@ export const helpTopics = {
     title: 'Portalul și actul adițional',
     heading: 'Stările actului adițional',
   },
-  'angajati.actuali-si-fosti': {
-    path: '/clienti/angajati/',
-    anchor: 'actuali-și-foști',
-    title: 'Lucrători',
-    heading: 'Actuali și foști',
-  },
-  'angajati.adaugare': {
-    path: '/clienti/angajati/adaugare-si-editare/',
-    anchor: 'adăugarea-unui-lucrător',
-    title: 'Adăugarea și modificarea unui lucrător',
-    heading: 'Adăugarea unui lucrător',
-  },
   'angajati.anexa-15': {
     path: '/clienti/angajati/portal-si-act-aditional/',
     anchor: 'anexa-15-la-regulamentul-intern',
     title: 'Portalul și actul adițional',
     heading: 'Anexa 15 la regulamentul intern',
-  },
-  'angajati.angajare': {
-    path: '/clienti/angajati/adaugare-si-editare/',
-    anchor: 'angajare',
-    title: 'Adăugarea și modificarea unui lucrător',
-    heading: 'Angajare',
   },
   'angajati.atributii-ssm': {
     path: '/clienti/angajati/instruire-si-teste/',
@@ -253,29 +235,11 @@ export const helpTopics = {
     title: 'Instruirea și testele unui lucrător',
     heading: 'Fișa de luare la cunoștință a atribuțiilor SSM',
   },
-  'angajati.autorizatii': {
-    path: '/clienti/angajati/adaugare-si-editare/',
-    anchor: 'autorizațiile',
-    title: 'Adăugarea și modificarea unui lucrător',
-    heading: 'Autorizațiile',
-  },
-  'angajati.calificare': {
-    path: '/clienti/angajati/adaugare-si-editare/',
-    anchor: 'calificarea-și-studiile',
-    title: 'Adăugarea și modificarea unui lucrător',
-    heading: 'Calificarea și studiile',
-  },
   'angajati.cautare': {
     path: '/clienti/angajati/',
-    anchor: 'căutarea',
+    anchor: 'căutarea-și-filtrele',
     title: 'Lucrători',
-    heading: 'Căutarea',
-  },
-  'angajati.client-arhivat': {
-    path: '/clienti/angajati/',
-    anchor: 'lucrătorii-unui-client-arhivat',
-    title: 'Lucrători',
-    heading: 'Lucrătorii unui client arhivat',
+    heading: 'Căutarea și filtrele',
   },
   'angajati.cnp': {
     path: '/clienti/angajati/adaugare-si-editare/',
@@ -291,9 +255,9 @@ export const helpTopics = {
   },
   'angajati.contact': {
     path: '/clienti/angajati/adaugare-si-editare/',
-    anchor: 'contactul',
+    anchor: 'datele-de-contact',
     title: 'Adăugarea și modificarea unui lucrător',
-    heading: 'Contactul',
+    heading: 'Datele de contact',
   },
   'angajati.data-angajarii': {
     path: '/clienti/angajati/adaugare-si-editare/',
@@ -321,9 +285,9 @@ export const helpTopics = {
   },
   'angajati.domiciliu': {
     path: '/clienti/angajati/adaugare-si-editare/',
-    anchor: 'locul-nașterii-și-domiciliul',
+    anchor: 'domiciliul-și-adresa-unde-locuiește',
     title: 'Adăugarea și modificarea unui lucrător',
-    heading: 'Locul nașterii și domiciliul',
+    heading: 'Domiciliul și adresa unde locuiește',
   },
   'angajati.dupa-plecare': {
     path: '/clienti/angajati/plecare/',
@@ -343,23 +307,11 @@ export const helpTopics = {
     title: 'Adăugarea și modificarea unui lucrător',
     heading: 'Durata deplasării',
   },
-  'angajati.email': {
-    path: '/clienti/angajati/adaugare-si-editare/',
-    anchor: 'emailul',
-    title: 'Adăugarea și modificarea unui lucrător',
-    heading: 'Emailul',
-  },
   'angajati.examinator': {
     path: '/clienti/angajati/instruire-si-teste/',
     anchor: 'examinatorul',
     title: 'Instruirea și testele unui lucrător',
     heading: 'Examinatorul',
-  },
-  'angajati.filtre-stari': {
-    path: '/clienti/angajati/',
-    anchor: 'filtrele',
-    title: 'Lucrători',
-    heading: 'Filtrele',
   },
   'angajati.fisa-date-lipsa': {
     path: '/clienti/angajati/instruire-si-teste/',
@@ -385,23 +337,11 @@ export const helpTopics = {
     title: 'Instruirea și testele unui lucrător',
     heading: 'Copia de citire și originalele',
   },
-  'angajati.fisiere': {
-    path: '/clienti/angajati/',
-    anchor: 'documentele-lucrătorului',
-    title: 'Lucrători',
-    heading: 'Documentele lucrătorului',
-  },
   'angajati.functia-din-contract': {
     path: '/clienti/angajati/adaugare-si-editare/',
     anchor: 'funcția-din-contract',
     title: 'Adăugarea și modificarea unui lucrător',
     heading: 'Funcția din contract',
-  },
-  'angajati.grupa-sanguina': {
-    path: '/clienti/angajati/adaugare-si-editare/',
-    anchor: 'grupa-sanguină-și-rh',
-    title: 'Adăugarea și modificarea unui lucrător',
-    heading: 'Grupa sanguină și Rh',
   },
   'angajati.inregistrare-instruire': {
     path: '/clienti/angajati/instruire-si-teste/',
@@ -451,12 +391,6 @@ export const helpTopics = {
     title: 'Portalul și actul adițional',
     heading: 'Lucrător fără email sau telefon',
   },
-  'angajati.lista': {
-    path: '/clienti/angajati/',
-    anchor: 'lista-lucrătorilor',
-    title: 'Lucrători',
-    heading: 'Lista lucrătorilor',
-  },
   'angajati.marca': {
     path: '/clienti/angajati/adaugare-si-editare/',
     anchor: 'marca',
@@ -493,23 +427,11 @@ export const helpTopics = {
     title: 'Adăugarea și modificarea unui lucrător',
     heading: 'Numărul contractului',
   },
-  'angajati.nume': {
-    path: '/clienti/angajati/adaugare-si-editare/',
-    anchor: 'numele-și-prenumele',
-    title: 'Adăugarea și modificarea unui lucrător',
-    heading: 'Numele și prenumele',
-  },
   'angajati.observatii': {
     path: '/clienti/angajati/adaugare-si-editare/',
     anchor: 'observațiile',
     title: 'Adăugarea și modificarea unui lucrător',
     heading: 'Observațiile',
-  },
-  'angajati.pagina-angajatului': {
-    path: '/clienti/angajati/',
-    anchor: 'pagina-unui-lucrător',
-    title: 'Lucrători',
-    heading: 'Pagina unui lucrător',
   },
   'angajati.plecare': {
     path: '/clienti/angajati/plecare/',
@@ -559,12 +481,6 @@ export const helpTopics = {
     title: 'Instruirea și testele unui lucrător',
     heading: 'Rezultatul de pe hârtie',
   },
-  'angajati.salvare-refuzata': {
-    path: '/clienti/angajati/adaugare-si-editare/',
-    anchor: 'când-nu-se-salvează',
-    title: 'Adăugarea și modificarea unui lucrător',
-    heading: 'Când nu se salvează',
-  },
   'angajati.schimbare-post': {
     path: '/clienti/angajati/adaugare-si-editare/',
     anchor: 'schimbarea-postului',
@@ -577,35 +493,11 @@ export const helpTopics = {
     title: 'Instruirea și testele unui lucrător',
     heading: 'Semnăturile unei instruiri',
   },
-  'angajati.stare-depasita': {
-    path: '/clienti/angajati/',
-    anchor: 'depășită',
-    title: 'Lucrători',
-    heading: 'Depășită',
-  },
   'angajati.stare-instruire': {
     path: '/clienti/angajati/',
     anchor: 'starea-instruirii',
     title: 'Lucrători',
     heading: 'Starea instruirii',
-  },
-  'angajati.stare-la-zi': {
-    path: '/clienti/angajati/',
-    anchor: 'la-zi',
-    title: 'Lucrători',
-    heading: 'La zi',
-  },
-  'angajati.stare-neinstruit': {
-    path: '/clienti/angajati/',
-    anchor: 'neinstruit',
-    title: 'Lucrători',
-    heading: 'Neinstruit',
-  },
-  'angajati.stare-scadenta': {
-    path: '/clienti/angajati/',
-    anchor: 'scadentă',
-    title: 'Lucrători',
-    heading: 'Scadentă',
   },
   'angajati.stare-testare': {
     path: '/clienti/angajati/',
@@ -619,35 +511,11 @@ export const helpTopics = {
     title: 'Plecarea unui lucrător',
     heading: 'Un lucrător nu se șterge',
   },
-  'angajati.telefon': {
-    path: '/clienti/angajati/adaugare-si-editare/',
-    anchor: 'telefonul',
-    title: 'Adăugarea și modificarea unui lucrător',
-    heading: 'Telefonul',
-  },
   'angajati.termen-instruire': {
     path: '/clienti/angajati/instruire-si-teste/',
     anchor: 'termenul-următoarei-instruiri',
     title: 'Instruirea și testele unui lucrător',
     heading: 'Termenul următoarei instruiri',
-  },
-  'angajati.test-anual-scadent': {
-    path: '/clienti/angajati/',
-    anchor: 'anual-scadent',
-    title: 'Lucrători',
-    heading: 'Anual scadent',
-  },
-  'angajati.test-de-sustinut': {
-    path: '/clienti/angajati/',
-    anchor: 'de-susținut',
-    title: 'Lucrători',
-    heading: 'De susținut',
-  },
-  'angajati.test-fara-test': {
-    path: '/clienti/angajati/',
-    anchor: 'fără-test',
-    title: 'Lucrători',
-    heading: 'Fără test',
   },
   'angajati.test-in-portal': {
     path: '/clienti/angajati/instruire-si-teste/',
@@ -660,12 +528,6 @@ export const helpTopics = {
     anchor: 'când-îl-așteaptă-un-test',
     title: 'Instruirea și testele unui lucrător',
     heading: 'Când îl așteaptă un test',
-  },
-  'angajati.test-promovat': {
-    path: '/clienti/angajati/',
-    anchor: 'promovat',
-    title: 'Lucrători',
-    heading: 'Promovat',
   },
   'angajati.testare': {
     path: '/clienti/angajati/instruire-si-teste/',

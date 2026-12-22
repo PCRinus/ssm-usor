@@ -158,13 +158,7 @@ export function EmployeeForm({
           </FormSection>
 
           <FormSection title="Identificare" description="Numele din actul de identitate.">
-            <Field
-              id="lastName"
-              label="Nume"
-              mark="required"
-              help="angajati.nume"
-              error={errors.lastName}
-            >
+            <Field id="lastName" label="Nume" mark="required" error={errors.lastName}>
               <Input
                 id="lastName"
                 data-testid="employee-last-name"
@@ -175,13 +169,7 @@ export function EmployeeForm({
                 {...control('lastName')}
               />
             </Field>
-            <Field
-              id="firstName"
-              label="Prenume"
-              mark="required"
-              help="angajati.nume"
-              error={errors.firstName}
-            >
+            <Field id="firstName" label="Prenume" mark="required" error={errors.firstName}>
               <Input
                 id="firstName"
                 data-testid="employee-first-name"
@@ -322,13 +310,7 @@ export function EmployeeForm({
             description="Pentru portal și codurile de semnare."
             help="angajati.contact"
           >
-            <Field
-              id="email"
-              label="Email"
-              mark="optional"
-              help="angajati.email"
-              error={errors.email}
-            >
+            <Field id="email" label="Email" mark="optional" error={errors.email}>
               <Input
                 id="email"
                 data-testid="employee-email"
@@ -339,13 +321,7 @@ export function EmployeeForm({
                 {...control('email')}
               />
             </Field>
-            <Field
-              id="phone"
-              label="Telefon"
-              mark="optional"
-              help="angajati.telefon"
-              error={errors.phone}
-            >
+            <Field id="phone" label="Telefon" mark="optional" error={errors.phone}>
               <Controller
                 control={formControl}
                 name="phone"
@@ -424,13 +400,7 @@ export function EmployeeForm({
                 )}
               />
             </Field>
-            <Field
-              id="birthPlace"
-              label="Locul nașterii"
-              mark="optional"
-              help="angajati.domiciliu"
-              error={errors.birthPlace}
-            >
+            <Field id="birthPlace" label="Locul nașterii" mark="optional" error={errors.birthPlace}>
               <Input
                 id="birthPlace"
                 data-testid="employee-birth-place"
@@ -477,13 +447,7 @@ export function EmployeeForm({
                 {...control('residenceAddress', true)}
               />
             </Field>
-            <Field
-              id="bloodGroup"
-              label="Grupa sanguină"
-              mark="optional"
-              help="angajati.grupa-sanguina"
-              error={errors.bloodGroup}
-            >
+            <Field id="bloodGroup" label="Grupa sanguină" mark="optional" error={errors.bloodGroup}>
               <NativeSelect
                 id="bloodGroup"
                 data-testid="employee-blood-group"
@@ -498,13 +462,7 @@ export function EmployeeForm({
                 ))}
               </NativeSelect>
             </Field>
-            <Field
-              id="rhFactor"
-              label="Rh"
-              mark="optional"
-              help="angajati.grupa-sanguina"
-              error={errors.rhFactor}
-            >
+            <Field id="rhFactor" label="Rh" mark="optional" error={errors.rhFactor}>
               <NativeSelect
                 id="rhFactor"
                 data-testid="employee-rh-factor"
@@ -523,7 +481,6 @@ export function EmployeeForm({
               id="qualification"
               label="Calificarea"
               mark="optional"
-              help="angajati.calificare"
               error={errors.qualification}
             >
               <Input
@@ -536,13 +493,7 @@ export function EmployeeForm({
                 {...control('qualification')}
               />
             </Field>
-            <Field
-              id="education"
-              label="Studiile"
-              mark="optional"
-              help="angajati.calificare"
-              error={errors.education}
-            >
+            <Field id="education" label="Studiile" mark="optional" error={errors.education}>
               <Input
                 id="education"
                 data-testid="employee-education"
@@ -558,7 +509,6 @@ export function EmployeeForm({
               label="Autorizații"
               mark="optional"
               hint="De exemplu ISCIR, electrician autorizat ANRE."
-              help="angajati.autorizatii"
               error={errors.authorizations}
               className="sm:col-span-2"
             >
