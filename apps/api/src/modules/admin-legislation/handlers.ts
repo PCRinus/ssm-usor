@@ -14,10 +14,6 @@ import {
   type AdminTemplateVersion,
   adminVerifiedFormRequestSchema,
   type LegalActStatus,
-  type LegalChangeOutcome,
-  type LegalChangeResolution,
-  type LegalCheckRunStatus,
-  type TemplateVersionKind,
 } from '@ssm-usor/contracts';
 import {
   storedAmendedUnitsSchema,
@@ -29,7 +25,7 @@ import {
 import type { Context } from 'hono';
 import { z } from 'zod';
 
-import type { Database } from '../../database.types';
+import type { Database } from '../../database';
 import { type AdminClient, createAdminClient } from '../../lib/admin-db';
 import { createDataClient, everyRow, fromDatabaseError } from '../../lib/db';
 import type { ApiEnv } from '../../lib/env';
@@ -67,20 +63,19 @@ type ChangeSummaryRow = Pick<
   | 'resolved_by_note'
 > & { act: Pick<ActRow, 'id' | 'name' | 'portal_id'> };
 
-// The casts are safe: check constraints keep outcome, resolution, status and kind to these values.
 const summaryOf = (row: ChangeSummaryRow) => ({
   id: row.id,
   act: { id: row.act.id, name: row.act.name, portalId: row.act.portal_id },
   seenAt: row.seen_at,
   consolidatedOn: row.consolidated_on,
   comparedWith: row.compared_with,
-  outcome: row.outcome as LegalChangeOutcome | null,
+  outcome: row.outcome,
   assessedAt: row.assessed_at,
   amendingAct: row.amending_act,
   amendingActs: storedAmendingActsSchema
     .parse(row.amending_acts)
     .map((act) => ({ name: act.name, adoptedOn: act.date, portalId: act.portalId })),
-  resolution: row.resolution as LegalChangeResolution,
+  resolution: row.resolution,
   resolvedAt: row.resolved_at,
   resolvedByNote: row.resolved_by_note,
 });
@@ -95,7 +90,7 @@ const toVersion = (row: VersionRow): AdminTemplateVersion => ({
   typeKey: row.template.type_key,
   title: row.template.title,
   version: row.version,
-  kind: row.kind as TemplateVersionKind,
+  kind: row.kind,
   note: row.note,
   createdAt: row.created_at,
 });
@@ -327,7 +322,7 @@ const toAct = (
   id: row.id,
   name: row.name,
   portalId: row.portal_id,
-  portalStatus: row.portal_status as LegalActStatus | null,
+  portalStatus: row.portal_status,
   verifiedConsolidatedOn: row.verified_consolidated_on,
   lastConsolidatedOn: row.last_consolidated_on,
   lastAmendingAct: row.last_amending_act,
@@ -362,14 +357,16 @@ export async function recordVerifiedForm(c: Context<ApiEnv>) {
     .eq('act_id', data.id)
     .eq('resolution', 'open');
   if (open.error) throw fromDatabaseError(open.error, 'count open legal changes');
-  return c.json(toAct(data, open.count ?? 0));
+  return c.json(
+    toAct({ ...data, portal_status: data.portal_status as LegalActStatus | null }, open.count ?? 0)
+  );
 }
 
 const toRun = (row: RunRow) => ({
   id: row.id,
   startedAt: row.started_at,
   finishedAt: row.finished_at,
-  status: row.status as LegalCheckRunStatus,
+  status: row.status,
   actsChecked: row.acts_checked,
   changesFound: row.changes_found,
   actsSkipped: row.acts_skipped,

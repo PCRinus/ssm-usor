@@ -4,7 +4,7 @@ import { parseArgs } from 'node:util';
 
 import { createClient } from '@supabase/supabase-js';
 
-import type { Database } from '../src/database.types';
+import type { Database } from '../src/database';
 import { allLines, printedNetCents, toPaidLines } from '../src/modules/billing/invoices';
 import {
   createStripe,

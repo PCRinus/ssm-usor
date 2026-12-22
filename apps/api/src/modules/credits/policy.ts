@@ -31,7 +31,7 @@ export type CreditPolicy =
 const day = 86_400_000;
 
 export const welcomeCreditsOf = (row: Pick<EntitlementRow, 'plan' | 'employee_step'>) =>
-  row.plan === 'start' || row.plan === 'profesional' ? stepOf(row).welcomeCredits : 0;
+  row.plan === 'enterprise' ? 0 : stepOf(row.plan, row.employee_step).welcomeCredits;
 
 const before = (period: Period) => new Date(period.start.getTime() - 1);
 
@@ -79,7 +79,7 @@ export function creditPolicy(row: EntitlementRow | null, now: Date): CreditPolic
 
   const anchor = billingAnchor(row);
   const period = monthAround(anchor, now);
-  const allowance = stepOf(row).monthlyCredits;
+  const allowance = stepOf(row.plan, row.employee_step).monthlyCredits;
   const paidAt = dateOf(row.first_paid_at);
   const firstMonth = paidAt ? monthAround(anchor, paidAt) : null;
   let previous: CreditMonth | null;

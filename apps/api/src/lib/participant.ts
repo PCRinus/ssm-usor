@@ -3,7 +3,7 @@ import type { Context } from 'hono';
 import { createMiddleware } from 'hono/factory';
 import { endTime, startTime } from 'hono/timing';
 
-import type { Database } from '../database.types';
+import type { Database } from '../database';
 import { assertWritable } from './access';
 import { createAdminClient } from './admin-db';
 import { createDataClient, type DataClient, fromDatabaseError } from './db';

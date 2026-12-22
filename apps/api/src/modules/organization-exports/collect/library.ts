@@ -10,7 +10,7 @@ import {
   unfilledMark,
 } from '@ssm-usor/contracts';
 
-import type { Database, Json } from '../../../database.types';
+import type { Database, Json } from '../../../database';
 import { printsBranding } from '../../../lib/branding';
 import { everyRow, fromDatabaseError } from '../../../lib/db';
 import { collator, printedDay } from '../../../lib/romanian';

@@ -1,6 +1,7 @@
 import {
   caenClassName,
   countOf,
+  type CountyCode,
   formatCui,
   formatIban,
   printedDate,
@@ -23,7 +24,7 @@ export function monthsText(months: number) {
 }
 
 const address = (row: {
-  county_code: string | null;
+  county_code: CountyCode | null;
   locality: string | null;
   address_line: string | null;
 }) =>

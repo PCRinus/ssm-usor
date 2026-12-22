@@ -2,7 +2,7 @@ import { manifestEntries } from '@ssm-usor/document-engine/template-store';
 import { createClient } from '@supabase/supabase-js';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { Database } from '../../src/database.types';
+import type { Database } from '../../src/database';
 import { builtInTemplatePath, manifestEntrySchema, registerTemplates } from './register-templates';
 
 // sha256 of the three bytes below.

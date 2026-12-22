@@ -1,6 +1,6 @@
 import { type DocumentSet, documentSetGroups, serviceContractTypeKey } from '@ssm-usor/contracts';
 
-import type { Database } from '../../database.types';
+import type { Database } from '../../database';
 import { type DataClient, fromDatabaseError } from '../../lib/db';
 import { ApiError } from '../../lib/errors';
 

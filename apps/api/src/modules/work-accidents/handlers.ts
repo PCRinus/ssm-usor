@@ -9,7 +9,7 @@ import {
 } from '@ssm-usor/contracts';
 import type { Context } from 'hono';
 
-import type { Database, Json } from '../../database.types';
+import type { Json } from '../../database';
 import { createAdminClient } from '../../lib/admin-db';
 import { createDataClient, type DataClient, fromDatabaseError } from '../../lib/db';
 import type { ApiEnv } from '../../lib/env';
@@ -157,15 +157,13 @@ async function saveCase(
   victims: Json,
   expectedUpdatedAt = current?.updated_at ?? null
 ) {
-  // Supabase's generated RPC types omit nullability even when the SQL deliberately accepts nulls.
-  const args = {
+  const { data, error } = await db.rpc('save_work_accident', {
     p_client_id: clientId,
     p_case_id: current?.id ?? null,
     p_expected_updated_at: expectedUpdatedAt,
     p_changes: changes,
     p_victims: victims,
-  } as Database['public']['Functions']['save_work_accident']['Args'];
-  const { data, error } = await db.rpc('save_work_accident', args);
+  });
   if (error) throw workAccidentDatabaseError(error, 'save accident case');
   return readCase(c, db, clientId, data);
 }
@@ -316,7 +314,7 @@ export const updateWorkAccidentStep: RouteHandler<
     p_note: note,
     p_completed_at: completedAt,
     p_extended_due_on: extendedDueOn,
-  } as Database['public']['Functions']['save_work_accident_step']['Args']);
+  });
   if (error) throw workAccidentDatabaseError(error, 'save accident step');
   return c.json(await readCase(c, db, clientId, caseId), 200);
 };

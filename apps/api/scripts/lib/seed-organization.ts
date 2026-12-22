@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
-import type { Database } from '../../src/database.types';
+import type { Database } from '../../src/database';
 
 // Fixed identifier so reruns update the same organization.
 export const seedOrganizationId = '4d1c2a9e-7b3f-4e8a-9c5d-2f6b8a0e1c3d';

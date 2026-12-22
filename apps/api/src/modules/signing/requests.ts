@@ -6,7 +6,7 @@ import {
 } from '@ssm-usor/contracts';
 import type { Context } from 'hono';
 
-import type { Json } from '../../database.types';
+import type { Json } from '../../database';
 import { createAdminClient } from '../../lib/admin-db';
 import { type DataClient, everyRowOf, fromDatabaseError, idBatches } from '../../lib/db';
 import type { ApiEnv } from '../../lib/env';

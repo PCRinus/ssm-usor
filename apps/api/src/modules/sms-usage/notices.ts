@@ -52,7 +52,8 @@ export function createUsageNotices(
           to: recipient.to,
           kind,
           organizationName: recipient.organizationName,
-          planName: row?.stripe_subscription_id ? planNames[row.plan as PaidPlan] : null,
+          planName:
+            row?.stripe_subscription_id && row.plan !== 'enterprise' ? planNames[row.plan] : null,
           billed: extraCodes !== null,
           used,
           included,

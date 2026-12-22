@@ -4,7 +4,7 @@ import { parseArgs } from 'node:util';
 
 import { createClient } from '@supabase/supabase-js';
 
-import type { Database } from '../src/database.types';
+import type { Database } from '../src/database';
 import { localSupabase } from './lib/supabase-cli';
 import { endOfRomanianDay } from './lib/trial-end';
 

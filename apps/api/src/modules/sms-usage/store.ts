@@ -1,6 +1,6 @@
 import type { SmsRefusalReason } from '@ssm-usor/contracts';
 
-import type { Database } from '../../database.types';
+import type { Database } from '../../database';
 import type { AdminClient } from '../../lib/admin-db';
 import { fromDatabaseError } from '../../lib/db';
 import { loadEntitlementRow, loadEntitlementRows, type Period } from '../billing/entitlements';
@@ -12,10 +12,6 @@ export type Claim =
   | { refusal: Extract<SmsRefusalReason, 'sms_allowance_reached'> };
 
 export type PeriodUsage = { used: number; overage: number; granted: number };
-
-// The generated types take no null for these arguments, though the function reads null as
-// "no limit"; leaving them out would make PostgREST look for a function without them.
-const none = null as unknown as number;
 
 export function smsUsageStore(db: AdminClient) {
   return {
@@ -34,8 +30,8 @@ export function smsUsageStore(db: AdminClient) {
           p_kind: input.kind,
           p_period_start: input.period.start.toISOString(),
           p_period_end: input.period.end.toISOString(),
-          p_allowance: input.allowance ?? none,
-          p_extra_cents: input.extraCents ?? none,
+          p_allowance: input.allowance ?? null,
+          p_extra_cents: input.extraCents ?? null,
         })
         .single();
       if (error) throw fromDatabaseError(error, 'sms claim');

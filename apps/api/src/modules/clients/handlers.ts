@@ -17,7 +17,7 @@ import {
 } from '@ssm-usor/contracts';
 import type { Context } from 'hono';
 
-import type { Database } from '../../database.types';
+import type { Database } from '../../database';
 import { createAdminClient } from '../../lib/admin-db';
 import { adminToolsAllowed } from '../../lib/auth';
 import {

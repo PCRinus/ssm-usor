@@ -8,7 +8,7 @@ import {
 } from '@ssm-usor/contracts';
 import type { Context } from 'hono';
 
-import type { Database } from '../../database.types';
+import type { Database } from '../../database';
 import { createDataClient, type DataClient, fromDatabaseError } from '../../lib/db';
 import type { ApiEnv } from '../../lib/env';
 import { ApiError } from '../../lib/errors';
@@ -101,8 +101,7 @@ export function toClient(row: SelectedClientRow & ContractState): Client {
     vatPayer: row.vat_payer,
     caenCode: row.caen_code,
     tradeRegisterNumber: row.trade_register_number,
-    // The database constrains county codes to the shared list.
-    countyCode: row.county_code as Client['countyCode'],
+    countyCode: row.county_code,
     locality: row.locality,
     addressLine: row.address_line,
     legalRepresentativeName: row.legal_representative_name,

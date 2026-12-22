@@ -2,7 +2,6 @@ import type { RouteHandler } from '@hono/zod-openapi';
 import {
   type ClientEmployeeListItem,
   type CreateEmployeeRequest,
-  type DutiesAcknowledgementStatus,
   type Employee,
   type EmployeeAttentionFilter,
   employeeConflictReasons,
@@ -28,7 +27,7 @@ import {
   trainingDomains,
 } from '@ssm-usor/contracts';
 
-import type { Database } from '../../database.types';
+import type { Database } from '../../database';
 import { createDataClient, type DataClient, fromDatabaseError } from '../../lib/db';
 import type { ApiEnv } from '../../lib/env';
 import { ApiError } from '../../lib/errors';
@@ -284,7 +283,7 @@ type PortalViewColumns = Pick<
 const RESEND_AFTER_MS = 10 * 60 * 1000;
 
 export function toPortalAccess(row: Partial<PortalViewColumns>): EmployeePortalAccess {
-  const state = (row.portal_state ?? 'none') as PortalAccessState;
+  const state = row.portal_state ?? 'none';
   const pending = state === 'invited' || state === 'expired';
   const since = toIsoOrNull(row.portal_since);
   return {
@@ -341,8 +340,7 @@ async function listedEmployees(db: DataClient, rows: ListViewRow[]): Promise<Lis
         test_status: testsOf.get(row.id) ?? null,
       }),
       signaturesPending: row.signatures_pending_count ?? 0,
-      dutiesAcknowledgement: (row.duties_acknowledgement_state ??
-        null) as DutiesAcknowledgementStatus | null,
+      dutiesAcknowledgement: row.duties_acknowledgement_state ?? null,
     },
     client: { id: row.client_id, name: row.client_name },
     row,
@@ -588,7 +586,7 @@ export const listEmployeeInvitees: RouteHandler<typeof listEmployeeInviteesRoute
         email: row.email,
         phone: row.phone,
         current: true,
-        portal: portalStandingOf((row.portal_state ?? 'none') as PortalAccessState),
+        portal: portalStandingOf(row.portal_state ?? 'none'),
       })),
       total: count ?? data.length,
     },

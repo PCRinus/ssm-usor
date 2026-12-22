@@ -1,6 +1,6 @@
 import type { EmployeeTests, TestStatus } from '@ssm-usor/contracts';
 
-import type { Database } from '../../database.types';
+import type { Database } from '../../database';
 
 type StatusRow = Database['public']['Views']['employee_test_status']['Row'];
 

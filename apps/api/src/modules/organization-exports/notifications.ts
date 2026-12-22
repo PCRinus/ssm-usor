@@ -76,7 +76,7 @@ export async function sendExportReadyEmail(
     id: string;
     organization_id: string;
     requested_by: string | null;
-    kinds: string[];
+    kinds: OrganizationExportKind[];
     include_archived: boolean;
     expires_at: string;
     size_bytes: number;
@@ -107,7 +107,7 @@ export async function sendExportReadyEmail(
       organizationName: recipient.organizationName,
       exportUrl: organizationExportsUrl(env),
       kind: 'ready',
-      kinds: archive.kinds as OrganizationExportKind[],
+      kinds: archive.kinds,
       includeArchived: archive.include_archived,
       sizeBytes: archive.size_bytes,
       expiresOn: romanianDay(expiresAt),

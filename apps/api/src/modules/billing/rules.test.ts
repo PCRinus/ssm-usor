@@ -227,8 +227,8 @@ describe('usage limits', () => {
     plan: 'start',
     status: 'trialing',
     trial_ends_at: '2026-11-08T10:00:00Z',
-    employee_step: 500 as number | null,
-  };
+    employee_step: 500,
+  } as const;
 
   it("keeps the trial's limits, Profesional's largest, until it ends", () => {
     expect(usageLimits(row, now)).toEqual({ employees: 5000, members: 10 });

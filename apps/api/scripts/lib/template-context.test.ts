@@ -31,7 +31,7 @@ import {
 import { workerRiskFactorSheetTypeKey } from '@ssm-usor/document-engine/worker-risk-factor-sheets';
 import { describe, expect, it } from 'vitest';
 
-import type { Json } from '../../src/database.types';
+import type { Json } from '../../src/database';
 import { ApiError } from '../../src/lib/errors';
 import { merge } from '../../src/lib/templates';
 import {

@@ -2,7 +2,7 @@ import { caenClassName, isValidCui } from '@ssm-usor/contracts';
 import { createClient } from '@supabase/supabase-js';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { Database } from '../../src/database.types';
+import type { Database } from '../../src/database';
 import { fakeClients, fakeLeads, seedClients } from './seed-clients';
 import { seedOrganization, seedOrganizationId } from './seed-organization';
 

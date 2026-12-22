@@ -2,6 +2,7 @@ import {
   caenClassName,
   componentShares,
   countOf,
+  type CountyCode,
   evaluationGlobalRiskLevel,
   globalRiskLevel,
   gravityConsequence,
@@ -63,7 +64,7 @@ export type EvaluatedPosition = {
 export type WorkplaceFacts = {
   name: string;
   registeredOffice: boolean;
-  countyCode: string | null;
+  countyCode: CountyCode | null;
   locality: string | null;
   addressLine: string | null;
 };

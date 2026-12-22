@@ -8,7 +8,7 @@ const userId = '0f7c8d96-479c-47b3-b49e-01f4555a0221';
 
 const client = {
   id: 'a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d',
-  county_code: 'TM',
+  county_code: 'TM' as const,
   locality: 'Timișoara',
   address_line: 'Str. Goethe 2',
   legal_representative_name: 'Maria Popescu',
@@ -56,7 +56,7 @@ describe('workplaceFor', () => {
       client_id: client.id,
       name: 'Sediu social',
       is_registered_office: true,
-      county_code: 'TM',
+      county_code: 'TM' as const,
       locality: 'Timișoara',
       address_line: 'Str. Goethe 2',
       created_by: userId,

@@ -42,11 +42,13 @@ import {
   readWorkAccidentFiamAnswers,
 } from '@ssm-usor/contracts/work-accident-fiam';
 
-import type { Database, Tables } from '../../database.types';
+import type { Database } from '../../database';
 import { collator } from '../../lib/romanian';
 import { endDateOf } from '../service-contracts/facts';
 
 type Enums = Database['public']['Enums'];
+type Tables<Name extends keyof Database['public']['Tables']> =
+  Database['public']['Tables'][Name]['Row'];
 
 export type ReportOrganization = Pick<
   Tables<'organizations'>,

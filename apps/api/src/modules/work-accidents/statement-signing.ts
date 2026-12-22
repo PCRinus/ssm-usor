@@ -7,7 +7,7 @@ import { type WorkAccidentDocumentContext, workAccidentTypeKeys } from '@ssm-uso
 import type { Context } from 'hono';
 import { PDFDocument } from 'pdf-lib';
 
-import type { Json } from '../../database.types';
+import type { Json } from '../../database';
 import { type AdminClient, createLastingAdminClient } from '../../lib/admin-db';
 import { archivedClientError, fromDatabaseError } from '../../lib/db';
 import type { ApiEnv } from '../../lib/env';

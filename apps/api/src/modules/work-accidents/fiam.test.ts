@@ -149,7 +149,7 @@ const clientRow = {
   caen_code: '4941',
   address_line: 'Calea Victoriei 155',
   locality: 'București',
-  county_code: 'B',
+  county_code: 'B' as const,
   contact_phone: '0721 000 111',
   contact_email: 'office@rapidlivrari.example',
   legal_representative_name: 'Ioan Rusu',
@@ -167,7 +167,7 @@ const workplace = {
   name: 'Depozit Cluj',
   address_line: 'Str. Fabricii 14',
   locality: 'Cluj-Napoca',
-  county_code: 'CJ',
+  county_code: 'CJ' as const,
 };
 const fullAnswers = {
   employmentStatus: '311',

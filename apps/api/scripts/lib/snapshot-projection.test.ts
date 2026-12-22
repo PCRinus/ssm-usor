@@ -29,7 +29,7 @@ import {
 import PizZip from 'pizzip';
 import { describe, expect, it } from 'vitest';
 
-import type { Json } from '../../src/database.types';
+import type { Json } from '../../src/database';
 import { printedDataChanged } from '../../src/lib/branding';
 import { ApiError } from '../../src/lib/errors';
 import { printedNames } from '../../src/lib/printed-names';

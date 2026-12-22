@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
-import type { Database } from '../../src/database.types';
+import type { Database } from '../../src/database';
 import { smsPolicy } from '../../src/modules/sms-usage/policy';
 import { ownerOrganization } from './owner-organization';
 

@@ -1,11 +1,12 @@
 import { billingPlans, type PaidPlan, type PlanStep, planStep } from '@ssm-usor/contracts';
 
+import type { Database } from '../../database';
 import type { AdminClient } from '../../lib/admin-db';
 import { fromDatabaseError } from '../../lib/db';
 
 export type EntitlementRow = {
-  plan: string;
-  status: string;
+  plan: Database['public']['Enums']['subscription_plan'];
+  status: Database['public']['Enums']['subscription_status'];
   created_at: string;
   trial_ends_at: string | null;
   stripe_subscription_id: string | null;
@@ -46,10 +47,9 @@ export async function loadEntitlementRows(db: AdminClient, organizationIds: stri
 }
 
 /** The step a chosen plan's allowances come from; a row without one has its plan's first. */
-export function stepOf(row: Pick<EntitlementRow, 'plan' | 'employee_step'>): PlanStep {
-  const plan = row.plan as PaidPlan;
+export function stepOf(plan: PaidPlan, employeeStep: number | null): PlanStep {
   return (
-    (row.employee_step === null ? undefined : planStep(plan, row.employee_step)) ??
+    (employeeStep === null ? undefined : planStep(plan, employeeStep)) ??
     billingPlans[plan].steps[0]!
   );
 }

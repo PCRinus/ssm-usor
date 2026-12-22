@@ -28,7 +28,7 @@ import {
 } from '@ssm-usor/import';
 import type { Context } from 'hono';
 
-import type { Database } from '../../database.types';
+import type { Database } from '../../database';
 import { createAdminClient } from '../../lib/admin-db';
 import { adminToolsAllowed } from '../../lib/auth';
 import { createDataClient, type DataClient, fromDatabaseError } from '../../lib/db';

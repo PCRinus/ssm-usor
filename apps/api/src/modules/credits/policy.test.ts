@@ -47,7 +47,12 @@ describe('creditPolicy', () => {
   });
 
   it("keeps a plan chosen during the trial before 2026-11-14 at the trial's 300 until its first payment", () => {
-    const chosen = { ...trial, plan: 'start', stripe_subscription_id: 'sub_1', employee_step: 500 };
+    const chosen: EntitlementRow = {
+      ...trial,
+      plan: 'start',
+      stripe_subscription_id: 'sub_1',
+      employee_step: 500,
+    };
 
     expect(creditPolicy(chosen, now)).toEqual(creditPolicy(trial, now));
   });

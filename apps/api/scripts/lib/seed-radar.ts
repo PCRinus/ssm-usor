@@ -1,6 +1,6 @@
 import { cuiControlDigit } from '@ssm-usor/contracts';
 
-import type { Database } from '../../src/database.types';
+import type { Database } from '../../src/database';
 import type { SeedClient } from './seed-organization';
 
 type Tables = Database['public']['Tables'];
@@ -401,7 +401,7 @@ export async function seedRadar(db: SeedClient, organizationId: string, today = 
     .upsert(rows.signals, { onConflict: 'source,source_ref' });
   if (signals.error) throw new Error(`Could not seed the Radar signals: ${signals.error.message}`);
   const suceava = localities[0];
-  const zone = { county_codes: ['SV'], office_lat: suceava.lat, office_lon: suceava.lon };
+  const zone = { county_codes: ['SV' as const], office_lat: suceava.lat, office_lon: suceava.lon };
   const settings = await db
     .from('radar_settings')
     .upsert(

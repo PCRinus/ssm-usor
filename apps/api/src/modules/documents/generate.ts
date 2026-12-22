@@ -12,7 +12,7 @@ import {
   serviceContractTypeKey,
 } from '@ssm-usor/contracts';
 
-import type { Json } from '../../database.types';
+import type { Json } from '../../database';
 import { archivedClientError, type DataClient, fromDatabaseError } from '../../lib/db';
 import { ApiError } from '../../lib/errors';
 import type { FileStore } from '../../lib/files';

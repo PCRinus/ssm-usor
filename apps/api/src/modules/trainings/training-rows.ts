@@ -1,6 +1,6 @@
 import type { Training, TrainingAdmission } from '@ssm-usor/contracts';
 
-import type { Database } from '../../database.types';
+import type { Database } from '../../database';
 
 type TrainingRow = Database['public']['Tables']['trainings']['Row'];
 type RecordRow = Database['public']['Tables']['training_records']['Row'];

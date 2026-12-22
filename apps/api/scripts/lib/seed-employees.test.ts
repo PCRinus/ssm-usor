@@ -2,7 +2,7 @@ import { createEmployeeRequestSchema, isValidCnp } from '@ssm-usor/contracts';
 import { createClient } from '@supabase/supabase-js';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { Database } from '../../src/database.types';
+import type { Database } from '../../src/database';
 import { fakeEmployees, seedEmployees } from './seed-employees';
 
 const organizationId = '11111111-2222-4333-8444-555555555555';

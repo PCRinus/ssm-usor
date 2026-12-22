@@ -1,4 +1,4 @@
-import type { Database } from '../../../database.types';
+import type { Database } from '../../../database';
 import { everyRow } from '../../../lib/db';
 import { printedDay } from '../../../lib/romanian';
 import type { OrganizationExportQueueDeps } from '../queue';

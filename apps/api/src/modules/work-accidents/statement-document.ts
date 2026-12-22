@@ -1,11 +1,11 @@
-import type { StatementDeclaredField } from '@ssm-usor/contracts';
+import type { CountyCode, StatementDeclaredField } from '@ssm-usor/contracts';
 import {
   buildWorkAccidentDocumentData,
   type WorkAccidentDocumentContext,
   workAccidentTypeKeys,
 } from '@ssm-usor/document-engine';
 
-import type { Database } from '../../database.types';
+import type { Database } from '../../database';
 import type { AdminClient } from '../../lib/admin-db';
 import { printsBranding } from '../../lib/branding';
 import { fromDatabaseError } from '../../lib/db';
@@ -44,7 +44,7 @@ export type LoadedStatement = StatementRow & {
   } | null;
   work_accident_cases: Parameters<typeof caseFacts>[0] & {
     id: string;
-    client_workplaces: (Workplace & { county_code: string | null }) | null;
+    client_workplaces: (Workplace & { county_code: CountyCode | null }) | null;
     work_accident_victims: {
       id: string;
       outside_name: string | null;

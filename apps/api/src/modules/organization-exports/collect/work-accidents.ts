@@ -9,7 +9,7 @@ import {
   workAccidentStepTitles,
 } from '@ssm-usor/contracts';
 
-import type { Database } from '../../../database.types';
+import type { Database } from '../../../database';
 import { everyRow } from '../../../lib/db';
 import { romanianDay } from '../../../lib/romanian';
 import { fileNameOf } from '../../../lib/text';

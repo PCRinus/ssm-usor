@@ -1,6 +1,7 @@
 import {
   type BuiltInDocumentTypeKey,
   countOf,
+  type CountyCode,
   decisionTypeKeys,
   type EquipmentAllocation,
   fireInstallationKindsWithRegister,
@@ -128,7 +129,7 @@ export type DocumentFacts = {
     cui: string;
     tradeRegisterNumber: string | null;
     /** The registered office as the client's details hold it. */
-    countyCode: string | null;
+    countyCode: CountyCode | null;
     locality: string | null;
     addressLine: string | null;
     contactName: string | null;

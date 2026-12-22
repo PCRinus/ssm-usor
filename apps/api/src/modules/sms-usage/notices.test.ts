@@ -151,7 +151,7 @@ describe('the usage notices', () => {
 
   it("counts against the step's codes: 300 at Profesional's 1,500", async () => {
     const { at } = setUp();
-    const profesional = { ...paid, plan: 'profesional', employee_step: 1500 };
+    const profesional: EntitlementRow = { ...paid, plan: 'profesional', employee_step: 1500 };
 
     expect(await at(239, profesional)).toBeNull();
     expect(await at(240, profesional)).toBe('sms_80');
@@ -167,7 +167,7 @@ describe('the usage notices', () => {
     );
   });
 
-  it.each([
+  it.each<[string, EntitlementRow | null]>([
     ['no subscription', null],
     ['Enterprise', { ...paid, plan: 'enterprise' }],
     ['a trial that sends no SMS', { ...tester, tester_allowances: false }],

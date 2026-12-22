@@ -10,7 +10,7 @@ import {
 } from '@ssm-usor/contracts';
 import type { Context } from 'hono';
 
-import type { Database, Json } from '../../database.types';
+import type { Database, Json } from '../../database';
 import { createAdminClient } from '../../lib/admin-db';
 import { createDataClient, fromDatabaseError } from '../../lib/db';
 import { type ApiEnv, appOrigin } from '../../lib/env';

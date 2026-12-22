@@ -13,7 +13,7 @@ import {
 } from '@ssm-usor/contracts';
 import type { Context } from 'hono';
 
-import type { TablesUpdate } from '../../database.types';
+import type { Database } from '../../database';
 import { createLastingAdminClient } from '../../lib/admin-db';
 import { contentDisposition } from '../../lib/content-disposition';
 import { createDataClient, type DataClient, fromDatabaseError, saveByKey } from '../../lib/db';
@@ -91,7 +91,7 @@ async function save(
   db: DataClient,
   organizationId: string,
   semester: ItmReportSemester,
-  columns: TablesUpdate<'itm_reports'>,
+  columns: Database['public']['Tables']['itm_reports']['Update'],
   { draftOnly = false } = {}
 ) {
   const { year, half } = semester;

@@ -10,7 +10,7 @@ import {
   type WorkAccidentDocumentContext,
 } from '@ssm-usor/document-engine';
 
-import type { Json } from '../../database.types';
+import type { Json } from '../../database';
 import type { DataClient } from '../../lib/db';
 import { ApiError } from '../../lib/errors';
 import type { FileStore } from '../../lib/files';

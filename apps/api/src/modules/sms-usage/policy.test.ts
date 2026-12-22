@@ -87,7 +87,7 @@ describe('what an organization may text', () => {
   });
 
   it("sends at the step's allowance while a failed first charge at the trial's end is retried", () => {
-    const retrying = {
+    const retrying: EntitlementRow = {
       ...chosen,
       status: 'past_due',
       trial_ends_at: '2026-10-18T08:00:00.000Z',

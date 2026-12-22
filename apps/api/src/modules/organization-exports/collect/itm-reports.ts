@@ -6,7 +6,7 @@ import {
   itmReportSignerSlots,
 } from '@ssm-usor/contracts';
 
-import type { Database } from '../../../database.types';
+import type { Database } from '../../../database';
 import { everyRow, fromDatabaseError } from '../../../lib/db';
 import { pdfConverterFor } from '../../../lib/pdf';
 import { computeItmReport, countyOf, toItmReportDocument } from '../../itm-reports/compute';

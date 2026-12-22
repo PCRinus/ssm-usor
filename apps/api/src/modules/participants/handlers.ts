@@ -67,9 +67,13 @@ interface ParticipantRow {
   created_at: string;
   revoked_at: string | null;
   notice_version: string | null;
-  language: string | null;
+  language: PortalLanguage | null;
   employees: EmployeeName;
-  participant_invitations: { channel: string; address: string; accepted_at: string | null }[];
+  participant_invitations: {
+    channel: ParticipantChannel;
+    address: string;
+    accepted_at: string | null;
+  }[];
 }
 
 function toParticipant(row: ParticipantRow): ClientParticipant {
@@ -80,12 +84,12 @@ function toParticipant(row: ParticipantRow): ClientParticipant {
     kind: row.kind,
     employeeId: row.employee_id,
     fullName: nameOf(row.employees, row.full_name),
-    channel: (invitation?.channel as ParticipantChannel | undefined) ?? null,
+    channel: invitation?.channel ?? null,
     address: invitation?.address ?? null,
     createdAt: toIso(row.created_at),
     revokedAt: toIsoOrNull(row.revoked_at),
     noticeVersion: row.notice_version,
-    language: row.language as PortalLanguage | null,
+    language: row.language,
   };
 }
 
@@ -130,7 +134,7 @@ export const resendParticipantInvitation: RouteHandler<
   const { invitationId } = c.req.valid('param');
   const db = createDataClient(c);
   const found = await loadInvitation(db, invitationId);
-  messenger(c, found.channel as ParticipantChannel);
+  messenger(c, found.channel);
   if (found.channel === 'sms') {
     await refuseUnsendableSms(c, found.organization_id, found.address);
   }

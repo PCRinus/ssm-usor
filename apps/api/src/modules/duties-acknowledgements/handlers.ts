@@ -15,7 +15,7 @@ import {
 } from '@ssm-usor/document-engine/ssm-duties';
 import type { Context } from 'hono';
 
-import type { Json } from '../../database.types';
+import type { Json } from '../../database';
 import { printsBranding } from '../../lib/branding';
 import { contentDisposition, fileNameWords } from '../../lib/content-disposition';
 import { createDataClient, type DataClient, fromDatabaseError } from '../../lib/db';
@@ -93,7 +93,7 @@ const recordColumns =
 
 type RecordRow = {
   id: string;
-  state: string;
+  state: DutiesAcknowledgementState;
   signed_at: string;
   client_file_id: string | null;
   revision_id: string;

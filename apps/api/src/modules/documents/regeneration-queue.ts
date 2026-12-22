@@ -175,8 +175,7 @@ async function recordItem(
     p_job_id: jobId,
     p_client_id: clientId,
     p_status: status,
-    // Null where nothing needs saying; the generated type does not know a parameter can be.
-    p_detail: detail as string,
+    p_detail: detail,
     ...(missing.length > 0 ? { p_missing: missing } : {}),
   });
   if (error) throw fromDatabaseError(error, 'record regeneration item');

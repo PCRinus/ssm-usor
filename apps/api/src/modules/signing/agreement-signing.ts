@@ -272,5 +272,5 @@ export async function signAgreement(
     .eq('employee_id', employeeId)
     .maybeSingle();
   if (settled.error || !settled.data) throw new ApiError('service_unavailable');
-  return settled.data.state as SigningAgreementState;
+  return settled.data.state;
 }

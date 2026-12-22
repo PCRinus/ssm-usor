@@ -12,7 +12,7 @@ import {
   type RiskSheetCopiesFacts,
 } from '@ssm-usor/document-engine/worker-risk-factor-sheets';
 
-import type { Database } from '../../database.types';
+import type { Database } from '../../database';
 import { printedAddress } from '../../lib/address';
 import { printsBranding } from '../../lib/branding';
 import { type DataClient, everyRow, fromDatabaseError } from '../../lib/db';

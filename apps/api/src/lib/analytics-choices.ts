@@ -4,7 +4,7 @@ import {
   type SetAnalyticsChoiceRequest,
 } from '@ssm-usor/contracts';
 
-import type { Database } from '../database.types';
+import type { Database } from '../database';
 import { type DataClient, fromDatabaseError } from './db';
 
 type Application = Database['public']['Enums']['analytics_application'];

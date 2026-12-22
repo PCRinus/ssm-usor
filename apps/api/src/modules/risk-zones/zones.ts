@@ -9,7 +9,7 @@ import {
   type RiskZoneSuggestion,
 } from '@ssm-usor/contracts';
 
-import type { Database } from '../../database.types';
+import type { Database } from '../../database';
 import { type DataClient, fromDatabaseError } from '../../lib/db';
 import { clientNotFound } from '../clients/lookup';
 import { sensitiveGroupsName } from '../documents/risk-assessment';

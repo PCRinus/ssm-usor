@@ -1,6 +1,6 @@
 import { serviceContractTypeKey } from '@ssm-usor/contracts';
 
-import type { Database } from '../../../database.types';
+import type { Database } from '../../../database';
 import { everyRow, fromDatabaseError } from '../../../lib/db';
 import { byRomanianName } from '../../../lib/romanian';
 import { documentColumns, type DocumentRow } from '../../documents/rows';

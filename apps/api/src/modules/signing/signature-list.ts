@@ -1,6 +1,5 @@
 import type { RouteHandler } from '@hono/zod-openapi';
 import {
-  type ClientSignatureListItem,
   type ItmReportSignerSlot,
   pageRange,
   searchTerms,
@@ -12,7 +11,7 @@ import {
   type SortOrder,
 } from '@ssm-usor/contracts';
 
-import type { Database } from '../../database.types';
+import type { Database } from '../../database';
 import { createDataClient, fromDatabaseError } from '../../lib/db';
 import type { ApiEnv } from '../../lib/env';
 import { collator } from '../../lib/romanian';
@@ -133,7 +132,7 @@ function toListItem(row: ListViewRow): SignatureListItem {
     );
   return {
     id: row.id,
-    kind: row.kind as ClientSignatureListItem['kind'],
+    kind: row.kind,
     client: { id: row.client_id!, name: row.client_name! },
     domain: row.domain!,
     phase: row.phase,

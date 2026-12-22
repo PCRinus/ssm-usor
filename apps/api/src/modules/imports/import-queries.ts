@@ -10,7 +10,7 @@ import {
 import { type EmployeeImportPayload, proposalSchema } from '@ssm-usor/import';
 import type { Context } from 'hono';
 
-import type { Database } from '../../database.types';
+import type { Database } from '../../database';
 import { type AdminClient, createAdminClient } from '../../lib/admin-db';
 import { type DataClient, fromDatabaseError } from '../../lib/db';
 import type { ApiEnv } from '../../lib/env';

@@ -1,11 +1,8 @@
 import type { RouteHandler } from '@hono/zod-openapi';
 import {
   type LegalAct,
-  type LegalActStatus,
-  type LegalChangeOutcome,
   legalChangePassageSchema,
   type LegalCheckRun,
-  type LegalCheckRunStatus,
   type WatchedLegalAct,
 } from '@ssm-usor/contracts';
 import { templateOfFile, templateOfType } from '@ssm-usor/document-engine/template-files';
@@ -16,7 +13,7 @@ import {
   storedRunErrorsSchema,
 } from '@ssm-usor/legislation-check/stored';
 
-import type { Database } from '../../database.types';
+import type { Database } from '../../database';
 import { createDataClient, fromDatabaseError } from '../../lib/db';
 import type { ApiEnv } from '../../lib/env';
 import { bundledActCitations, notCited } from './act-citations';
@@ -33,8 +30,6 @@ const runColumns =
 
 const collator = new Intl.Collator('ro');
 
-// The casts below are safe: check constraints keep portal_status, outcome and status
-// to these values.
 const toAct = (
   row: Omit<
     ActRow,
@@ -44,7 +39,7 @@ const toAct = (
   id: row.id,
   name: row.name,
   portalId: row.portal_id,
-  portalStatus: row.portal_status as LegalActStatus | null,
+  portalStatus: row.portal_status,
   verifiedConsolidatedOn: row.verified_consolidated_on,
   lastConsolidatedOn: row.last_consolidated_on,
   lastAmendingAct: row.last_amending_act,
@@ -106,7 +101,7 @@ export const listLegalActs: RouteHandler<typeof listLegalActsRoute, ApiEnv> = as
     if (!openChangeOf.has(change.act_id)) {
       openChangeOf.set(change.act_id, {
         id: change.id,
-        outcome: change.outcome as LegalChangeOutcome | null,
+        outcome: change.outcome,
       });
     }
   }
@@ -125,7 +120,7 @@ const toRun = (row: RunRow): LegalCheckRun => ({
   id: row.id,
   startedAt: row.started_at,
   finishedAt: row.finished_at,
-  status: row.status as LegalCheckRunStatus,
+  status: row.status,
   actsChecked: row.acts_checked,
   changesFound: row.changes_found,
   actsSkipped: row.acts_skipped,

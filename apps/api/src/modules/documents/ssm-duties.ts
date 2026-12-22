@@ -9,7 +9,7 @@ import {
 } from '@ssm-usor/contracts';
 import { ssmDutiesWording } from '@ssm-usor/document-engine/ssm-duties';
 
-import type { Json } from '../../database.types';
+import type { Json } from '../../database';
 import { sha256 } from '../../lib/hash';
 import { stableJson } from '../../lib/json';
 import { listed } from '../../lib/romanian';

@@ -1,6 +1,6 @@
-import type { MissingServiceContractData, ServiceContract } from '@ssm-usor/contracts';
+import type { CountyCode, MissingServiceContractData, ServiceContract } from '@ssm-usor/contracts';
 
-import type { Database } from '../../database.types';
+import type { Database } from '../../database';
 import { type DataClient, fromDatabaseError } from '../../lib/db';
 import { clientNotFound } from '../clients/lookup';
 
@@ -105,7 +105,7 @@ export async function loadServiceContractFacts(
 }
 
 const hasAddress = (row: {
-  county_code: string | null;
+  county_code: CountyCode | null;
   locality: string | null;
   address_line: string | null;
 }) => Boolean(row.county_code && row.locality && row.address_line);

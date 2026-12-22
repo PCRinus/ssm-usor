@@ -7,7 +7,7 @@ import {
 } from '@ssm-usor/contracts';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
-import type { Database } from '../../database.types';
+import type { Database } from '../../database';
 import { apiRequest } from '../../test/request';
 import { plainTrial } from '../../test/sms';
 import {

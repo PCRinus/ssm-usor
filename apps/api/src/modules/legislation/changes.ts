@@ -7,8 +7,6 @@ import {
   type LegalChangeBehind,
   type LegalChangeDetail,
   type LegalChangeDocument,
-  type LegalChangeOutcome,
-  type LegalChangeResolution,
   type LegalChangeUpdatedDocument,
   type OpenLegalChange,
 } from '@ssm-usor/contracts';
@@ -130,7 +128,7 @@ type OpenRow = {
   id: string;
   seen_at: string;
   consolidated_on: string;
-  outcome: string | null;
+  outcome: OpenLegalChange['outcome'];
   act: StoredAct;
   passages: Pick<StoredPassage, 'template_file' | 'type_key' | 'paragraph' | 'unit_label'>[];
 };
@@ -148,8 +146,7 @@ const toOpenChange = (row: OpenRow): OpenLegalChange => {
     act: toAct(row.act),
     consolidatedOn: row.consolidated_on,
     seenAt: row.seen_at,
-    // A check constraint keeps the outcome to these values.
-    outcome: row.outcome as LegalChangeOutcome | null,
+    outcome: row.outcome,
     touched: {
       documents: [...documents.values()],
       units: [...new Set(passages.map((passage) => passage.unit_label))],
@@ -243,11 +240,10 @@ export const getLegalChange: RouteHandler<typeof getLegalChangeRoute, ApiEnv> = 
     seenAt: row.seen_at,
     consolidatedOn: row.consolidated_on,
     amendingAct: row.amending_act,
-    // Check constraints keep the resolution and the outcome to these values.
-    resolution: row.resolution as LegalChangeResolution,
+    resolution: row.resolution,
     resolvedAt: row.resolved_at,
     resolvedByNote: row.resolved_by_note,
-    outcome: row.outcome as LegalChangeOutcome | null,
+    outcome: row.outcome,
     comparedWith: row.compared_with,
     assessedAt: row.assessed_at,
     amendingActs: amendingActsOf(row.amending_acts),

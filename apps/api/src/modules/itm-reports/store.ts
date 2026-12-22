@@ -7,7 +7,7 @@ import {
   type UpdateItmReportRequest,
 } from '@ssm-usor/contracts';
 
-import type { Json } from '../../database.types';
+import type { Json } from '../../database';
 import type { DataClient } from '../../lib/db';
 import { fromDatabaseError } from '../../lib/db';
 import { emptyOverrides, type StoredItmReport } from './compute';

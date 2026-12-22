@@ -2,7 +2,7 @@ import { workAccidentStatementsBucket } from '@ssm-usor/contracts';
 import { createClient } from '@supabase/supabase-js';
 import type { Context } from 'hono';
 
-import type { Database } from '../database.types';
+import type { Database } from '../database';
 import { secretKeySchema } from './admin-db';
 import { supabaseConfigOf, timedFetch } from './db';
 import type { ApiEnv } from './env';

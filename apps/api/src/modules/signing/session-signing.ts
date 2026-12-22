@@ -666,7 +666,7 @@ async function agreementStates(c: Context<ApiEnv>, employeeIds: string[]) {
     .select('employee_id, state')
     .in('employee_id', [...new Set(employeeIds)]);
   if (error) throw fromDatabaseError(error, 'signing agreement states');
-  for (const row of data) states.set(row.employee_id, row.state as SigningAgreementState);
+  for (const row of data) states.set(row.employee_id, row.state);
   return states;
 }
 
@@ -734,7 +734,7 @@ async function signSession(
     if (item.statement_id && item.statement_party) {
       const statementId = item.statement_id;
       try {
-        const party = item.statement_party as StatementSigningParty;
+        const party = item.statement_party;
         if ((party === 'declarant') !== (participation !== null)) throw new ApiError('forbidden');
         await signStatement(c, signing.identities, {
           statementId,
@@ -753,7 +753,7 @@ async function signSession(
       continue;
     }
     if (item.agreement_employee_id && item.agreement_party) {
-      const party = item.agreement_party as SigningAgreementParty;
+      const party = item.agreement_party;
       const employeeId = item.agreement_employee_id;
       try {
         if (!participation) throw new ApiError('forbidden');

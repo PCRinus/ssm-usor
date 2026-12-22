@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
-import type { Database } from '../../src/database.types';
+import type { Database } from '../../src/database';
 
 export type RecordedInvoice = Pick<
   Database['public']['Tables']['billing_invoices']['Row'],

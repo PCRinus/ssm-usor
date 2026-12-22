@@ -1,13 +1,8 @@
 import type { RouteHandler } from '@hono/zod-openapi';
-import {
-  type ClientFile,
-  clientFileErrorReasons,
-  type ClientFileType,
-  type ImportKind,
-} from '@ssm-usor/contracts';
+import { type ClientFile, clientFileErrorReasons, type ImportKind } from '@ssm-usor/contracts';
 import type { Context } from 'hono';
 
-import type { Database } from '../../database.types';
+import type { Database } from '../../database';
 import { createDataClient, type DataClient, fromDatabaseError } from '../../lib/db';
 import type { ApiEnv } from '../../lib/env';
 import { ApiError } from '../../lib/errors';
@@ -80,7 +75,7 @@ function toClientFile(c: Context<ApiEnv>, row: FileRow, names: Map<string, strin
         }
       : null,
     originalFileName: row.original_file_name,
-    mimeType: row.mime_type as ClientFileType,
+    mimeType: row.mime_type,
     sizeBytes: row.size_bytes,
     sha256: row.sha256,
     uploadedBy: row.uploaded_by

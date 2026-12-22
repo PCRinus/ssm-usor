@@ -65,7 +65,7 @@ export interface ExistingRecords {
   jobPositions: {
     id: string;
     name: string;
-    staff_category?: string;
+    staff_category?: StaffCategory;
     activities?: string | null;
     training_interval_months?: number | null;
   }[];
@@ -1216,7 +1216,7 @@ function schedulesAndSubstances(
         ? existing.jobPositions.map((position) => ({
             id: position.id,
             name: position.name,
-            staffCategory: (position.staff_category ?? 'execution') as StaffCategory,
+            staffCategory: position.staff_category ?? 'execution',
           }))
         : [],
       jobPositions.map((row) => ({

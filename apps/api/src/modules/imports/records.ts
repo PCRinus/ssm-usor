@@ -1,6 +1,6 @@
 import { type ImportLibraryPart, libraryPartDays } from '@ssm-usor/contracts';
 
-import type { Database } from '../../database.types';
+import type { Database } from '../../database';
 import type { AdminClient } from '../../lib/admin-db';
 import { fromDatabaseError } from '../../lib/db';
 import { importFileColumns, type ImportFileRow } from './store';

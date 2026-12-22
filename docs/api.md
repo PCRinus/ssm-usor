@@ -959,6 +959,9 @@ page as a blob.
 Data access goes through `src/lib/db.ts`: a per-request supabase-js client that forwards the
 user's bearer token to PostgREST, so row-level security runs as that user. Database types in
 `src/database.types.ts` are generated from the schema (`pnpm generate:db`) and checked in CI.
+Code imports them through `src/database.ts`, which narrows the text columns the database limits to
+a list of values and marks the function arguments that take null; a constraint on such a column
+changes together with its entry there.
 
 `src/lib/auth.ts` checks the token in the Worker ([ADR 053](architecture/adr-053-local-token-check.md)):
 its ES256 signature against the project's published keys

@@ -19,7 +19,7 @@ import {
   type WorkplaceRequest,
 } from '@ssm-usor/contracts';
 
-import type { Database } from '../../database.types';
+import type { Database } from '../../database';
 import { printsBranding } from '../../lib/branding';
 import { createDataClient, type DataClient, fromDatabaseError } from '../../lib/db';
 import type { ApiEnv } from '../../lib/env';
@@ -81,8 +81,7 @@ function toCompanyDetails(row: CompanyDetailsRow): OrganizationCompanyDetails {
     vatPayer: row.vat_payer,
     tradeRegisterNumber: row.trade_register_number,
     tradeRegisterDate: row.trade_register_date,
-    // The database constrains county codes to the shared list.
-    countyCode: row.county_code as OrganizationCompanyDetails['countyCode'],
+    countyCode: row.county_code,
     locality: row.locality,
     addressLine: row.address_line,
     postalCode: row.postal_code,
@@ -437,7 +436,7 @@ function toWorkplace(row: WorkplaceRow): Workplace {
     name: row.name,
     isRegisteredOffice: row.is_registered_office,
     officeHasActivity: row.office_has_activity,
-    countyCode: row.county_code as Workplace['countyCode'],
+    countyCode: row.county_code,
     locality: row.locality,
     addressLine: row.address_line,
     activity: row.activity,
@@ -449,10 +448,10 @@ function toWorkplace(row: WorkplaceRow): Workplace {
     ignitionSources: row.ignition_sources,
     fireRiskEquipment: row.fire_risk_equipment,
     specificMeasures: row.specific_measures,
-    sanitaryFacilities: row.sanitary_facilities as Workplace['sanitaryFacilities'],
+    sanitaryFacilities: row.sanitary_facilities,
     otherSanitaryFacilities: row.other_sanitary_facilities,
     sufficientLighting: row.sufficient_lighting,
-    lightingKind: row.lighting_kind as Workplace['lightingKind'],
+    lightingKind: row.lighting_kind,
     roomSizeVaries: row.room_size_varies,
     roomLengthM: row.room_length_m,
     roomWidthM: row.room_width_m,
@@ -775,7 +774,7 @@ export const listResponsiblePersons: RouteHandler<
       .in('id', employeeIds);
     if (portal.error) throw fromDatabaseError(portal.error, 'read portal standings');
     for (const row of portal.data) {
-      if (row.id) standings.set(row.id, (row.portal_state ?? 'none') as PortalAccessState);
+      if (row.id) standings.set(row.id, row.portal_state ?? 'none');
     }
   }
   return c.json(

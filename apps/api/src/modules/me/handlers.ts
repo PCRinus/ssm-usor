@@ -8,7 +8,7 @@ import {
 } from '@ssm-usor/contracts';
 import type { Context } from 'hono';
 
-import type { Database } from '../../database.types';
+import type { Database } from '../../database';
 import { createAdminClient } from '../../lib/admin-db';
 import { readAnalyticsChoices, saveAnalyticsChoice } from '../../lib/analytics-choices';
 import { createDataClient, type DataClient, fromDatabaseError } from '../../lib/db';

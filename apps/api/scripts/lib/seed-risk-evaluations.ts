@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
-import type { Database } from '../../src/database.types';
+import type { Database } from '../../src/database';
 import {
   officeEvaluation,
   type RiskEvaluationFixture,

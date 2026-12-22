@@ -6,7 +6,7 @@ import {
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 
-import type { Database } from '../../../src/database.types';
+import type { Database } from '../../../src/database';
 
 export type FixDatabase = SupabaseClient<Database>;
 

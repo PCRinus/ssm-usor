@@ -3,7 +3,7 @@ import path from 'node:path';
 
 import { type InstructionBody, instructionBodySchema, textHash } from '@ssm-usor/contracts';
 
-import type { Database } from '../../src/database.types';
+import type { Database } from '../../src/database';
 import { officeJobTitles } from './seed-employees';
 import type { SeedClient } from './seed-organization';
 

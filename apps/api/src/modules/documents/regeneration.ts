@@ -13,7 +13,6 @@ import {
   type RegenerationItemStatus,
   type RegenerationJob,
   type RunningRegeneration,
-  type TemplateVersionKind,
 } from '@ssm-usor/contracts';
 import { z } from 'zod';
 
@@ -109,7 +108,7 @@ async function templateVersionsOf(db: DataClient, newestVersionIds: string[]) {
       all
         .map((version) => ({
           version: version.version,
-          kind: version.kind as TemplateVersionKind,
+          kind: version.kind,
           note: version.note,
           legalChanges: version.template_version_legal_changes
             .flatMap(({ legal_changes: change }) =>
@@ -157,7 +156,7 @@ export async function listDocumentsBehind(
         set: documentSetOf(typeKey),
         newestVersion: {
           version: row.newest_version!,
-          kind: row.newest_kind as TemplateVersionKind,
+          kind: row.newest_kind,
           note: row.newest_note,
         },
         pendingVersions: versions.get(row.newest_version_id!) ?? [],
@@ -412,7 +411,7 @@ type JobRow = {
   failed_count: number;
   regeneration_job_items: {
     client_id: string;
-    status: string;
+    status: RegenerationItemStatus;
     detail: string | null;
     missing: string[] | null;
     clients: { legal_name: string } | null;
@@ -447,7 +446,7 @@ export async function readRegenerationJob(db: DataClient, jobId: string): Promis
       .map((item) => ({
         clientId: item.client_id,
         clientName: item.clients?.legal_name ?? '',
-        status: item.status as RegenerationItemStatus,
+        status: item.status,
         detail: item.detail,
         missing: (item.missing ?? []).filter(knownCode),
       }))
