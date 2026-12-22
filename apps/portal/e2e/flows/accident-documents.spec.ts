@@ -84,14 +84,14 @@ test('a worker with a medical certificate writes and signs the art. 134 declarat
   await expect(page.getByTestId('statement-privacy-notice')).toContainText('art. 134');
   await page.getByTestId('statement-notice-continue').click();
   await expect(page.getByTestId('statement-form')).toBeVisible();
-  await expect(page.getByTestId('statement-id-block')).toHaveCount(0);
-  await expect(page.getByTestId('statement-domicile')).toHaveCount(0);
+  await expect(page.getByTestId('focus-step')).toHaveText('Pasul 1 din 3');
+  await page.getByTestId('statement-confirm').click();
   await page
     .getByTestId('statement-text')
     .fill(
       'Pe 14.11.2026, la ora 8:40, descărcam un palet la rampa din Depozit Cluj. Paletul a alunecat de pe transpalet și m-a lovit la mâna stângă.'
     );
-  await page.getByTestId('statement-confirm').click();
+  await page.getByTestId('statement-continue').click();
   await page.getByTestId('statement-sign').click();
   await expect(page.getByTestId('signing-address-hint')).toBeVisible();
   await expect.poll(() => lastSigningCode(worker.email).catch(() => null)).not.toBeNull();

@@ -30,7 +30,7 @@ export type IdentityDocumentType = WorkAccidentIdDocumentType;
 /** ISO date, `yyyy-mm-dd`. */
 type Day = string;
 
-/** What a box prints when the declarant ticked „nu e cazul”, a date box included. */
+/** What a box prints when the declarant left it empty as „nu e cazul”, a date box included. */
 export const notApplicableMark = '–';
 /** `HH:MM`. */
 type Hour = string;

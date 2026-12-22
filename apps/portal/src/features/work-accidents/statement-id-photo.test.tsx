@@ -151,15 +151,15 @@ describe(StatementIdPhoto, () => {
     expect(scanPicker.getAttribute('capture')).toBeNull();
     expect(scanPicker.accept).toBe('application/pdf,.pdf');
 
-    await user.click(screen.getByRole('button', { name: 'Încarcă un PDF' }));
+    await user.click(screen.getByRole('button', { name: 'Încarcă un PDF în schimb' }));
     expect(open).toHaveBeenCalledOnce();
     const scan = new File(['%PDF-1.7'], 'buletin.pdf', { type: 'application/pdf' });
     await user.upload(scanPicker, scan);
     expect(read).toHaveBeenCalledWith('participant', 'statement', scan, expect.anything());
-    expect(screen.queryByRole('button', { name: 'Încarcă un PDF' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Încarcă un PDF în schimb' })).toBeNull();
     await complete();
     expect(onRead).toHaveBeenCalledExactlyOnceWith(reading, scan);
-    expect(screen.getByRole('button', { name: 'Încarcă un PDF' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Încarcă un PDF în schimb' })).toBeTruthy();
   });
 
   it('disables the button when the last read brings remainingReads to zero', async () => {
@@ -186,9 +186,9 @@ describe(StatementIdPhoto, () => {
     expect(
       screen.getByRole<HTMLButtonElement>('button', { name: 'Fotografiază buletinul' }).disabled
     ).toBe(true);
-    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Încarcă un PDF' }).disabled).toBe(
-      true
-    );
+    expect(
+      screen.getByRole<HTMLButtonElement>('button', { name: 'Încarcă un PDF în schimb' }).disabled
+    ).toBe(true);
     expect(screen.getByRole('status').textContent).toBe(
       'Ai folosit toate încercările. Completează datele de mână.'
     );

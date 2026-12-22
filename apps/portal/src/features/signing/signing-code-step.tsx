@@ -4,7 +4,6 @@ import { useSecondsLeft } from '@ssm-usor/spa-runtime/countdown';
 import { Button } from '@ssm-usor/ui/components/button';
 import { Label } from '@ssm-usor/ui/components/label';
 import { Notice } from '@ssm-usor/ui/components/notice';
-import { cn } from '@ssm-usor/ui/lib/utils';
 import { LoaderCircle, PenLine } from 'lucide-react';
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 
@@ -31,46 +30,6 @@ import {
 import { SmsRefusalNotice } from './sms-refusal-notice';
 
 const codeLength = { min: 6, max: 6 };
-
-export function SigningSteps({
-  labels,
-  current,
-  className,
-}: {
-  labels: string[];
-  current: number;
-  className?: string;
-}) {
-  const { t } = useLingui();
-  return (
-    <ol
-      className={cn('flex gap-1.5', className)}
-      aria-label={t`Pașii semnării`}
-      data-testid="signing-steps"
-    >
-      {labels.map((label, index) => (
-        <li
-          key={label}
-          data-replay-copy
-          aria-current={index === current ? 'step' : undefined}
-          className={cn(
-            'flex flex-1 flex-col gap-1.5 text-xs font-medium text-muted-foreground',
-            index <= current && 'text-foreground'
-          )}
-        >
-          <span
-            className={cn(
-              'h-1 rounded-full bg-muted',
-              index < current && 'bg-primary',
-              index === current && 'bg-brand-lime'
-            )}
-          />
-          {label}
-        </li>
-      ))}
-    </ol>
-  );
-}
 
 /** Mounted with `key={session.sessionId}`, so a new code starts over. */
 export function SigningCodeStep({

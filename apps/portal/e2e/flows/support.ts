@@ -219,6 +219,7 @@ export async function createAccidentCase(
       occurredAt: '2026-11-14T08:40:00Z',
       place: { type: 'client_workplace', workplaceId },
       description: 'A alunecat pe rampa de descărcare.',
+      minorDossierRequested: consequence === 'minor',
       victims: [{ person: { type: 'employee', employeeId }, consequence, incapacityPeriods: [] }],
     },
   });

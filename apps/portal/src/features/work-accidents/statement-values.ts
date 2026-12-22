@@ -2,6 +2,7 @@ import {
   foldText,
   romanianCounties,
   type StatementDeclaredField,
+  statementDeclaredFields,
   statementFieldCanBeOmitted,
   type StatementWorkerField,
 } from '@ssm-usor/contracts';
@@ -69,6 +70,9 @@ const buildingLabels = [
   ['sector', /(?:^|\s)(?:sec|sect|sector(?:ul)?)\.?\s*([1-6])\b/iu],
 ] as const;
 
+// Up to three digits: the year of „1 Decembrie 1918” is part of the street's name.
+const bareNumber = /^(.*\p{L}.*?)\s+(\d{1,3}(?:\s?[-/]\s?\d{1,3})?(?:\s?\p{L})?)$/u;
+
 // Only a first guess from the worker record's one line: the declarant sees every box and corrects it.
 export function domicileFromLine(line: string | null | undefined): DomicileValues {
   const domicile = { ...emptyDomicile };
@@ -103,6 +107,8 @@ export function domicileFromLine(line: string | null | undefined): DomicileValue
     else plain.push(part);
   }
   if (!domicile.locality && plain.length > 0) domicile.locality = plain.shift()!;
+  const numbered = domicile.number ? null : street[0]?.match(bareNumber);
+  if (numbered) [, street[0], domicile.number] = numbered as [string, string, string];
   domicile.street = [...street, ...plain].join(', ');
   return domicile;
 }
@@ -195,8 +201,37 @@ export function draftOf(values: StatementValues): PortalStatementDraft {
   };
 }
 
+export type StatementStep = 'data' | 'identity' | 'home' | 'story' | 'read';
+
 export type StatementProblem =
   'text' | 'idSeries' | 'idNumber' | 'cnp' | 'confirm' | StatementDeclaredField;
+
+export const stepOf: Record<StatementProblem, StatementStep> = {
+  confirm: 'data',
+  cnp: 'data',
+  profession: 'data',
+  idSeries: 'identity',
+  idNumber: 'identity',
+  idIssuer: 'identity',
+  idIssuedOn: 'identity',
+  parentOne: 'home',
+  parentTwo: 'home',
+  birthPlace: 'home',
+  birthCounty: 'home',
+  domicileCounty: 'home',
+  domicileLocality: 'home',
+  domicileStreet: 'home',
+  text: 'story',
+};
+
+export const isDeclaration = (statement: Pick<PortalStatement, 'role'>) =>
+  statement.role === 'medical_declaration';
+
+// The art. 134 declaration has no prescribed form: the worker's own account is all it asks.
+export const stepsOf = (statement: Pick<PortalStatement, 'role'>): StatementStep[] =>
+  isDeclaration(statement)
+    ? ['data', 'story', 'read']
+    : ['data', 'identity', 'home', 'story', 'read'];
 
 export function declaredValuesOf(
   values: StatementValues,
@@ -216,40 +251,48 @@ export function declaredValuesOf(
   };
 }
 
-export function problemsOf(
+/**
+ * Drops the „nu e cazul” of a field that has been filled in since, and adds it to the empty ones
+ * `alsoMark` picks. A field is picked only once its step was left with it empty: a mark on the
+ * domicile hides the first guess from the record, so an early one would lose it.
+ */
+export function withEmptyMarked(
   values: StatementValues,
-  confirmed: boolean,
-  declarant: PortalStatement['declarant']
+  statement: Pick<PortalStatement, 'role' | 'declarant'>,
+  alsoMark: (field: StatementDeclaredField) => boolean = () => false
+): StatementValues {
+  if (isDeclaration(statement)) return values;
+  const declared = declaredValuesOf(values, statement.declarant);
+  return {
+    ...values,
+    notApplicable: statementDeclaredFields.filter(
+      (field) =>
+        statementFieldCanBeOmitted(field, values.idType) &&
+        declared[field].trim() === '' &&
+        (values.notApplicable.includes(field) || alsoMark(field))
+    ),
+  };
+}
+
+export function problemsOf(
+  statement: Pick<PortalStatement, 'role' | 'declarant'>,
+  values: StatementValues,
+  confirmed: boolean
 ): StatementProblem[] {
   const problems: StatementProblem[] = [];
+  if (!confirmed) problems.push('confirm');
   if (values.statementText.trim() === '') problems.push('text');
+  if (isDeclaration(statement)) return problems;
   if (values.idType === 'ci' && values.idSeries.trim() === '') problems.push('idSeries');
   if (values.idNumber.trim() === '') problems.push('idNumber');
   const cnp = values.missing.cnp?.trim();
   if (cnp && !cnpPattern.test(cnp)) problems.push('cnp');
-  for (const [field, value] of Object.entries(declaredValuesOf(values, declarant))) {
-    const declared = field as StatementDeclaredField;
-    const absent =
-      statementFieldCanBeOmitted(declared, values.idType) &&
-      values.notApplicable.includes(declared);
-    if (value.trim() === '' && !absent) problems.push(declared);
+  const declared = declaredValuesOf(values, statement.declarant);
+  for (const field of statementDeclaredFields) {
+    if (declared[field].trim() === '' && !statementFieldCanBeOmitted(field, values.idType))
+      problems.push(field);
   }
-  if (!confirmed) problems.push('confirm');
   return problems;
-}
-
-export const isDeclaration = (statement: Pick<PortalStatement, 'role'>) =>
-  statement.role === 'medical_declaration';
-
-// The art. 134 declaration has no prescribed form: the worker's own account is all it asks.
-export function declarationProblemsOf(
-  values: StatementValues,
-  confirmed: boolean
-): StatementProblem[] {
-  return [
-    ...(values.statementText.trim() === '' ? (['text'] as const) : []),
-    ...(confirmed ? [] : (['confirm'] as const)),
-  ];
 }
 
 export const isEmptyDraft = (statement: PortalStatement) => {
@@ -276,6 +319,3 @@ export const eventTimeOf = (instant: string, locale: string) =>
     minute: '2-digit',
     timeZone: 'Europe/Bucharest',
   }).format(new Date(instant));
-
-export const romanianDayString = (isoDate: string, locale: string) =>
-  eventDayOf(`${isoDate}T12:00:00Z`, locale);

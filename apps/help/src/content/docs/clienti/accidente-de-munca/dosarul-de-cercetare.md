@@ -32,7 +32,9 @@ sources:
   - apps/app/src/features/work-accidents/statements/request-statements-dialog.tsx
   - apps/app/src/features/work-accidents/statements/file-statement-dialog.tsx
   - apps/app/src/features/work-accidents/statements/statements-step.tsx
-  - apps/portal/src/features/work-accidents/statement-form.tsx
+  - apps/portal/src/features/work-accidents/statement-identity-step.tsx
+  - apps/portal/src/features/work-accidents/statement-home-step.tsx
+  - apps/portal/src/features/work-accidents/statement-values.ts
   - apps/portal/src/features/work-accidents/statement-id-photo.tsx
   - apps/portal/src/features/documents/accident-rows.tsx
   - apps/api/src/modules/portal/statement-id-read.ts
@@ -57,11 +59,11 @@ Dacă modifici locul, fă schițe sau fotografii după posibilități, ridică o
 
 Apasă **Cere declarații** pentru lucrătorii clientului. Pentru persoane din afară sau declarații pe hârtie, apasă **Încarcă o declarație pe hârtie** și păstrează originalul semnat. Pentru a corecta o declarație semnată, apasă **Anulează declarația** și cere una nouă. Declarația anulată rămâne în istoric.
 
-În portal, lucrătorul poate semna o declarație doar după ce actul adițional care acoperă declarațiile este semnat de el și de administratorul clientului. Dacă are un act vechi sau nu are niciunul, portalul îi oferă versiunea nouă. Dacă actul nu este semnat de amândoi, ia declarația pe hârtie. În formular, lucrătorul poate bifa **nu e cazul** la rubricile care au această opțiune.
+În portal, lucrătorul poate semna o declarație doar după ce actul adițional care acoperă declarațiile este semnat de el și de administratorul clientului. Dacă are un act vechi sau nu are niciunul, portalul îi oferă versiunea nouă. Dacă actul nu este semnat de amândoi, ia declarația pe hârtie. Lucrătorul lasă goale câmpurile care nu i se aplică; pe declarație apar cu o liniuță sau rămân necompletate.
 
 ### Datele cărții de identitate
 
-La **Carte de identitate (buletin)**, lucrătorul scrie **Seria**, **Numărul**, **Eliberat de** și **Eliberat la**, ori apasă **Fotografiază buletinul** sau **Încarcă un PDF** (primele două pagini) și verifică valorile. Dacă buletinul a expirat, portalul avertizează fără să oprească semnarea.
+La **Carte de identitate (buletin)**, lucrătorul scrie **Seria**, **Numărul**, **Eliberat de** și **Eliberat la**, ori apasă **Fotografiază buletinul** sau **Încarcă un PDF în schimb** (primele două pagini) și verifică valorile. Dacă buletinul a expirat, portalul avertizează fără să oprească semnarea.
 
 O citire reușită consumă un credit AI al organizației, iar numărul de citiri pe declarație este limitat (vezi [Creditele AI](/organizatie/credite-si-sms/#creditele-ai)). Când lucrătorul ajunge la limită sau creditele se termină, scrie datele de mână.
 
