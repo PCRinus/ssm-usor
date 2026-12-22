@@ -35,7 +35,7 @@ Când apare o versiune necitită, aplicația arată o dată pe sesiune o fereast
 
 Un tab rulează versiunea cu care a fost deschis până când reîncarci pagina.
 
-- Când apare mesajul „A apărut o versiune nouă a aplicației.” în josul ecranului, acesta nu dispare singur. Reîncarcă pagina după ce salvezi ce lucrezi. Dacă îl închizi, nu mai apare până la următoarea versiune.
+- Mesajul „A apărut o versiune nouă a aplicației.” nu dispare singur. Reîncarcă pagina după ce salvezi ce lucrezi. Dacă îl închizi, nu mai apare până la următoarea versiune.
 - Când versiunea veche nu mai poate comunica cu serverul sau nu poate deschide o secțiune, apare fereastra „Aplicația a fost actualizată”, care nu se poate închide. Pagina nu se reîncarcă singură. Dacă fereastra a apărut când salvai sau ștergeai ceva, ultima modificare nu a fost salvată.
 
 Textele lungi scrise direct în pagină, de exemplu articolele unei instrucțiuni, rămân completate dacă reîncărcarea te aduce pe aceeași pagină în cel mult 15 minute. Fereastra te anunță când a păstrat ceva: verifică textul și salvează din nou. Câmpurile scurte, cum sunt numele și CNP-ul, alegerile din liste și textul scris într-o fereastră deschisă peste pagină nu se păstrează.
