@@ -79,10 +79,10 @@ Raportul folosește adresa de email din **Date firmă**, nu pe cea de facturare.
 
 ## Clienții din raport
 
-Intră o singură dată fiecare client servit în semestru:
+Fiecare client servit în semestru are un rând:
 
 - **Cu contract de prestări**: de la data de început. Un contract fără reînnoire automată se încheie la data de început plus durata, minus o zi. Arhivarea încheie serviciul.
-- **Fără contract**: de la prima instruire, primul test, primul document emis sau primul dosar de accident SSM, până la arhivare. Fără contract și fără activitate nu intră.
+- **Fără contract**: de la prima activitate SSM (o instruire, un test, un document emis sau un dosar de accident) până la arhivare. Fără contract și fără activitate nu intră.
 
 Data adăugării clientului în aplicație nu contează. Intră și clienții cu care colaborarea s-a încheiat în semestru, iar cei fără activitate apar cu zerouri. Fără clienți, raportul rămâne valabil „pe 0”, cu antetul completat și TOTAL 0.
 
@@ -90,7 +90,9 @@ Apasă pe numele clientului ca să vezi motivul sau să îl scoți cu **Scoate d
 
 ## Semnarea și trimiterea
 
-Raportul este semnat de **Titularul certificatului**, adică reprezentantul legal al organizației, și de **Conducătorul serviciului extern** (HG 1425/2006, anexa 10, notele \*3) și \*4)). Îl poți semna în aplicație, pe hârtie sau amestecat.
+Raportul este semnat de **Titularul certificatului**, adică reprezentantul legal al organizației, și de **Conducătorul serviciului extern** (HG 1425/2006, anexa 10, notele \*3) și \*4)). Fiecare poate semna în aplicație sau pe hârtie.
+
+Aplicația nu trimite raportul la ITM. După semnare, trimite PDF-ul pe email sau depune-l la registratură.
 
 ### Semnarea în aplicație
 
@@ -100,7 +102,7 @@ Nimeni nu semnează în locul altcuiva. O rubrică rămâne **Pe hârtie** dacă
 
 În timpul semnării, valorile rămân înghețate și modelul nu se schimbă. Semnatarii primesc email și semnează din [Semnături](/semnaturi/), cu semnătura electronică avansată, fără să deschidă raportul.
 
-Până semnează toți, apasă **Descarcă PDF cu semnăturile date**. După ambele semnături, apasă **Descarcă PDF semnat**. Pentru un semnatar pe hârtie, apasă **Descarcă PDF de tipărit**, tipărește-l, semnează-l și scanează-l.
+Până semnează toți, apasă **Descarcă PDF cu semnăturile date**. După ambele semnături, apasă **Descarcă PDF semnat**. Dacă unul semnează pe hârtie, așteaptă semnătura celuilalt din aplicație, apoi apasă **Descarcă PDF de tipărit**. Tipărește-l, dă-l la semnat și scanează-l.
 
 ### Ce anulează semnăturile
 
@@ -108,7 +110,7 @@ Orice modificare în timpul semnării anulează semnăturile date și cererile �
 
 O cerere în așteptare se anulează și dacă semnatarul pleacă din organizație sau schimbi conducătorul în **Abilitări**. Rubrica trece pe hârtie. Fără nicio semnătură și nicio cerere rămasă, starea devine **De semnat pe hârtie**.
 
-Când nimeni nu mai așteaptă și nu au semnat amândoi, poți porni din nou semnarea fără să modifici raportul. Valorile rămân cele înghețate, antetul și semnatarii se preiau la zi, iar semnăturile anterioare se anulează. După ambele semnături, modifică raportul ca să reiei semnarea.
+Când nimeni nu mai așteaptă și nu au semnat amândoi, poți porni din nou semnarea fără să modifici raportul. Valorile rămân cele înghețate, antetul și semnatarii se preiau la zi, iar semnăturile anterioare se anulează. După ce au semnat amândoi în aplicație, semnarea nu mai pornește din nou. Dacă trebuie schimbat ceva, modifică raportul, iar semnăturile se anulează.
 
 Marcarea ca trimis nu anulează semnăturile.
 
@@ -122,7 +124,7 @@ Apasă **Descarcă PDF pentru hârtie**, tipărește-l, semnează-l și scaneaz�
 
 ITM Timiș cere raportul în modelul său Excel, nemodificat ca formă, chiar și „pe 0”. ITM Bihor și ITM Iași cer și Excel pe email. Dacă ITM-ul cere ambele fișiere, trimite și PDF-ul semnat, și Excelul.
 
-Aplicația scrie fișiere `.docx` și `.xlsx`. Pentru `.xls`, salvează fișierul din Excel. Aplicația nu trimite raportul la ITM: trimite-l pe email sau depune-l la registratură.
+Aplicația scrie fișiere `.docx` și `.xlsx`. Pentru `.xls`, salvează fișierul din Excel în acel format.
 
 ## Marcat ca trimis
 

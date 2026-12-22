@@ -36,7 +36,7 @@ Coloana arată punctele din art. 15 alin. (1) pe care aplicația le vede făcute
 - Bihor: „1;2;7”;
 - Caraș-Severin: „Art. 15 pct. 1; pct. 2; pct. 7”.
 
-Contează doar documentele emise în semestru, după data emiterii. Ciornele, coperțile, anexa privind semnarea electronică și documentele SU nu se socotesc, pentru că raportul cere doar activitățile SSM.
+Dintre documente contează doar cele emise în semestru, după data emiterii. Ciornele, coperțile, anexa privind semnarea electronică și documentele SU nu se socotesc, pentru că raportul cere doar activitățile SSM.
 
 Dacă aplicația nu găsește nicio activitate, celula rămâne goală, cu **De completat**. Aplicația nu pune aceeași frază la toți clienții, ca să nu declare activități nefăcute.
 
@@ -85,7 +85,7 @@ Dosarele „Nu este accident de muncă” sau „Declarație arhivată” și vi
 ### Cauza, cine a lucrat, ore, controale și totaluri (coloanele 13–17)
 
 - **13. Cauza producerii**: cauzele alese în FIAM. Caraș-Severin scrie codurile cu litera listei, de la a la d, de exemplu „a.01; c.092”. Bihor preia FIAM doar la un singur eveniment, iar la mai multe lasă **De completat**.
-- **14. Persoana care a efectuat activitatea**: membrii care au ținut instruiri SSM, ca semnatari sau cu același nume ca instructorul, ori au emis documente SSM în semestru. Verifică numele dacă au instruit oameni ai clientului.
+- **14. Persoana care a efectuat activitatea**: membrii care au emis documente SSM în semestru sau au ținut instruiri SSM, adică au semnat ca instructor sau au numele instructorului. Dacă la client au instruit și oamenii lui, verifică numele.
 - **15. Timp alocat**: orele instruirilor SSM din semestru, o dată pe instruire, cu cel mult o zecimală. O instruire fără durată se socotește 0 ore.
 - **16. Controale ITM**: se scriu de mână.
 - **17. Observații**: goală, în afara notelor din dosarele de accident.
@@ -103,7 +103,7 @@ Aplicația nu ține evidența acestor date, așa că le scrii tu:
 - **16. Controale ITM**:
   - Standard și Brașov: controalele din semestru;
   - Timiș: tipul controlului din lista afișată în fereastră;
-  - Bihor: numărul, data și inspectorul ultimului control din ultimii 3 ani;
+  - Bihor: numărul și data procesului-verbal al ultimului control din ultimii 3 ani, cu numele inspectorului;
   - Caraș-Severin: controalele din semestru, cu sancțiunile date.
 
 Verifică și **Total salariați**, **Activități desfășurate** unde celula este goală și **Persoana care a efectuat activitatea**.
