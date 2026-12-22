@@ -42,7 +42,7 @@ Din ziua în care îl treci la foști:
 - lucrătorul apare la **Foști**, cu data încetării și eticheta **Fost lucrător**;
 - nu mai are stare a instruirii sau a testării, iar testele nu îl mai așteaptă;
 - nu mai intră în [numărul de lucrători al clientului](/clienti/angajati/#de-ce-contează-numărul-de-lucrători), după care se decide ce documente sunt necesare;
-- nu mai ocupă postul, așa că un post ocupat doar de foști lucrători poate fi arhivat.
+- nu mai ocupă postul, așa că un post rămas fără lucrători actuali [poate fi șters](/clienti/posturi/#ștergerea-unui-post).
 
 Instruirile, rezultatele testelor, fișierele și cele două fișe individuale rămân neschimbate și le poți descărca oricând de la **Foști**, cât timp clientul există. Poți modifica în continuare datele lucrătorului și poți înregistra o instruire de pe o fișă pe hârtie mai veche.
 
