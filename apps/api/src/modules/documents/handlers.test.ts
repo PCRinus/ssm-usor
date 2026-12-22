@@ -515,7 +515,8 @@ function mockUpstream(handlers: Partial<Record<Upstream, Handler>> = {}) {
       handlers.employees?.(init, url) ?? currentEmployees(1)(init, url),
     '/rest/v1/job_positions': ({ init, url }) =>
       handlers.positions?.(init, url) ?? Response.json([positionRow]),
-    '/rest/v1/client_workplaces': () => handlers.workplaces?.() ?? Response.json([workplaceRow]),
+    '/rest/v1/client_workplaces': ({ init, url }) =>
+      handlers.workplaces?.(init, url) ?? Response.json([workplaceRow]),
     '/rest/v1/risk_evaluations': () =>
       handlers.riskEvaluations?.() ?? Response.json(evaluationRows),
     '/rest/v1/work_accident_cases': () => handlers.eventRegisters?.() ?? Response.json([]),
@@ -4104,27 +4105,32 @@ describe('the fire-safety set', () => {
     expect(searchParam('/rest/v1/fire_equipment', 'client_id')).toBe(`eq.${clientId}`);
   });
 
-  it('reads the extinguishers past the thousand rows one request answers', async () => {
-    const second = {
+  it('reads the workplaces and the extinguishers past the thousand rows one request answers', async () => {
+    const last = {
       ...workplaceRow,
       id: 'd4e5f6a7-b8c9-4d0e-8f1a-2b3c4d5e6f7a',
       name: 'Gelaterie Iosefin',
       is_registered_office: false,
     };
-    mockUpstream({
-      workplaces: () => Response.json([workplaceRow, second]),
-      fireEquipment: (_init, url) =>
+    const afterThousand =
+      (row: unknown, rest: unknown[]): Handler =>
+      (_init, url) =>
         Response.json(
           Number(url!.searchParams.get('offset') ?? 0) === 0
-            ? Array.from({ length: 1000 }, () => fireEquipmentRow)
-            : [{ ...fireEquipmentRow, workplace_id: second.id }]
-        ),
-    });
-    const response = await request(`/clients/${clientId}/documents/readiness?set=fire_safety`);
-    expect(
-      documentReadinessResponseSchema.parse(await response.json()).workplacesWithoutExtinguisher
-    ).toEqual([]);
-    expect(calls('/rest/v1/fire_equipment')).toHaveLength(2);
+            ? Array.from({ length: 1000 }, () => row)
+            : rest
+        );
+    const withoutExtinguisher = async (rest: unknown[]) => {
+      mockUpstream({
+        workplaces: afterThousand(workplaceRow, [last]),
+        fireEquipment: afterThousand(fireEquipmentRow, rest),
+      });
+      const response = await request(`/clients/${clientId}/documents/readiness?set=fire_safety`);
+      return documentReadinessResponseSchema.parse(await response.json())
+        .workplacesWithoutExtinguisher;
+    };
+    expect(await withoutExtinguisher([])).toEqual([{ id: last.id, name: last.name }]);
+    expect(await withoutExtinguisher([{ ...fireEquipmentRow, workplace_id: last.id }])).toEqual([]);
   });
 
   it('asks nothing of a registered office where no activity takes place (ADR 041)', async () => {

@@ -112,17 +112,22 @@ function sharedReads(db: DataClient, clientId: string, preparer: Preparer) {
       // The current version of each applied module: the newest number, one row.
       .order('number', { referencedTable: moduleVersionsPath, ascending: false })
       .limit(1, { referencedTable: moduleVersionsPath }),
-    db
-      .from('client_workplaces')
-      .select(
-        'id, name, is_registered_office, office_has_activity, county_code, locality, address_line, activity, kind, floor_area_m2, extinguisher_norm, assembly_point, combustible_materials, ignition_sources, fire_risk_equipment, specific_measures, sanitary_facilities, other_sanitary_facilities, sufficient_lighting, lighting_kind, room_size_varies, room_length_m, room_width_m, room_height_m, employees(count)'
-      )
-      .eq('client_id', clientId)
-      .is('archived_at', null)
-      .eq('employees.status', 'active')
-      .is('employees.archived_at', null)
-      .order('name')
-      .order('id'),
+    everyRow(
+      (from, to) =>
+        db
+          .from('client_workplaces')
+          .select(
+            'id, name, is_registered_office, office_has_activity, county_code, locality, address_line, activity, kind, floor_area_m2, extinguisher_norm, assembly_point, combustible_materials, ignition_sources, fire_risk_equipment, specific_measures, sanitary_facilities, other_sanitary_facilities, sufficient_lighting, lighting_kind, room_size_varies, room_length_m, room_width_m, room_height_m, employees(count)'
+          )
+          .eq('client_id', clientId)
+          .is('archived_at', null)
+          .eq('employees.status', 'active')
+          .is('employees.archived_at', null)
+          .order('name')
+          .order('id')
+          .range(from, to),
+      'document facts: workplaces'
+    ),
     db
       .from('client_participants')
       .select('id', { count: 'exact', head: true })
@@ -271,7 +276,6 @@ function sharedFactsOf([
     throw fromDatabaseError(conditionalDocuments.error, 'document facts: conditional documents');
   }
   if (positions.error) throw fromDatabaseError(positions.error, 'document facts: job positions');
-  if (workplaces.error) throw fromDatabaseError(workplaces.error, 'document facts: workplaces');
   if (participants.error)
     throw fromDatabaseError(participants.error, 'document facts: participants');
   if (openInvitations.error) {
@@ -314,7 +318,7 @@ function sharedFactsOf([
       contactEmail: client.data.contact_email,
       sensitiveGroupsState: client.data.sensitive_groups_state,
     },
-    workplaces: workplaces.data.map((workplace) => ({
+    workplaces: workplaces.map((workplace) => ({
       id: workplace.id,
       name: workplace.name,
       registeredOffice: workplace.is_registered_office,
@@ -388,7 +392,7 @@ function sharedFactsOf([
     generated: new Set(conditionalDocuments.data.map((document) => document.type_key)),
     conditionalDocuments: conditionalDocuments.data,
     jobPositions: positions.data,
-    workplaces: workplaces.data,
+    workplaces,
   };
 }
 
