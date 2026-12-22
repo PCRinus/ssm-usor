@@ -48,3 +48,16 @@ export function useSignerNames() {
     return names([...new Set(people)]);
   };
 }
+
+export function useWaitingTexts() {
+  const { t } = useLingui();
+  const signerNames = useSignerNames();
+  return (signatures: { slot: SignatureRequestSlot; signerName: string; mine: boolean }[]) => {
+    const others = signatures.filter(({ mine }) => !mine);
+    const people = signerNames(others);
+    return [
+      ...(others.length < signatures.length ? [t`așteaptă semnătura ta`] : []),
+      ...(others.length > 0 ? [t`așteaptă semnătura: ${people}`] : []),
+    ];
+  };
+}

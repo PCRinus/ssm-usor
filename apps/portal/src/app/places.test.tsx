@@ -10,6 +10,7 @@ import {
   useGetPortalMe,
   useGetPortalSigningAgreementState,
   useListPortalClientEmployees,
+  useListPortalClientSignatureRequests,
   useListPortalResponsiblePersons,
 } from '@/api/generated/api';
 import { portalReplay } from '@/app/observability/posthog';
@@ -159,6 +160,18 @@ describe('Acasă', () => {
       expect.anything(),
       expect.objectContaining({ query: { enabled: false } })
     );
+  });
+
+  it('keeps the way to the signatures when it cannot read who has to sign', async () => {
+    mockQuery(
+      useGetPortalMe,
+      portalMe(participation({ kind: 'client_administrator', employeeId: null }))
+    );
+    mockFailure(useListPortalClientSignatureRequests, 500);
+    mountPortal(signedIn(), '/');
+    const signatures = await screen.findByTestId('home-client-signatures');
+    expect(signatures.getAttribute('href')).toBe('/angajati/semnaturi');
+    expect(screen.queryByTestId('home-workers-all')).toBeNull();
   });
 
   it('shows an administrator who is also a worker their own training', async () => {

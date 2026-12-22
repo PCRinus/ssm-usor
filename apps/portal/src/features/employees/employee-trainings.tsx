@@ -6,7 +6,7 @@ import { rowClass, RowContent, rowLayout, Rows } from '@/components/rows';
 import { SignaturesUnread } from '@/features/signing/signatures-unread';
 import {
   type useFirmSignatures,
-  useSignerNames,
+  useWaitingTexts,
   type WaitingSignature,
 } from '@/features/signing/waiting-signatures';
 import {
@@ -21,7 +21,7 @@ import { testSheetTitleMessage } from '@/lib/labels';
 type TrainingRecord = PortalTrainingRecordsResponse['items'][number];
 type TestSheet = NonNullable<WaitingSignature['testSheet']>;
 type Item =
-  | { kind: 'record'; day: string; record: TrainingRecord; mine: boolean }
+  | { kind: 'record'; day: string; record: TrainingRecord; signatures: WaitingSignature[] }
   | { kind: 'testSheet'; day: string; testSheet: TestSheet; signatures: WaitingSignature[] };
 
 function itemsOf(records: TrainingRecord[], waiting: WaitingSignature[]): Item[] {
@@ -42,7 +42,7 @@ function itemsOf(records: TrainingRecord[], waiting: WaitingSignature[]): Item[]
       kind: 'record' as const,
       day: record.heldOn,
       record,
-      mine: waiting.some((signature) => signature.mine && signature.record?.id === record.id),
+      signatures: waiting.filter((signature) => signature.record?.id === record.id),
     })),
   ].sort((a, b) => b.day.localeCompare(a.day));
 }
@@ -83,7 +83,7 @@ export function EmployeeTrainings({
                     employeeId={employeeId}
                     employeeName={employeeName}
                     record={item.record}
-                    mine={item.mine}
+                    signatures={item.signatures}
                   />
                 ) : (
                   <TestSheetRow key={item.testSheet.id} {...item} />
@@ -98,27 +98,22 @@ export function EmployeeTrainings({
 }
 
 function useWaitingText() {
-  const { t } = useLingui();
-  const signerNames = useSignerNames();
-  return (signatures: Parameters<typeof signerNames>[0], mine: boolean) => {
-    if (mine) return t`așteaptă semnătura ta`;
+  const waitingTexts = useWaitingTexts();
+  return (signatures: Parameters<typeof waitingTexts>[0]) =>
     // The worker's own signature needs no name on the worker's page.
-    if (signatures.every(({ slot }) => slot === 'trainee')) return null;
-    const people = signerNames(signatures);
-    return t`așteaptă semnătura: ${people}`;
-  };
+    signatures.some(({ slot, mine }) => mine || slot !== 'trainee') ? waitingTexts(signatures) : [];
 }
 
 function RecordRow({
   employeeId,
   employeeName,
   record,
-  mine,
+  signatures,
 }: {
   employeeId: string;
   employeeName: string | undefined;
   record: TrainingRecord;
-  mine: boolean;
+  signatures: WaitingSignature[];
 }) {
   const { t } = useLingui();
   const formatDate = useFormatDate();
@@ -130,6 +125,7 @@ function RecordRow({
     .map(({ slot }) => ({
       slot,
       signerName: (slot === 'trainee' ? employeeName : slotNameOf(record, slot)) ?? '',
+      mine: signatures.some((signature) => signature.mine && signature.slot === slot),
     }));
   return (
     <li>
@@ -143,10 +139,8 @@ function RecordRow({
           title={trainingTitle(record)}
           description={[
             recordDay(record, formatDate(record.heldOn, 'yearless')),
-            waitingText(pending, mine),
-          ]
-            .filter(Boolean)
-            .join(', ')}
+            ...waitingText(pending),
+          ].join(', ')}
           {...(pending.length > 0 && { state: { text: t`De semnat`, tone: 'warning' as const } })}
         />
       </Link>
@@ -168,9 +162,9 @@ function TestSheetRow({
   const content = (
     <RowContent
       title={i18n._(testSheetTitleMessage(testSheet.domain, testSheet.test))}
-      description={[formatDate(testSheet.takenOn, 'yearless'), waitingText(signatures, mine)]
-        .filter(Boolean)
-        .join(', ')}
+      description={[formatDate(testSheet.takenOn, 'yearless'), ...waitingText(signatures)].join(
+        ', '
+      )}
       state={{ text: t`De semnat`, tone: 'warning' }}
       trailing={mine ? undefined : null}
     />
@@ -178,7 +172,12 @@ function TestSheetRow({
   return (
     <li>
       {mine ? (
-        <Link to="/semneaza" data-testid="employee-training" className={rowClass}>
+        <Link
+          to="/semneaza"
+          search={{ test: testSheet.resultId }}
+          data-testid="employee-training"
+          className={rowClass}
+        >
           {content}
         </Link>
       ) : (

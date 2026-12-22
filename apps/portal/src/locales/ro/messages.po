@@ -588,8 +588,7 @@ msgstr "Aspect: {name}"
 msgid "Aspectul"
 msgstr "Aspectul"
 
-#: src/features/employees/employee-trainings.tsx
-#: src/features/employees/use-attention-text.ts
+#: src/features/signing/waiting-signatures.ts
 msgid "așteaptă semnătura ta"
 msgstr "așteaptă semnătura ta"
 
@@ -597,8 +596,7 @@ msgstr "așteaptă semnătura ta"
 msgid "Așteaptă semnătura ta."
 msgstr "Așteaptă semnătura ta."
 
-#: src/features/employees/employee-trainings.tsx
-#: src/features/employees/use-attention-text.ts
+#: src/features/signing/waiting-signatures.ts
 msgid "așteaptă semnătura: {people}"
 msgstr "așteaptă semnătura: {people}"
 

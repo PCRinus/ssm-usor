@@ -53,10 +53,13 @@ function EmployeeDetail({
     return <PageLoading />;
   }
 
-  // Someone who left is no longer in the list, but a signature may still lead to their records.
   const employee = employees.isError
     ? undefined
     : employees.data?.items.find(({ id }) => id === employeeId);
+  // Someone who left is no longer in the list, but a signature may still lead to their records.
+  const named =
+    employee ?? signatures.waiting?.find((each) => each.employee.id === employeeId)?.employee;
+  const name = named && employeeNameOf(named);
   const trainings = records.isError ? null : (records.data?.items ?? []);
 
   return (
@@ -64,7 +67,7 @@ function EmployeeDetail({
       <BackHeader
         to="/angajati"
         backLabel={t`Înapoi la Lucrători`}
-        title={employee ? employeeNameOf(employee) : t`Lucrător`}
+        title={name ?? t`Lucrător`}
         description={employee && [employee.position, employee.workplace].filter(Boolean).join(', ')}
       />
       {/* The last row takes the height the taller right column leaves over. */}
@@ -100,7 +103,7 @@ function EmployeeDetail({
           {trainings ? (
             <EmployeeTrainings
               employeeId={employeeId}
-              employeeName={employee && employeeNameOf(employee)}
+              employeeName={name}
               records={trainings}
               signatures={signatures}
             />

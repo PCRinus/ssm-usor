@@ -2,7 +2,7 @@ import { plural } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react/macro';
 import type { TrainingDomain } from '@ssm-usor/contracts';
 
-import { useSignerNames, type WaitingSignature } from '@/features/signing/waiting-signatures';
+import { useWaitingTexts, type WaitingSignature } from '@/features/signing/waiting-signatures';
 import { useFormatConjunction, useFormatDate } from '@/lib/format';
 import { trainingDomainMessages } from '@/lib/labels';
 
@@ -14,7 +14,7 @@ export function useAttentionText() {
   const { t, i18n } = useLingui();
   const formatDate = useFormatDate();
   const conjunction = useFormatConjunction();
-  const signerNames = useSignerNames();
+  const waitingTexts = useWaitingTexts();
   const named = (domains: TrainingDomain[]) =>
     conjunction(domains.map((domain) => i18n._(trainingDomainMessages[domain])));
 
@@ -69,15 +69,6 @@ export function useAttentionText() {
     });
   }
 
-  function othersToSignTexts(waiting: WaitingSignature[]) {
-    const others = waiting.filter(({ mine }) => !mine);
-    const people = signerNames(others);
-    return [
-      ...(waiting.some(({ mine }) => mine) ? [t`așteaptă semnătura ta`] : []),
-      ...(others.length > 0 ? [t`așteaptă semnătura: ${people}`] : []),
-    ];
-  }
-
   return ({ overdue, untrained, due, tests, waiting }: Attention) => {
     const own = waiting.filter(({ slot }) => slot === 'trainee');
     const alreadyNamed = new Set([
@@ -91,7 +82,7 @@ export function useAttentionText() {
       ...due.map(dueText),
       ...(tests.length > 0 ? [testsText(tests)] : []),
       ...(own.length > 0 ? [toSignText(own, alreadyNamed)] : []),
-      ...othersToSignTexts(waiting.filter(({ slot }) => slot !== 'trainee')),
+      ...waitingTexts(waiting.filter(({ slot }) => slot !== 'trainee')),
     ].join(', ');
     return line.charAt(0).toLocaleUpperCase(i18n.locale) + line.slice(1);
   };

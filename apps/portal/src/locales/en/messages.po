@@ -588,8 +588,7 @@ msgstr "Appearance: {name}"
 msgid "Aspectul"
 msgstr "Appearance"
 
-#: src/features/employees/employee-trainings.tsx
-#: src/features/employees/use-attention-text.ts
+#: src/features/signing/waiting-signatures.ts
 msgid "așteaptă semnătura ta"
 msgstr "waiting for your signature"
 
@@ -597,8 +596,7 @@ msgstr "waiting for your signature"
 msgid "Așteaptă semnătura ta."
 msgstr "Waiting for your signature."
 
-#: src/features/employees/employee-trainings.tsx
-#: src/features/employees/use-attention-text.ts
+#: src/features/signing/waiting-signatures.ts
 msgid "așteaptă semnătura: {people}"
 msgstr "waiting for the signature of {people}"
 

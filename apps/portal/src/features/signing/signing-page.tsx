@@ -80,15 +80,15 @@ const keysOf = (items: SigningItem[]) => new Set(items.map((item) => item.key));
 const signedAnything = (result: SignSessionResponse) =>
   result.signed.length > 0 || result.agreements.some((agreement) => agreement.signed);
 
-export function SigningPage({
-  agreementOnly,
-  recordOnly,
-  employerAgreementsOnly,
-}: {
-  agreementOnly?: string;
-  recordOnly?: string;
-  employerAgreementsOnly?: boolean;
-}) {
+// What a link asks to have ticked when the page opens; without one, everything is.
+type Only = {
+  agreement?: string;
+  record?: string;
+  testResult?: string;
+  employerAgreements?: boolean;
+};
+
+export function SigningPage({ only }: { only: Only }) {
   const { t } = useLingui();
   const participation = useParticipation();
   const queryClient = useQueryClient();
@@ -111,9 +111,7 @@ export function SigningPage({
         <ChooseStep
           participation={participation}
           list={list}
-          agreementOnly={agreementOnly}
-          recordOnly={recordOnly}
-          employerAgreementsOnly={employerAgreementsOnly}
+          only={only}
           initialChoice={step.choice}
           onSent={(session, items) =>
             setStep({ kind: 'code', session, items, sentAt: Date.now(), resent: false })
@@ -156,25 +154,22 @@ export function SigningPage({
   );
 }
 
-function startingChoice(
-  items: SigningItem[],
-  agreementOnly: string | undefined,
-  recordOnly: string | undefined,
-  employerAgreementsOnly: boolean | undefined
-) {
-  if (agreementOnly !== undefined)
-    return defaultChoice(items, new Set([agreementKey(agreementOnly)]));
-  if (recordOnly !== undefined) {
+function startingChoice(items: SigningItem[], only: Only) {
+  if (only.agreement !== undefined)
+    return defaultChoice(items, new Set([agreementKey(only.agreement)]));
+  if (only.record !== undefined) {
+    return defaultChoice(
+      items.filter((item) => item.kind === 'request' && item.request.record?.id === only.record)
+    );
+  }
+  if (only.testResult !== undefined) {
     return defaultChoice(
       items.filter(
-        (item) =>
-          item.kind === 'request' &&
-          item.request.slot === 'trainee' &&
-          item.request.record?.id === recordOnly
+        (item) => item.kind === 'request' && item.request.testSheet?.resultId === only.testResult
       )
     );
   }
-  if (employerAgreementsOnly) {
+  if (only.employerAgreements) {
     return defaultChoice(
       items.filter((item) => item.kind === 'agreement' && item.party === 'employer')
     );
@@ -185,17 +180,13 @@ function startingChoice(
 function ChooseStep({
   participation,
   list,
-  agreementOnly,
-  recordOnly,
-  employerAgreementsOnly,
+  only,
   initialChoice,
   onSent,
 }: {
   participation: Participation;
   list: ReturnType<typeof useSigningItems>;
-  agreementOnly?: string;
-  recordOnly?: string;
-  employerAgreementsOnly?: boolean;
+  only: Only;
   // What the signer chose before, kept when they come back; items no longer listed fall out.
   initialChoice: ReadonlySet<string> | null;
   onSent: (session: SigningSessionResponse, items: SigningItem[]) => void;
@@ -225,7 +216,7 @@ function ChooseStep({
     );
   }
 
-  const chosen = choice ?? startingChoice(items, agreementOnly, recordOnly, employerAgreementsOnly);
+  const chosen = choice ?? startingChoice(items, only);
   const selected = items.filter((item) => chosen.has(item.key));
   const employerOnly = onlyEmployerAgreements(items);
   const overLimit = selected.length > signingLimit;

@@ -71,7 +71,9 @@ export function pageOf(item: TrainingItem) {
   if (item.kind === 'record') {
     return linkOptions({ to: '/instruiri/$recordId', params: { recordId: item.record.id } });
   }
-  if (item.kind === 'result' && awaitsTrainee(item)) return linkOptions({ to: '/semneaza' });
+  if (item.kind === 'result' && awaitsTrainee(item)) {
+    return linkOptions({ to: '/semneaza', search: { test: item.result.id } });
+  }
   const { domain, test } = item.kind === 'result' ? item.result : item;
   return linkOptions({ to: '/instruiri/test/$domain/$test', params: { domain, test } });
 }

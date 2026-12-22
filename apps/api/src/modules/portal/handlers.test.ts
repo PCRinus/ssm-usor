@@ -842,6 +842,15 @@ describe("the client administrator's places", () => {
     expect(query.get('archived_at')).toBe('is.null');
   });
 
+  it('lists the workers beyond the first thousand', async () => {
+    const pages = [Array.from({ length: 1000 }, () => employeeRow), [employeeRow]];
+    mockUpstream({ employees: () => Response.json(pages.shift()) });
+
+    const response = await request(administered('/employees'));
+
+    expect(((await response.json()) as { items: unknown[] }).items).toHaveLength(1001);
+  });
+
   it("signs a link to an employee's stored sheet under the administered client", async () => {
     mockUpstream({ signedSheets: withStoredSheet });
 

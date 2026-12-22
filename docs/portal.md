@@ -385,7 +385,7 @@ pnpm --filter @ssm-usor/portal test:e2e:flows
 ```
 
 `apps/portal/e2e/flows` runs against the local stack like the app's flows: the API served by
-Node with an in-memory mailbox on port 8797 and a preview build of the portal on 4178. A member
+Node with an in-memory mailbox on port 8797 and a preview build of the portal on 4176. A member
 creates the fixtures and the invitation through the API; the flow then signs in with the code
 read from the mailbox. `sign-in.spec.ts` follows an employee through their places,
 `administrator.spec.ts` a client administrator through _Acasă_ (the employee count and the

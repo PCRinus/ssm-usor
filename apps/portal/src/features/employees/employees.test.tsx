@@ -308,7 +308,7 @@ describe('Lucrători', () => {
       );
     const current = '12 martie 2027';
     expect(cells).toEqual([
-      ['Stan Ion', 'Șofer', '', '8 ianuarie 2027', 'Depășită', 'De susținut'],
+      ['Stan Ion', 'Șofer', '', 'Scadentă 8 ianuarie 2027', 'Depășită', 'De susținut'],
       ['Ionescu Dan', 'Șofer', 'Depozit', current, current, 'La zi'],
       ['Lupu Ion', 'Șofer', 'Depozit', current, current, 'Fără test'],
       ['Moga Ion', 'Șofer', 'Depozit', current, current, ''],
@@ -408,7 +408,18 @@ describe('one worker', () => {
     mountPortal(signedIn(), danPage);
     const [own] = await screen.findAllByTestId('employee-training');
     expect(own!.textContent).toContain('așteaptă semnătura ta');
-    expect(own!.getAttribute('href')).toBe('/semneaza');
+    expect(own!.getAttribute('href')).toBe('/semneaza?test=result-1');
+  });
+
+  it('names the others whose signature waits beside the reader’s own', async () => {
+    mockQuery(useListPortalEmployeeTrainingRecords, waitingRecords);
+    mockQuery(useListPortalClientSignatureRequests, { items: [signature(), trainerSignature] });
+    mockQuery(useListPortalSignatureRequests, { items: [trainerSignature] });
+    mountPortal(signedIn(), danPage);
+    const [first] = await screen.findAllByTestId('employee-training');
+    expect(first!.textContent).toContain(
+      'așteaptă semnătura ta, așteaptă semnătura: Ionescu DanDe semnat'
+    );
   });
 
   it('says why a sheet cannot be opened yet', async () => {
@@ -508,6 +519,27 @@ describe("one worker's training", () => {
     expect(
       screen.getAllByTestId('training-record-signature').map((row) => row.textContent)
     ).toEqual(['Ionescu DanNu a semnat încă', 'Radu StanInstructorDe semnat']);
+  });
+
+  it.each([
+    ['this training', `/semneaza?instruire=${periodic!.id}`, ['false', 'true']],
+    ['this test sheet', '/semneaza?test=result-1', ['true', 'false']],
+  ])('has only %s ticked when it is opened to be signed', async (_, path, expected) => {
+    mockQuery(useListPortalSignatureRequests, { items: [testSheetSignature, trainerSignature] });
+    mountPortal(signedIn(), path);
+    const boxes = await screen.findAllByRole('checkbox');
+    const ticked = boxes.map((box) => box.getAttribute('aria-checked'));
+    expect(ticked.slice(-2)).toEqual(expected);
+  });
+
+  it('still names a worker who left', async () => {
+    mockQuery(useListPortalClientEmployees, { items: [] });
+    mockQuery(useListPortalClientSignatureRequests, { items: [trainerSignature] });
+    mountPortal(signedIn(), danRecordPage);
+    expect(await screen.findByText('Ionescu Dan, 12 septembrie 2026')).toBeTruthy();
+    cleanup();
+    mountPortal(signedIn(), danPage);
+    expect(await screen.findByRole('heading', { level: 1, name: 'Ionescu Dan' })).toBeTruthy();
   });
 
   it('says when it cannot tell whose signature waits', async () => {

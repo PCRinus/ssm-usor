@@ -65,8 +65,6 @@ function EmployeeRecord({
     );
   }
 
-  const employee = employees.data.items.find(({ id }) => id === employeeId);
-  const name = employee ? employeeNameOf(employee) : t`Lucrător`;
   const record = records.data.items.find(({ id }) => id === recordId);
   const back = {
     to: '/angajati/$employeeId',
@@ -75,6 +73,14 @@ function EmployeeRecord({
   } as const;
   if (!record) return <RecordNotFound back={back} />;
 
+  // Someone who left is no longer in the list.
+  const employee =
+    employees.data.items.find(({ id }) => id === employeeId) ??
+    signatures.waiting?.find((each) => each.employee.id === employeeId)?.employee;
+  const name =
+    (employee && employeeNameOf(employee)) ??
+    record.slots.find(({ slot }) => slot === 'trainee')?.signerName ??
+    t`Lucrător`;
   const mine = (signatures.waiting ?? []).filter(
     (signature) => signature.mine && signature.record?.id === recordId
   );

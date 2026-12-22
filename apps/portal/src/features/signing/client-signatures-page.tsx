@@ -219,8 +219,13 @@ function PendingDocuments({ participantId }: { participantId: string }) {
 }
 
 function pageOf([first]: WaitingSignature[], mine: boolean) {
-  const { employee, record } = first!;
-  if (mine) return linkOptions({ to: '/semneaza', search: record ? { instruire: record.id } : {} });
+  const { employee, record, testSheet } = first!;
+  if (mine) {
+    return linkOptions({
+      to: '/semneaza',
+      search: record ? { instruire: record.id } : { test: testSheet?.resultId },
+    });
+  }
   const params = { employeeId: employee.id };
   return record
     ? linkOptions({

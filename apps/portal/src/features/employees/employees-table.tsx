@@ -11,7 +11,7 @@ import { trainingStateMessages } from '@/lib/labels';
 
 import { byAttention, type Worker } from './worker-attention';
 
-type Cell = { text: string; tone?: Tone };
+type Cell = { text: string; tone?: Tone; spoken?: string };
 
 export function EmployeesTable({ workers }: { workers: Worker[] }) {
   const { t } = useLingui();
@@ -61,7 +61,16 @@ export function EmployeesTable({ workers }: { workers: Worker[] }) {
 
 function CellText({ cell }: { cell: Cell | null }) {
   if (!cell?.tone) return cell?.text;
-  return <StateText text={cell.text} tone={cell.tone} className="text-[0.9375rem]" />;
+  return (
+    <>
+      {cell.spoken && (
+        <span data-replay-copy className="sr-only">
+          {cell.spoken}{' '}
+        </span>
+      )}
+      <StateText text={cell.text} tone={cell.tone} className="text-[0.9375rem]" />
+    </>
+  );
 }
 
 function useTrainingCell() {
@@ -75,6 +84,8 @@ function useTrainingCell() {
           ? formatDate(dueOn)
           : i18n._(trainingStateMessages[state]),
       ...(state !== 'current' && { tone: trainingStateTones[state] }),
+      // A due day differs from the others by colour alone.
+      ...(state === 'due' && { spoken: i18n._(trainingStateMessages.due) }),
     };
   };
 }

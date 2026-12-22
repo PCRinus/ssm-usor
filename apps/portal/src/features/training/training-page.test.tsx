@@ -123,7 +123,7 @@ describe('Instruiri', () => {
       expect(screen.getAllByTestId('training-item').map((row) => row.getAttribute('href'))).toEqual(
         [
           '/instruiri/test/ssm/hiring',
-          '/semneaza',
+          '/semneaza?test=waits',
           expect.stringContaining('/files/download?'),
           `/instruiri/${ssmRecord.id}`,
           '/instruiri/test/su/hiring',
