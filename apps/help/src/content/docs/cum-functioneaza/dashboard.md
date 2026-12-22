@@ -98,8 +98,8 @@ Documentele pot cere și alte date, de exemplu evaluările de risc. Pe acestea l
 
 - **Instruiri depășite**: un lucrător cu instruirea depășită și la SSM, și la SU se numără de două ori în fraza de sub titlu. Pe **Clienți**, coloana [**Instruire**](/clienti/#lista-clienților) îl numără o singură dată și îi adaugă pe cei neinstruiți.
 - **Semnături de dat**: pe pagina **Semnături**, un rând poate cuprinde mai multe semnături.
-- **Documente de emis**: un client cu documentația **Emisă** poate avea o ciornă nouă, pentru că acolo contează [versiunea emisă](/clienti/#documentația-ssm-și-su).
-- **Semnăturile de la Așteptăm de la lucrători**: se numără și cele ale foștilor lucrători, dar lista deschisă arată doar lucrătorii actuali. Pentru ceilalți, alege pe **Clienți** opțiunea **Semnături în așteptare** la filtrul **Necesită atenție**, apoi deschide **Portal și semnături** la client.
+- **Documente de emis**: un client cu documentația **Emisă** poate avea și o ciornă nouă. Acolo contează [versiunea emisă](/clienti/#documentația-ssm-și-su).
+- Semnăturile de la **Așteptăm de la lucrători** cuprind și foștii lucrători, dar lista deschisă nu îi arată. Pentru ei, alege pe **Clienți** opțiunea **Semnături în așteptare** la filtrul **Necesită atenție**, apoi deschide **Portal și semnături** la client.
 - **Teste de susținut**: se numără lucrătorii cu testul la angajare de dat. Pentru testul anual SU, filtrează **Lucrători** după **Testare** › **Anual scadent**.
 - **Exemplare semnate de confirmat**: rândul deschide **Clienți**, dar exemplarul poate fi al unei oferte. Pe **Oferte**, alege **Primit** la filtrul **Contract**.
 
