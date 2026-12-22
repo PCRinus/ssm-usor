@@ -1803,9 +1803,9 @@ export const helpTopics = {
   },
   'organizatie.echipa': {
     path: '/organizatie/echipa/',
-    anchor: 'tabelul-echipei',
+    anchor: 'locurile-din-plan',
     title: 'Echipa',
-    heading: 'Tabelul echipei',
+    heading: 'Locurile din plan',
   },
   'organizatie.export-date': {
     path: '/organizatie/export-date/',
