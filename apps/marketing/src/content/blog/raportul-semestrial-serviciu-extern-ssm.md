@@ -1,9 +1,10 @@
 ---
-title: 'Raport semestrial serviciu extern SSM: termen și sancțiuni'
-description: 'Raportul semestrial la ITM: modelul din anexa 10, termenul de 15 zile, amenda și retragerea certificatului pentru două rapoarte consecutive întârziate.'
-lede: Afli cum îți îndeplinești obligația de raportare și din ce moment nu mai poți presta servicii dacă îți este retras certificatul.
+title: 'Raportul semestrial al serviciului extern SSM: termen și amendă'
+description: 'Raportul semestrial la ITM: modelul din anexa 10, termenul de 15 zile, amenda și când ți se retrage certificatul de abilitare.'
+lede: Afli până când trimiți raportul, la ce inspectorat și ce ai de făcut ca să nu îți pierzi certificatul de abilitare.
 topic: servicii-externe
 published: 2026-10-28
+updated: 2026-12-22
 sources:
   - act: hg-1425-2006
     portalId: 76337
@@ -23,60 +24,74 @@ image:
   sourceUrl: https://pixabay.com/photos/laptop-computer-browser-research-2559958/
 ---
 
-Ai încheiat semestrul și încă ai destule lucruri de rezolvat pentru clienți. Raportul de activitate al propriului serviciu nu merită însă împins la coada listei.
+Când se încheie semestrul, ai **15 zile** să trimiți raportul de activitate la ITM. Dacă ratezi termenul de două ori la rând, serviciului tău extern i se retrage certificatul de abilitare.
 
-Pentru un raport neprezentat riști o amendă. Dacă ratezi termenul pentru două rapoarte consecutive, ajungi la retragerea certificatului de abilitare.
+Din ziua în care primești înștiințarea de retragere, nu mai ai dreptul să prestezi servicii. Ca să nu ajungi aici, notează-ți termenul în calendar încă de la începutul semestrului, alături de lucrările pentru clienți.
 
-## Raportul de activitate semestrial
+## Ce este raportul semestrial și cine îl face
 
-Ca serviciu extern de prevenire și protecție, ai obligația să întocmești un raport de activitate semestrial, folosind modelul din **anexa nr. 10**. Obligația este prevăzută în Normele metodologice aprobate prin H.G. nr. 1425/2006, pe care le numim în continuare „normele” (art. 34 alin. (1)).
+Orice serviciu extern de prevenire și protecție trebuie să facă un raport de activitate pentru fiecare semestru. Modelul este în **anexa nr. 10** la Normele metodologice de aplicare a Legii nr. 319/2006, aprobate prin H.G. nr. 1425/2006 (art. 34 alin. 1).
 
-Dacă pornești de la un raport folosit anterior, compară-l întâi cu modelul din anexă.
+Dacă tu conduci serviciul și sunteți mai mulți în echipă, stabilește din timp cine scrie raportul și cine îl trimite. Spune-le și termenul, ca să își poată planifica lucrul.
 
-Obligația are două părți: întocmești raportul și îl înaintezi inspectoratului competent, în termenul prevăzut. Un raport terminat, dar netrimis, nu o îndeplinește.
+Pornește de fiecare dată de la modelul din anexă. Dacă folosești raportul de semestrul trecut, compară-l întâi cu anexa, ca să nu duci mai departe o greșeală veche. Verifică și dacă au rămas în el date din perioada anterioară.
 
-## În cât timp îl trimiți și la ce ITM?
+## Când și unde trimiți raportul
 
-Ai la dispoziție **15 zile de la încheierea semestrului** pentru a înainta raportul. Destinatarul este inspectoratul teritorial de muncă pe raza căruia serviciul tău extern își are **sediul social** (art. 34 alin. (2)).
+Trimiți raportul în **15 zile de la încheierea semestrului** (art. 34 alin. 2). Numărate de la 30 iunie și de la 31 decembrie, cele 15 zile se termină pe **15 iulie** și pe **15 ianuarie**.
 
-Sediile clienților nu contează aici. Chiar dacă ai beneficiari în mai multe județe, raportul merge la ITM-ul de la sediul social al serviciului extern.
+Raportul merge la inspectoratul teritorial de muncă pe raza căruia serviciul extern își are **sediul social** (art. 34 alin. 2), chiar dacă ai clienți în mai multe județe. Dacă de la ultimul raport ți-ai mutat sediul în alt județ, trimiți raportul nou la inspectoratul de acolo.
 
-## Ce amendă riști dacă nu prezinți raportul?
+Păstrează o copie a raportului și dovada datei la care l-ai trimis. Ține-le în același dosar, semestru după semestru, ca să le ai la îndemână dacă apare o discuție despre un raport mai vechi.
 
-Neprezentarea raportului semestrial de activitate de către serviciile externe constituie contravenție și se sancționează cu amendă de la **5.000 la 10.000 de lei** (art. 40 din Legea nr. 319/2006).
+## Ce amendă riști dacă nu prezinți raportul
 
-Aici sunt două reguli diferite: neprezentarea raportului se sancționează cu amendă, iar două rapoarte semestriale consecutive nedepuse în termen duc la retragerea certificatului. La a doua să te gândești când vrei să trimiți raportul „ceva mai târziu”.
+Dacă nu prezintă raportul semestrial, serviciul extern riscă o amendă de la **5.000 la 10.000 de lei** (art. 40 din Legea nr. 319/2006). Ajunge un singur raport neprezentat.
 
-## Ce se întâmplă dacă ratezi două termene consecutive?
+Dacă nu știi sigur că ai trimis raportul pentru un semestru trecut, caută în dosar copia și dovada trimiterii. Dacă nu le găsești, întreabă-l pe cel care se ocupa atunci de raport. Dacă nu l-a trimis, trimite-l cât mai repede.
 
-Comisia de abilitare și avizare care a eliberat certificatul îl retrage dacă solicitantul „nu a depus două rapoarte semestriale consecutive, în termen, la inspectoratul teritorial de muncă” (art. 41 alin. (1)).
+## Când îți pierzi certificatul de abilitare
 
-Cuvintele care contează sunt **„două rapoarte semestriale consecutive, în termen”**. Regula se aplică și când rapoartele au fost trimise, dar după termen: o trimitere ulterioară nu repară întârzierea.
+În afara cazurilor speciale din norme, un serviciu extern poate lucra numai cu un certificat de abilitare, eliberat de Comisia de abilitare și avizare (art. 36 alin. 1). Fiecare inspectorat teritorial de muncă are o astfel de comisie (art. 36 alin. 2).
 
-Dacă ai deja un raport nedepus în termen, trimite-l pe următorul din timp: încă o întârziere înseamnă două rapoarte consecutive.
+Comisia care ți-a eliberat certificatul îl retrage dacă **nu ai depus în termen două rapoarte semestriale consecutive** (art. 41 alin. 1).
 
-Măsura o ia **comisia care a eliberat certificatul de abilitare**.
+Un raport trimis după cele 15 zile nu e depus în termen, chiar dacă ajunge până la urmă la inspectorat.
 
-## Din ce moment nu mai poți presta servicii?
+Să zicem că ai trimis raportul pentru un semestru cu o săptămână întârziere, iar pe următorul l-ai uitat cu totul. În situația asta, comisia îți retrage certificatul. La fel se întâmplă dacă le-ai trimis pe amândouă cu câteva zile după termen.
 
-![Schemă în patru pași: două rapoarte semestriale consecutive nedepuse în termen, retragerea certificatului de comisie, primirea înștiințării când încetează dreptul de prestare, apoi un an până la o nouă solicitare.](../../assets/blog/posts/raportul-semestrial-serviciu-extern-ssm-1.svg 'De la două rapoarte consecutive nedepuse în termen la o nouă solicitare de abilitare (art. 41 din norme).')
+Dacă ai întârziat deja o dată, trimite cât mai repede raportul restant. Apucă-te din timp de cel care urmează și lasă-ți câteva zile de rezervă.
 
-Dacă îți este retras certificatul, dreptul de a presta servicii încetează **la data primirii înștiințării de retragere**. Înștiințarea este transmisă de Comisia de abilitare și avizare din cadrul ITM la care serviciul tău este luat în evidență (art. 41 alin. (2)).
+## Ce urmează după retragerea certificatului
 
-Notează data la care primești înștiințarea, pentru că de ea depinde încetarea dreptului de prestare.
+![Schemă în patru pași: două rapoarte semestriale consecutive nedepuse în termen, retragerea certificatului de comisie, primirea înștiințării, de când nu mai ai dreptul să prestezi servicii, apoi cel puțin un an până poți cere din nou abilitarea.](../../assets/blog/posts/raportul-semestrial-serviciu-extern-ssm-1.svg 'Ce se întâmplă după două rapoarte consecutive nedepuse în termen (art. 41 din norme).')
 
-## Când poți solicita din nou abilitarea?
+### Când nu mai ai voie să prestezi servicii
 
-După retragerea certificatului în condițiile normelor, ai dreptul să soliciți din nou abilitarea după o perioadă minimă de **un an de la data primirii înștiințării de retragere** (art. 41 alin. (3), raportat la alin. (2)).
+Dreptul de a presta servicii încetează la **data la care primești înștiințarea** că certificatul a fost retras. Ți-o trimite Comisia de abilitare și avizare (art. 41 alin. 2). Notează imediat data și păstrează înștiințarea împreună cu dovada primirii.
 
-Anul se numără de la primirea înștiințării, nu de la semestrul pentru care ai omis raportarea.
+### Când poți cere din nou abilitarea
 
-Împlinirea anului nu îți redă automat dreptul de a presta: după el poți doar **solicita din nou abilitarea**.
+Poți cere din nou abilitarea după **cel puțin un an** de la data la care ai primit înștiințarea de retragere (art. 41 alin. 3). De exemplu, dacă primești înștiințarea pe 10 martie 2027, anul se socotește de la această dată, chiar dacă certificatul a fost retras mai devreme.
 
-## Unde apare retragerea certificatului?
+Dreptul de a presta servicii nu revine de la sine după un an, așa că nu le promite clienților o dată la care reiei lucrul.
 
-Lista serviciilor externe de prevenire și protecție abilitate, precum și a celor cărora li s-a retras certificatul se afișează și se actualizează pe pagina de internet a Inspecției Muncii (art. 45).
+### Lista publică a serviciilor externe
 
-O retragere nu rămâne deci între tine și comisie: serviciile cu certificatul retras figurează în lista publică.
+Pe site-ul Inspecției Muncii găsești lista serviciilor externe abilitate și a celor cărora li s-a retras certificatul (art. 45). O pot vedea și clienții tăi, și firmele care se gândesc să lucreze cu tine.
 
-Pune termenul în calendar de la începutul semestrului, pornește de la modelul din anexă și trimite raportul cu câteva zile înainte de ultima zi.
+Caută din când în când serviciul tău pe listă, mai ales înainte să trimiți o ofertă, și uită-te dacă apare corect.
+
+## Cum te organizezi ca să nu ratezi termenul
+
+Strânge datele pe parcursul semestrului, ca în cele 15 zile să ai doar de completat, recitit și trimis raportul. Poți împărți lucrul așa:
+
+1. **La începutul semestrului**, recitește modelul din anexa nr. 10 și fă o listă cu datele pe care le ai de strâns.
+2. **În fiecare lună**, adaugă în listă ce ați lucrat, cât încă țineți minte.
+3. **Cu două săptămâni înainte de sfârșitul semestrului**, cere-le colegilor datele care lipsesc, ca să ai timp să le primești chiar dacă unul dintre ei intră în concediu.
+4. **În prima săptămână după încheierea semestrului**, completează raportul și dă-l unui coleg să îl citească.
+5. **Imediat ce e gata**, trimite-l, apoi pune la dosar copia și dovada trimiterii.
+
+Alege și un înlocuitor care să preia raportul dacă cel care se ocupă de el intră în concediu medical chiar în cele 15 zile. Arată-i din timp unde sunt modelul, lista cu date și rapoartele anterioare.
+
+Uită-te acum în dosar și vezi dacă ultimele două rapoarte au fost depuse la termen. Apoi trece în calendar termenul următor și notează cine scrie raportul și cine îl înlocuiește.
