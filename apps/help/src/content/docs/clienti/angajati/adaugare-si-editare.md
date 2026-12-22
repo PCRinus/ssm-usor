@@ -126,7 +126,7 @@ La un fost lucrător, data angajării nu poate fi după data încetării. Dacă 
 
 Lucrătorul primește pe email sau pe telefon invitația în portal și codurile de semnare. Fără email și fără telefon, nu-l poți invita și nici nu-i poți descărca actul adițional.
 
-SMS-urile pleacă doar la numere din România (+40), iar în perioada de probă nu pleacă deloc (vezi [Abonamentul](/organizatie/abonament/#cât-folosești)). În aceste cazuri, scrie adresa de email.
+SMS-urile pleacă doar la numere din România (+40), iar în perioada de probă nu pleacă deloc (vezi [SMS](/organizatie/credite-si-sms/#codurile-de-semnare-prin-sms)). În aceste cazuri, scrie adresa de email.
 
 ## Datele pentru fișa de instruire
 

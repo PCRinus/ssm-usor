@@ -1747,12 +1747,6 @@ export const helpTopics = {
     title: 'Fișa pentru medicina muncii',
     heading: 'Zonele expuse la vibrații',
   },
-  'organizatie.abonament': {
-    path: '/organizatie/abonament/',
-    anchor: 'pagina-abonament',
-    title: 'Abonamentul',
-    heading: 'Pagina Abonament',
-  },
   'organizatie.alegerea-planului': {
     path: '/organizatie/abonament/',
     anchor: 'alegerea-planului',
@@ -1784,15 +1778,15 @@ export const helpTopics = {
     heading: 'Analiza utilizării și înregistrarea sesiunilor',
   },
   'organizatie.consum': {
-    path: '/organizatie/abonament/',
+    path: '/organizatie/credite-si-sms/',
     anchor: 'cât-folosești',
-    title: 'Abonamentul',
+    title: 'Consum, credite AI și SMS',
     heading: 'Cât folosești',
   },
   'organizatie.credite': {
-    path: '/organizatie/abonament/',
+    path: '/organizatie/credite-si-sms/',
     anchor: 'creditele-ai',
-    title: 'Abonamentul',
+    title: 'Consum, credite AI și SMS',
     heading: 'Creditele AI',
   },
   'organizatie.doar-citire': {
@@ -1803,9 +1797,9 @@ export const helpTopics = {
   },
   'organizatie.echipa': {
     path: '/organizatie/echipa/',
-    anchor: 'tabelul-echipei',
+    anchor: 'locurile-din-plan',
     title: 'Echipa',
-    heading: 'Tabelul echipei',
+    heading: 'Locurile din plan',
   },
   'organizatie.export-date': {
     path: '/organizatie/export-date/',
@@ -1814,9 +1808,9 @@ export const helpTopics = {
     heading: 'Arhiva organizației',
   },
   'organizatie.extra': {
-    path: '/organizatie/abonament/',
+    path: '/organizatie/credite-si-sms/',
     anchor: 'extra',
-    title: 'Abonamentul',
+    title: 'Consum, credite AI și SMS',
     heading: 'Extra',
   },
   'organizatie.marca-documente': {
@@ -1915,11 +1909,17 @@ export const helpTopics = {
     title: 'Abonamentul',
     heading: 'Schimbarea planului',
   },
+  'organizatie.sms': {
+    path: '/organizatie/credite-si-sms/',
+    anchor: 'codurile-de-semnare-prin-sms',
+    title: 'Consum, credite AI și SMS',
+    heading: 'Codurile de semnare prin SMS',
+  },
   'organizatie.trepte': {
     path: '/organizatie/abonament/',
-    anchor: 'treptele-de-lucrători-și-utilizatorii',
+    anchor: 'planuri-și-trepte-de-lucrători',
     title: 'Abonamentul',
-    heading: 'Treptele de lucrători și utilizatorii',
+    heading: 'Planuri și trepte de lucrători',
   },
   'portal.administrator': {
     path: '/clienti/angajati/portal-si-act-aditional/',
@@ -2127,13 +2127,13 @@ export const helpArticles = [
   { path: '/legislatie/', title: 'Legislație' },
   { path: '/oferte/radar/', title: 'Radar' },
   { path: '/organizatie/abonament/', title: 'Abonamentul' },
+  { path: '/organizatie/credite-si-sms/', title: 'Consum, credite AI și SMS' },
   { path: '/organizatie/echipa/', title: 'Echipa' },
   { path: '/organizatie/export-date/', title: 'Exportul de date' },
   { path: '/organizatie/raport-itm-coloane/', title: 'Coloanele raportului pentru ITM' },
   { path: '/organizatie/raport-itm/', title: 'Raportul semestrial pentru ITM' },
   { path: '/organizatie/setari/', title: 'Setările' },
   { path: '/primii-pasi/', title: 'Bun venit în ajutorul SSM Ușor' },
-  { path: '/primii-pasi/crearea-contului/', title: 'Crearea contului și a organizației' },
   { path: '/semnaturi/', title: 'Semnături' },
   { path: '/teste/', title: 'Teste' },
 ] as const;

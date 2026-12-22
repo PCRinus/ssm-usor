@@ -144,11 +144,11 @@ describe('matchStaticItems', () => {
 describe('matchHelp', () => {
   it('finds articles with no topics and headings, each with its address', () => {
     vi.stubEnv('VITE_HELP_URL', 'https://ajutor.example.ro/');
-    expect(matchHelp('crearea contului')).toContainEqual({
-      id: 'help:/primii-pasi/crearea-contului/',
-      label: 'Crearea contului și a organizației',
+    expect(matchHelp('documentatia ssm')).toContainEqual({
+      id: 'help:/clienti/documente-ssm/',
+      label: 'Documentația SSM',
       context: undefined,
-      href: 'https://ajutor.example.ro/primii-pasi/crearea-contului/',
+      href: 'https://ajutor.example.ro/clienti/documente-ssm/',
     });
     const cnp = matchHelp('cnp');
     expect(cnp.length).toBeGreaterThan(0);

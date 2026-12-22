@@ -56,7 +56,7 @@ These are not a "?" beside a field, and the rule leaves them alone: a „De ce?�
 
 ## Tidy
 
-- **One home per rule.** Before writing a rule, search the articles for it. If it has a home, write one sentence and link there, legal rules included. Check first that the home states every condition and exception of the copy you remove, and add there what is missing. A rule that two articles need lives in the article about the thing it governs: credits in Abonamentul, not in each import.
+- **One home per rule.** Before writing a rule, search the articles for it. If it has a home, write one sentence and link there, legal rules included. Check first that the home states every condition and exception of the copy you remove, and add there what is missing. A rule that two articles need lives in the article about the thing it governs: credits in „Consum, credite AI și SMS”, not in each import.
 - **One article per page of the app**, in the sidebar area of that page. A job that crosses several pages, such as an import, has its own article. A part that belongs to another page moves there, with its topics and `sources`. The pages under Cum funcționează cover what the whole app shares.
 - **A section has one subject and at most 150 words**, not counting the heading and citations. Longer means two sections or text to cut. One field that has both effects in the documents and a legal basis from several acts may reach 250. Headings are `##` and `###` only: the page's contents list shows no deeper level.
 - **An article past about 1,000 words** usually holds a second article. A form with many fields that need a section, and a single legal procedure, may run longer.

@@ -54,7 +54,6 @@ export function AnalyticsChoicesSection() {
     <SectionCard
       data-testid="settings-analytics"
       title="Cum folosești aplicația"
-      help="organizatie.confidentialitate"
       description="Alegi ce poate vedea echipa SSM Ușor ca să îmbunătățească aplicația. Ce vedem este legat de contul tău, ca să putem găsi și repara mai repede o problemă pe care o întâmpini. Poți opri oricând una sau pe amândouă și nimic altceva nu se schimbă."
       className="overflow-hidden py-0 *:data-[slot=card-content]:gap-0 *:data-[slot=card-content]:px-0"
     >

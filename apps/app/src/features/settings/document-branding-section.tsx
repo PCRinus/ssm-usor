@@ -31,7 +31,6 @@ export function DocumentBrandingSection() {
     <SectionCard
       data-testid="settings-branding"
       title="Marca SSM Ușor"
-      help="organizatie.marca-documente"
       className="overflow-hidden py-0 *:data-[slot=card-content]:gap-0 *:data-[slot=card-content]:px-0"
     >
       {branding.isPending ? (
