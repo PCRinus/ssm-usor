@@ -10,22 +10,22 @@ This is the text behind the “?” at **Noxe cancerigene**, on the occupational
 
 > Un „fără” sau „non” se referă la toate pulberile numite după el, până la un cuvânt care schimbă sensul: „dar”, „însă”, „cu”, „conține” sau „inclusiv”. Așa, „fără azbest și cuarț” și „fără urme de azbest” nu opresc răspunsul, iar „pulberi non-metalice cu silice cristalină” și „caolin fără azbest, dar cu cuarț 2%” îl opresc.
 
-The whole section, rewritten by the rules, in about 130 words:
+The whole section, rewritten by the rules, in about 150 words:
 
-> Alege **Nu este cazul** când la locul de muncă nu există agenți cancerigeni. Altfel, scrie-i aici.
+> Apasă **Nu este cazul** când la locul de muncă nu există agenți cancerigeni. Altfel, scrie care sunt.
 >
-> Nu poți alege **Nu este cazul** dacă ai bifat un agent chimic cancerigen sau ai scris la pulberi:
+> La salvare, aplicația șterge răspunsul **Nu este cazul** dacă ai bifat un agent chimic cancerigen sau ai scris la pulberi:
 >
 > - azbest;
 > - silice cristalină, de exemplu cuarț sau siliciu liber, ori silice fără formă precizată;
 > - fibre ceramice refractare (HG 1218/2006, anexa 4, nr. 25);
 > - praf de lemn, cu excepția celui provenit numai din rășinoase.
 >
-> Dacă lemnul este numai de rășinoase, scrie specia, de exemplu „praf de lemn de brad”. Dacă silicea este amorfă, scrie „silice amorfă”.
+> Silicea amorfă, fumul de silice, carbura de siliciu, siliciul metalic și silicații, în afară de azbest, nu șterg răspunsul. Scrie-le cu numele lor. Dacă lemnul este numai de rășinoase, scrie specia, de exemplu „praf de lemn de brad”.
 >
 > Praful de lemn de esență tare este cancerigen (HG 1093/2006, anexa 1, pct. A.5; HG 1218/2006, anexa 4, nr. 18). Dacă este amestecat cu alt praf de lemn, valoarea-limită a esenței tari se aplică întregului amestec (HG 1218/2006, anexa 4, nota 3).
 
-Every legal rule and citation is still there. What went is the description of how the app reads the text. I ran the named substances through the app’s own check, and it treats them as the new text says.
+Every legal rule and citation is still there. What went is the description of how the app reads the text, the synonyms it also recognises and the list of softwood species.
 
 ## Why the help is long
 
