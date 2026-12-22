@@ -45,7 +45,7 @@ Intervalul are două limite (art. 96 alin. 2¹ și 3):
 
 Pentru un post cu condiții mai grele, propune un interval mai scurt. Dacă programul prevede 3 luni, instruirea se face la 3 luni.
 
-Calculezi intervalul de la ultima instruire periodică, așa că notează data ei pentru fiecare lucrător. Un muncitor instruit pe 10 martie, cu un interval de 6 luni, face următoarea instruire cel târziu pe 10 septembrie. Programeaz-o cu câteva zile mai devreme, ca să nu depășești termenul din cauza unui concediu sau a unei schimbări de tură.
+Calculezi intervalul de la ultima instruire periodică din program, așa că notează data ei pentru fiecare lucrător. Un muncitor instruit pe 10 martie, cu un interval de 6 luni, face următoarea instruire cel târziu pe 10 septembrie. Programeaz-o cu câteva zile mai devreme, ca să nu depășești termenul din cauza unui concediu sau a unei schimbări de tură.
 
 Instruirea se face **în timpul programului de lucru** și este timp de muncă (art. 76). La clienții cu mai multe ture, stabilește datele cu cine face graficul.
 
@@ -65,13 +65,11 @@ Instruirea suplimentară se adaugă celei programate și se face în **șapte ca
 - se fac lucrări speciale;
 - se introduce un echipament de muncă sau se modifică unul existent;
 - se modifică tehnologiile existente sau procedurile de lucru;
-- se introduce o tehnologie nouă sau o procedură de lucru nouă.
+- se introduc o tehnologie nouă sau proceduri de lucru.
 
-La absențe numeri doar zilele lucrătoare: instruirea suplimentară se face dacă au fost peste 30.
+Leagă instruirea suplimentară de evenimentul care o cere: după un accident de muncă, de exemplu, se face la reluarea activității. Stabilește cu clientul și cine te anunță când se cumpără un utilaj, se schimbă o procedură sau se întoarce cineva după o absență lungă. Lasă lista cu cele șapte cazuri la persoana care ține pontajul și la cea care face achizițiile.
 
-Leagă instruirea suplimentară de evenimentul care o cere: după un accident de muncă, de exemplu, se face la reluarea activității. Stabilește cu el și cine te anunță când se cumpără un utilaj, se schimbă o procedură sau se întoarce cineva după o absență lungă. Lasă lista cu cele șapte cazuri la persoana care ține pontajul și la cea care face achizițiile.
-
-Angajatorul stabilește durata instruirii suplimentare împreună cu conducătorul locului de muncă, lucrătorul desemnat, serviciul intern sau serviciul extern (art. 99), cu același minim de 1 oră. Tot el aprobă și tematicile, care rămân la persoana care face instruirea (art. 100).
+Angajatorul stabilește durata instruirii suplimentare împreună cu conducătorul locului de muncă, lucrătorul desemnat, serviciul intern sau serviciul extern (art. 99), cu același minim de 1 oră. Tematicile le poți întocmi și tu. Angajatorul le aprobă, iar ele rămân la persoana care face instruirea (art. 100).
 
 ## Ce scrie în fișa de instruire și cine o semnează
 
