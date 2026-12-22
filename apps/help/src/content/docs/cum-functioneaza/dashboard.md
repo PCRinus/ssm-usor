@@ -40,17 +40,16 @@ sources:
   - supabase/migrations/20261121140000_documents_behind_revision_state.sql
 ---
 
-Dashboardul adună ce este de rezolvat la toți clienții activi ai organizației. Toți colegii văd aceleași cifre, cu două excepții: semnăturile de dat sunt doar ale tale, iar contractele și raportul pentru ITM apar doar la admini.
+Dashboardul adună ce este de rezolvat la toți clienții activi ai organizației. Toți colegii văd aceleași cifre, cu două excepții: [semnăturile de dat](/semnaturi/#ce-ai-de-semnat) sunt doar ale tale, iar contractele și raportul pentru ITM apar doar la admini.
 
 ## Ce ai de făcut
 
-Secțiunea numără ce poți rezolva tu sau echipa ta:
+Pe lângă semnăturile de dat, aici se numără:
 
-- **Semnături de dat**: ce te așteaptă pe tine pe pagina [Semnături](/semnaturi/#ce-ai-de-semnat).
 - **Clienți cu date lipsă**: clienții cărora le lipsesc [date de bază](#clienții-cu-date-lipsă).
 - **Documente de emis**: documentele SSM și SU a căror ultimă versiune este o ciornă, chiar dacă o versiune mai veche este emisă.
 - **Documente de actualizat**: [documentele rămase în urmă](/legislatie/#documentele-de-actualizat) după schimbarea șablonului sau a instrucțiunilor.
-- **Dosare de accident**: câte un rând pentru fiecare dosar neîncheiat, cu cel mai apropiat [termen](/clienti/accidente-de-munca/termenele/#termenele-angajatorului), dacă este azi sau a trecut.
+- **Dosare de accident**: câte un rând pentru fiecare dosar neîncheiat, cu cel mai apropiat [termen](/clienti/accidente-de-munca/termenele/#termenele-angajatorului), dacă este azi sau a trecut. Termenele viitoare sunt pe pagina **Accidente de muncă** a clientului.
 - **Raportul semestrial pentru ITM**: din prima zi după semestru (vezi [Termenul](/organizatie/raport-itm/#termenul)).
 
 O ciornă rămasă în urmă se numără de două ori: la documente de emis și la documente de actualizat. Actualizează întâi documentele, apoi emite-le. După actualizare rămân ciorne, care se numără la documente de emis până le emiți.
@@ -75,7 +74,6 @@ Documentele pot cere și alte date, de exemplu evaluările de risc. Pe acestea l
 - **Clienți arhivați, oferte și foști lucrători**: nu se numără. Excepție fac contractele ofertelor și [semnăturile foștilor lucrători](#cifre-care-diferă-de-alte-pagini).
 - **Un document cu starea Date modificate**: nu se numără la documente de actualizat, unde contează doar șablonul și instrucțiunile. Îl vezi în [documentația clientului](/clienti/documente-ssm/#când-documentul-trebuie-actualizat).
 - **Raportul 7.2 pe un semestru mai vechi**: nu se numără dacă există și raportul pe un semestru mai nou.
-- **Un termen de accident**: apare abia în ziua în care se împlinește. Până atunci îl vezi pe pagina **Accidente de muncă** a clientului.
 - **Verificarea depășită a unui stingător sau a unei instalații**: apare pe pagina clientului, la [Ce e de făcut](/clienti/#pagina-unui-client).
 - **Un import de verificat**: apare pe pagina [Importuri AI](/clienti/import/).
 - **Semnătura unui lucrător**: apare doar dacă i-a fost cerută în portal. Nu i se cere dacă nu avea [acces la portal](/clienti/angajati/portal/#accesul-la-portal) când ai salvat instruirea.
