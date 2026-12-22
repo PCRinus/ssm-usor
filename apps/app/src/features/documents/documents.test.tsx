@@ -628,12 +628,12 @@ describe('client documents', () => {
     );
   });
 
-  it('names the internal service from 250 employees', async () => {
-    mockApi({ currentEmployeeCount: 250 });
+  it('names the internal service above 250 employees', async () => {
+    mockApi({ currentEmployeeCount: 251 });
     mount();
     await userEvent.setup().click(await screen.findByTestId('documents-generate'));
     expect((await screen.findByTestId('generate-from-fifty-workers')).textContent).toBe(
-      'De la 250 de lucrători, legea cere în plus un serviciu intern de prevenire și protecție și un comitet de securitate și sănătate în muncă (H.G. 1425/2006, art. 19 și 57). Aplicația nu generează încă aceste documente.'
+      'Peste 250 de lucrători, legea cere în plus un serviciu intern de prevenire și protecție și un comitet de securitate și sănătate în muncă (H.G. 1425/2006, art. 19 și 57). Aplicația nu generează încă aceste documente.'
     );
   });
 

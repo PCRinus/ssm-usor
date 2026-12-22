@@ -69,7 +69,7 @@ Numărul de lucrători actuali decide ce documente îi trebuie clientului:
 
 Ține lista la zi: un lucrător plecat care nu este trecut la foști este numărat în continuare. Un document generat rămâne în set și dacă numărul scade sub 10.
 
-Pentru documentele SU, pragul din lege este cel de la care o întreprindere este considerată mică, adică 10 salariați (OMAI 163/2007, art. 20 alin. (1)). Legea ia în calcul numărul mediu anual de salariați, iar aplicația numără lucrătorii actuali.
+Pentru documentele SU, pragul din lege este cel de la care o întreprindere este considerată mică, adică 10 salariați (OMAI 163/2007, art. 20 alin. (1)). Întreprinderile mici se stabilesc după numărul mediu anual de salariați (Legea 346/2004, art. 4 și 5), iar aplicația numără lucrătorii actuali.
 
 ## Căutarea și filtrele
 

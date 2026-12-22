@@ -159,7 +159,7 @@ Scrie la **Adresa unde locuiește** doar când lucrătorul locuiește în altă 
 
 Scrie drumul obișnuit de acasă la locul de muncă și înapoi, de exemplu „Str. Florilor 5 – Str. Fabricii 3”. Scrie traseul înainte de prima instruire: fișa SSM nu se întocmește fără el, iar lucrătorul semnează pagina pe care este tipărit traseul.
 
-Un accident petrecut în timpul și pe traseul normal de la domiciliu la locul de muncă și înapoi, fără abateri nejustificate, este accident de muncă (Legea 319/2006, art. 30 alin. (1) lit. g) și alin. (2)). La cercetare, drumul făcut se compară cu traseul declarat.
+Un accident petrecut în timpul și pe traseul normal dintre domiciliu și locul de muncă, fără abateri nejustificate, poate fi accident de muncă. Contează și urmările lui, și dacă s-au respectat regulile de circulație și de securitate în muncă (Legea 319/2006, art. 5 lit. g) și art. 30 alin. (1) lit. g) și alin. (2)). La cercetare, drumul făcut se compară cu traseul declarat.
 
 ### Mijloacele de transport
 
@@ -167,7 +167,7 @@ Alege unul sau mai multe mijloace cu care lucrătorul ajunge la locul de muncă.
 
 Dacă mijlocul nu este în listă, scrie-l în câmpul de căutare și alege **Adaugă**. Scrie-l în forma care se potrivește după „cu”, de exemplu „motocicleta”. Poți adăuga un singur mijloc care nu este în listă.
 
-De opțiunea **Transport asigurat de angajator** depinde cine cercetează un accident petrecut pe drum. Angajatorul care a organizat transportul răspunde de cercetarea accidentului de circulație produs pe drumurile publice, urmat de incapacitate temporară de muncă (HG 1425/2006, art. 116 alin. (7)).
+De opțiunea **Transport asigurat de angajator** depinde cine cercetează un accident petrecut pe drum. Angajatorul care a organizat transportul răspunde de cercetarea accidentului de circulație produs pe drumurile publice, urmat de incapacitate temporară de muncă. Dacă victimele au angajatori diferiți, din comisia de cercetare fac parte reprezentanți ai tuturor (HG 1425/2006, art. 116 alin. (6) și (7)).
 
 ### Durata deplasării
 
