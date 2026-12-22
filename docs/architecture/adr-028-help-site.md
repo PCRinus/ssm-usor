@@ -123,6 +123,8 @@ sources:
 
 A CI step on pull requests compares the changed files against every article's sources. When a source changed and its article did not, the step names the article in the job summary and as a warning on the pull request. It does not block the pull request, because most changes to a source do not change what a member sees.
 
+(Amended 2026-12-22.) A second step warns, in the same two places, about a section or an article that the pull request makes longer than the `help-articles` skill allows. A text that was already too long and did not grow is not named, so the articles written before the skill stay quiet until someone adds to them. A section under a heading the article did not have is named only when the article as a whole grew: it may be an old one, reworded or split.
+
 CLAUDE.md gains a rule beside the Actualizări one: a pull request that changes a behaviour an article describes updates the article in the same pull request.
 
 ### Hidden for now, signed in before pricing
