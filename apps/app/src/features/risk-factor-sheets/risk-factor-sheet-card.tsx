@@ -212,7 +212,7 @@ export function RiskFactorSheetCard({
             </TodoLine>
           )}
           <SummaryList>
-            {riskSheetGroups.map(({ key: group, title, help }) => {
+            {riskSheetGroups.map(({ key: group, title }) => {
               const { said, no, missing } = riskSheetGroupSummary(group, data.riskSheet.answers);
               const questions: readonly string[] = riskSheetSections[group];
               const offered = data.suggestions.filter((suggestion) =>
@@ -222,7 +222,6 @@ export function RiskFactorSheetCard({
                 <SummaryRow
                   key={group}
                   label={title}
-                  help={help}
                   testId={`risk-sheet-group-${group}`}
                   action={
                     !readOnly && (
@@ -261,11 +260,7 @@ export function RiskFactorSheetCard({
               );
             })}
             {!workplacesKnown && (
-              <SummaryRow
-                label="Punctul de lucru"
-                help="medicina-muncii.punct-de-lucru"
-                testId="risk-sheet-workplace-status"
-              >
+              <SummaryRow label="Punctul de lucru" testId="risk-sheet-workplace-status">
                 {workplaceList.isError ? (
                   <LoadFailed
                     error={workplaceList.error}
@@ -306,7 +301,7 @@ export function RiskFactorSheetCard({
                 </SummaryNote>
               </SummaryRow>
             )}
-            {workplaces.map((workplace) => {
+            {workplaces.map((workplace, index) => {
               const { said, missing } = workplaceSheetSummary(workplace, {
                 mobile: mobileOf(workplace),
               });
@@ -314,7 +309,7 @@ export function RiskFactorSheetCard({
                 <SummaryRow
                   key={workplace.id}
                   label="Punctul de lucru"
-                  help="medicina-muncii.punct-de-lucru"
+                  help={index === 0 ? 'medicina-muncii.punct-de-lucru' : undefined}
                   testId="risk-sheet-workplace"
                   action={
                     !readOnly && (

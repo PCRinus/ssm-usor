@@ -187,7 +187,9 @@ function AnswerForm({
         <DialogHeader>
           <DialogTitle>
             {title}
-            <HelpLink topic={info.help} label={`Ajutor: ${title}`} className="ml-1" />
+            {info.help && (
+              <HelpLink topic={info.help} label={`Ajutor: ${title}`} className="ml-1" />
+            )}
           </DialogTitle>
           {!group && (
             <DialogDescription>
@@ -316,7 +318,6 @@ export function SuggestionLine({
     >
       <p className="min-w-0 flex-[1_1_18rem]">
         <span className="font-medium">Sugestie: {suggestionText(suggestion, saved)}</span>
-        <HelpLink topic="medicina-muncii.sugestii" label="Ajutor: Sugestii" className="ml-1" />
         <span className="mt-0.5 block text-[0.8125rem] leading-5 text-section-tab-foreground">
           {suggestionBasisText(suggestion)}
         </span>
