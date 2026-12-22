@@ -98,4 +98,4 @@ La regenerare, cu **Regenerează**, **Regenerează toate** ori de pe pagina unei
 - o **ciornă** se înlocuiește cu una nouă;
 - o **ciornă editată de mână** rămâne neatinsă și se regenerează manual de pe pagina clientului.
 
-Pe pagina unei modificări, fereastra de confirmare poate arăta alt număr de documente decât pagina. Regenerarea aduce documentul la cea mai nouă versiune a șablonului și nu atinge ciornele editate de mână. Regenerarea continuă dacă părăsești pagina.
+Pe pagina unei modificări, fereastra de confirmare poate arăta alt număr de documente decât pagina. Diferența apare pentru că regenerarea folosește cea mai nouă versiune a șablonului și nu atinge ciornele editate de mână. Regenerarea continuă dacă părăsești pagina.

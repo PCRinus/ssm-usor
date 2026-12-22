@@ -60,7 +60,7 @@ Lucrătorul își semnează rubrica **Instruit** în portal. Rubrica **Admite la
 
 Codul semnează exact lista afișată când l-ai cerut. Cererile apărute după aceea se semnează cu un cod nou.
 
-Semnătura este o semnătură electronică avansată: este legată doar de tine, te identifică și o creezi cu un cod pe care îl primești doar tu. Orice modificare ulterioară a fișei poate fi detectată (Regulamentul (UE) 910/2014, art. 26). Angajatorul stabilește în regulamentul intern dacă fișele se semnează electronic (HG 1425/2006, art. 81 alin. (3¹)). În documentația SSM, anexa la regulament este documentul 15.
+Semnătura este o semnătură electronică avansată: este legată doar de tine, te identifică și o creezi cu un cod pe care îl primești doar tu. Orice modificare ulterioară a fișei poate fi detectată (Regulamentul (UE) 910/2014, art. 26). Angajatorul stabilește în regulamentul intern dacă fișele se semnează electronic (HG 1425/2006, art. 81 alin. (3¹)). În documentația SSM, semnarea electronică este stabilită prin [anexa 15 la regulamentul intern](/clienti/angajati/portal-si-act-aditional/#anexa-15-la-regulamentul-intern).
 
 ## Cel mult 30 de semnături cu un cod
 

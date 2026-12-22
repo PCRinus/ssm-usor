@@ -151,4 +151,4 @@ Fișele de evaluare trebuie să îndeplinească patru condiții. Altfel nu poți
 
 În 9.1 apar echipa de evaluare a clientului și evaluatorul organizației. Dacă organizația nu are un evaluator cu nume și titlu, apare specialistul care generează.
 
-Documentul 9.2 se generează după ce adaugi zonele, fiecare cu măsuri, sau declari că nu există. Restul documentației se generează și fără el. O zonă rămâne incompletă dacă nu are nici măsuri proprii, nici un factor cu măsuri de la un post actual. După ce o completezi, apasă **Generează documentele lipsă**. Documentele generate nu se schimbă singure: generează-le din nou după modificări.
+Documentul 9.2 se generează după ce adaugi zonele, fiecare cu măsuri, sau declari că nu există. Restul documentației se generează și fără el. O zonă rămâne incompletă dacă nu are măsuri proprii și niciun factor legat de ea nu are măsuri. Factorii posturilor arhivate nu se iau în calcul. După ce o completezi, apasă **Generează documentele lipsă**. Documentele generate nu se schimbă singure: generează-le din nou după modificări.
