@@ -76,6 +76,8 @@ O declarație o pot pune în dosar numai membrii comisiei sau, la un accident u�
 
 Tu răspunzi pentru ce atestă rubrica și pentru conformitatea copiei. După semnare, apasă **Descarcă** pe rândul declarației și compară copia conformă cu originalul. Dacă diferă, anulează declarația.
 
+### Dacă se schimbă traseul
+
 O declarație semnată în portal pe formularul de accident ușor nu se mai poate pune în dosar dacă traseul devine **Comisia angajatorului** sau **ITM**. La fel, una semnată pe formularul comisiei nu se mai poate pune în dosar dacă traseul devine **Fără comisie (accident ușor)**. Anuleaz-o și cere una nouă.
 
 ## Probe și ordinea documentelor
