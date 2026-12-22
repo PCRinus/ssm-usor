@@ -130,7 +130,7 @@ export function defaultChoice(items: SigningItem[], keys?: ReadonlySet<string>) 
 }
 
 const signingQuery =
-  /\/portal\/participants\/[^/]+\/(?:.*\/)?(?:signature-requests|signing-agreements?|training-records|sheets|tests)(?:\/|$)/;
+  /\/portal\/participants\/[^/]+\/(?:.*\/)?(?:signature-requests|signing-agreements?|training-records|sheets|tests|work-accident-statements)(?:\/|$)/;
 
 export async function invalidateSigningQueries(queryClient: QueryClient) {
   const queries: QueryFilters = {

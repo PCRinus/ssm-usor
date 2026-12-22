@@ -12,6 +12,7 @@ import {
   PenLine,
 } from 'lucide-react';
 
+import { documentCountOf } from '@/features/signing/request-document';
 import type { SigningItem } from '@/features/signing/signing-items';
 import { romanianDayOf, useFormatConjunction, useFormatDate, useFormatNames } from '@/lib/format';
 import { testTodoMessage } from '@/lib/labels';
@@ -71,14 +72,29 @@ export function TodoPanel({ todos, isError, refetch }: ReturnType<typeof useTodo
   );
 }
 
-export function TodoLink({ todo, replace = false }: { todo: Todo; replace?: boolean }) {
+export function TodoLink({
+  todo,
+  replace = false,
+  onSign,
+}: {
+  todo: Todo;
+  replace?: boolean;
+  // For the signing page itself, where the link to it changes nothing.
+  onSign?: (items: SigningItem[]) => void;
+}) {
   const { t, i18n } = useLingui();
   const formatDate = useFormatDate();
   const signing = useSigningText();
 
   if (todo.kind === 'sign') {
     return (
-      <Link to="/semneaza" replace={replace} data-testid="home-sign" className={linkClass}>
+      <Link
+        to="/semneaza"
+        replace={replace}
+        onClick={() => onSign?.(todo.items)}
+        data-testid="home-sign"
+        className={linkClass}
+      >
         <TodoContent icon={PenLine} {...signing(todo.items)} />
       </Link>
     );
@@ -179,15 +195,10 @@ function useSigningText() {
       };
     }
     const agreements = items.filter((item) => item.kind === 'agreement').length;
-    // A person who signs one document in two roles has a request for each.
     const documentsOf = (kind: SignatureRequestKind) =>
-      new Set(
-        items.flatMap((item) =>
-          item.kind === 'request' && item.request.kind === kind
-            ? [item.request.record?.id ?? item.request.testSheet?.id ?? item.request.id]
-            : []
-        )
-      ).size;
+      documentCountOf(
+        items.filter((item) => item.kind === 'request' && item.request.kind === kind)
+      );
     const tests = documentsOf('test_sheet');
     const trainings = documentsOf('training_record');
     const total = agreements + tests + trainings;

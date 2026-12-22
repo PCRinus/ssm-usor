@@ -1,5 +1,6 @@
 import '@/test/api-mock';
 
+import { QueryClient } from '@tanstack/react-query';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -696,6 +697,18 @@ describe('what a document in the list is', () => {
       expect.anything()
     );
   });
+
+  it('asks for a link that failed again without sending the code', async () => {
+    mockQuery(useListPortalSignatureRequests, { items: [testSheetRequest] });
+    vi.mocked(getPortalTestSheetLink).mockRejectedValueOnce(new Error('offline'));
+    const user = userEvent.setup();
+    const items = await openItemsToSign();
+    const view = within(items[1]!).getByTestId('signing-item-view');
+    await waitFor(() => expect(view).toHaveProperty('disabled', false));
+    await user.click(view);
+    await waitFor(() => expect(getPortalTestSheetLink).toHaveBeenCalledTimes(2));
+    expect(createPortalSigningSession).not.toHaveBeenCalled();
+  });
 });
 
 describe('the way out of signing', () => {
@@ -767,17 +780,36 @@ describe('the way out of signing', () => {
       'Se semnează chiar acum'
     );
   });
+
+  it('asks for the lists again when the signing ends after the person left', async () => {
+    let finish!: (result: Awaited<ReturnType<typeof signPortalSigningSession>>) => void;
+    vi.mocked(signPortalSigningSession).mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = resolve;
+      })
+    );
+    const user = await askForCode();
+    await user.type(screen.getByTestId('signing-code'), '123456');
+    await user.click(screen.getByTestId('signing-sign'));
+    await user.click(screen.getByTestId('focus-close'));
+    await user.click(await screen.findByTestId('signing-leave-go'));
+    await screen.findByTestId('home-todo');
+    const invalidate = vi.spyOn(QueryClient.prototype, 'invalidateQueries');
+    await act(async () => finish({ signed: [], failed: [], agreements: [], statements: [] }));
+    await waitFor(() => expect(invalidate).toHaveBeenCalled());
+    invalidate.mockRestore();
+  });
 });
 
 describe('once everything is signed', () => {
-  const signEverything = async () => {
-    mockQuery(useListPortalSignatureRequests, { items: [requestA] });
+  const signEverything = async (left: Request[] = []) => {
+    mockQuery(useListPortalSignatureRequests, { items: [requestA, ...left] });
     mockQuery(useGetPortalSigningAgreementState, {
       unavailable: null,
       agreement: agreementSignedOnPaper,
     });
     vi.mocked(signPortalSigningSession).mockImplementationOnce(async () => {
-      mockQuery(useListPortalSignatureRequests, { items: [] });
+      mockQuery(useListPortalSignatureRequests, { items: left });
       return {
         signed: [{ requestId: requestA.id, agreementState: 'signed_on_paper' }],
         failed: [],
@@ -785,7 +817,12 @@ describe('once everything is signed', () => {
         statements: [],
       };
     });
-    const user = await askForCode();
+    const user = userEvent.setup();
+    mountPortal(signedIn(), '/semneaza');
+    const checks = await screen.findAllByTestId('signing-item-check');
+    for (const check of checks.slice(1)) await user.click(check);
+    await user.click(screen.getByTestId('signing-send'));
+    await screen.findByTestId('signing-code');
     await user.type(screen.getByTestId('signing-code'), '123456');
     await user.click(screen.getByTestId('signing-sign'));
     await screen.findByTestId('signing-result');
@@ -809,6 +846,24 @@ describe('once everything is signed', () => {
     await signEverything();
     expect(screen.getByTestId('focus-step').textContent).toBe('Pasul 3 din 3');
     expect(screen.queryByTestId('signing-todo')).toBeNull();
+  });
+
+  it('starts over from what was left unsigned', async () => {
+    const user = await signEverything([requestB]);
+    await user.click(await screen.findByTestId('home-sign'));
+    expect(await screen.findAllByTestId('signing-item')).toHaveLength(1);
+    expect(screen.getByTestId('signing-item-check').getAttribute('aria-checked')).toBe('true');
+  });
+
+  it('counts a document signed in two roles once', async () => {
+    const verifier = request('6f0c3e43-0c1b-4f4b-8a1e-0000000000r9', { slot: 'verifier' });
+    mockQuery(useListPortalSignatureRequests, { items: [requestA, verifier] });
+    mockQuery(useGetPortalSigningAgreementState, {
+      unavailable: null,
+      agreement: agreementSignedOnPaper,
+    });
+    await askForCode();
+    expect(screen.getByTestId('signing-sign').textContent).toBe('Semnează documentul');
   });
 });
 
@@ -1046,6 +1101,19 @@ describe('the client administrator', () => {
       'true',
       'true',
       'false',
+    ]);
+  });
+
+  it('leaves the own agreement of an administrator who is also a worker out of Semnează toate', async () => {
+    mockQuery(useGetPortalMe, portalMe({ ...administrator, employeeId }));
+    const user = userEvent.setup();
+    mountPortal(signedIn(), '/angajati/semnaturi');
+    await user.click(await screen.findByTestId('agreements-sign-all'));
+    const checks = await screen.findAllByTestId('signing-item-check');
+    expect(checks.map((check) => check.getAttribute('aria-checked'))).toEqual([
+      'false',
+      'true',
+      'true',
     ]);
   });
 

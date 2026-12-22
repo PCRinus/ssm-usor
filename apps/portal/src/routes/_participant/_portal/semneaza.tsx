@@ -18,6 +18,10 @@ export const Route = createFileRoute('/_participant/_portal/semneaza')({
 function SigningRoute() {
   const { acord, instruire, doar } = Route.useSearch();
   return (
-    <SigningPage agreementOnly={acord} recordOnly={instruire} agreementsOnly={doar === 'acte'} />
+    <SigningPage
+      agreementOnly={acord}
+      recordOnly={instruire}
+      employerAgreementsOnly={doar === 'acte'}
+    />
   );
 }

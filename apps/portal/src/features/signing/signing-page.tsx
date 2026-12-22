@@ -8,7 +8,7 @@ import { Notice } from '@ssm-usor/ui/components/notice';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { LoaderCircle } from 'lucide-react';
-import { type FormEvent, useEffect, useId, useState } from 'react';
+import { type FormEvent, useId, useState } from 'react';
 
 import {
   createPortalSigningSession,
@@ -28,6 +28,7 @@ import {
 import { useReloadContext } from '@/features/reload/reload-store';
 import { useApiRequest } from '@/lib/request';
 
+import { documentCountOf } from './request-document';
 import { SigningCodeStep } from './signing-code-step';
 import {
   type Outcome,
@@ -59,7 +60,7 @@ type Step =
       sentAt: number;
       resent: boolean;
     }
-  | { kind: 'result'; items: SigningItem[]; result: SignSessionResponse };
+  | { kind: 'result'; items: SigningItem[]; result: SignSessionResponse; refreshed: boolean };
 
 function sessionBody(items: SigningItem[]) {
   const requestIds = items.flatMap((item) => (item.kind === 'request' ? [item.request.id] : []));
@@ -82,14 +83,15 @@ const signedAnything = (result: SignSessionResponse) =>
 export function SigningPage({
   agreementOnly,
   recordOnly,
-  agreementsOnly,
+  employerAgreementsOnly,
 }: {
   agreementOnly?: string;
   recordOnly?: string;
-  agreementsOnly?: boolean;
+  employerAgreementsOnly?: boolean;
 }) {
   const { t } = useLingui();
   const participation = useParticipation();
+  const queryClient = useQueryClient();
   const [step, setStep] = useState<Step>({ kind: 'choose', choice: null });
   const [signedBefore, setSignedBefore] = useState(false);
   useReloadContext(step.kind === 'result' ? { kind: 'other' } : { kind: 'signing', signedBefore });
@@ -111,7 +113,7 @@ export function SigningPage({
           list={list}
           agreementOnly={agreementOnly}
           recordOnly={recordOnly}
-          agreementsOnly={agreementsOnly}
+          employerAgreementsOnly={employerAgreementsOnly}
           initialChoice={step.choice}
           onSent={(session, items) =>
             setStep({ kind: 'code', session, items, sentAt: Date.now(), resent: false })
@@ -130,7 +132,13 @@ export function SigningPage({
           onBack={() => setStep({ kind: 'choose', choice: keysOf(step.items) })}
           onSigned={(result) => {
             if (signedAnything(result)) setSignedBefore(true);
-            setStep({ kind: 'result', items: step.items, result });
+            setStep({ kind: 'result', items: step.items, result, refreshed: false });
+            // Here, not on the result: a person who left while it signed never sees that step.
+            void invalidateSigningQueries(queryClient).then(() =>
+              setStep((current) =>
+                current.kind === 'result' ? { ...current, refreshed: true } : current
+              )
+            );
           }}
         />
       )}
@@ -139,7 +147,9 @@ export function SigningPage({
           participation={participation}
           items={step.items}
           result={step.result}
+          refreshed={step.refreshed}
           onAgain={(unsigned) => setStep({ kind: 'choose', choice: keysOf(unsigned) })}
+          onMore={(left) => setStep({ kind: 'choose', choice: defaultChoice(left) })}
         />
       )}
     </FocusPage>
@@ -150,7 +160,7 @@ function startingChoice(
   items: SigningItem[],
   agreementOnly: string | undefined,
   recordOnly: string | undefined,
-  agreementsOnly: boolean | undefined
+  employerAgreementsOnly: boolean | undefined
 ) {
   if (agreementOnly !== undefined)
     return defaultChoice(items, new Set([agreementKey(agreementOnly)]));
@@ -164,8 +174,10 @@ function startingChoice(
       )
     );
   }
-  if (agreementsOnly) {
-    return defaultChoice(items.filter((item) => item.kind === 'agreement'));
+  if (employerAgreementsOnly) {
+    return defaultChoice(
+      items.filter((item) => item.kind === 'agreement' && item.party === 'employer')
+    );
   }
   return defaultChoice(items);
 }
@@ -175,7 +187,7 @@ function ChooseStep({
   list,
   agreementOnly,
   recordOnly,
-  agreementsOnly,
+  employerAgreementsOnly,
   initialChoice,
   onSent,
 }: {
@@ -183,7 +195,7 @@ function ChooseStep({
   list: ReturnType<typeof useSigningItems>;
   agreementOnly?: string;
   recordOnly?: string;
-  agreementsOnly?: boolean;
+  employerAgreementsOnly?: boolean;
   // What the signer chose before, kept when they come back; items no longer listed fall out.
   initialChoice: ReadonlySet<string> | null;
   onSent: (session: SigningSessionResponse, items: SigningItem[]) => void;
@@ -213,7 +225,7 @@ function ChooseStep({
     );
   }
 
-  const chosen = choice ?? startingChoice(items, agreementOnly, recordOnly, agreementsOnly);
+  const chosen = choice ?? startingChoice(items, agreementOnly, recordOnly, employerAgreementsOnly);
   const selected = items.filter((item) => chosen.has(item.key));
   const employerOnly = onlyEmployerAgreements(items);
   const overLimit = selected.length > signingLimit;
@@ -419,7 +431,6 @@ function CodeStep({
   onSigned: (result: SignSessionResponse) => void;
 }) {
   const { t } = useLingui();
-  const count = items.length;
   return (
     <SigningCodeStep
       participation={participation}
@@ -428,7 +439,7 @@ function CodeStep({
       sentAt={sentAt}
       resent={resent}
       signLabel={t({
-        message: plural(count, {
+        message: plural(documentCountOf(items), {
           one: 'Semnează documentul',
           few: 'Semnează # documente',
           other: 'Semnează # de documente',
@@ -487,28 +498,31 @@ function ResultStep({
   participation,
   items,
   result,
+  refreshed,
   onAgain,
+  onMore,
 }: {
   participation: Participation;
   items: SigningItem[];
   result: SignSessionResponse;
+  // Until the lists come back without what was just signed, they would ask for it again.
+  refreshed: boolean;
   onAgain: (unsigned: SigningItem[]) => void;
+  onMore: (left: SigningItem[]) => void;
 }) {
-  const queryClient = useQueryClient();
-  const [refreshed, setRefreshed] = useState(false);
   const outcomes = outcomesOf(items, result);
   const failed = outcomes.filter((outcome) => !outcome.signed);
   const signed = outcomes.filter((outcome) => outcome.signed).map(({ item }) => item);
 
-  // Until the lists come back without what was just signed, they would ask for it again.
-  useEffect(() => {
-    void invalidateSigningQueries(queryClient).then(() => setRefreshed(true));
-  }, [queryClient]);
-
   return (
     <div className="grid gap-5" data-testid="signing-result">
       {failed.length === 0 ? (
-        <Signed participation={participation} items={signed} refreshed={refreshed} />
+        <Signed
+          participation={participation}
+          items={signed}
+          refreshed={refreshed}
+          onMore={onMore}
+        />
       ) : (
         <PartlySigned
           participation={participation}
@@ -530,10 +544,12 @@ function Signed({
   participation,
   items,
   refreshed,
+  onMore,
 }: {
   participation: Participation;
   items: SigningItem[];
   refreshed: boolean;
+  onMore: (left: SigningItem[]) => void;
 }) {
   const { t } = useLingui();
   const { todos, isPending, isError } = useTodos(participation);
@@ -546,7 +562,8 @@ function Signed({
       <Trans>Documente</Trans>
     </Link>
   );
-  const only = items.length === 1 ? items[0]! : null;
+  const count = documentCountOf(items);
+  const only = count === 1 ? items[0]! : null;
   return (
     <>
       <div className="grid gap-4" data-testid="signing-result-summary" data-outcome="signed">
@@ -555,7 +572,7 @@ function Signed({
           title={
             !only
               ? t({
-                  message: plural(items.length, {
+                  message: plural(count, {
                     one: 'Ai semnat # document',
                     few: 'Ai semnat # documente',
                     other: 'Ai semnat # de documente',
@@ -584,7 +601,7 @@ function Signed({
           <Rows>
             {todos.map((todo) => (
               <li key={todoKeyOf(todo)}>
-                <TodoLink todo={todo} replace />
+                <TodoLink todo={todo} replace onSign={onMore} />
               </li>
             ))}
           </Rows>

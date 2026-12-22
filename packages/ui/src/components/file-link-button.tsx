@@ -31,6 +31,7 @@ export function FileLinkButton({
   }
   return (
     <Button
+      type="button"
       {...props}
       disabled={props.disabled || !link.error}
       title={link.error ? retryTitle : props.title}

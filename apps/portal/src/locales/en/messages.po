@@ -7,11 +7,6 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: en\n"
 
-#. placeholder {0}: items.length
-#: src/features/signing/signing-page.tsx
-msgid "{0, plural, one {Ai semnat # document} few {Ai semnat # documente} other {Ai semnat # de documente}}"
-msgstr "{0, plural, one {You signed # document} other {You signed # documents}}"
-
 #. placeholder {0}: waiting.length
 #: src/features/home/workers-summary.tsx
 msgid "{0, plural, one {Așteptăm o semnătură} few {Așteptăm # semnături} other {Așteptăm # de semnături}}"
@@ -26,6 +21,11 @@ msgstr "{0, plural, one {The code is wrong. You have one attempt left.} other {T
 #: src/features/home/workers-summary.tsx
 msgid "{0, plural, one {o persoană} few {# persoane} other {# de persoane}}"
 msgstr "{0, plural, one {one person} other {# people}}"
+
+#. placeholder {0}: documentCountOf(items)
+#: src/features/signing/signing-page.tsx
+msgid "{0, plural, one {Semnează documentul} few {Semnează # documente} other {Semnează # de documente}}"
+msgstr "{0, plural, one {Sign the document} other {Sign # documents}}"
 
 #. placeholder {0}: employees.length
 #: src/features/home/todo-panel.tsx
@@ -85,13 +85,13 @@ msgstr "{count, plural, one {, one thing to do} other {, # things to do}}"
 msgid "{count, plural, one {# instruire, actualizată {updated}} few {# instruiri, actualizată {updated}} other {# de instruiri, actualizată {updated}}}"
 msgstr "{count, plural, one {# session, updated {updated}} other {# sessions, updated {updated}}}"
 
+#: src/features/signing/signing-page.tsx
+msgid "{count, plural, one {Ai semnat # document} few {Ai semnat # documente} other {Ai semnat # de documente}}"
+msgstr "{count, plural, one {You signed # document} other {You signed # documents}}"
+
 #: src/features/training/missing-sheet-data.ts
 msgid "{count, plural, one {Fișa nu poate fi întocmită încă: lipsește {items}; spune-i specialistului.} few {Fișa nu poate fi întocmită încă: lipsesc {items}; spune-i specialistului.} other {Fișa nu poate fi întocmită încă: lipsesc {items}; spune-i specialistului.}}"
 msgstr "{count, plural, one {The sheet cannot be drawn up yet: the {items} is missing; tell the specialist.} other {The sheet cannot be drawn up yet: the {items} are missing; tell the specialist.}}"
-
-#: src/features/signing/signing-page.tsx
-msgid "{count, plural, one {Semnează documentul} few {Semnează # documente} other {Semnează # de documente}}"
-msgstr "{count, plural, one {Sign the document} other {Sign # documents}}"
 
 #: src/features/training/training-page.tsx
 msgid "{day}, de pe fișa pe hârtie"

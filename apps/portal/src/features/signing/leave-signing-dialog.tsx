@@ -9,6 +9,7 @@ import {
   DialogTitle,
 } from '@ssm-usor/ui/components/dialog';
 import { useBlocker } from '@tanstack/react-router';
+import { useEffect } from 'react';
 
 export function LeaveSigningDialog({ signing }: { signing: boolean }) {
   const blocker = useBlocker({
@@ -17,7 +18,12 @@ export function LeaveSigningDialog({ signing }: { signing: boolean }) {
     enableBeforeUnload: false,
     withResolver: true,
   });
-  const stay = () => blocker.reset?.();
+  const { reset } = blocker;
+  const stay = () => reset?.();
+
+  // Signing may end before the person answers. Unanswered, the address stays the one they were
+  // leaving for, while the page shows the result.
+  useEffect(() => () => reset?.(), [reset]);
 
   return (
     <Dialog open={blocker.status === 'blocked'} onOpenChange={(open) => !open && stay()}>
