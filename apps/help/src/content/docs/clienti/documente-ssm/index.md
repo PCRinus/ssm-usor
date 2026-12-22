@@ -59,7 +59,7 @@ Numărul documentului diferă de numărul deciziei. O decizie poartă sub titlu 
 
 ## Atribuțiile SSM ale posturilor
 
-Orice client primește documentul **13**, cu câte o anexă pentru fiecare post din **Posturi și riscuri**, inclusiv posturile fără lucrători. Angajatorul stabilește prin fișa postului atribuțiile și răspunderile SSM ale lucrătorilor (Legea 319/2006, art. 13 lit. d)). Serviciul de prevenire și protecție le propune, iar angajatorul le aprobă (HG 1425/2006, art. 15 alin. (1) pct. 4). Fișa postului rămâne documentul angajatorului. Documentul **13** îi dă anexa SSM.
+Orice client primește documentul **13**, cu câte o anexă pentru fiecare post din **Posturi și riscuri**, inclusiv posturile fără lucrători. Angajatorul stabilește prin fișa postului atribuțiile și răspunderile SSM ale lucrătorilor (Legea 319/2006, art. 13 lit. d)). Serviciul de prevenire și protecție le propune, iar angajatorul le aprobă (HG 1425/2006, art. 15 alin. (1) pct. 4). Fișa postului rămâne documentul angajatorului. Documentul **13** îi dă anexa SSM. Fiecare anexă se aprobă separat: păstreaz-o lângă fișele de post ale acelui post.
 
 Fiecare anexă cuprinde:
 
@@ -68,13 +68,13 @@ Fiecare anexă cuprinde:
 - rolurile deținute de lucrătorii postului, cu numele lor: conducător al locului de muncă, prim ajutor, pericol grav și iminent (1.4) și reprezentant al lucrătorilor (1.5). Reprezentantul apare doar cât timp setul cuprinde decizia **1.5**. Cine are două roluri apare la amândouă.
 - răspunderea pentru neîndeplinirea lor.
 
-O regulă proprie unui post o pui într-o instrucțiune proprie aplicată postului, nu în documentul **13**. Documentul **13** nu se modifică în editor și nu are **Modifică documentul emis**. Schimbă datele și alege **Generează din nou**, ca [fișa de luare la cunoștință a atribuțiilor SSM](/clienti/angajati/instruire-si-teste/#fișa-de-luare-la-cunoștință-a-atribuțiilor-ssm) să rămână la zi.
+O regulă proprie unui post o pui într-o instrucțiune proprie aplicată postului, nu în documentul **13**. Documentul **13** nu se modifică în editor și nu are **Modifică documentul emis**. Schimbă datele, alege **Generează din nou**, apoi **Emite**. [Fișa de luare la cunoștință a atribuțiilor SSM](/clienti/angajati/instruire-si-teste/#fișa-de-luare-la-cunoștință-a-atribuțiilor-ssm) se face din ultimul document **13** emis.
 
 ## Fișele factorilor de risc profesional
 
-Orice client primește documentul **14**, cu lista locurilor de muncă cu riscuri profesionale și câte o fișă pentru fiecare post, inclusiv cele fără lucrători. Angajatorul păstrează lista (HG 355/2007, art. 38), iar fișa urmează anexa 3, se completează la toate rubricile și o semnează angajatorul (HG 355/2007, art. 8 alin. (5)).
+Orice client primește documentul **14**, cu lista locurilor de muncă cu riscuri profesionale și câte o fișă pentru fiecare post, inclusiv cele fără lucrători. Angajatorul păstrează lista (HG 355/2007, art. 38). Fișa stă la baza oricărui examen medical profilactic. Urmează anexa 3, se completează la toate rubricile și o semnează angajatorul (HG 355/2007, art. 8 alin. (5)).
 
-Fiecare fișă preia răspunsurile din **Fișa pentru medicina muncii**, echipamentul de protecție din **6** și datele punctelor de lucru ale lucrătorilor postului. Un lucrător fără punct de lucru sau un post fără lucrători preia sediul social, ori celelalte puncte de lucru active dacă sediul nu are activitate.
+Fiecare fișă preia răspunsurile din **Fișa pentru medicina muncii**, echipamentul de protecție din **6** și datele punctelor de lucru ale lucrătorilor postului. Pentru un lucrător fără punct de lucru sau un post fără lucrători, fișa folosește datele sediului social. Dacă sediul nu are activitate, folosește celelalte puncte de lucru active.
 
 Documentul **14** nu se generează fără adresa completă a sediului și telefonul persoanei de contact din **Firmă și puncte de lucru**. Numele, CNP-ul și naveta se completează la trimiterea la examen. La radiații ionizante, rubricile speciale se tipăresc goale și le completezi de mână, din evidența dozimetrică individuală.
 
@@ -97,14 +97,14 @@ Trei stări arată că documentul trebuie refăcut cu **Generează din nou**:
 - **Șablon actualizat**: șablonul are o versiune nouă cu o modificare legislativă sau o corectură. Pune cursorul pe stare ca să vezi ce s-a schimbat. Apare atât la ciorne, cât și la documente emise.
 - **Instrucțiuni actualizate**: apare la instrucțiunile proprii și la tematică când o instrucțiune are o versiune nouă în bibliotecă sau posturile aplică alte instrucțiuni. Generează din nou întâi instrucțiunile proprii, apoi tematica, pentru că tematica citează instrucțiunile proprii generate.
 
-O anexă cu **Versiune nouă în bibliotecă** intră în document abia după ce generezi din nou instrucțiunile proprii. Regenerarea lor șterge modificările făcute de mână în textul lor comun.
+O anexă cu **Versiune nouă în bibliotecă** intră în document abia după ce generezi din nou instrucțiunile proprii. Când le generezi din nou, modificările făcute de mână în document se pierd.
 
 ## Actualizare și emitere în bloc
 
 Acțiunile în bloc apar pentru toată documentația și pentru fiecare secțiune deschisă.
 
 - **Actualizează documentele** reface în fundal ciornele cu date modificate sau pe șabloane ori instrucțiuni vechi. Pentru documentele emise rămase în urmă creează ciorne noi, iar reviziile emise rămân în vigoare până emiți ciornele. Ciornele modificate de mână rămân neatinse, ca să nu pierzi ce ai scris. Când actualizezi instrucțiunile proprii, se actualizează și ciorna nemodificată a tematicii de instruire.
-- **Emite ciornele** emite în fundal ciornele la zi și le face PDF-urile, inclusiv pentru coperte. Documentele de actualizat nu se emit înainte să fie actualizate.
+- **Emite ciornele** emite în fundal ciornele la zi și le face PDF-urile, inclusiv pentru coperte. Documentele de actualizat nu se emit înainte să fie actualizate. Ciornele cu text „DE COMPLETAT” sunt sărite și apar în rezultat.
 
 Poți părăsi pagina cât timp rulează operațiunea. Dacă vreun document nu a putut fi actualizat sau emis, mesajul final îl numește și te duce la ce lipsește.
 
@@ -142,6 +142,6 @@ Tot de la 50 de lucrători, angajatorul trebuie să aibă personal propriu de pr
 - între 50 și 249 de lucrători, unul sau mai mulți lucrători desemnați ori un serviciu intern (HG 1425/2006, art. 18 alin. (1)). Serviciul intern este obligatoriu pentru activitățile din anexa 5 a normelor (HG 1425/2006, art. 18 alin. (2));
 - peste 250 de lucrători, un serviciu intern (HG 1425/2006, art. 19 alin. (1)).
 
-În ambele situații, serviciul extern face doar activitățile pe care personalul propriu nu le poate desfășura (HG 1425/2006, art. 18 alin. (3) și art. 19 alin. (2)).
+În ambele situații, pentru activitățile pe care personalul propriu nu le poate face, angajatorul trebuie să apeleze la un serviciu extern (HG 1425/2006, art. 18 alin. (3) și art. 19 alin. (2)).
 
 Aplicația nu generează documentele pentru comitet și nici pentru serviciul intern sau lucrătorul desemnat. Fereastra de generare te avertizează de la 50 de lucrători, iar restul documentației se generează normal.
