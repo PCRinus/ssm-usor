@@ -91,7 +91,7 @@ La ședință:
 
 - Trebuie să fie prezenți cel puțin **jumătate plus unu** dintre membri (art. 66 alin. 5). Numără-i înainte să înceapă discuțiile.
 - Comitetul hotărăște cu votul a cel puțin **două treimi din membrii prezenți** (art. 66 alin. 6). Cu șase membri în sală, ai nevoie de patru voturi.
-- Secretarul încheie procesul-verbal, pe care îl semnează toți membrii comitetului (art. 66 alin. 4). Strânge semnăturile celor prezenți la sfârșitul ședinței și pe ale celor absenți înainte să trimiți copia la ITM.
+- Secretarul încheie procesul-verbal, pe care îl semnează toți membrii comitetului (art. 66 alin. 4). Roagă-l să strângă semnăturile celor prezenți la sfârșitul ședinței și pe ale celor absenți înainte să trimită copia la ITM.
 
 După ședință, secretarul afișează copii ale procesului-verbal la loc vizibil și trimite una la ITM în **10 zile de la data întrunirii** (art. 66 alin. 7–8).
 
@@ -123,11 +123,11 @@ Ca să îl scrii mai repede, notează pe parcursul anului ce măsuri din plan s-
 
 Înființarea, organizarea și funcționarea comitetului sunt cerute și de art. 19 din Legea nr. 319/2006. Angajatorul care încalcă acest articol riscă o amendă de **2.500–5.000 lei** (art. 39 alin. 7 din lege).
 
-Există și o amendă separată, de **2.000–4.000 lei**, dacă angajatorul nu le dă reprezentanților lucrătorilor timpul și mijloacele necesare sau dacă aceștia au de suferit pentru că au participat la consultări (art. 18 alin. 5–6 și art. 39 alin. 8 lit. a din lege).
+Există și o amendă separată, de **2.000–4.000 lei**, dacă angajatorul nu le dă reprezentanților lucrătorilor timpul și mijloacele necesare sau dacă ei ori alți lucrători au de suferit pentru că au participat la consultări (art. 18 alin. 5–6 și art. 39 alin. 8 lit. a din lege).
 
 ## De unde începi
 
-Pune în calendar câte o ședință pentru fiecare trimestru. În dreptul fiecăreia, notează până când trebuie trimise ordinea de zi, convocarea și procesul-verbal. Ține într-un singur dosar decizia, regulamentul, convocările, procesele-verbale, raportul anual și dovezile pentru ce ai trimis la ITM.
+Pune în calendar câte o ședință pentru fiecare trimestru. În dreptul fiecăreia, notează până când trebuie trimise ordinea de zi, convocarea și procesul-verbal. Ține într-un singur dosar decizia, regulamentul, convocările, procesele-verbale, raportul anual și dovezile că ordinea de zi, procesele-verbale și raportul au ajuns la ITM.
 
 ## Dacă ești angajator și tocmai ai ajuns la 50 de lucrători
 
@@ -135,6 +135,6 @@ Comitetul de securitate și sănătate în muncă (CSSM) este grupul în care fi
 
 - îi informezi despre evaluarea riscurilor și despre măsurile de prevenire și protecție, de prim ajutor, de prevenire și stingere a incendiilor și de evacuare (art. 71);
 - le dai spre analiză documentația despre caracteristicile echipamentelor de muncă și de protecție, ca să fie alese cele mai potrivite (art. 70);
-- când salariații se plâng de condițiile de muncă sau de felul în care își face treaba serviciul intern ori extern de prevenire și protecție, le comunici punctul tău de vedere sau, dacă este cazul, pe cel al medicului de medicina muncii ori al serviciului (art. 72).
+- când salariații se plâng de condițiile de muncă sau de felul în care își face treaba serviciul intern ori extern de prevenire și protecție, le comunici membrilor comitetului punctul tău de vedere sau, dacă este cazul, pe cel al medicului de medicina muncii ori al serviciului (art. 72).
 
 Caută întâi în regulamentul intern cum își desemnează salariații reprezentanții, apoi lămurește cine este secretarul: el face convocările și trimite procesele-verbale la inspectoratul teritorial de muncă (ITM).
