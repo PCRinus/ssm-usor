@@ -89,7 +89,7 @@ Trebuie să dai planul la analizat lucrătorilor și/sau reprezentanților lor o
 
 E bine să îl dai întâi la analizat și să îl semnezi după aceea, ca să nu refaci un plan deja semnat. Întreabă-i pe oameni ce nu merge la locul lor de muncă și ce ar face altfel.
 
-Lucrătorii și/sau reprezentanții lor au dreptul să facă propuneri. Dacă o măsură ar avea un impact important asupra securității și sănătății în muncă, îi implici în mod echilibrat sau îi consulți din timp, înainte să o iei (art. 18 alin. 2 și alin. 3 lit. a din Legea nr. 319/2006).
+Discuți cu lucrătorii și/sau cu reprezentanții lor toate problemele de securitate și sănătate în muncă, iar ei au dreptul să facă propuneri. Dacă o măsură ar avea un impact important asupra securității și sănătății în muncă, îi implici în mod echilibrat sau îi consulți din timp, înainte să o iei (art. 18 alin. 1–2 și alin. 3 lit. a din Legea nr. 319/2006).
 
 Reprezentanții lucrătorilor cu răspunderi specifice în SSM îți pot cere să iei măsuri și îți pot face propuneri ca să reduci riscurile (art. 18 alin. 4 din Legea nr. 319/2006). Ei pot însoți persoana care evaluează riscurile și pot urmări dacă măsurile din plan sunt duse la capăt (art. 56 lit. b și e).
 
@@ -119,7 +119,7 @@ Trece termenele în calendarul firmei. Cu câteva zile înainte de fiecare terme
 
 Trebuie să te ocupi ca toți lucrătorii să cunoască și să aplice măsurile din plan și să verifici că o fac: direct, prin lucrătorii desemnați sau prin servicii externe (art. 13 lit. f din Legea nr. 319/2006). Cine face controalele interne la locurile de muncă îți comunică în scris ce deficiențe a găsit și ce măsuri propune (art. 15 alin. 1 pct. 17). Ține aceste informări lângă plan. Dacă arată că a apărut un risc nou, revizuiești planul.
 
-La un control, trebuie să le prezinți inspectorilor de muncă documentele pe care ți le cer și să aplici măsurile pe care le dispun (art. 13 lit. m și n din Legea nr. 319/2006). Notează-ți și la acestea un termen și un responsabil.
+La un control sau la cercetarea unui eveniment, trebuie să le prezinți inspectorilor de muncă documentele pe care ți le cer și să aplici măsurile pe care le dispun (art. 13 lit. m și n din Legea nr. 319/2006). Notează-ți și la acestea un termen și un responsabil.
 
 Dacă ai CSSM, îi prezinți **cel puțin o dată pe an** un raport scris despre situația SSM. Treci în el ce ai făcut în anul încheiat, cât de eficiente au fost măsurile luate și ce propui pentru planul din anul următor. Trimiți raportul, avizat de membrii comitetului, la inspectoratul teritorial de muncă (ITM) **în termen de 10 zile** (art. 69).
 
