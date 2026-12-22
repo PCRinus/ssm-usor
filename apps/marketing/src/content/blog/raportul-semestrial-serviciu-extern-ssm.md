@@ -40,7 +40,7 @@ Pornește de fiecare dată de la modelul din anexă. Dacă folosești raportul d
 
 Trimiți raportul în **15 zile de la încheierea semestrului** (art. 34 alin. 2). Numărate de la 30 iunie și de la 31 decembrie, cele 15 zile se termină pe **15 iulie** și pe **15 ianuarie**.
 
-Raportul merge la inspectoratul teritorial de muncă pe raza căruia serviciul extern își are **sediul social** (art. 34 alin. 2), chiar dacă ai clienți în mai multe județe. Dacă de la ultimul raport ți-ai mutat sediul în alt județ, trimiți raportul nou la inspectoratul de acolo.
+Raportul merge la inspectoratul teritorial de muncă pe raza căruia serviciul extern își are **sediul social** (art. 34 alin. 2), chiar dacă ai clienți în mai multe județe.
 
 Păstrează o copie a raportului și dovada datei la care l-ai trimis. Ține-le în același dosar, semestru după semestru, ca să le ai la îndemână dacă apare o discuție despre un raport mai vechi.
 
@@ -60,7 +60,7 @@ Un raport trimis după cele 15 zile nu e depus în termen, chiar dacă ajunge p�
 
 Să zicem că ai trimis raportul pentru un semestru cu o săptămână întârziere, iar pe următorul l-ai uitat cu totul. În situația asta, comisia îți retrage certificatul. La fel se întâmplă dacă le-ai trimis pe amândouă cu câteva zile după termen.
 
-Dacă ai întârziat deja o dată, trimite cât mai repede raportul restant. Apucă-te din timp de cel care urmează și lasă-ți câteva zile de rezervă.
+Dacă ai un raport restant, trimite-l cât mai repede. Dacă ai întârziat deja o dată, apucă-te din timp de raportul următor și lasă-ți câteva zile de rezervă.
 
 ## Ce urmează după retragerea certificatului
 
@@ -68,7 +68,7 @@ Dacă ai întârziat deja o dată, trimite cât mai repede raportul restant. Apu
 
 ### Când nu mai ai voie să prestezi servicii
 
-Dreptul de a presta servicii încetează la **data la care primești înștiințarea** că certificatul a fost retras. Ți-o trimite Comisia de abilitare și avizare (art. 41 alin. 2). Notează imediat data și păstrează înștiințarea împreună cu dovada primirii.
+Dreptul de a presta servicii încetează la **data la care primești înștiințarea** că certificatul a fost retras. Ți-o trimite Comisia de abilitare și avizare de la inspectoratul la care ești luat în evidență (art. 41 alin. 2). Notează imediat data și păstrează înștiințarea împreună cu dovada primirii.
 
 ### Când poți cere din nou abilitarea
 
