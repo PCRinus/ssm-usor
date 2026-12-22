@@ -667,35 +667,11 @@ export const helpTopics = {
     title: 'Adăugarea și modificarea unui client',
     heading: 'Sediul social',
   },
-  'detalii.activitate': {
-    path: '/clienti/detalii/puncte-de-lucru/',
-    anchor: 'activitatea',
-    title: 'Sediul și punctele de lucru',
-    heading: 'Activitatea',
-  },
-  'detalii.adaugare-punct': {
-    path: '/clienti/detalii/puncte-de-lucru/',
-    anchor: 'adăugarea-unui-punct-de-lucru',
-    title: 'Sediul și punctele de lucru',
-    heading: 'Adăugarea unui punct de lucru',
-  },
   'detalii.adresa-diferita': {
     path: '/clienti/detalii/puncte-de-lucru/',
     anchor: 'când-adresa-sediului-diferă',
     title: 'Sediul și punctele de lucru',
     heading: 'Când adresa sediului diferă',
-  },
-  'detalii.adresa-punct': {
-    path: '/clienti/detalii/puncte-de-lucru/',
-    anchor: 'adresa',
-    title: 'Sediul și punctele de lucru',
-    heading: 'Adresa',
-  },
-  'detalii.anexe-sanitare': {
-    path: '/clienti/detalii/puncte-de-lucru/',
-    anchor: 'anexele-igienico-sanitare',
-    title: 'Sediul și punctele de lucru',
-    heading: 'Anexele igienico-sanitare',
   },
   'detalii.arhivare-punct': {
     path: '/clienti/detalii/puncte-de-lucru/',
@@ -721,24 +697,6 @@ export const helpTopics = {
     title: 'Sediul și punctele de lucru',
     heading: 'Datele SU',
   },
-  'detalii.date-su-incomplete': {
-    path: '/clienti/detalii/puncte-de-lucru/',
-    anchor: 'date-su-incomplete',
-    title: 'Sediul și punctele de lucru',
-    heading: 'Date SU incomplete',
-  },
-  'detalii.denumire-punct': {
-    path: '/clienti/detalii/puncte-de-lucru/',
-    anchor: 'denumirea',
-    title: 'Sediul și punctele de lucru',
-    heading: 'Denumirea',
-  },
-  'detalii.dimensiuni-incapere': {
-    path: '/clienti/detalii/puncte-de-lucru/',
-    anchor: 'dimensiunile-încăperii',
-    title: 'Sediul și punctele de lucru',
-    heading: 'Dimensiunile încăperii',
-  },
   'detalii.fel-loc-de-munca': {
     path: '/clienti/detalii/puncte-de-lucru/',
     anchor: 'felul-locului-de-muncă',
@@ -756,12 +714,6 @@ export const helpTopics = {
     anchor: 'fișa-pentru-medicina-muncii',
     title: 'Sediul și punctele de lucru',
     heading: 'Fișa pentru medicina muncii',
-  },
-  'detalii.iluminat': {
-    path: '/clienti/detalii/puncte-de-lucru/',
-    anchor: 'iluminatul',
-    title: 'Sediul și punctele de lucru',
-    heading: 'Iluminatul',
   },
   'detalii.importuri': {
     path: '/clienti/detalii/',
@@ -801,9 +753,9 @@ export const helpTopics = {
   },
   'detalii.puncte-de-lucru': {
     path: '/clienti/detalii/puncte-de-lucru/',
-    anchor: 'lista-punctelor-de-lucru',
+    anchor: 'punctele-de-lucru',
     title: 'Sediul și punctele de lucru',
-    heading: 'Lista punctelor de lucru',
+    heading: 'Punctele de lucru',
   },
   'detalii.reprezentant-angajat': {
     path: '/clienti/detalii/',
@@ -828,12 +780,6 @@ export const helpTopics = {
     anchor: 'este-sediul-social',
     title: 'Sediul și punctele de lucru',
     heading: 'Este sediul social',
-  },
-  'detalii.suprafata-utila': {
-    path: '/clienti/detalii/puncte-de-lucru/',
-    anchor: 'suprafața-utilă',
-    title: 'Sediul și punctele de lucru',
-    heading: 'Suprafața utilă',
   },
   'evaluari-de-risc.aplicare': {
     path: '/evaluari-de-risc/',
