@@ -88,7 +88,7 @@ Când se termină codurile incluse, iar **Extra** este oprit sau a ajuns la plaf
 
 Fiecare citire AI consumă:
 
-- **Importul unui client din documente**: 25 de credite AI pentru documentele cu text, oricât de lungi sunt, plus 1 credit pe fotografie și pe pagină scanată dintr-un PDF.
+- **Importul unui client din documente**: 25 de credite pentru documentele cu text, oricât de lungi sunt, plus 1 credit pe fotografie și pe pagină scanată din PDF, inclusiv coperta și paginile fără date. O pagină citită și pentru evaluări se numără o singură dată.
 - **Instrucțiunile proprii din import**: 25 de credite pentru IPSSM și 10 pentru IPSU, la fiecare citire.
 - **Evaluările de risc din import**: 15 credite la fiecare citire.
 - **Importul lucrătorilor din fișe**: 1 credit pe fotografie și pe pagină a unui PDF.
