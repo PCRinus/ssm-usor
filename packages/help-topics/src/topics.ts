@@ -1778,6 +1778,7 @@ export const helpArticles = [
   { path: '/evaluari-de-risc/', title: 'Evaluări de risc' },
   { path: '/instructiuni/', title: 'Instrucțiuni proprii' },
   { path: '/legislatie/', title: 'Legislație' },
+  { path: '/oferte/', title: 'Oferte' },
   { path: '/oferte/radar/', title: 'Radar' },
   { path: '/organizatie/abonament/', title: 'Abonamentul' },
   { path: '/organizatie/credite-si-sms/', title: 'Consum, credite AI și SMS' },
