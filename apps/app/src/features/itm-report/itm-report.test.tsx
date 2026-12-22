@@ -268,14 +268,11 @@ describe('the semi-annual report to the ITM', () => {
     expect(topicsIn(stateBlock)).toEqual([
       'organizatie.raport-itm',
       'organizatie.raport-itm-model',
-      'organizatie.raport-itm-termen',
     ]);
     expect(
       within(stateBlock).getByRole('link', { name: 'Ajutor: Raportul semestrial pentru ITM' })
     ).toBeTruthy();
-    expect(topicsIn(screen.getByTestId('itm-report-header'))).toEqual([
-      'organizatie.raport-itm-antet',
-    ]);
+    expect(topicsIn(screen.getByTestId('itm-report-header'))).toEqual([]);
     expect(topicsIn(screen.getByTestId('itm-report-clients'))[0]).toBe(
       'organizatie.raport-itm-clienti'
     );
@@ -290,9 +287,7 @@ describe('the semi-annual report to the ITM', () => {
     await waitFor(() => expect(screen.queryByTestId('itm-report-cell-dialog')).toBeNull());
 
     await user.click(screen.getByTestId('itm-report-mark-sent'));
-    expect(topicsIn(await screen.findByTestId('itm-report-sent-dialog'))).toEqual([
-      'organizatie.raport-itm-trimis',
-    ]);
+    expect(topicsIn(await screen.findByTestId('itm-report-sent-dialog'))).toEqual([]);
   });
 
   it('keeps the tab and the report from a specialist', async () => {

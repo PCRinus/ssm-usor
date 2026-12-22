@@ -7,7 +7,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTitleRow,
 } from '@ssm-usor/ui/components/dialog';
 import { Input } from '@ssm-usor/ui/components/input';
 import { Notice } from '@ssm-usor/ui/components/notice';
@@ -17,7 +16,6 @@ import { useHoldOpen } from '@/components/close-guard';
 import { DatePicker } from '@/components/date-picker';
 import { FormDialog } from '@/components/form-dialog';
 import { Field } from '@/components/form-field';
-import { HelpLink } from '@/components/help-link';
 import { isoToDate, romanianTodayIso } from '@/lib/dates';
 
 import { useMarkItmReportSent } from './api';
@@ -75,10 +73,7 @@ function MarkSentForm({ report, onClose }: { report: ItmReport; onClose: () => v
     >
       <form onSubmit={(event) => void submit(event)} aria-busy={busy} noValidate>
         <DialogHeader>
-          <DialogTitleRow>
-            <DialogTitle>Marchează ca trimis</DialogTitle>
-            <HelpLink topic="organizatie.raport-itm-trimis" label="Ajutor: Marcat ca trimis" />
-          </DialogTitleRow>
+          <DialogTitle>Marchează ca trimis</DialogTitle>
           <DialogDescription>
             De acum valorile raportului nu se mai schimbă singure. Poți anula oricând.
           </DialogDescription>

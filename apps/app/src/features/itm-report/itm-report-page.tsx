@@ -635,14 +635,7 @@ function StateBlock({
       {voided && <VoidedNotice voided={voided} />}
       <div className="grid gap-4 lg:grid-cols-[minmax(16rem,1fr)_auto] lg:items-center lg:gap-x-6">
         <div className="text-sm" data-testid="itm-report-state">
-          <p>
-            {state}
-            <HelpLink
-              topic="organizatie.raport-itm-termen"
-              label="Ajutor: Termenul"
-              className="ml-1"
-            />
-          </p>
+          <p>{state}</p>
           <p className="mt-0.5 text-muted-foreground" data-testid="itm-report-state-note">
             {note}
           </p>
