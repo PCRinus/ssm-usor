@@ -2133,7 +2133,6 @@ export const helpArticles = [
   { path: '/organizatie/raport-itm/', title: 'Raportul semestrial pentru ITM' },
   { path: '/organizatie/setari/', title: 'Setările' },
   { path: '/primii-pasi/', title: 'Bun venit în ajutorul SSM Ușor' },
-  { path: '/primii-pasi/crearea-contului/', title: 'Crearea contului și a organizației' },
   { path: '/semnaturi/', title: 'Semnături' },
   { path: '/teste/', title: 'Teste' },
 ] as const;
