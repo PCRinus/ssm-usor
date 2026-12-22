@@ -19,7 +19,7 @@ export function AgreementRow({
 }) {
   const { t } = useLingui();
   const apiRequest = useApiRequest();
-  const agreementText = useOwnAgreementText();
+  const agreementText = useOwnAgreementText(state);
   const { canSign, first, readable, signedAt } = ownAgreementReading(state);
   const link = useFileLink({
     queryKey: ['signing-agreement-link', participantId, 'own', signedAt],
@@ -43,7 +43,7 @@ export function AgreementRow({
       description={
         <>
           {t`Semnarea electronică`}
-          {!(canSign && first) && <span className="block">{agreementText(state)}</span>}
+          {!(canSign && first) && <span className="block">{agreementText}</span>}
         </>
       }
       {...(canSign && { state: { text: t`De semnat`, tone: 'warning' as const } })}

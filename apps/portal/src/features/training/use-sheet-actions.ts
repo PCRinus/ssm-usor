@@ -9,11 +9,12 @@ import { useState } from 'react';
 import type { PortalTrainingSheetsResponse } from '@/api/generated/api';
 import { apiErrorReason, ApiHttpError } from '@/api/http';
 import { trainingDomainMessages } from '@/lib/labels';
+import { newTabBlockedMessage } from '@/lib/messages';
 import { useApiRequest } from '@/lib/request';
 
 function failureOf(cause: unknown): MessageDescriptor {
   if (cause instanceof PreviewBlockedError) {
-    return msg`Browserul a blocat fereastra nouă. Permite ferestrele noi pentru portal.`;
+    return newTabBlockedMessage;
   }
   const reason = apiErrorReason(cause);
   if (reason === 'missing_sheet_data') {

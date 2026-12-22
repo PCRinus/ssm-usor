@@ -44,7 +44,7 @@ function TrainingSheetRow({
   const { t, i18n } = useLingui();
   const missingSentence = useMissingSheetDataSentence();
   const sheet = access.sheets[domain];
-  const storedSequence = storedSequenceOf(sheet);
+  const storedSequence = sheet.ready ? storedSequenceOf(sheet) : null;
   const link = useStoredSheetLink(domain, storedSequence, sheet, access, 'inline');
   const { busy, failure, open } = useSheetActions(domain, access.loadSheet, access.onStale);
   const label = i18n._(trainingDomainMessages[domain]);

@@ -5,19 +5,22 @@ import { Link, Navigate } from '@tanstack/react-router';
 import { useGetPortalTests, useListPortalTrainingRecords } from '@/api/generated/api';
 import { DocumentRow } from '@/components/document-opening';
 import { Page, PageFailed, PageHeader, PageLoading } from '@/components/page';
-import { rowClass, RowContent, Rows, Section } from '@/components/rows';
+import { rowClass, RowContent, Rows, Section, type Tone } from '@/components/rows';
 import { useParticipation } from '@/features/participation/participation-context';
 import { type TestResult, useTestSheetOpening } from '@/features/tests/use-test-sheet-opening';
+import { useFormatDate } from '@/lib/format';
+import { testSheetTitleMessage, testTitleMessage } from '@/lib/labels';
 import { useApiRequest } from '@/lib/request';
 
 import {
+  awaitsTrainee,
   type DatedItem,
   pageOf,
   sheetToOpen,
   type TrainingItem,
   trainingItemKey,
   trainingItemsOf,
-  useTrainingItemText,
+  useTrainingTitle,
 } from './training-items';
 import { TrainingTable } from './training-table';
 
@@ -37,6 +40,7 @@ function OwnTraining({ participantId }: { participantId: string }) {
   const { t } = useLingui();
   const apiRequest = useApiRequest();
   const desktop = useIsDesktop();
+  const rowText = useRowText();
   const records = useListPortalTrainingRecords(participantId, { request: apiRequest });
   const tests = useGetPortalTests(participantId, { request: apiRequest });
 
@@ -66,7 +70,12 @@ function OwnTraining({ participantId }: { participantId: string }) {
   const rows = (items: TrainingItem[]) => (
     <Rows>
       {items.map((item) => (
-        <ItemRow key={trainingItemKey(item)} participantId={participantId} item={item} />
+        <ItemRow
+          key={trainingItemKey(item)}
+          participantId={participantId}
+          item={item}
+          text={rowText(item)}
+        />
       ))}
     </Rows>
   );
@@ -86,6 +95,40 @@ function OwnTraining({ participantId }: { participantId: string }) {
   );
 }
 
+function useRowText() {
+  const { t, i18n } = useLingui();
+  const formatDate = useFormatDate();
+  const trainingTitle = useTrainingTitle();
+  const toSign = { text: t`De semnat`, tone: 'warning' as Tone };
+
+  function rowText(item: TrainingItem) {
+    if (item.kind === 'awaiting') {
+      return {
+        title: i18n._(testTitleMessage(item.domain, item.test)),
+        description: item.inProgress
+          ? t`L-ai început; continui de unde ai rămas.`
+          : t`Zece întrebări`,
+        state: { text: t`De susținut`, tone: 'warning' as Tone },
+      };
+    }
+    const waits = awaitsTrainee(item);
+    const day = formatDate(item.day, waits ? 'long' : 'yearless');
+    if (item.kind === 'result') {
+      const { domain, test } = item.result;
+      return waits
+        ? { title: i18n._(testSheetTitleMessage(domain, test)), description: day, state: toSign }
+        : { title: i18n._(testTitleMessage(domain, test)), description: t`${day}, promovat` };
+    }
+    return {
+      title: trainingTitle(item.record),
+      description: item.record.source === 'paper' ? t`${day}, de pe fișa pe hârtie` : day,
+      ...(waits && { state: toSign }),
+    };
+  }
+
+  return rowText;
+}
+
 function byYear(items: DatedItem[]) {
   const years = new Map<string, DatedItem[]>();
   for (const item of items) {
@@ -95,9 +138,17 @@ function byYear(items: DatedItem[]) {
   return [...years];
 }
 
-function ItemRow({ participantId, item }: { participantId: string; item: TrainingItem }) {
-  const { rowText } = useTrainingItemText();
-  const text = rowText(item);
+type RowText = Omit<Parameters<typeof RowContent>[0], 'busy' | 'trailing'>;
+
+function ItemRow({
+  participantId,
+  item,
+  text,
+}: {
+  participantId: string;
+  item: TrainingItem;
+  text: RowText;
+}) {
   const sheet = sheetToOpen(item);
   if (sheet) return <TestSheetRow participantId={participantId} result={sheet} text={text} />;
   return (
@@ -116,7 +167,7 @@ function TestSheetRow({
 }: {
   participantId: string;
   result: TestResult;
-  text: ReturnType<ReturnType<typeof useTrainingItemText>['rowText']>;
+  text: RowText;
 }) {
   const opening = useTestSheetOpening(participantId, result);
   return <DocumentRow opening={opening} testId="training-item" {...text} />;

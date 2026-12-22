@@ -339,6 +339,14 @@ describe('Fișe de test', () => {
   });
 });
 
+it('shows what is ready while other lists are still loading', async () => {
+  mockPending(useListPortalAccidentDocuments);
+  mockPending(useGetPortalSigningAgreementState);
+  mountPortal(signedIn(), '/documente');
+  expect(await row('documents-sheet-ssm')).toBeTruthy();
+  expect(screen.getByTestId('documents-agreements').textContent).toBe('AcorduriSe încarcă…');
+});
+
 describe('Actul adițional', () => {
   const awaitingRenewal = { ...signedByBoth, textVersion: 1 as const };
   const renewal = { textVersion: 2 as const, employeeSignedAt: '2026-12-01T09:00:00Z' };
@@ -357,12 +365,6 @@ describe('Actul adițional', () => {
       signedByBoth,
       'Semnat electronic de ambele părți pe 18 octombrie 2026.',
       false,
-    ],
-    [
-      'signed on an older text that no longer covers all',
-      { ...awaitingRenewal, awaiting: 'employee' as const },
-      'Versiunea actualizată așteaptă semnătura ta.',
-      true,
     ],
     [
       'renewed by the worker',
@@ -426,6 +428,9 @@ describe('Actul adițional', () => {
     mountPortal(signedIn(), '/documente');
     await waitFor(() =>
       expect(sourceOf(screen.getByTestId('documents-agreement'))).toBe(link('agreement').url)
+    );
+    expect(screen.getByTestId('documents-agreement').textContent).toBe(
+      'Actul adiționalSemnarea electronicăVersiunea actualizată așteaptă semnătura ta.De semnat'
     );
   });
 

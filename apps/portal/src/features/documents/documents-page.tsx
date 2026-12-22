@@ -43,7 +43,6 @@ function OwnDocuments({ participation }: { participation: Participation }) {
   const tests = useGetPortalTests(participantId, { request: apiRequest });
   const agreement = useGetPortalSigningAgreementState(participantId, { request: apiRequest });
   const accidents = useListPortalAccidentDocuments(participantId, { request: apiRequest });
-  const isPending = [sheets, records, tests, agreement, accidents].some((each) => each.isPending);
 
   const trained = trainingDomains
     .map((domain) => ({
@@ -63,7 +62,9 @@ function OwnDocuments({ participation }: { participation: Participation }) {
     <div className="grid content-start gap-6 lg:gap-7">
       {trained.length > 0 && (
         <Section title={t`Fișele tale`} testId="documents-sheets">
-          {sheets.access.sheets ? (
+          {sheets.isPending ? (
+            <PageLoading />
+          ) : sheets.access.sheets ? (
             <TrainingSheetRows
               sheets={trained}
               access={{ ...sheets.access, sheets: sheets.access.sheets }}
@@ -88,14 +89,17 @@ function OwnDocuments({ participation }: { participation: Participation }) {
   return (
     <div className="grid gap-6 sm:gap-8 lg:grid-cols-[minmax(0,1fr)_auto]">
       <PageHeader replayCopy title={t`Documente`} />
-      {isPending ? (
+      {/* Only these two decide whether the page has one column or two. */}
+      {records.isPending || tests.isPending ? (
         <PageLoading />
       ) : (
         <div className={cn('grid gap-6 lg:col-span-2', training && 'lg:grid-cols-2')}>
           {training}
           <div className="grid content-start gap-6 lg:gap-7">
             <Section title={t`Acorduri`} testId="documents-agreements">
-              {agreement.data ? (
+              {agreement.isPending ? (
+                <PageLoading />
+              ) : agreement.data ? (
                 <Rows>
                   <AgreementRow participantId={participantId} state={agreement.data} />
                 </Rows>

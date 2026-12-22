@@ -20,6 +20,7 @@ import {
   isAdministrator,
   type Participation,
 } from '@/features/participation/participation-context';
+import { newTabBlockedMessage } from '@/lib/messages';
 import { useApiRequest } from '@/lib/request';
 
 // Unsigned agreements are drawn up on demand, so only signed agreements have a stored link.
@@ -162,7 +163,7 @@ function OnDemandAgreementPdfButton({
       tab?.close();
       setFailure(
         cause instanceof PreviewBlockedError
-          ? msg`Browserul a blocat fereastra nouă. Permite ferestrele noi pentru portal.`
+          ? newTabBlockedMessage
           : msg`Nu am putut deschide documentul. Încearcă din nou.`
       );
     } finally {

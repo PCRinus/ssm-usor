@@ -112,11 +112,11 @@ msgstr "{count, plural, one {The code is valid for 10 minutes and signs the docu
 msgid "{count, plural, one {Fișa nu poate fi întocmită încă: lipsește {items}; spune-i specialistului.} few {Fișa nu poate fi întocmită încă: lipsesc {items}; spune-i specialistului.} other {Fișa nu poate fi întocmită încă: lipsesc {items}; spune-i specialistului.}}"
 msgstr "{count, plural, one {The sheet cannot be drawn up yet: the {items} is missing; tell the specialist.} other {The sheet cannot be drawn up yet: the {items} are missing; tell the specialist.}}"
 
-#: src/features/training/training-items.ts
+#: src/features/training/training-page.tsx
 msgid "{day}, de pe fișa pe hârtie"
 msgstr "{day}, from the paper sheet"
 
-#: src/features/training/training-items.ts
+#: src/features/training/training-page.tsx
 msgid "{day}, promovat"
 msgstr "{day}, passed"
 
@@ -597,9 +597,7 @@ msgstr "Tick what you want to sign. We send you a code, and the code signs only 
 msgid "Bl."
 msgstr "Bldg."
 
-#: src/components/use-preview.ts
-#: src/features/signing/agreement-pdf-button.tsx
-#: src/features/training/use-sheet-actions.ts
+#: src/lib/messages.ts
 msgid "Browserul a blocat fereastra nouă. Permite ferestrele noi pentru portal."
 msgstr "The browser blocked the new window. Allow new windows for the portal."
 
@@ -962,7 +960,7 @@ msgstr "The data is processed for the employer's legal obligations, not on the b
 msgid "Datele tale"
 msgstr "Your details"
 
-#: src/features/training/training-items.ts
+#: src/features/training/training-table.tsx
 msgid "De continuat"
 msgstr "To continue"
 
@@ -977,11 +975,13 @@ msgstr "To do"
 #: src/features/documents/agreement-row.tsx
 #: src/features/documents/test-sheet-rows.tsx
 #: src/features/training/record-signatures.tsx
-#: src/features/training/training-items.ts
+#: src/features/training/training-page.tsx
+#: src/features/training/training-table.tsx
 msgid "De semnat"
 msgstr "To sign"
 
-#: src/features/training/training-items.ts
+#: src/features/training/training-page.tsx
+#: src/features/training/training-table.tsx
 #: src/lib/labels.ts
 msgid "De susținut"
 msgstr "To take"
@@ -1536,7 +1536,7 @@ msgid "Județul"
 msgstr "County"
 
 #: src/features/home/todo-panel.tsx
-#: src/features/training/training-items.ts
+#: src/features/training/training-page.tsx
 msgid "L-ai început; continui de unde ai rămas."
 msgstr "You started it; you carry on where you left off."
 
@@ -1957,7 +1957,7 @@ msgstr "The statement shows your identification details: name, personal numeric 
 msgid "Pe declarație apar numele tău, angajatorul și funcția ta, pe care angajatorul le are deja."
 msgstr "The statement shows your name, your employer and your job title, which your employer already holds."
 
-#: src/features/training/training-items.ts
+#: src/features/training/training-table.tsx
 msgid "Pe hârtie"
 msgstr "On paper"
 
@@ -2070,7 +2070,7 @@ msgstr "Investigation report"
 msgid "Profesia"
 msgstr "Profession"
 
-#: src/features/training/training-items.ts
+#: src/features/training/training-table.tsx
 #: src/lib/labels.ts
 msgid "Promovat"
 msgstr "Passed"
@@ -2359,7 +2359,7 @@ msgstr "Signed on paper ({roles})."
 msgid "Semnat pe hârtie."
 msgstr "Signed on paper."
 
-#: src/features/training/training-items.ts
+#: src/features/training/training-table.tsx
 msgid "Semnată"
 msgstr "Signed"
 
@@ -2721,7 +2721,7 @@ msgstr "Portal version: {version}, commit {commitSha}"
 msgid "Vezi instruirile"
 msgstr "See your training"
 
-#: src/features/training/training-items.ts
+#: src/features/training/training-page.tsx
 msgid "Zece întrebări"
 msgstr "Ten questions"
 

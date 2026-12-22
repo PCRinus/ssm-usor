@@ -1,4 +1,4 @@
-import { Trans } from '@lingui/react/macro';
+import { Trans, useLingui } from '@lingui/react/macro';
 import {
   Table,
   TableBody,
@@ -13,15 +13,19 @@ import type { ReactNode } from 'react';
 
 import { OpeningFailure, OpeningTrigger } from '@/components/document-opening';
 import { cardClass } from '@/components/page';
-import { StateText } from '@/components/rows';
+import { StateText, type Tone } from '@/components/rows';
 import { type TestResult, useTestSheetOpening } from '@/features/tests/use-test-sheet-opening';
+import { useFormatDate } from '@/lib/format';
+import { testNameMessages, trainingDomainMessages, trainingPhaseMessages } from '@/lib/labels';
 
 import {
+  awaitsTrainee,
+  type DatedItem,
   pageOf,
   sheetToOpen,
+  traineeStateOf,
   type TrainingItem,
   trainingItemKey,
-  useTrainingItemText,
 } from './training-items';
 
 const headClass = 'h-11 bg-transparent text-[0.9375rem] font-medium text-muted-foreground';
@@ -36,7 +40,7 @@ export function TrainingTable({
   participantId: string;
   items: TrainingItem[];
 }) {
-  const { cells } = useTrainingItemText();
+  const cells = useCells();
   return (
     <div className={cn(cardClass, 'overflow-hidden')}>
       <Table data-testid="training-table">
@@ -96,6 +100,50 @@ export function TrainingTable({
       </Table>
     </div>
   );
+}
+
+function useCells() {
+  const { t, i18n } = useLingui();
+  const formatDate = useFormatDate();
+  const toSign = { text: t`De semnat`, tone: 'warning' as Tone };
+
+  function cells(item: TrainingItem) {
+    if (item.kind === 'awaiting') {
+      return {
+        day: null,
+        name: i18n._(testNameMessages[item.test]),
+        domain: i18n._(trainingDomainMessages[item.domain]),
+        trainer: null,
+        state: {
+          text: item.inProgress ? t`De continuat` : t`De susținut`,
+          tone: 'warning' as Tone,
+        },
+      };
+    }
+    const { domain } = item.kind === 'result' ? item.result : item.record;
+    return {
+      day: formatDate(item.day),
+      name: i18n._(
+        item.kind === 'result'
+          ? testNameMessages[item.result.test]
+          : trainingPhaseMessages[item.record.phase]
+      ),
+      domain: i18n._(trainingDomainMessages[domain]),
+      trainer: item.kind === 'record' ? item.record.trainer.name : null,
+      state: awaitsTrainee(item) ? toSign : doneState(item),
+    };
+  }
+
+  function doneState(item: DatedItem) {
+    if (item.kind === 'result') return { text: t`Promovat`, tone: 'muted' as Tone };
+    const trainee = traineeStateOf(item.record);
+    if (item.record.source === 'paper' || trainee === 'paper') {
+      return { text: t`Pe hârtie`, tone: 'muted' as Tone };
+    }
+    return trainee === 'signed' ? { text: t`Semnată`, tone: 'muted' as Tone } : null;
+  }
+
+  return cells;
 }
 
 function TestSheetTrigger({

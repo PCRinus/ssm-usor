@@ -1,9 +1,10 @@
 import type { MessageDescriptor } from '@lingui/core';
-import { msg } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react/macro';
 import type { FileLinkState } from '@ssm-usor/ui/components/file-link-button';
 import { openPreview, PreviewBlockedError } from '@ssm-usor/ui/lib/save-file';
 import { useState } from 'react';
+
+import { newTabBlockedMessage } from '@/lib/messages';
 
 // A stored file opens from a real link; one drawn up on the spot opens in a tab the click opens
 // before the request.
@@ -35,11 +36,7 @@ export function usePreview({
       await openPreview(load, { title, pending });
       onOpened?.();
     } catch (cause) {
-      setFailure(
-        cause instanceof PreviewBlockedError
-          ? msg`Browserul a blocat fereastra nouă. Permite ferestrele noi pentru portal.`
-          : failureOf(cause)
-      );
+      setFailure(cause instanceof PreviewBlockedError ? newTabBlockedMessage : failureOf(cause));
     } finally {
       setBusy(false);
     }

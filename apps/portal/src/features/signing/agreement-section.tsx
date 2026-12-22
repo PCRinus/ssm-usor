@@ -70,8 +70,7 @@ export function AgreementSection({ participation }: { participation: Participati
 }
 
 function AgreementState({ agreement, unavailable }: OwnAgreementState) {
-  const agreementText = useOwnAgreementText();
-  const text = agreementText({ agreement, unavailable });
+  const text = useOwnAgreementText({ agreement, unavailable });
   const done =
     agreement?.awaiting === null &&
     (agreement.state === 'signed_electronically' ||

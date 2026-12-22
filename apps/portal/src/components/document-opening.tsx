@@ -9,14 +9,14 @@ export function OpeningFailure({
   opening,
   className,
 }: {
-  opening: DocumentOpening | null;
+  opening: DocumentOpening;
   className?: string;
 }) {
   const { t } = useLingui();
   const failure =
-    opening?.kind === 'drawn'
+    opening.kind === 'drawn'
       ? opening.failure
-      : opening?.link.error
+      : opening.link.error
         ? t`Nu am putut pregăti documentul. Apasă ca să încerci din nou.`
         : null;
   if (!failure) return null;
@@ -96,15 +96,17 @@ export function DocumentRow({
   return (
     <li>
       {opening ? (
-        <OpeningTrigger opening={opening} testId={testId} className={rowClass}>
-          {body}
-        </OpeningTrigger>
+        <>
+          <OpeningTrigger opening={opening} testId={testId} className={rowClass}>
+            {body}
+          </OpeningTrigger>
+          <OpeningFailure opening={opening} className="px-4 pb-3" />
+        </>
       ) : (
         <div data-testid={testId} className={rowLayout}>
           {body}
         </div>
       )}
-      <OpeningFailure opening={opening} className="px-4 pb-3" />
       {children}
     </li>
   );
