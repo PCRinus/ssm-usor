@@ -1123,7 +1123,7 @@ describe('the toasts', () => {
     await userEvent.setup().click(screen.getByTestId('setup-guide-close'));
     await screen.findByTestId('setup-guide-pill');
     await waitFor(() => expect(toaster()!.style.getPropertyValue('--offset-right')).toBe('24px'));
-    act(() => toast.dismiss());
+    act(() => void toast.dismiss());
   });
 
   it('stand above the docked bar on a phone', async () => {
@@ -1137,6 +1137,6 @@ describe('the toasts', () => {
     expect(toaster()!.style.getPropertyValue('--mobile-offset-bottom')).toBe(
       'calc(9.5rem + env(safe-area-inset-bottom, 0px))'
     );
-    act(() => toast.dismiss());
+    act(() => void toast.dismiss());
   });
 });

@@ -210,7 +210,7 @@ export default function RadarMap(props: RadarMapProps) {
             : [],
         },
       });
-      source(map, 'ring')?.setData(ringData(current.office, current.maxKm));
+      void source(map, 'ring')?.setData(ringData(current.office, current.maxKm));
       map.addLayer({
         id: 'clusters',
         type: 'circle',
@@ -349,8 +349,8 @@ export default function RadarMap(props: RadarMapProps) {
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !ready) return;
-    source(map, 'orgs')?.setData(pointsCollection(points));
-    source(map, 'ring')?.setData(ringData(office, maxKm));
+    void source(map, 'orgs')?.setData(pointsCollection(points));
+    void source(map, 'ring')?.setData(ringData(office, maxKm));
     // New filters frame their results once, unless the user has moved the map since.
     if (!movedByUser.current) {
       const bounds = zoneBounds(points, office, maxKm);
@@ -361,7 +361,7 @@ export default function RadarMap(props: RadarMapProps) {
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !ready) return;
-    source(map, 'selected')?.setData(selectedData(points, selectedCui));
+    void source(map, 'selected')?.setData(selectedData(points, selectedCui));
   }, [ready, points, selectedCui]);
 
   useEffect(() => {

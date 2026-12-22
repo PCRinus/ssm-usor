@@ -92,6 +92,11 @@ runs:
       shell: bash
       run: pnpm typecheck
 
+    - name: Lint with type information
+      if: inputs.mode == 'full'
+      shell: bash
+      run: pnpm lint:types
+
     - name: Check migrations, policies, and generated database types
       if: inputs.mode == 'full' && inputs.database == 'true'
       shell: bash

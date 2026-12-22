@@ -230,9 +230,9 @@ describe('the reload dialog', () => {
     expect(action.disabled).toBe(true);
     expect(action.textContent).toBe('Reîncarcă în 0:42');
 
-    act(() => vi.advanceTimersByTime(30_000));
+    act(() => void vi.advanceTimersByTime(30_000));
     expect(action.textContent).toBe('Reîncarcă în 0:12');
-    act(() => vi.advanceTimersByTime(12_000));
+    act(() => void vi.advanceTimersByTime(12_000));
     expect(action.disabled).toBe(false);
     expect(action.textContent).toBe(reloadDialogText.action);
     expect(screen.getByRole('heading', { name: reloadDialogText.title })).toBeTruthy();
