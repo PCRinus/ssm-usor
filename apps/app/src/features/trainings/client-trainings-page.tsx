@@ -84,7 +84,7 @@ export function ClientTrainingsPage() {
   });
   const toSearch = (values: ListFilterValues<TrainingFilterKey>): Filters => {
     const { period, ...rest } = listFilters.searchOf(values);
-    return { ...rest, ...periodSearch(period) } as Filters;
+    return { ...rest, ...periodSearch(period) };
   };
   const filters = toSearch(listFilters.values);
   const filtered = listFilters.applied;

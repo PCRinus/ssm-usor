@@ -33,19 +33,6 @@ import type { ListFilterFacet, ListFilterOption } from '@/components/list-filter
 import { filterSearchSchema, idFilterSearchSchema } from '@/components/list-filters/url';
 import { dutiesFilterLabels } from '@/features/duties-acknowledgements/duties-format';
 
-export const workerFilterKeys = [
-  'ssmTraining',
-  'suTraining',
-  'test',
-  'dutiesAcknowledgement',
-  'attention',
-  'jobPosition',
-  'workplace',
-  'client',
-] as const;
-
-export type WorkerFilterKey = (typeof workerFilterKeys)[number];
-
 export const trainingSortKeys = new Set<string>(['ssmTraining', 'suTraining']);
 
 export const clientWorkerFilterKeys = [
@@ -56,7 +43,7 @@ export const clientWorkerFilterKeys = [
   'attention',
   'jobPosition',
   'workplace',
-] as const satisfies readonly WorkerFilterKey[];
+] as const;
 
 export const organizationWorkerFilterKeys = [
   'ssmTraining',
@@ -65,7 +52,11 @@ export const organizationWorkerFilterKeys = [
   'dutiesAcknowledgement',
   'attention',
   'client',
-] as const satisfies readonly WorkerFilterKey[];
+] as const;
+
+type ClientWorkerFilterKey = (typeof clientWorkerFilterKeys)[number];
+type OrganizationWorkerFilterKey = (typeof organizationWorkerFilterKeys)[number];
+type SharedFilterKey = ClientWorkerFilterKey & OrganizationWorkerFilterKey;
 
 export const workerFilterSearch = {
   ssmTraining: filterSearchSchema(employeeTrainingStateFilters),
@@ -150,7 +141,7 @@ const trainingOptions: ListFilterOption[] = [
   { value: 'current', label: 'La zi' },
 ];
 
-const trainingFacets: ListFilterFacet<WorkerFilterKey>[] = [
+const trainingFacets: ListFilterFacet<SharedFilterKey>[] = [
   {
     key: 'ssmTraining',
     label: 'Instruire SSM',
@@ -180,7 +171,7 @@ const trainingFacets: ListFilterFacet<WorkerFilterKey>[] = [
   },
 ];
 
-const dutiesFacet: ListFilterFacet<WorkerFilterKey> = {
+const dutiesFacet: ListFilterFacet<SharedFilterKey> = {
   key: 'dutiesAcknowledgement',
   label: 'Atribuții SSM',
   icon: FileSignature,
@@ -193,7 +184,7 @@ const dutiesFacet: ListFilterFacet<WorkerFilterKey> = {
 
 // The clients list's training cell links to its "de instruit" and "scadente", which count either
 // domain: offered only once a link chose them.
-function attentionFacet(withStates: boolean): ListFilterFacet<WorkerFilterKey> {
+function attentionFacet(withStates: boolean): ListFilterFacet<SharedFilterKey> {
   return {
     key: 'attention',
     label: 'Necesită atenție',
@@ -294,7 +285,7 @@ export function clientWorkerFacets({
 }: WorkplacePlaces & {
   withStates: boolean;
   positions: readonly Named[] | undefined;
-}): ListFilterFacet<WorkerFilterKey>[] {
+}): ListFilterFacet<ClientWorkerFilterKey>[] {
   return [
     ...(withStates ? [...trainingFacets, dutiesFacet] : []),
     attentionFacet(withStates),
@@ -308,7 +299,7 @@ export function organizationWorkerFacets({
 }: {
   withStates: boolean;
   clients: readonly Named[] | undefined;
-}): ListFilterFacet<WorkerFilterKey>[] {
+}): ListFilterFacet<OrganizationWorkerFilterKey>[] {
   return [
     ...(withStates ? [...trainingFacets, dutiesFacet] : []),
     attentionFacet(withStates),

@@ -61,7 +61,6 @@ const tabs = [
 ] as const;
 
 type FilterKey = (typeof organizationWorkerFilterKeys)[number];
-type Filters = Pick<ListOrganizationEmployeesParams, FilterKey>;
 
 const rowKey = (row: OrganizationEmployeeRow) => row.id;
 
@@ -84,7 +83,7 @@ export function OrganizationEmployeesPage() {
     [former, clients.data, clients.isError]
   );
   const listFilters = listFilterSearch({ keys: organizationWorkerFilterKeys, facets, search });
-  const filters = listFilters.searchOf(listFilters.values) as Filters;
+  const filters = listFilters.searchOf(listFilters.values);
   const filtered = listFilters.applied;
   const narrowed = filtered || Boolean(q);
   const params: ListOrganizationEmployeesParams = {
@@ -110,14 +109,14 @@ export function OrganizationEmployeesPage() {
     search,
     navigate,
     defaultSort,
-    searchOf: (values: ListFilterValues<FilterKey>) => listFilters.searchOf(values) as Filters,
+    searchOf: (values: ListFilterValues<FilterKey>) => listFilters.searchOf(values),
   });
   const pendingQuery = (pending: ListFilterValues<FilterKey>) => {
     const counted: ListOrganizationEmployeesParams = {
       ...params,
       page: 1,
       pageSize: 1,
-      ...(listFilters.searchOf(pending) as Filters),
+      ...listFilters.searchOf(pending),
     };
     return getListOrganizationEmployeesQueryOptions(counted, {
       request,

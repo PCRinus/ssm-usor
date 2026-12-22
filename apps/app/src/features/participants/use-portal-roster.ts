@@ -50,7 +50,7 @@ function rosterFacets(places: Parameters<typeof clientPlaceFacets>[0]) {
       label: portalAccessLabels[state],
     })),
   };
-  return [portal, ...clientPlaceFacets(places)] as ListFilterFacet<RosterFilterKey>[];
+  return [portal, ...clientPlaceFacets(places)];
 }
 
 export const inviteeOf = (row: ClientEmployeeListItem): ImportInvitee => ({
@@ -103,7 +103,7 @@ export function usePortalRoster(clientId: string) {
     ]
   );
   const listFilters = listFilterSearch({ keys: rosterFilterKeys, facets, search });
-  const filters = listFilters.searchOf(listFilters.values) as RosterFilters;
+  const filters = listFilters.searchOf(listFilters.values);
   const narrowed = listFilters.applied || Boolean(q);
   const params: ListEmployeesParams = {
     ...(q ? { q } : {}),
@@ -164,8 +164,7 @@ export function usePortalRoster(clientId: string) {
     search,
     navigate,
     defaultSort,
-    searchOf: (values: ListFilterValues<RosterFilterKey>) =>
-      listFilters.searchOf(values) as RosterFilters,
+    searchOf: (values: ListFilterValues<RosterFilterKey>) => listFilters.searchOf(values),
     state: keepOpener,
   });
   const { changeSearch } = listSearch;
@@ -183,7 +182,7 @@ export function usePortalRoster(clientId: string) {
   };
 
   async function chooseUninvited() {
-    const next = listFilters.searchOf({ ...listFilters.values, portal: ['none'] }) as RosterFilters;
+    const next = listFilters.searchOf({ ...listFilters.values, portal: ['none'] });
     setChoosing(true);
     setChooseOutcome(null);
     try {

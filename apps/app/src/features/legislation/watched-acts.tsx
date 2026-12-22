@@ -28,7 +28,6 @@ import {
   watchedActFacets,
   type WatchedActFilterKey,
   watchedActFilterKeys,
-  type WatchedActListSearch,
   watchedActPageSize,
 } from './watched-act-list';
 
@@ -54,8 +53,7 @@ export function WatchedActs() {
     search,
     navigate,
     defaultSort: { sort: attentionSort, order: 'asc' },
-    searchOf: (values: ListFilterValues<WatchedActFilterKey>) =>
-      listFilters.searchOf(values) as Partial<WatchedActListSearch>,
+    searchOf: (values: ListFilterValues<WatchedActFilterKey>) => listFilters.searchOf(values),
   });
 
   return (
@@ -94,7 +92,7 @@ export function WatchedActs() {
                         `Arată ${actNoun(
                           shownWatchedActs(all ?? [], {
                             q: search.q,
-                            ...(listFilters.searchOf(pending) as Partial<WatchedActListSearch>),
+                            ...listFilters.searchOf(pending),
                           }).length
                         )}`
                       }

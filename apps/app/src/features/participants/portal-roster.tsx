@@ -27,7 +27,7 @@ import { WorkersCount, WorkersListError, WorkersNoMatch } from '@/features/emplo
 import type { ParticipantMessage } from './participant-actions';
 import { portalRosterColumns, type RosterRow } from './portal-roster-columns';
 import type { PortalAccessActions } from './use-portal-access-actions';
-import type { PortalRosterState, RosterFilters } from './use-portal-roster';
+import type { PortalRosterState } from './use-portal-roster';
 
 export function PortalRoster({
   clientId,
@@ -151,7 +151,7 @@ export function PortalRoster({
                             ...params,
                             page: 1,
                             pageSize: 1,
-                            ...(listFilters.searchOf(pending) as RosterFilters),
+                            ...listFilters.searchOf(pending),
                           },
                           { request, query: { enabled: Boolean(request.baseUrl) } }
                         )}

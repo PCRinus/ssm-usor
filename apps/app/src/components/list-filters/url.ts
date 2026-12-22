@@ -40,23 +40,24 @@ function searchListSchema<Value extends string>(known: (value: string) => value 
  * a facet not shown is never read, nor a value its options do not offer, so that no applied
  * filter goes unnamed while it narrows the list.
  */
-export function listFilterSearch<Key extends string>({
+export function listFilterSearch<Key extends string, Search extends ListFilterValues<Key>>({
   keys,
   facets,
   search,
 }: {
   keys: readonly Key[];
   facets: readonly ListFilterFacet<Key>[];
-  search: Partial<Record<Key, readonly string[]>>;
+  search: Search;
 }) {
   const shown = new Set<Key>(facets.map((facet) => facet.key));
+  // A chosen value is one its facet offers or the URL already held, so it has the search's type.
   const searchOf = (values: ListFilterValues<Key>) =>
     Object.fromEntries(
       keys.map((key) => {
         const selected = values[key];
         return [key, shown.has(key) && selected?.some(Boolean) ? [...selected] : undefined];
       })
-    ) as Record<Key, string[] | undefined>;
+    ) as { [Name in Key]: Search[Name] | undefined };
   const offered = Object.fromEntries(
     facets.map((facet) => {
       const selected = search[facet.key];
@@ -68,7 +69,7 @@ export function listFilterSearch<Key extends string>({
       ];
     })
   ) as ListFilterValues<Key>;
-  const values = searchOf(offered) as ListFilterValues<Key>;
+  const values = searchOf(offered);
   return {
     values,
     applied: facets.some((facet) => values[facet.key]?.some(Boolean) ?? false),

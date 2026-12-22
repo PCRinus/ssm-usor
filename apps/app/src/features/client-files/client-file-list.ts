@@ -305,5 +305,5 @@ export const withFilters = (
   values: ListFilterValues<ClientFileFilterKey>
 ): ClientFileListSearch => ({
   ...search,
-  ...(clientFileFilters(search).searchOf(values) as Pick<ClientFileListSearch, 'type' | 'added'>),
+  ...clientFileFilters(search).searchOf(values),
 });
