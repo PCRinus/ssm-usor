@@ -105,7 +105,7 @@ Intervalul ales la **Interval de instruire** este valabil doar pentru SSM. Apare
 
 ## Modificarea unui post
 
-Modificările ajung doar în documentele generate după ele. Ciornele primesc starea **Date modificate**, dar documentele deja emise nu o primesc. Generează din nou documentele emise, apoi emite ciornele noi (vezi [Când documentul trebuie actualizat](/clienti/documente-ssm/#când-documentul-trebuie-actualizat)).
+Modificările ajung doar în documentele generate după ele. Ciornele afectate primesc starea **Date modificate**, dar documentele emise nu o primesc. Generează din nou documentele emise, apoi emite ciornele noi (vezi [Când documentul trebuie actualizat](/clienti/documente-ssm/#când-documentul-trebuie-actualizat)).
 
 Dacă schimbi categoria sau intervalul, [termenul următoarei instruiri](/clienti/angajati/instruire/#termenul-următoarei-instruiri) se recalculează imediat pentru lucrătorii de pe post. Verifică dacă vreunul are acum termenul depășit.
 
