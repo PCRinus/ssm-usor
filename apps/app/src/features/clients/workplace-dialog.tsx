@@ -115,9 +115,9 @@ const officeNeedsWorkplaceMessage =
   'Clientul nu are alt punct de lucru activ. Adaugă întâi punctul de lucru în care se desfășoară activitatea.';
 
 const officeHasEmployeesMessage = (count: number) =>
-  `La sediul social lucrează ${countOf(count, 'angajat actual', 'angajați actuali')}. ${
+  `La sediul social lucrează ${countOf(count, 'lucrător actual', 'lucrători actuali')}. ${
     count === 1 ? 'Mută-l' : 'Mută-i'
-  } întâi, din fișa angajatului, la punctul de lucru unde lucrează.`;
+  } întâi, din pagina lucrătorului, la punctul de lucru unde lucrează.`;
 
 export type WorkplaceDraft = {
   values: WorkplaceFormValues;

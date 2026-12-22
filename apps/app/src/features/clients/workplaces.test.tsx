@@ -900,7 +900,7 @@ describe('client workplaces', () => {
       await user.click(screen.getByTestId('workplace-save'));
 
       expect((await screen.findByTestId('workplace-office-activity-error')).textContent).toBe(
-        'La sediul social lucrează 3 angajați actuali. Mută-i întâi, din fișa angajatului, la punctul de lucru unde lucrează.'
+        'La sediul social lucrează 3 lucrători actuali. Mută-i întâi, din pagina lucrătorului, la punctul de lucru unde lucrează.'
       );
     });
 

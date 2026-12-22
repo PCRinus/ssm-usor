@@ -265,7 +265,7 @@ export function FireSafetyMeansPage({
               }
             >
               Stingătoarele și instalațiile se trec pe locuri de muncă. Clientul nu are încă niciun
-              loc de muncă; îl adaugi în Puncte de lucru, pe pagina clientului.
+              loc de muncă; îl adaugi pe pagina Firmă și puncte de lucru.
             </EmptyState>
           </CardContent>
         </Card>
