@@ -61,7 +61,7 @@ Importul lucrătorilor citește fotografiile fișelor individuale de instruire �
 
 ## De unde pornești și ce fotografiezi
 
-Pornește din pagina **Lucrători** a clientului, cu **Adaugă cu AI din fișe** sau, când există fișe găsite, cu **Adaugă cu AI din fotografii noi**. Poți porni și din **Importuri AI**, tabul **Lucrători**, cu **Import nou**. Dacă clientul nu are încă posturi de lucru, importă întâi documentația sau apasă **Continuă fără posturi** și adaugă-le la verificare.
+Pornește din pagina **Lucrători** a clientului, cu **Adaugă cu AI din fișe**. La un client fără lucrători, butonul este **Adaugă primul lucrător cu AI**. Când există fișe găsite în documentație, butonul este **Adaugă cu AI din fotografii noi**. Poți porni și din **Importuri AI**, tabul **Lucrători**, cu **Import nou**. Dacă clientul nu are încă posturi de lucru, importă întâi documentația sau apasă **Continuă fără posturi** și adaugă-le la verificare.
 
 ### Fișele găsite în documentație
 
