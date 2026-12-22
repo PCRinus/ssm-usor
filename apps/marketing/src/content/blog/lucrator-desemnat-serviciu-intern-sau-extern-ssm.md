@@ -1,9 +1,10 @@
 ---
 title: 'Lucrător desemnat sau serviciu extern SSM: cum alegi?'
-description: Află când poți face singur SSM, ce condiții are lucrătorul desemnat, când îți trebuie serviciu intern sau extern și ce amenzi riști.
-lede: Îți clarifici opțiunile de organizare SSM după numărul de lucrători, riscurile activității și pregătirea oamenilor tăi.
+description: Când te poți ocupa singur de SSM, ce îi trebuie unui lucrător desemnat, când ai nevoie de serviciu intern sau extern și ce amenzi riști.
+lede: Afli ce variante ai în funcție de câți lucrători ai, ce condiții trebuie să îndeplinești pentru fiecare și pentru ce poți fi amendat.
 topic: servicii-externe
 published: 2026-11-26
+updated: 2026-12-22
 sources:
   - act: hg-1425-2006
     portalId: 76337
@@ -24,88 +25,108 @@ image:
   sourceUrl: https://pixabay.com/photos/control-writing-work-clerk-form-427512/
 ---
 
-Organizarea SSM depinde de numărul de lucrători, dar și de activitatea firmei, de riscurile ei și de capacitatea celor care vor face prevenirea și protecția.
+Poți să te ocupi singur de securitatea și sănătatea în muncă (SSM), să numești pe cineva din echipă sau să lucrezi cu o firmă specializată. Ce poți alege depinde de câți lucrători ai, de activitatea firmei și de pregătirea ta și a oamenilor tăi.
 
-## Ce variante ai pentru organizarea SSM?
+## Cele patru moduri în care poți organiza SSM
 
-Normele metodologice aprobate prin H.G. nr. 1425/2006 îți oferă **patru modalități** de organizare, fiecare cu condițiile sale (art. 14):
+Normele metodologice aprobate prin H.G. nr. 1425/2006 îți dau patru variante (art. 14):
 
-- Îți asumi tu, ca angajator, atribuțiile SSM.
-- Desemnezi unul sau mai mulți lucrători.
-- Înființezi unul sau mai multe servicii interne de prevenire și protecție.
-- Apelezi la servicii externe de prevenire și protecție.
+- te ocupi chiar tu, ca angajator;
+- numești unul sau mai mulți lucrători desemnați, adică salariați de-ai tăi care se ocupă de prevenire și protecție (art. 20);
+- înființezi unul sau mai multe servicii interne, fiecare ca structură separată în firma ta (art. 24);
+- apelezi la servicii externe, care lucrează pentru tine pe bază de contract (art. 28).
 
-La întrebarea „lucrător desemnat sau serviciu extern SSM?” răspunzi pornind de la numărul de lucrători și de la activitățile firmei. Apoi vezi ce variantă poți folosi.
+Indiferent ce alegi, ai de acoperit aceleași activități: evaluarea riscurilor, planul de prevenire și protecție, instrucțiunile proprii, instruirea oamenilor, controalele interne la locurile de muncă și altele (art. 15 alin. 1).
 
-## Când poți face singur SSM?
+## Ce variante ai după numărul de lucrători
 
-### Dacă ai între 1 și 9 lucrători
-
-Poți efectua tu activitățile SSM numai dacă îndeplinești cumulativ aceste condiții (art. 16 alin. (1)):
-
-- Activitățile firmei nu se regăsesc în anexa nr. 5.
-- Îți desfășori activitatea profesională efectiv și cu regularitate în întreprindere sau unitate.
-- Ai absolvit un program de pregătire SSM de minimum **40 de ore**, cu conținutul din anexa nr. 6 lit. A, și ai documentul de absolvire.
-
-**Faptul că ai puțini lucrători nu îți dă automat dreptul să faci singur SSM**, iar cursul nu ajunge dacă nu îndeplinești și celelalte condiții.
-
-### Dacă ai între 10 și 49 de lucrători
-
-Ai nevoie de toate cele trei condiții de mai sus și de încă una: riscurile identificate nu pot genera accidente sau boli profesionale cu consecințe grave, ireversibile, respectiv deces ori invaliditate (art. 17 alin. (1)).
-
-La ambele categorii, dacă nu îndeplinești condițiile, trebuie să desemnezi unul sau mai mulți lucrători ori poți organiza servicii interne și/sau apela la servicii externe, în condițiile normelor (art. 16 alin. (2) și art. 17 alin. (2)).
-
-### De ce trebuie să te uiți atent la anexa nr. 5?
-
-Înainte să te înscrii la curs, compară activitățile firmei cu această anexă. Ea include, de exemplu, activități de pază și protecție, activități în industria metalurgică, construcții navale și lucrări de construcții civile care implică risc de surpare sau de cădere de la înălțime (anexa nr. 5).
-
-Încadrarea în anexă contează de două ori: pentru dreptul de a-ți asuma singur SSM și pentru obligația de a organiza un serviciu intern.
-
-## Ce îți trebuie pentru un lucrător desemnat?
-
-Ca angajator, ai de îndeplinit câteva cerințe concrete (art. 20):
-
-- Alegi un lucrător cu care ai contract individual de muncă **cu normă întreagă**.
-- Îl desemnezi nominal prin **decizie scrisă**.
-- Consemnezi în fișa postului activitățile de prevenire și protecție pentru care are capacitatea, timpul necesar și mijloacele adecvate.
-
-Pentru pregătire, îi trebuie cel puțin nivelul mediu: studii liceale pe filiera teoretică, profil real, sau filiera tehnologică, profil tehnic, plus un curs SSM de minimum **80 de ore**, cu conținutul din anexa nr. 6 lit. B. Pregătirea se atestă prin diploma de studii și certificatul de absolvire (art. 21 și art. 49 alin. (1)–(2)).
-
-Îi stabilești în principal atribuții SSM și, cel mult, atribuții complementare. Totodată, nu îl poți prejudicia ca urmare a activității sale de prevenire și protecție (art. 8 alin. (2) și (6) din Legea securității și sănătății în muncă nr. 319/2006).
-
-Numărul lucrătorilor desemnați îl stabilești în funcție de mărimea firmei, riscuri și distribuția lucrătorilor. Tot tu le asiguri timpul necesar și mijloacele adecvate pentru sarcinile din fișa postului (art. 22).
-
-## Când devine obligatoriu serviciul intern?
-
-Dacă ai **50–249 de lucrători**, trebuie să desemnezi unul sau mai mulți lucrători ori să organizezi unul sau mai multe servicii interne. Dacă desfășori activități din anexa nr. 5, **serviciul intern este obligatoriu** (art. 18 alin. (1)–(2)).
-
-Dacă ai **peste 250 de lucrători**, trebuie să organizezi unul sau mai multe servicii interne de prevenire și protecție (art. 19 alin. (1)).
+- **1–9 lucrători:** te poți ocupa singur dacă îndeplinești trei condiții. Dacă nu, numești un lucrător desemnat, organizezi un serviciu intern sau apelezi la un serviciu extern (art. 16).
+- **10–49 de lucrători:** ai aceleași variante. Ca să te ocupi singur, mai trebuie să îndeplinești o condiție legată de gravitatea riscurilor (art. 17).
+- **50–249 de lucrători:** numești lucrători desemnați sau organizezi un serviciu intern. Dacă ai activități din anexa nr. 5, **serviciul intern e obligatoriu** (art. 18).
+- **Peste 250 de lucrători:** **serviciul intern e obligatoriu**, indiferent de activitate (art. 19).
 
 ![Schemă pe patru categorii de lucrători: până la 9 și 10–49, angajatorul poate face singur SSM dacă îndeplinește condițiile; 50–249 lucrător desemnat sau serviciu intern, intern obligatoriu cu anexa nr. 5; peste 250 serviciu intern.](../../assets/blog/posts/lucrator-desemnat-serviciu-intern-sau-extern-ssm-1.svg 'Ce impune legea la fiecare prag de lucrători, cu serviciul extern pentru activitățile neacoperite (art. 16–19 din norme).')
 
-Serviciul intern îl organizezi ca structură distinctă, în subordinea ta directă. Oamenii lui desfășoară numai activități de prevenire și protecție și, cel mult, activități complementare, precum prevenirea și stingerea incendiilor sau protecția mediului. Activitățile pentru care serviciul are capacitate și mijloace adecvate le consemnezi în regulamentul intern sau în regulamentul de organizare și funcționare (art. 24).
+Poți și să combini variantele: un lucrător desemnat face o parte din activități, iar un serviciu extern le preia pe celelalte.
 
-Pentru personal, ai în vedere cerințele de pregătire de la art. 49 și, după caz, alți lucrători. Lucrătorii serviciului trebuie să aibă contracte cu normă întreagă, iar conducătorul trebuie să îndeplinească cerințele nivelului superior de pregătire SSM (art. 23 și art. 50).
+## Când te poți ocupa singur de SSM
 
-Îi asiguri resursele materiale și umane necesare. Dacă ai mai multe puncte de lucru, organizezi serviciul astfel încât activitățile specifice să se desfășoare corespunzător în toate acestea (art. 25 și art. 26 alin. (2)–(3)).
+Legea securității și sănătății în muncă nr. 319/2006 îți permite să te ocupi singur de SSM dacă ai o microîntreprindere sau o întreprindere mică, fără activități cu riscuri deosebite, și ai capacitatea necesară în domeniu (art. 9 alin. 4 din lege). La **cel mult 9 lucrători**, trebuie să îndeplinești toate cele trei condiții din norme (art. 16 alin. 1):
 
-## Când trebuie să apelezi la un serviciu extern?
+1. Firma ta nu are activități din anexa nr. 5.
+2. Lucrezi efectiv și cu regularitate în firmă.
+3. Ai absolvit un program de pregătire în SSM de **cel puțin 40 de ore**, cu conținutul din anexa nr. 6 lit. A, și ai documentul de absolvire.
 
-Dacă nu poți organiza activitățile de prevenire și protecție în firmă din lipsa personalului competent, trebuie să recurgi la servicii externe (art. 8 alin. (4) din Legea nr. 319/2006).
+La **10–49 de lucrători** se adaugă o a patra condiție: riscurile identificate în firmă nu pot duce la accidente sau boli profesionale cu urmări grave și ireversibile, adică deces ori invaliditate (art. 17 alin. 1).
 
-Obligația intervine și când ai deja o formă de organizare proprie, dar nu poți acoperi toate activitățile de prevenire și protecție prevăzute la art. 15. Apelezi atunci la servicii externe pentru activitățile pe care nu le poți desfășura cu personalul propriu. Regula privește categoriile de până la 9, 10–49, 50–249 și peste 250 de lucrători (art. 16 alin. (3), art. 17 alin. (3), art. 18 alin. (3) și art. 19 alin. (2)).
+### Activitățile din anexa nr. 5
 
-Așa că **lucrătorul desemnat și serviciul extern pot lucra împreună**.
+Anexa are 16 puncte, iar în unele se poate regăsi și o firmă mică. Pe listă sunt, printre altele:
 
-Serviciul extern lucrează pe bază de contract și trebuie să aibă acces la toate informațiile necesare activității sale. Pregătește-i aceste informații odată cu contractul (art. 28 și art. 30).
+- construcțiile civile, excavațiile, lucrările de puțuri, terasamentele subterane și tunelurile, dacă implică risc de surpare sau de cădere de la înălțime;
+- activitățile de pază și protecție;
+- activitățile din industria metalurgică și construcțiile navale;
+- activitățile cu riscuri electrice la înaltă tensiune;
+- activitățile cu risc potențial de expunere la agenți toxici și foarte toxici;
+- producerea băuturilor distilate și a substanțelor inflamabile;
+- activitățile în care lucrătorii pot fi expuși unui risc din cauza atmosferelor explozive.
 
-Când prevenirea și protecția sunt asigurate de lucrători și servicii din interiorul și exteriorul firmei, aceștia trebuie să colaboreze ori de câte ori este necesar (art. 9 alin. (2)–(3) din Legea nr. 319/2006).
+Citește anexa înainte să te înscrii la curs. Dacă ai o firmă de pază cu cinci oameni, nu te poți ocupa singur de SSM nici după cursul de 40 de ore, pentru că activitatea ta e pe listă. Îți rămân lucrătorul desemnat, serviciul intern și serviciul extern.
 
-## Ce amenzi riști?
+## Ce îi trebuie unui lucrător desemnat
 
-Pentru organizarea activității contează două amenzi:
+Poți numi doar un salariat cu **contract de muncă cu normă întreagă**, printr-o **decizie scrisă** pe numele lui. În fișa postului treci activitățile de prevenire și protecție pe care le poate face și pentru care are timpul și mijloacele necesare (art. 20).
 
-- **3.500–7.000 de lei** pentru încălcarea dispozițiilor art. 8 din lege, care includ obligația de a recurge la servicii externe când lipsește personalul competent (art. 39 alin. (5) din Legea nr. 319/2006).
-- **3.000–6.000 de lei** pentru încălcarea cerințelor privind capacitatea, aptitudinile, mijloacele și numărul suficient al lucrătorilor desemnați și serviciilor externe (art. 9 alin. (1) și art. 39 alin. (6) lit. a) din Legea nr. 319/2006).
+Îi trebuie cel puțin pregătire de **nivel mediu** (art. 21 și art. 49):
 
-Pune alături numărul lucrătorilor, activitățile firmei și documentele de pregătire ale celor implicați, apoi stabilește cine poate face fiecare activitate. Abia după aceea alegi organizarea.
+- studii liceale la filiera teoretică, profil real, sau la filiera tehnologică, profil tehnic;
+- un curs de SSM de **cel puțin 80 de ore**, cu conținutul minim din anexa nr. 6 lit. B.
+
+Pregătirea se dovedește cu diploma de studii și certificatul de absolvire a cursului. Cere-le înainte să semnezi decizia și păstrează copii lângă ea.
+
+Lucrătorul desemnat trebuie să aibă în principal atribuții de SSM și, cel mult, atribuții complementare (art. 8 alin. 6 din Legea nr. 319/2006). Dacă o numești pe contabila firmei, dar ea rămâne în primul rând contabilă și se ocupă de SSM când mai prinde o oră liberă, nu respecți regula.
+
+Îi asiguri timpul și mijloacele de care are nevoie pentru activitățile din fișa postului (art. 22 alin. 2) și nu ai voie să îl dezavantajezi din cauza acestei activități (art. 8 alin. 2 din Legea nr. 319/2006).
+
+Tu hotărăști câți oameni desemnezi, în funcție de mărimea firmei, de riscuri sau de ambele, precum și de cum sunt repartizați lucrătorii (art. 22 alin. 1).
+
+## Cum organizezi un serviciu intern
+
+Serviciul intern e o structură separată, aflată direct în subordinea ta. Oamenii din serviciu se ocupă numai de prevenire și protecție și, cel mult, de activități complementare, cum ar fi prevenirea și stingerea incendiilor sau protecția mediului (art. 24). Toți au contract de muncă cu normă întreagă la firma ta (art. 23 alin. 3).
+
+Din serviciu fac parte lucrători cu cel puțin nivel mediu de pregătire și, după caz, alți lucrători. **Conducătorul are nevoie de nivelul superior** (art. 23 și art. 50):
+
+- studii universitare în științe inginerești sau în științe agricole și silvice, absolvite cu diplomă de licență ori echivalentă sau, la cele de scurtă durată, cu diplomă de absolvire;
+- un curs de SSM de **cel puțin 80 de ore**, cu conținutul minim din anexa nr. 6 lit. B;
+- un program postuniversitar în SSM de **cel puțin 180 de ore**, absolvit cu diplomă sau certificat.
+
+O diplomă de master sau de doctorat în SSM ține loc de curs și de programul postuniversitar. Studiile universitare din domeniile cerute rămân obligatorii.
+
+Treci în regulamentul intern sau în regulamentul de organizare și funcționare activitățile pe care serviciul le poate face și pentru care are mijloacele potrivite (art. 24 alin. 3). Îi dai resursele materiale și oamenii de care are nevoie. Dacă ai mai multe puncte de lucru, organizezi serviciul astfel încât să le acopere pe toate (art. 25 și art. 26).
+
+Dacă te apropii de 50 de lucrători și ai activități din anexa nr. 5, caută din timp conducătorul serviciului: lui i se cere cea mai multă pregătire.
+
+## Când ai nevoie de un serviciu extern
+
+Dacă nu poți organiza prevenirea și protecția în firmă pentru că nu ai personal competent, **trebuie să apelezi la servicii externe** (art. 8 alin. 4 din Legea nr. 319/2006).
+
+Normele îți cer același lucru și când oamenii tăi pot face doar o parte din treabă: apelezi la un serviciu extern **pentru activitățile pe care nu le poți desfășura cu personalul propriu**, chiar dacă ai deja un lucrător desemnat sau un serviciu intern. Regula se aplică la toate cele patru categorii de firme (art. 16–19).
+
+Serviciul extern trebuie să aibă acces la toate informațiile de care are nevoie (art. 30). Când apelezi la el pentru că nu ai personal competent, trebuie să-i spui și ce factori cunoscuți pot afecta securitatea și sănătatea oamenilor tăi (art. 8 alin. 5 din Legea nr. 319/2006). Pregătește informațiile odată cu contractul. Dacă ai și un lucrător desemnat sau un serviciu intern, toți trebuie să colaboreze ori de câte ori e nevoie (art. 9 alin. 3 din Legea nr. 319/2006).
+
+## Ce amenzi riști
+
+Două dintre amenzile din Legea nr. 319/2006 privesc direct lucrătorii desemnați și serviciile externe (art. 39):
+
+- **3.500–7.000 de lei** dacă încalci art. 8 din lege, adică regulile despre lucrătorii desemnați și obligația de a apela la servicii externe când nu ai personal competent (alin. 5);
+- **3.000–6.000 de lei** dacă încalci art. 9 alin. 1 din lege: lucrătorii desemnați au nevoie de capacitatea necesară și de mijloace adecvate, serviciile externe de aptitudinile necesare și de mijloace personale și profesionale adecvate, iar și unii, și ceilalți trebuie să fie în număr suficient (alin. 6 lit. a).
+
+## De unde începi
+
+Numără-ți lucrătorii și verifică dacă activitățile firmei apar în cele 16 puncte din anexa nr. 5. Ia apoi lista de la art. 15 și notează lângă fiecare activitate cine o poate face, cu ce pregătire, în cât timp și cu ce mijloace. Pentru activitățile pe care nu le poate face nimeni din firmă, cere o ofertă de la un serviciu extern.
+
+## Dacă lucrezi într-un serviciu extern
+
+La prima discuție, întreabă-l pe posibilul client câți lucrători are, ce activități din anexa nr. 5 desfășoară și cine din firmă are pregătire SSM și contract cu normă întreagă. La 50–249 de lucrători, spune-i de la început că îi trebuie lucrători desemnați sau un serviciu intern, iar cu activități din anexa nr. 5, neapărat serviciu intern (art. 18).
+
+Înainte să pregătești oferta, parcurgeți împreună lista de la art. 15 și marcați activitățile pe care nu le poate face cu personalul propriu. Pentru ele trebuie să apeleze la un serviciu extern (art. 16–19).
