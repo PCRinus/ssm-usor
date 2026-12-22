@@ -1,9 +1,10 @@
 ---
 title: 'Instruirea periodică SSM: cine o face și la ce interval'
-description: Cine face și verifică instruirea periodică SSM, intervalele maxime, durata minimă, cazurile suplimentare și regulile pentru fișa individuală.
-lede: Vei ști cum să organizezi instruirea la client, fără să confunzi responsabilitățile serviciului extern cu cele ale conducătorului locului de muncă.
+description: Instruirea periodică SSM se face la cel mult 6 luni, iar la personalul tehnico-administrativ la cel mult 12. Vezi și când e nevoie de una suplimentară.
+lede: Ce intervale treci în programul clientului, când îi ceri o instruire suplimentară și ce semnături verifici în fișă.
 topic: ssm
 published: 2026-10-16
+updated: 2026-12-22
 sources:
   - act: hg-1425-2006
     portalId: 76337
@@ -17,99 +18,95 @@ image:
   sourceUrl: https://pixabay.com/photos/chairs-conference-room-contemporary-2181980/
 ---
 
-Dacă organizezi instruirea periodică SSM pentru firmele cliente, lămurește întâi cine instruiește, cine verifică și ce schimbări din activitate cer o instruire în plus. Calendarul vine după aceea.
+La clienții tăi, instruirea periodică o face conducătorul locului de muncă. Tu poți întocmi tematicile, iar după instruire verifici prin sondaj și semnezi fișele. Stabilește cu clientul cine ce face înainte să faceți calendarul.
 
-## Unde se încadrează instruirea periodică?
+## Cine participă la instruirea periodică
 
-Normele metodologice aprobate prin H.G. nr. 1425/2006, numite în continuare „normele”, împart instruirea în **3 faze**:
+Normele metodologice aprobate prin H.G. nr. 1425/2006 împart instruirea în trei faze: introductiv-generală, la locul de muncă și periodică (art. 77). La cea periodică, lucrătorii își reîmprospătează și își actualizează cunoștințele (art. 95).
 
-- instruirea introductiv-generală;
-- instruirea la locul de muncă;
-- instruirea periodică. (art. 77)
+Participă toți lucrătorii, inclusiv cei detașați, cei delegați și cei puși la dispoziție de un agent de muncă temporar (art. 83 și 95). Cere-i clientului și lista acestor lucrători, ca să nu lipsească din evidență.
 
-Prin instruirea periodică reîmprospătezi și actualizezi cunoștințele SSM ale tuturor lucrătorilor prevăzuți la art. 83. (art. 95)
+## Cine o face și pe ce tematici
 
-La client, ai nevoie de programe de instruire-testare pentru conducătorii locurilor de muncă și pentru lucrători, pe meserii și activități. Angajatorul trebuie să dispună de aceste programe la nivelul întreprinderii sau unității. (art. 80)
+**Instruirea o face conducătorul locului de muncă** (art. 96 alin. 1), iar demonstrațiile practice sunt obligatorii (art. 96 alin. 5). În tematică, trece separat ce are de explicat și ce are de arătat.
 
-La planificare contează că **instruirea se desfășoară în timpul programului și reprezintă timp de muncă**, așa că nu o planifici în afara lui. (art. 76 alin. (1)–(2))
+Tematicile le poate întocmi serviciul extern, serviciul intern, lucrătorul desemnat sau angajatorul care și-a asumat atribuțiile SSM. Oricine le scrie, **angajatorul le aprobă**, iar tematicile rămân la persoana care face instruirea (art. 97).
 
-## Cine face instruirea și cine o verifică?
+Dacă le întocmești tu, trimite-le din timp la aprobat, apoi verifică dacă au ajuns la fiecare conducător de loc de muncă. Păstrează o copie a variantei aprobate, ca să o poți compara cu materialul trecut în fișe.
 
-Chiar dacă pregătești tu documentația SSM a clientului, **instruirea periodică este efectuată de conducătorul locului de muncă**. (art. 96 alin. (1))
+## La cât timp se face instruirea periodică?
 
-Tematicile pentru instruirea periodică, inclusiv cea suplimentară, le întocmește unul dintre aceștia:
+Clientul are nevoie de programe de instruire-testare pentru conducătorii locurilor de muncă și pentru lucrători, pe meserii și activități (art. 80). Programul stabilește intervalul dintre două instruiri periodice și cât de des se verifică instruirea, în funcție de condițiile locului de muncă sau ale postului (art. 96 alin. 2).
 
-- angajatorul care și-a asumat atribuțiile SSM;
-- lucrătorul desemnat;
-- serviciul intern de prevenire și protecție;
-- serviciul extern de prevenire și protecție.
+Intervalul are două limite (art. 96 alin. 2¹ și 3):
 
-Angajatorul trebuie să le aprobe, iar ele se păstrează la persoana care efectuează instruirea. Dacă le întocmești pentru client, trimite-le conducătorului locului de muncă, care face instruirea. (art. 97 și art. 100)
+- **cel mult 6 luni**, ca regulă generală;
+- **cel mult 12 luni** pentru personalul tehnico-administrativ.
 
-Instruirea periodică trebuie completată obligatoriu cu **demonstrații practice**. (art. 96 alin. (5))
+Pentru un post cu condiții mai grele, propune un interval mai scurt. Dacă programul prevede 3 luni, instruirea se face la 3 luni.
 
-La verificare, responsabilitățile sunt distincte:
+Calculezi intervalul de la ultima instruire periodică din program, așa că notează data ei pentru fiecare lucrător. Un muncitor instruit pe 10 martie, cu un interval de 6 luni, face următoarea instruire cel târziu pe 10 septembrie. Programeaz-o cu câteva zile mai devreme, ca să nu depășești termenul din cauza unui concediu sau a unei schimbări de tură.
 
-- șeful ierarhic al celui care efectuează instruirea verifică efectuarea acesteia;
-- angajatorul, lucrătorul desemnat, serviciul intern sau serviciile externe de prevenire și protecție verifică prin sondaj.
+Instruirea se face **în timpul programului de lucru** și este timp de muncă (art. 76). La clienții cu mai multe ture, stabilește datele cu cine face graficul.
 
-Cei care verifică semnează fișele lucrătorilor, confirmând că instruirea a fost făcută corespunzător. **Ca serviciu extern, verifici prin sondaj și nu înlocuiești verificarea șefului ierarhic**. (art. 96 alin. (4))
+## Cât durează
 
-Când faci această verificare, pune alături programul, tematica și fișa: poți compara mai ușor ce era planificat cu ce s-a realizat.
+Instruirea periodică durează **cel puțin 1 oră**. Același minim se aplică fiecăreia dintre cele trei faze și instruirii periodice suplimentare (art. 80¹).
 
-## La cât timp se face și cât durează?
+Durata exactă o stabilește programul de instruire-testare, care trebuie să fie **datat și aprobat de angajator**. La un client nou, verifică întâi data și aprobarea programului, apoi compară duratele din program cu cele trecute în fișe.
 
-Intervalul dintre două instruiri și periodicitatea verificării lor se stabilesc prin programul de instruire-testare al unității, în funcție de condițiile locului de muncă sau postului de lucru. (art. 96 alin. (2))
+## Când e nevoie de instruire periodică suplimentară
 
-Ai două limite maxime de respectat:
+Instruirea suplimentară se adaugă celei programate și se face în **șapte cazuri** (art. 98):
 
-- **6 luni** între două instruiri periodice, ca regulă generală;
-- **12 luni** între două instruiri periodice pentru personalul tehnico-administrativ. (art. 96 alin. (2¹)–(3))
+- un lucrător a lipsit **peste 30 de zile lucrătoare**;
+- s-au schimbat prevederile SSM pentru activitățile de la locul de muncă sau de pe post ori s-au schimbat instrucțiunile proprii, inclusiv pentru că riscurile au evoluat sau au apărut unele noi;
+- lucrătorul își reia activitatea după un accident de muncă;
+- se fac lucrări speciale;
+- se introduce un echipament de muncă sau se modifică unul existent;
+- se modifică tehnologiile existente sau procedurile de lucru;
+- se introduc tehnologii noi sau proceduri de lucru.
 
-Acestea sunt plafoane. Intervalul potrivit pentru fiecare post pornește de la condițiile concrete de muncă ale clientului.
+Leagă instruirea suplimentară de evenimentul care o cere: după un accident de muncă, de exemplu, se face la reluarea activității. Stabilește cu clientul și cine te anunță când se cumpără un utilaj, se schimbă o procedură sau se întoarce cineva după o absență lungă. Lasă lista cu cele șapte cazuri la persoana care ține pontajul și la cea care face achizițiile.
 
-Pentru durată, regula este de **minimum 1 oră** pentru fiecare dintre cele trei faze de instruire și pentru instruirea periodică suplimentară. Durata se stabilește prin programul de instruire-testare, care trebuie să fie datat și aprobat de angajator. (art. 80¹)
+Angajatorul stabilește durata instruirii suplimentare împreună cu conducătorul locului de muncă, lucrătorul desemnat, serviciul intern sau serviciul extern (art. 99), cu același minim de 1 oră. Tematicile le poți întocmi și tu. Angajatorul le aprobă, iar ele rămân la persoana care face instruirea (art. 100).
 
-Cât de des are loc instruirea și cât durează fiecare sesiune le stabilești separat, fiecare cu limita ei.
+## Ce scrie în fișa de instruire și cine o semnează
 
-## Când ai nevoie de instruire periodică suplimentară?
+Rezultatul instruirii se trece obligatoriu în fișa de instruire individuală, pe hârtie sau în format electronic, cu informațiile prevăzute în anexa nr. 11. Trebuie să apară **materialul predat, durata și data instruirii** (art. 81 alin. 1). Fișa se completează **imediat după verificarea instruirii**, electronic sau de mână, după varianta de instruire aleasă (art. 81 alin. 2).
 
-Pe lângă instruirea programată, ai nevoie de instruire periodică suplimentară în următoarele **7 cazuri**:
+O semnează (art. 81 alin. 3):
 
-1. Când un lucrător a lipsit **peste 30 de zile lucrătoare**.
-2. Când apar modificări ale prevederilor SSM privind activități specifice locului de muncă sau postului de lucru ori ale instrucțiunilor proprii, inclusiv din cauza evoluției riscurilor sau apariției unor riscuri noi în unitate.
-3. La reluarea activității după un accident de muncă.
-4. La executarea unor lucrări speciale.
-5. La introducerea unui echipament de muncă sau la modificarea echipamentului existent.
-6. La modificarea tehnologiilor existente sau a procedurilor de lucru.
-7. La introducerea oricărei noi tehnologii sau a unor proceduri de lucru. (art. 98)
+- lucrătorul instruit;
+- persoanele care au făcut instruirea;
+- persoanele care au verificat-o.
 
-La primul caz, pragul este în zile **lucrătoare**, nu calendaristice, iar absența trebuie să îl depășească.
+Angajatorul stabilește prin regulamentul intern dacă fișa se semnează olograf sau electronic (art. 81 alin. 3¹). Dacă instruirea se face în format electronic, toți cei implicați semnează cu semnătură electronică, semnătură electronică avansată sau semnătură electronică calificată (art. 81¹).
 
-Durata instruirii suplimentare o stabilește angajatorul împreună cu conducătorul locului de muncă respectiv sau cu lucrătorul desemnat, serviciul intern ori serviciul extern de prevenire și protecție. Minimul de o oră rămâne valabil. (art. 99; art. 80¹)
+La un client care trece la formatul electronic, cere regulamentul intern și contractul individual de muncă. În regulament cauți cum se semnează fișa, iar în contract, procedurile de folosire a semnăturii electronice (art. 81 alin. 3²).
 
-Când apare unul dintre aceste cazuri, nu aștepți următoarea dată din program.
+La fiecare instruire în format electronic, angajatorul trebuie să asigure trasabilitatea și integritatea materialelor folosite (art. 81 alin. 3³). Ajută-l să păstreze varianta exactă a materialului, împreună cu data instruirii la care l-a folosit.
 
-## Ce treci în fișa individuală și cine o semnează?
+## Cât se păstrează fișa
 
-În fișa de instruire individuală trebuie să regăsești obligatoriu rezultatul instruirii, pe hârtie sau în format electronic, cu informațiile prevăzute în anexa nr. 11. Sunt indicate **materialul predat, durata și data instruirii**. Completarea se face electronic sau olograf, după varianta de instruire aleasă, **imediat după verificarea instruirii**. (art. 81 alin. (1)–(2))
+Conducătorul locului de muncă păstrează fișa împreună cu o copie a ultimei fișe de aptitudini completate de medicul de medicina muncii (art. 81 alin. 4). Când verifici dosarul, caută și copia aceasta.
 
-După efectuarea instruirii, ai nevoie de semnăturile:
+Fișa de instruire rămâne în firmă **de la angajare până la încetarea raporturilor de muncă** (art. 81 alin. 5).
 
-- lucrătorului instruit;
-- persoanelor care au efectuat instruirea;
-- persoanelor care au verificat instruirea. (art. 81 alin. (3))
+## Ce verifică serviciul extern
 
-Conducătorul locului de muncă păstrează fișa. Aceasta, pe hârtie sau electronică, trebuie însoțită de o copie a ultimei fișe de aptitudini completate de medicul de medicina muncii. Când verifici dosarul, caută și această copie. (art. 81 alin. (4))
+Șeful ierarhic al persoanei care a făcut instruirea verifică dacă aceasta a avut loc. Angajatorul, lucrătorul desemnat, serviciul intern sau serviciul extern verifică prin sondaj (art. 96 alin. 4). Sondajul tău nu ține loc de verificarea șefului ierarhic, așa că în fișă trebuie să găsești și semnătura lui.
 
-Fișa se păstrează **de la angajare până la încetarea raporturilor de muncă**, în întreprindere sau unitate, pe hârtie ori în format electronic, după caz. (art. 81 alin. (5))
+Cei care verifică semnează fișele și **confirmă astfel că instruirea a fost făcută corespunzător**. Înainte să semnezi, uită-te la dată, durată și material, apoi stai de vorbă cu câțiva lucrători despre ce li s-a arătat la demonstrația practică.
 
-## Fișa electronică
+La următoarea vizită, ia programul de instruire-testare și câteva fișe de la fiecare loc de muncă. Compară intervalele, duratele și semnăturile, apoi întreabă ce absențe și ce schimbări au fost de la ultima instruire, ca să vezi dacă era nevoie și de una suplimentară.
 
-Modalitatea de semnare o stabilește angajatorul prin regulamentul intern: semnătură olografă, semnătură electronică, semnătură electronică avansată sau semnătură electronică calificată. Procedurile de utilizare a semnăturilor electronice pentru fișă se regăsesc în contractul individual de muncă. (art. 81 alin. (3¹)–(3²))
+## Dacă ești angajator sau conduci o echipă
 
-Dacă instruirea se realizează în format electronic, trebuie să ai semnăturile electronice ale **tuturor persoanelor implicate** în procesul de instruire, folosind una dintre cele trei forme electronice menționate. (art. 81¹)
+Instruirea periodică în domeniul securității și sănătății în muncă (SSM) o ține conducătorul locului de muncă, în timpul programului, iar orele acelea sunt timp de muncă.
 
-La instruirea electronică, angajatorul trebuie să asigure trasabilitatea și integritatea materialelor utilizate. (art. 81 alin. (3³))
+Ca angajator, ai nevoie de programe de instruire-testare: documentele care stabilesc cât de des se face instruirea și cât durează. Aprobi programul și tematicile, adică listele cu subiectele de predat. Tot tu asiguri baza materială pentru o instruire potrivită (art. 79).
 
-Înainte de următoarea vizită la client, cere-i să îți spună ce absențe și ce schimbări din activitate au fost între timp. Așa pregătești instruirea pentru ce se întâmplă acum în firmă.
+Dacă ești șeful locului de muncă, faci instruirea, semnezi fișele și le păstrezi pentru echipa ta. Poți folosi expuneri, studii de caz, filme sau instruire asistată de calculator (art. 78), dar demonstrația practică rămâne obligatorie.
+
+Înainte de instruire, ia tematica aprobată și pregătește echipamentul pe care îl arăți. Vorbește din timp și cu persoana care verifică, pentru că fișele se completează imediat după verificare. Strânge semnăturile cât oamenii sunt încă acolo.
