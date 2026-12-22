@@ -9,7 +9,6 @@ import { EmptyState, ListEmpty } from '@/components/empty-state';
 import { ListCardHeader, ListCount } from '@/components/list-card-header';
 import { AppliedFilters } from '@/components/list-filters/applied-filters';
 import { ListFilters } from '@/components/list-filters/list-filters';
-import type { ListFilterValues } from '@/components/list-filters/types';
 import { listFilterSearch } from '@/components/list-filters/url';
 import { useListSearch } from '@/components/list-filters/use-list-search';
 import { LoadFailed } from '@/components/load-failed';
@@ -26,9 +25,7 @@ import {
   tableSort,
   type WatchedAct,
   watchedActFacets,
-  type WatchedActFilterKey,
   watchedActFilterKeys,
-  type WatchedActListSearch,
   watchedActPageSize,
 } from './watched-act-list';
 
@@ -54,8 +51,7 @@ export function WatchedActs() {
     search,
     navigate,
     defaultSort: { sort: attentionSort, order: 'asc' },
-    searchOf: (values: ListFilterValues<WatchedActFilterKey>) =>
-      listFilters.searchOf(values) as Partial<WatchedActListSearch>,
+    searchOf: listFilters.searchOf,
   });
 
   return (
@@ -94,7 +90,7 @@ export function WatchedActs() {
                         `Arată ${actNoun(
                           shownWatchedActs(all ?? [], {
                             q: search.q,
-                            ...(listFilters.searchOf(pending) as Partial<WatchedActListSearch>),
+                            ...listFilters.searchOf(pending),
                           }).length
                         )}`
                       }

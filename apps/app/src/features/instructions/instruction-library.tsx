@@ -122,7 +122,7 @@ export function InstructionLibrary({
   const phone = useIsMobile();
   const facets = useMemo(() => facetsOf(domain, archived), [domain, archived]);
   const listFilters = listFilterSearch({ keys: filterKeys, facets, search });
-  const filters = listFilters.searchOf(listFilters.values) as InstructionModuleListFilters;
+  const filters = listFilters.values;
   const filtered = listFilters.applied;
   const narrowed = filtered || Boolean(q);
   const tabParams = { ...(archived ? { status } : {}), domain, ...(q ? { q } : {}) };
@@ -156,13 +156,12 @@ export function InstructionLibrary({
     search,
     navigate,
     defaultSort,
-    searchOf: (values: ListFilterValues<FilterKey>) =>
-      listFilters.searchOf(values) as InstructionModuleListFilters,
+    searchOf: listFilters.searchOf,
   });
   const pendingQuery = (pending: ListFilterValues<FilterKey>) => {
     const counted: ListInstructionModulesParams = {
       ...tabParams,
-      ...(listFilters.searchOf(pending) as InstructionModuleListFilters),
+      ...listFilters.searchOf(pending),
       page: 1,
       pageSize: 1,
     };

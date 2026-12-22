@@ -70,8 +70,6 @@ const filterKeys = [
 
 type FilterKey = (typeof filterKeys)[number];
 
-type ClientFilters = Pick<ListClientsParams, FilterKey>;
-
 const documentationOptions = [
   { value: 'none', label: 'Negenerată' },
   { value: 'in_progress', label: 'În lucru' },
@@ -175,7 +173,7 @@ export function ClientsPage() {
     [archived, isOwner, roleSettled]
   );
   const listFilters = listFilterSearch({ keys: filterKeys, facets, search });
-  const filters = listFilters.searchOf(listFilters.values) as ClientFilters;
+  const filters = listFilters.values;
   const filtered = listFilters.applied;
   const params: ListClientsParams = {
     ...(archived ? { status } : {}),
@@ -213,15 +211,14 @@ export function ClientsPage() {
     search,
     navigate,
     defaultSort,
-    searchOf: (values: ListFilterValues<FilterKey>) =>
-      listFilters.searchOf(values) as ClientFilters,
+    searchOf: listFilters.searchOf,
   });
   const pendingQuery = (pending: ListFilterValues<FilterKey>) => {
     const counted: ListClientsParams = {
       page: 1,
       pageSize: 1,
       ...(q ? { q } : {}),
-      ...(listFilters.searchOf(pending) as ClientFilters),
+      ...listFilters.searchOf(pending),
     };
     return getListClientsQueryOptions(counted, {
       request,

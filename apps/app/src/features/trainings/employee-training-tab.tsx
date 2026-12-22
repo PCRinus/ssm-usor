@@ -230,7 +230,7 @@ export function EmployeeTrainingTab({
   });
   const toSearch = (values: ListFilterValues<OwnTrainingFilterKey>) => {
     const { period, ...rest } = listFilters.searchOf(values);
-    return { ...rest, ...periodSearch(period) } as Partial<OwnSearch>;
+    return { ...rest, ...periodSearch(period) };
   };
   const filtered = listFilters.applied;
   const items = records.data?.items;

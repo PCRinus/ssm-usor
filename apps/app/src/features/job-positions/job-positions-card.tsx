@@ -37,7 +37,6 @@ import {
   jobPositionFacets,
   type JobPositionFilterKey,
   jobPositionFilterKeys,
-  type JobPositionListSearch,
   type JobPositionRow,
   type JobPositionSortKey,
   positionNoun,
@@ -114,7 +113,7 @@ export function JobPositionsCard({
       search: (prev) => ({ ...prev, ...next }),
     });
   const changeFilters = (values: ListFilterValues<JobPositionFilterKey>) =>
-    changeSearch(listFilters.searchOf(values) as Partial<typeof search>);
+    changeSearch(listFilters.searchOf(values));
   const columns = useMemo(
     () =>
       jobPositionColumns({
@@ -179,8 +178,7 @@ export function JobPositionsCard({
                   applyLabel={(pending) =>
                     `Arată ${positionNoun(
                       shownJobPositions(rows, {
-                        staffCategory: listFilters.searchOf(pending)
-                          .staffCategory as JobPositionListSearch['staffCategory'],
+                        staffCategory: listFilters.searchOf(pending).staffCategory,
                       }).length
                     )}`
                   }

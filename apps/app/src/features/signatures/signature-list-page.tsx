@@ -175,7 +175,7 @@ export function SignatureListPage() {
   const clients = useEveryClient();
   const facets = facetsOf(clients.data);
   const listFilters = listFilterSearch({ keys: filterKeys, facets, search });
-  const filters = listFilters.searchOf(listFilters.values) as SignatureListFilters;
+  const filters = listFilters.values;
   const filtered = listFilters.applied;
   const narrowed = filtered || Boolean(q);
   const params: ListMySignaturesParams = {
@@ -220,13 +220,12 @@ export function SignatureListPage() {
     search,
     navigate,
     defaultSort,
-    searchOf: (values: ListFilterValues<FilterKey>) =>
-      listFilters.searchOf(values) as SignatureListFilters,
+    searchOf: listFilters.searchOf,
   });
   const pendingQuery = (pending: ListFilterValues<FilterKey>) => {
     const counted: ListMySignaturesParams = {
       ...params,
-      ...(listFilters.searchOf(pending) as SignatureListFilters),
+      ...listFilters.searchOf(pending),
       page: 1,
       pageSize: 1,
     };
