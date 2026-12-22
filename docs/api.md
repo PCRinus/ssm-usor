@@ -3241,11 +3241,12 @@ The `Admin` entrypoint serves `createAdminApp()` (`src/admin-app.ts`) under `/ad
 through the admin Worker's service binding ([admin app](admin.md)); the public `fetch` does not
 mount it. Every route passes `requireAuth` and `requireAdmin`: the admin claim and an `aal2` token,
 else `401` or `403`. They are plain Hono routes, outside the OpenAPI document, answering the shapes
-of `@ssm-usor/contracts`' `admin-imports.ts`, `admin-impersonation.ts` and `admin-legislation.ts`.
+of `@ssm-usor/contracts`' `admin-imports.ts`, `admin-impersonation.ts`, `admin-legislation.ts`
+and `admin-numbers.ts`.
 They read with the secret key (`createAdminClient`, which names the admin in `x-audit-actor`)
 across every organization, and start and end an impersonation and change the legislation data
 with the admin's own token; the modules are `modules/admin-imports/`,
-`modules/admin-impersonation/` and `modules/admin-legislation/`.
+`modules/admin-impersonation/`, `modules/admin-legislation/` and `modules/admin-numbers/`.
 
 | Route                                  | Answer                                                                                                                                                                                                     |
 | -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -3316,6 +3317,17 @@ open changes of an earlier form, `{ id, consolidatedOn }`, oldest first: the dat
 resolve the change while either holds (`422 change_not_assessed`, `422 older_change_open`). The writes go with the admin's own token; the database
 refuses anyone else (`403`) and records each in the audit log
 ([data model](data-model.md#legislation)).
+
+### Business numbers
+
+`GET /admin/numbers` answers what `admin_business_numbers` returns
+([data model](data-model.md#business-numbers)): `tests` (how many test organizations there are),
+`organizations` by state, `payingByPlan`, `newByWeek` (12 weeks, oldest first, each with its Monday,
+`created`, `observed` and `started`), `trials` (`ended`, `converted`, `paidLater`), `repeatUse` (per
+feature `usedBefore`, `usedAgain`, `usedRecently`) and `signing` by outcome. Test organizations
+count only with `includeTests=true`; `400` for a value that is not a boolean.
+[ADR 056](architecture/adr-056-analytics-and-session-replay.md#amendment-2026-12-22-the-business-numbers-and-how-each-is-counted)
+defines each count.
 
 ### Impersonation
 

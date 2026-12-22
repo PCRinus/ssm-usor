@@ -8,22 +8,23 @@ carry for members: no PostHog, no Lingui, no help links, no Actualizări block. 
 
 ## Pages
 
-| Route                      | What                                                                                                                    |
-| -------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `/sign-in`                 | Email and password, with the Turnstile check Supabase Auth's CAPTCHA asks for                                           |
-| `/enrol`                   | The first sign-in: the QR code and key of a new authenticator (TOTP), then its first code                               |
-| `/verify`                  | Every later sign-in: a code from the authenticator                                                                      |
-| `/`                        | "Signed in as …", links to Imports, Members and Legislation; "This account has no admin access" when the API says `403` |
-| `/imports`                 | Every organization's imports, newest first, with filters ([below](#the-imports-page))                                   |
-| `/imports/$id`             | One import: its row, flags, quality, reports, library parts and its improvement copy ([below](#the-imports-page))       |
-| `/members`                 | Every organization's members, to start an impersonation, and the admin's recent ones ([below](#the-members-page))       |
-| `/legislation`             | The legal changes of the cited acts, to resolve them ([below](#the-legislation-page))                                   |
-| `/legislation/changes/$id` | One change: its passages old → new and how it is resolved ([below](#the-legislation-page))                              |
-| `/legislation/acts`        | The watched acts, to record the form each was verified against ([below](#the-legislation-page))                         |
-| `/legislation/runs`        | The runs of the daily check ([below](#the-legislation-page))                                                            |
+| Route                      | What                                                                                                                             |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `/sign-in`                 | Email and password, with the Turnstile check Supabase Auth's CAPTCHA asks for                                                    |
+| `/enrol`                   | The first sign-in: the QR code and key of a new authenticator (TOTP), then its first code                                        |
+| `/verify`                  | Every later sign-in: a code from the authenticator                                                                               |
+| `/`                        | "Signed in as …", links to Imports, Members, Legislation and Numbers; "This account has no admin access" when the API says `403` |
+| `/imports`                 | Every organization's imports, newest first, with filters ([below](#the-imports-page))                                            |
+| `/imports/$id`             | One import: its row, flags, quality, reports, library parts and its improvement copy ([below](#the-imports-page))                |
+| `/members`                 | Every organization's members, to start an impersonation, and the admin's recent ones ([below](#the-members-page))                |
+| `/legislation`             | The legal changes of the cited acts, to resolve them ([below](#the-legislation-page))                                            |
+| `/legislation/changes/$id` | One change: its passages old → new and how it is resolved ([below](#the-legislation-page))                                       |
+| `/legislation/acts`        | The watched acts, to record the form each was verified against ([below](#the-legislation-page))                                  |
+| `/legislation/runs`        | The runs of the daily check ([below](#the-legislation-page))                                                                     |
+| `/numbers`                 | How many organizations sign up, start, pay and come back, and how signing goes ([below](#the-numbers-page))                      |
 
 The signed-in pages share a top bar with the logo, **Home**, **Imports**, **Members**,
-**Legislation** and **Sign out** (on a phone the logo stands for **Home** and **Sign out** is its
+**Legislation**, **Numbers** and **Sign out** (on a phone the logo stands for **Home** and **Sign out** is its
 icon alone), and, while an impersonation is active,
 the strip [below](#the-active-impersonation-strip).
 
@@ -155,6 +156,26 @@ Every write goes with the admin's own token to a database function that refuses 
 platform admin past the second factor, and records a `legal_change_resolved` or
 `legal_act_verified` event in the audit log ([data model](data-model.md#legislation)).
 
+## The Numbers page
+
+The business numbers of [ADR 056](architecture/adr-056-analytics-and-session-replay.md#amendment-2026-12-22-the-business-numbers-and-how-each-is-counted),
+which defines what each one counts. They come from the service's own records, not from PostHog, so
+they hold whatever people chose about analytics. Totals only: no organization or person is named.
+
+- **Organizations now**: how many are on a trial, pay, have a failing payment, let their trial end without a plan, or canceled; and those that pay,
+  by plan.
+- **New organizations**: the last 12 weeks, newest first, with how many of each week's made their
+  first document within 7 days. A week whose organizations are all younger reads **Too early to
+  say**.
+- **Trials that led to a payment**, with those that paid later told apart.
+- **Organizations that come back**: for each feature, how many of those that used it 31 to 60 days
+  ago used it again in the last 30 days, and how many used it in the last 30 days.
+- **Signing**: what became of each code sent in the last 30 days.
+
+Every share stands beside its two counts, and where there is nothing to judge the page says so
+instead of showing 0%. Test organizations are left out, and a line says how many there are;
+**Count test organizations too** (`?includeTests=true`) counts them.
+
 ## The active impersonation strip
 
 While an impersonation is active, every signed-in page shows a strip under the top bar:
@@ -225,6 +246,7 @@ mount it, so `api.ssmusor.ro/admin/me` answers `404`. Its routes:
 | `POST /admin/impersonation`     | Starts one with a reason, ending the active one first                    |
 | `DELETE /admin/impersonation`   | Ends the active one                                                      |
 | `GET /admin/impersonations`     | A page of the admin's impersonations, newest first                       |
+| `GET /admin/numbers`            | The business numbers, totals only ([API](api.md#business-numbers))       |
 
 Starting and ending an impersonation go with the admin's own token, so the database's policies
 and the audit log treat them as his acts; the member lists are read with the secret key

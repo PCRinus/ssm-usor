@@ -65,6 +65,14 @@ export function AdminShell({
               >
                 Legislation
               </Link>
+              <Link
+                to="/numbers"
+                data-testid="nav-numbers"
+                className={navLink}
+                activeProps={{ className: 'text-foreground bg-muted' }}
+              >
+                Numbers
+              </Link>
             </nav>
           </div>
           <SignOutButton size="sm" className="shrink-0" labelClassName="sr-only sm:not-sr-only" />

@@ -28,6 +28,11 @@ describe('the trial length', () => {
     );
   });
 
+  it('is the one the business numbers judge a trial by', () => {
+    const body = latestDefinition('admin_business_numbers');
+    expect(body.match(/s\.created_at \+ interval '(\d+) days'/)?.[1]).toBe(String(trialDays));
+  });
+
   it('is 14 days, and the read-only time after it stays 30', () => {
     expect(trialDays).toBe(14);
     expect(readOnlyDays).toBe(30);

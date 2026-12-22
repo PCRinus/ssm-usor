@@ -3,7 +3,14 @@ import { Button } from '@ssm-usor/ui/components/button';
 import { Notice } from '@ssm-usor/ui/components/notice';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useRouteContext } from '@tanstack/react-router';
-import { ChevronRight, FileStack, type LucideIcon, Scale, UsersRound } from 'lucide-react';
+import {
+  ChartNoAxesColumn,
+  ChevronRight,
+  FileStack,
+  type LucideIcon,
+  Scale,
+  UsersRound,
+} from 'lucide-react';
 
 import { apiFetch, isRefusedByApi } from '@/api/http';
 import { AdminShell } from '@/components/admin-shell';
@@ -78,6 +85,13 @@ export function HomePage() {
           title="Legislation"
           description="Changes of the cited acts, their outcomes and resolution, the watched acts and the check’s runs"
         />
+        <HomeCard
+          to="/numbers"
+          testId="home-numbers"
+          icon={ChartNoAxesColumn}
+          title="Numbers"
+          description="How many organizations sign up, get started, pay and come back, and how signing goes"
+        />
       </div>
     </AdminShell>
   );
@@ -90,7 +104,7 @@ function HomeCard({
   title,
   description,
 }: {
-  to: '/imports' | '/members' | '/legislation';
+  to: '/imports' | '/members' | '/legislation' | '/numbers';
   testId: string;
   icon: LucideIcon;
   title: string;
