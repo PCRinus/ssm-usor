@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { ZodError } from 'zod';
 
 import { keptAnswer, loadEvidence } from './evidence';
-import type { PipelineDeps } from './pipeline';
+import { isTransient, type PipelineDeps } from './pipeline';
 import type { ImportRow } from './store';
 
 const row = { id: 'import-1', organization_id: 'organization-1' } as ImportRow;
@@ -60,11 +60,16 @@ describe('a kept answer', () => {
     expect(ask).toHaveBeenCalledOnce();
   });
 
-  it('stops the reading, without paying again, when it is outside the schema', async () => {
+  it('stops the reading for good, without paying again, when it is outside the schema', async () => {
     const deps = depsWith(storage({ 'part.1.answer.json': { instructions: 'none' } }));
     const ask = vi.fn(async () => answer);
 
-    await expect(keptAnswer(deps, row, 'part.1.answer', format, ask)).rejects.toThrow(ZodError);
+    const failure = await keptAnswer(deps, row, 'part.1.answer', format, ask).catch(
+      (error: unknown) => error
+    );
+
+    expect(failure).toBeInstanceOf(ZodError);
+    expect(isTransient(failure)).toBe(false);
     expect(ask).not.toHaveBeenCalled();
   });
 });
