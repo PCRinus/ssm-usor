@@ -1020,6 +1020,15 @@ describe('company details', () => {
 describe('authorizations', () => {
   const mountAuthorizations = () => mount('/organizatie/abilitari');
 
+  it('explains the fire-safety technician beside the section title', async () => {
+    mockApi();
+    mountAuthorizations();
+
+    const form = await screen.findByTestId('authorizations-form');
+    const help = within(form).getByRole('link', { name: 'Ajutor: Cadru tehnic PSI' });
+    expect(help.dataset.helpTopic).toBe('organizatie.cadru-tehnic-psi');
+  });
+
   it('saves the certificate and the technician for an owner', async () => {
     mockApi();
     mountAuthorizations();
