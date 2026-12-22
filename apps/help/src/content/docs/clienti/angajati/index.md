@@ -56,7 +56,7 @@ Starea spune dacă lucrătorul are de dat un test, separat pentru SSM și pentru
 
 - **Fără test**: nu este înregistrată instruirea după care se dă testul la angajare: introductiv-generală pentru SSM, la locul de muncă pentru SU.
 - **De susținut**: instruirea este înregistrată, iar testul la angajare nu este promovat. Lucrătorul îl dă în portal sau pe hârtie.
-- **Neverificat pe fișă**: instruirea este transcrisă de pe fișa pe hârtie, iar testul dat după ea nu este înregistrat. Dacă pe original scrie că testul a fost promovat, [înregistrează rezultatul](/clienti/angajati/instruire-si-teste/#rezultatul-de-pe-hârtie).
+- **Neverificat pe fișă**: instruirea este transcrisă de pe fișa pe hârtie, iar testul dat după ea nu este înregistrat. Lucrătorul nu are de dat un test în portal. Dacă pe original scrie că testul a fost promovat, [înregistrează rezultatul](/clienti/angajati/instruire-si-teste/#rezultatul-de-pe-hârtie).
 - **Promovat**: lucrătorul a promovat testul. Pentru SU, starea ține 12 luni de la ultimul test promovat.
 - **Anual scadent**: apare doar la SU, când au trecut 12 luni de la ultimul test promovat. Rămâne până când lucrătorul promovează testul anual.
 
@@ -65,7 +65,7 @@ Starea spune dacă lucrătorul are de dat un test, separat pentru SSM și pentru
 Numărul de lucrători actuali decide ce documente îi trebuie clientului:
 
 - **De la 10 lucrători**, setul SSM cuprinde și [decizia privind reprezentanții lucrătorilor](/clienti/documente-ssm/#documentele-care-nu-se-aplică) (1.5), iar setul SU cuprinde și [documentele obligatorii de la acest prag](/clienti/documente-su/#documentele-cerute-de-la-10-lucrători).
-- **De la 50 de lucrători**, legea cere în plus documente pe care aplicația nu le generează. Vezi [De la 50 de lucrători](/clienti/documente-ssm/#de-la-50-de-lucrători).
+- **De la 50 de lucrători**, legea cere în plus un comitet de securitate și sănătate în muncă și un lucrător desemnat sau un serviciu intern. Aplicația nu generează documentele lor. Vezi [De la 50 de lucrători](/clienti/documente-ssm/#de-la-50-de-lucrători).
 
 Ține lista la zi: un lucrător plecat care nu este trecut la foști este numărat în continuare. Un document generat rămâne în set și dacă numărul scade sub 10.
 

@@ -104,7 +104,7 @@ Lucrătorii care fac aceeași muncă, cu aceleași riscuri, au același post, ch
 
 Un lucrător are un singur post. Dacă face două feluri de muncă, adaugă un post care le cuprinde pe amândouă, de exemplu „Administrator – vânzător”.
 
-Dacă postul este primul din categoria lui de personal, stabilește intervalul categoriei în programul de instruire al clientului. Aplicația cere intervalul când generezi documentele.
+Fiecare categorie de personal are un interval SSM și unul SU în programul de instruire al clientului. Dacă lipsește intervalul pentru categoria postului, aplicația ți-l cere când generezi documentele.
 
 ### Funcția din contract
 
@@ -163,7 +163,7 @@ Un accident petrecut în timpul și pe traseul normal de la domiciliu la locul d
 
 ### Mijloacele de transport
 
-Alege unul sau mai multe mijloace cu care lucrătorul ajunge la locul de muncă. Pe fișa SSM, ele apar după traseu: „Str. Florilor 5 – Str. Fabricii 3, pe jos și cu transportul public (25 de minute)”.
+Alege unul sau mai multe mijloace cu care lucrătorul ajunge la locul de muncă. Pe fișa SSM, ele apar după traseu: „Str. Florilor 5 – Str. Fabricii 3, pe jos și cu transportul public (25 de minute)”. Un mijloc scris deja în traseu nu se mai repetă.
 
 Dacă mijlocul nu este în listă, scrie-l în câmpul de căutare și alege **Adaugă**. Scrie-l în forma care se potrivește după „cu”, de exemplu „motocicleta”. Poți adăuga un singur mijloc care nu este în listă.
 
@@ -173,7 +173,7 @@ De opțiunea **Transport asigurat de angajator** depinde cine cercetează un acc
 
 Scrie câte minute durează drumul într-un singur sens. Se tipărește pe fișa SSM, lângă traseu.
 
-Dacă lucrătorul nu face navetă, scrie 0. Pe fișa pentru medicina muncii se bifează atunci „nu” la navetă. Cât timp câmpul este gol, nu poți descărca această fișă: scrie durata aici sau în fereastra de descărcare.
+Dacă lucrătorul nu face navetă, scrie 0. Pe fișa SSM nu apare atunci nicio durată, iar pe fișa pentru medicina muncii se bifează „nu” la navetă. Cât timp câmpul este gol, nu poți descărca această fișă: scrie durata aici sau în fereastra de descărcare.
 
 ### Observațiile
 
