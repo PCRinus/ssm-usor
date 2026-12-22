@@ -577,12 +577,6 @@ export const helpTopics = {
     title: 'Căutarea, filtrele și ordinea',
     heading: 'Cum se potrivește textul',
   },
-  'clienti.activi-si-arhivati': {
-    path: '/clienti/',
-    anchor: 'clienți-activi-și-clienți-arhivați',
-    title: 'Clienți',
-    heading: 'Clienți activi și clienți arhivați',
-  },
   'clienti.adaugare': {
     path: '/clienti/adaugare-si-modificare/',
     anchor: 'adăugarea-unui-client',
