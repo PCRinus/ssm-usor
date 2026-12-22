@@ -1,0 +1,72 @@
+---
+name: help-articles
+description: What the help site's articles hold and how they are written. Use when adding, updating, shortening or reviewing an article in apps/help, when a behaviour an article describes changes, and when deciding whether a field gets a "?" link.
+---
+
+# Help articles
+
+The reader is an SSM specialist who stopped in the middle of work, opened a "?" and wants to go back to the form. An article answers that one question and lets them go. It is a **lookup**, never a description of the app or a record of how it behaves in every case.
+
+Read [`wording.md`](wording.md) before writing a sentence: it holds the sentence rules, the word for each thing and a worked example. The product's terms are in `CONTEXT.md`. How topics, sources and the build work is in ADR 028.
+
+## What gets a place
+
+A section stays only if it answers one of five questions:
+
+1. **Ce scriu aici?** What a field means, when its label is not enough.
+2. **Ce urmează după asta?** What gets printed, counted, paid, sent, locked or lost, when the screen does not say so.
+3. **De ce mi se cere?** The rule behind a requirement, with the act and the article.
+4. **Cum fac?** A task that crosses more than one screen.
+5. **De ce nu merge?** A block, when the message on the screen does not give the way out.
+
+Everything else stays out, however true it is:
+
+| Left out                                                                       | Instead                                                                                     |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
+| What the screen shows: columns, colours, where a button sits, the phone layout | Nothing. Name a button only as part of a task                                               |
+| How search, filters and sorting work on one page                               | Link to the search article                                                                  |
+| Limits the form enforces: length, format, file size                            | Nothing, unless the reader must prepare for it, such as the photos to take before an import |
+| A message repeated word for word                                               | The way out of it, if the message does not give one                                         |
+| How the app decides inside: matching, recognition, order, retries              | What the reader has to check or correct because of it                                       |
+| A rare case the app explains when it happens                                   | Nothing                                                                                     |
+| How it worked before a change, internal or test accounts                       | Nothing                                                                                     |
+| A rule another article states                                                  | One sentence and a link                                                                     |
+
+A field whose section could only repeat its label gets neither a section nor a "?".
+
+## Tidy
+
+- **One home per rule.** Before writing a rule, search the articles for it. If it has a home, link there. A rule that two articles need lives in the article about the thing it governs: credits in Abonamentul, not in each import.
+- **One article per page of the app or per job.** An article lives in the sidebar area of the page it explains. A part that belongs to another page moves there, with its topics.
+- **A section has one subject and at most 150 words**, not counting citations. Longer means two sections or text to cut.
+- **An article past about 1,000 words** usually holds a second article. A form whose fields each open from a "?" and a single legal procedure may run longer.
+- **New text replaces old text.** Reread the whole article on every change. Rewrite the section the change touches instead of adding a paragraph after it, and take out what the change made false or needless. An article that only ever grows is going wrong.
+- **Order**: what the page is for in one or two sentences, then the most common question first, the exceptions last. Fields follow the order of the form.
+
+## A section
+
+The first sentence answers the question. The reason, the exception and the legal basis come after it. For a field: what to write, an example, what happens with it, the legal basis. Skip a part the label already gives, and start with the block when that is why people open it.
+
+Steps are numbered, one action each, at most seven; a longer task has named stages. Three or more conditions go in a list. A table is for a real two-way lookup, such as deadlines.
+
+## What never changes
+
+Shortening cuts explanations, never rules. These stay exactly as they were:
+
+- who has the duty, the deadline, the number, the condition and the exception of a legal rule;
+- the act, article and paragraph, attached to the rule they support;
+- a warning that the specialist answers for something, or that the app does not cover something the law asks;
+- the names of buttons, fields and statuses, in bold, as they stand on the screen today.
+
+A legal statement that looks wrong is checked against the law and listed in the pull request. It is not quietly reworded.
+
+## Doing it
+
+1. **Read the screen's code and the whole article**, not only the section. Done when every button, field and status you name traces to a string in the app.
+2. **Sort each section** by the five questions: keep, shorten, move, link or cut. When shortening an existing article, write down every legal statement and citation first; that list is what step 5 checks.
+3. **Write** by `wording.md`.
+4. **Keep the "?" links working.** A heading that a topic names keeps its topic id when it is reworded or moved. A topic whose section is cut goes together with its "?" in the app. Then run `pnpm generate:help-topics` and `pnpm --filter @ssm-usor/help build`.
+5. **Compare with the old text.** Go through the list of legal statements one by one: each is still there, moved to a named article, or cut for a reason given in the pull request.
+6. **Get a native read.** Another agent reads the Romanian as an editor, with `wording.md` and the text only. Its corrections may change the wording, never a fact.
+
+The pull request gives each article's word count before and after, and lists the legal statements for Mircea to check.

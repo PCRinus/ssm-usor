@@ -64,6 +64,8 @@ An article that states a legal rule names the act and the article. The article e
 
 Articles never name files, endpoints, tables or libraries, and never say how something was built, as in the Actualizări blocks ([ADR 026](adr-026-updates-and-release-review.md)).
 
+(Amended 2026-12-22.) Read field by field, the list above let the articles grow from about 7,000 words to 80,000 in eight weeks, most of it describing the screen, repeating rules and following rare cases. The `help-articles` skill (`.agents/skills/help-articles/SKILL.md`) now decides what gets a place and how it is worded: a section stays only if it answers a question the screen leaves open, each rule has one home, and new text replaces old text. The articles written before it are shortened area by area.
+
 ### Topics: the ids the app links to
 
 A **topic** is one thing the app can link to: a field, a rule, a message or a whole screen. Each has a stable id, for example `angajati.cnp`, `posturi.durata-instruire-periodica` or `documente.date-lipsa`.
