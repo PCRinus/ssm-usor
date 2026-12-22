@@ -65,7 +65,7 @@ Instruirea suplimentară se adaugă celei programate și se face în **șapte ca
 - se fac lucrări speciale;
 - se introduce un echipament de muncă sau se modifică unul existent;
 - se modifică tehnologiile existente sau procedurile de lucru;
-- se introduc o tehnologie nouă sau proceduri de lucru.
+- se introduc tehnologii noi sau proceduri de lucru.
 
 Leagă instruirea suplimentară de evenimentul care o cere: după un accident de muncă, de exemplu, se face la reluarea activității. Stabilește cu clientul și cine te anunță când se cumpără un utilaj, se schimbă o procedură sau se întoarce cineva după o absență lungă. Lasă lista cu cele șapte cazuri la persoana care ține pontajul și la cea care face achizițiile.
 
