@@ -168,6 +168,25 @@ function StatementSteps({
     open(hasRead ? 'read' : steps[steps.indexOf(from) + 1]!);
   }
 
+  async function requestSession() {
+    const saved = await draft.saveMarked(() => true, true);
+    if (!saved) {
+      open('read');
+      return null;
+    }
+    // The specialist may have changed the record since the worker confirmed it.
+    if (shownDataOf(saved) !== confirmedData) {
+      setScreen({ kind: 'form', step: 'data' });
+      setProblems(['confirm']);
+      return null;
+    }
+    return createPortalSigningSession(
+      participantId,
+      { requestIds: [], statementIds: [statement.id] },
+      apiRequest
+    );
+  }
+
   async function sign() {
     const found = problemsOf(statement, draft.values, confirmed);
     const first = steps.find((each) => found.some((problem) => stepOf[problem] === each));
@@ -179,20 +198,8 @@ function StatementSteps({
     setStarting(true);
     setStartFailure(null);
     try {
-      const saved = await draft.saveMarked(() => true, true);
-      if (!saved) return;
-      // The specialist may have changed the record since the worker confirmed it.
-      if (shownDataOf(saved) !== confirmedData) {
-        setScreen({ kind: 'form', step: 'data' });
-        setProblems(['confirm']);
-        return;
-      }
-      const session = await createPortalSigningSession(
-        participantId,
-        { requestIds: [], statementIds: [statement.id] },
-        apiRequest
-      );
-      setScreen(codeScreen(session, false));
+      const session = await requestSession();
+      if (session) setScreen(codeScreen(session, false));
     } catch (cause) {
       if (!isClientOutdatedError(cause)) setStartFailure(sessionFailureOf(cause));
     } finally {
@@ -314,11 +321,11 @@ function StatementSteps({
             key={screen.session.sessionId}
             participation={participation}
             session={screen.session}
-            body={{ requestIds: [], statementIds: [statement.id] }}
             sentAt={screen.sentAt}
             resent={screen.resent}
             signLabel={t`Semnează declarația`}
             backLabel={<Trans>Înapoi la declarație</Trans>}
+            requestSession={requestSession}
             onResent={(session) => setScreen(codeScreen(session, true))}
             onBack={() => open('read')}
             onSigned={(result) => {

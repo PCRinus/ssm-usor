@@ -431,11 +431,11 @@ function CodeStep({
   onSigned: (result: SignSessionResponse) => void;
 }) {
   const { t } = useLingui();
+  const apiRequest = useApiRequest();
   return (
     <SigningCodeStep
       participation={participation}
       session={session}
-      body={sessionBody(items)}
       sentAt={sentAt}
       resent={resent}
       signLabel={t({
@@ -447,6 +447,9 @@ function CodeStep({
       })}
       signingNote={<Trans>Fiecare document se semnează pe rând; poate dura câteva secunde.</Trans>}
       backLabel={<Trans>Schimbă ce semnezi</Trans>}
+      requestSession={() =>
+        createPortalSigningSession(participation.participantId, sessionBody(items), apiRequest)
+      }
       onResent={onResent}
       onBack={onBack}
       onSigned={(result) => {

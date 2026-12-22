@@ -104,6 +104,9 @@ export function domicileFromLine(line: string | null | undefined): DomicileValue
   if (!domicile.locality && plain.length > 0) domicile.locality = plain.shift()!;
   const numbered = domicile.number ? null : street[0]?.match(bareNumber);
   if (numbered) [, street[0], domicile.number] = numbered as [string, string, string];
+  // A village without street names numbers its houses.
+  const village = domicile.number || street.length > 0 ? null : domicile.locality.match(bareNumber);
+  if (village) [, domicile.locality, domicile.number] = village as [string, string, string];
   domicile.street = [...street, ...plain].join(', ');
   return domicile;
 }
@@ -143,6 +146,11 @@ export function valuesOf(statement: PortalStatement): StatementValues {
 const orNull = (value: string) => (value.trim() === '' ? null : value.trim());
 
 export const cnpPattern = /^\d{13}$/;
+
+export const hasPartialCnp = ({ missing }: StatementValues) => {
+  const cnp = missing.cnp?.trim();
+  return Boolean(cnp) && !cnpPattern.test(cnp!);
+};
 
 // The API refuses a malformed CNP, which would lose the whole draft, so it waits until it is whole.
 function keptWorkerFields(missing: StatementValues['missing']) {
@@ -280,8 +288,7 @@ export function problemsOf(
   if (isDeclaration(statement)) return problems;
   if (values.idType === 'ci' && values.idSeries.trim() === '') problems.push('idSeries');
   if (values.idNumber.trim() === '') problems.push('idNumber');
-  const cnp = values.missing.cnp?.trim();
-  if (cnp && !cnpPattern.test(cnp)) problems.push('cnp');
+  if (hasPartialCnp(values)) problems.push('cnp');
   const declared = declaredValuesOf(values, statement.declarant);
   for (const field of statementDeclaredFields) {
     if (declared[field].trim() === '' && !statementFieldCanBeOmitted(field, values.idType))

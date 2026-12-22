@@ -8,7 +8,6 @@ import { LoaderCircle, PenLine } from 'lucide-react';
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 
 import {
-  createPortalSigningSession,
   type SigningSessionResponse,
   signPortalSigningSession,
   type SignSessionResponse,
@@ -35,26 +34,27 @@ const codeLength = { min: 6, max: 6 };
 export function SigningCodeStep({
   participation,
   session,
-  body,
   sentAt,
   resent,
   signLabel,
   signingNote,
   backLabel,
   children,
+  requestSession,
   onResent,
   onBack,
   onSigned,
 }: {
   participation: Participation;
   session: SigningSessionResponse;
-  body: Parameters<typeof createPortalSigningSession>[1];
   sentAt: number;
   resent: boolean;
   signLabel: string;
   signingNote?: ReactNode;
   backLabel: ReactNode;
   children?: ReactNode;
+  /** Null when the page went back to an earlier step instead of asking for a code. */
+  requestSession: () => Promise<SigningSessionResponse | null>;
   onResent: (session: SigningSessionResponse) => void;
   onBack: () => void;
   /** Returns why the code signed nothing the page waits for, to show beside the code. */
@@ -118,7 +118,8 @@ export function SigningCodeStep({
   async function requestAgain() {
     setResend({ busy: true, failure: null });
     try {
-      onResent(await createPortalSigningSession(participation.participantId, body, apiRequest));
+      const next = await requestSession();
+      if (next) onResent(next);
     } catch (cause) {
       if (isClientOutdatedError(cause)) {
         setResend({ busy: false, failure: null });

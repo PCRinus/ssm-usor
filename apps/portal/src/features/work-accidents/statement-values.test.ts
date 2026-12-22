@@ -34,6 +34,11 @@ describe('the first guess at the domicile boxes', () => {
       street: '',
       number: '101',
     });
+    expect(domicileFromLine('Sat Ciurila 101, jud. Cluj')).toMatchObject({
+      locality: 'Ciurila',
+      street: '',
+      number: '101',
+    });
   });
 
   it('leaves a street whose name begins like a label whole', () => {

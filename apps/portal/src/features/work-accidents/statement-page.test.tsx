@@ -1,6 +1,6 @@
 import '@/test/api-mock';
 
-import { cleanup, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -127,6 +127,12 @@ const atStep = (step: string) =>
 const next = (user: User) => user.click(screen.getByTestId('statement-continue'));
 
 const savedDraft = () => vi.mocked(savePortalStatementDraft).mock.calls.at(-1)![2];
+
+function asksBeforeClosing() {
+  const event = new Event('beforeunload', { cancelable: true });
+  window.dispatchEvent(event);
+  return event.defaultPrevented;
+}
 
 const inputValue = (testId: string) =>
   screen.getByTestId<HTMLInputElement | HTMLSelectElement>(testId).value;
@@ -348,6 +354,8 @@ describe('Declarația', { timeout: 20_000 }, () => {
       expect(document.activeElement).toBe(screen.getByTestId('statement-missing-cnp'))
     );
     expect(savedDraft()).toMatchObject({ statementText: 'Început.', missingWorkerFields: {} });
+    expect(screen.queryByTestId('statement-save-status')).toBeNull();
+    expect(asksBeforeClosing()).toBe(true);
     await user.clear(screen.getByTestId('statement-missing-cnp'));
     await user.click(screen.getByTestId('statement-confirm'));
     await atStep('identity');
@@ -577,6 +585,49 @@ describe('Declarația', { timeout: 20_000 }, () => {
     await screen.findByTestId('signing-code');
   });
 
+  it('checks the record before a new code as before the first, and saves the answers again', async () => {
+    let sessions = 0;
+    vi.mocked(createPortalSigningSession).mockImplementation(async () => ({
+      ...session,
+      sessionId: `6f0c3e43-0c1b-4f4b-8a1e-00000000060${(sessions += 1)}`,
+    }));
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      await openDraft();
+      await readThrough(user);
+      await user.click(screen.getByTestId('statement-sign'));
+      await screen.findByTestId('signing-code');
+      await act(() => vi.advanceTimersByTimeAsync(61_000));
+      await user.click(screen.getByTestId('signing-resend'));
+      await screen.findByTestId('signing-code-resent');
+      expect(createPortalSigningSession).toHaveBeenCalledTimes(2);
+
+      await act(() => vi.advanceTimersByTimeAsync(61_000));
+      vi.mocked(savePortalStatementDraft).mockRejectedValueOnce(new Error('offline'));
+      await user.click(screen.getByTestId('signing-resend'));
+      await atStep('read');
+      expect(screen.getByTestId('statement-save-status').dataset.state).toBe('failed');
+      await user.click(screen.getByTestId('statement-sign'));
+      await screen.findByTestId('signing-code');
+      expect(createPortalSigningSession).toHaveBeenCalledTimes(3);
+
+      await act(() => vi.advanceTimersByTimeAsync(61_000));
+      vi.mocked(savePortalStatementDraft).mockImplementation(async (_p, _s, draft) => ({
+        statement: statement({
+          draft: { ...emptyDraft, ...draft },
+          declarant: { ...statement().declarant, jobTitle: 'șef de depozit' },
+        }),
+      }));
+      await user.click(screen.getByTestId('signing-resend'));
+      await atStep('data');
+      expect(screen.getByTestId('statement-declarant').textContent).toContain('șef de depozit');
+      expect(createPortalSigningSession).toHaveBeenCalledTimes(3);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('leaves no step to change while the code is being asked for', async () => {
     const user = userEvent.setup();
     vi.mocked(createPortalSigningSession).mockReturnValueOnce(new Promise(() => {}));
@@ -606,20 +657,15 @@ describe('Declarația', { timeout: 20_000 }, () => {
     await openDraft();
     await user.click(screen.getByTestId('statement-confirm'));
     await atStep('identity');
-    const closing = () => {
-      const event = new Event('beforeunload', { cancelable: true });
-      window.dispatchEvent(event);
-      return event.defaultPrevented;
-    };
-    expect(closing()).toBe(false);
+    expect(asksBeforeClosing()).toBe(false);
     await user.type(screen.getByTestId('statement-id-issuer'), 'A');
     expect(screen.getByTestId('statement-save-status').dataset.state).toBe('saving');
-    expect(closing()).toBe(true);
+    expect(asksBeforeClosing()).toBe(true);
     await waitFor(
       () => expect(screen.getByTestId('statement-save-status').dataset.state).toBe('saved'),
       { timeout: 3000 }
     );
-    expect(closing()).toBe(false);
+    expect(asksBeforeClosing()).toBe(false);
   });
 
   it('saves the draft, then signs it with the code', async () => {

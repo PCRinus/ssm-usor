@@ -135,9 +135,7 @@ export function StatementReadStep({
 function birthDateOf(recordCnp: string | null, missing: StatementValues['missing']) {
   if (missing.birthDate) return missing.birthDate;
   const cnp = recordCnp ?? missing.cnp?.trim() ?? '';
-  const decoded = cnpPattern.test(cnp) ? decodeCnp(cnp).birthDate : null;
-  // A CNP is kept with only its length checked, and its month may not exist.
-  return decoded && !Number.isNaN(Date.parse(decoded)) ? decoded : null;
+  return cnpPattern.test(cnp) ? decodeCnp(cnp).birthDate : null;
 }
 
 function useFactsOf(

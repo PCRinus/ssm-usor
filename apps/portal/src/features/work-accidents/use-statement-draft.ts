@@ -8,6 +8,7 @@ import { useApiRequest } from '@/lib/request';
 import type { StatementIdReadFields } from './statement-id-photo';
 import {
   draftOf,
+  hasPartialCnp,
   type PortalStatement,
   type StatementValues,
   valuesOf,
@@ -53,7 +54,7 @@ export function useStatementDraft(
       .then(({ statement: saved }) => {
         onStatement(saved);
         kept.current = { draft: JSON.stringify(draftOf(next)), statement: saved };
-        setSaveState(pending.current ? 'saving' : 'saved');
+        setSaveState(pending.current ? 'saving' : hasPartialCnp(next) ? 'idle' : 'saved');
         return saved;
       })
       .catch((cause: unknown) => {
@@ -68,6 +69,9 @@ export function useStatementDraft(
   }
 
   const persistNow = useEffectEvent(() => void persist());
+  const isUnsaved = useEffectEvent(
+    () => pending.current !== null || inFlight.current !== null || hasPartialCnp(values)
+  );
   useEffect(() => {
     // A phone that switches to another app may never come back to this page; a computer asks
     // before it closes one with something unsaved.
@@ -75,7 +79,7 @@ export function useStatementDraft(
       if (document.visibilityState === 'hidden') persistNow();
     };
     const warn = (event: BeforeUnloadEvent) => {
-      if (pending.current || inFlight.current) event.preventDefault();
+      if (isUnsaved()) event.preventDefault();
     };
     document.addEventListener('visibilitychange', saveHidden);
     window.addEventListener('beforeunload', warn);
