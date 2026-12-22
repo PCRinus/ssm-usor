@@ -128,7 +128,7 @@ async function statementRows(db: DataClient, { clientId, caseId }: CaseAddress) 
     .order('requested_at')
     .order('id');
   if (error) throw fromDatabaseError(error, 'list accident statements');
-  return data as unknown as ListedStatement[];
+  return data;
 }
 
 async function findStatement(
@@ -210,10 +210,7 @@ async function candidatesOf(
   if (employees.error) throw fromDatabaseError(employees.error, 'statement candidates');
   if (victims.error) throw fromDatabaseError(victims.error, 'statement candidate victims');
   const victimOf = new Map(victims.data.map((row) => [row.employee_id!, row.id]));
-  const rows = employees.data as unknown as (Employee & {
-    client_workplaces: { name: string } | null;
-  })[];
-  return rows
+  return employees.data
     .map((row) => {
       const agreement = agreementStandingOf(row);
       const reach: StatementDeclarantReach =

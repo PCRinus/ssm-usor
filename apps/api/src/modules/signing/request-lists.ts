@@ -163,7 +163,7 @@ export const listClientSignatureRequests: RouteHandler<
         .range(from, to),
     'client signature requests'
   );
-  const rows = (data as unknown as ListRow[]).filter(visible);
+  const rows = (data as ListRow[]).filter(visible);
   const directory = rows.some((row) => row.signer_account_id)
     ? await signersOfClient(db, clientId)
     : [];

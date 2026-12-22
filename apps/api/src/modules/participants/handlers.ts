@@ -4,7 +4,6 @@ import {
   type BulkInvitationResult,
   bulkInvitationSkipReasons,
   type ClientParticipant,
-  type EmployeeStatus,
   type ImportInvitee,
   type ParticipantChannel,
   participantErrorReasons,
@@ -253,16 +252,6 @@ export const listClientParticipants: RouteHandler<
   );
 };
 
-interface InviteeRow {
-  id: string;
-  last_name: string;
-  first_name: string;
-  email: string | null;
-  phone: string | null;
-  status: EmployeeStatus;
-  job_positions: { name: string } | null;
-}
-
 export const listImportPortalInvitees: RouteHandler<
   typeof listImportPortalInviteesRoute,
   ApiEnv
@@ -298,7 +287,7 @@ export const listImportPortalInvitees: RouteHandler<
   if (!found.data) {
     throw new ApiError('not_found', 'No confirmed employee import of this client has this id.');
   }
-  const items: ImportInvitee[] = (employees.data as unknown as InviteeRow[]).map((row) => ({
+  const items: ImportInvitee[] = employees.data.map((row) => ({
     employeeId: row.id,
     lastName: row.last_name,
     firstName: row.first_name,

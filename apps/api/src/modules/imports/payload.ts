@@ -513,16 +513,12 @@ function payloadContext(input: PayloadInput): PayloadContext {
       if (edited || (!proposed && change?.included === true)) quality[list].changed++;
       const written = change?.values ?? {};
       const own = Object.fromEntries(
-        Object.entries(item as unknown as Record<string, unknown>).filter(
-          ([key]) => !referenceFields.has(key)
-        )
+        Object.entries(item).filter(([key]) => !referenceFields.has(key))
       );
       // A reference is in `values` only when the member set it; the proposal's is on the item.
       const values: Record<string, unknown> = { ...own, ...written };
-      const parsed = (
-        itemSchemas[list] as unknown as z.ZodObject<Record<string, z.ZodType>>
-      ).safeParse({
-        ...(item as unknown as Record<string, unknown>),
+      const parsed = itemSchemas[list].safeParse({
+        ...item,
         ...Object.fromEntries(Object.entries(written).filter(([key]) => !referenceFields.has(key))),
       });
       if (!blocks) return [{ item, index, values }];

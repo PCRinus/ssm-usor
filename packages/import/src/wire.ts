@@ -10,7 +10,7 @@ export function flatten(schema: z.ZodType): z.ZodType {
   if (schema instanceof z.ZodNullable) {
     const inner = schema.unwrap() as z.ZodType;
     if (inner instanceof z.ZodEnum) {
-      return z.enum([...(inner.options as string[]), ''] as unknown as [string, ...string[]]);
+      return z.enum([...(inner.options as string[]), '']);
     }
     return flatten(inner);
   }

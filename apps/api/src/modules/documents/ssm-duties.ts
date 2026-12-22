@@ -7,7 +7,7 @@ import {
   ssmDutyRoles,
   trainingIntervalLabel,
 } from '@ssm-usor/contracts';
-import { ssmDutiesWording } from '@ssm-usor/document-engine/ssm-duties';
+import { type PrintedDutyAnnex, ssmDutiesWording } from '@ssm-usor/document-engine/ssm-duties';
 
 import type { Json } from '../../database';
 import { sha256 } from '../../lib/hash';
@@ -181,7 +181,7 @@ export function dutyAnnexes(
 // Neither the post's name, its annex's number nor 3.1's numbers, which a module added to another
 // post shifts: a post renamed, moved or renumbered has the same duties, and its workers'
 // acknowledgements stay current.
-const postDuties = (annex: DutyAnnexContext) => ({
+const postDuties = (annex: PrintedDutyAnnex) => ({
   instructions: annex.instructions.map((instruction) => instruction.title).sort(),
   equipment: annex.equipment,
   zones: annex.zones,
@@ -194,7 +194,7 @@ const postDuties = (annex: DutyAnnexContext) => ({
  * holders and the decision's number and date, which a regeneration may change.
  */
 export async function ssmDutiesFingerprints(
-  annexes: readonly DutyAnnexContext[]
+  annexes: readonly PrintedDutyAnnex[]
 ): Promise<SsmDutiesFingerprints> {
   return {
     annexes: await Promise.all(
@@ -219,5 +219,5 @@ export async function dutyFingerprintsOf(
   snapshot: Record<string, unknown>
 ): Promise<Json | null> {
   if (typeKey !== ssmDutiesTypeKey) return null;
-  return ssmDutiesFingerprints((snapshot.dutyAnnexes ?? []) as DutyAnnexContext[]);
+  return ssmDutiesFingerprints((snapshot.dutyAnnexes ?? []) as PrintedDutyAnnex[]);
 }

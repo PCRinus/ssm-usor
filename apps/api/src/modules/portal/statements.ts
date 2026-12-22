@@ -79,9 +79,7 @@ async function ownStatements(c: Context<ApiEnv>, participation: Participation, i
   if (id) query = query.eq('id', id);
   const { data, error } = await query.order('requested_at', { ascending: false });
   if (error) throw fromDatabaseError(error, 'portal statements');
-  return (data as unknown as OwnStatement[]).filter(
-    (row) => row.work_accident_cases.deleting_at === null
-  );
+  return data.filter((row) => row.work_accident_cases.deleting_at === null);
 }
 
 async function ownStatement(c: Context<ApiEnv>, participantId: string, statementId: string) {

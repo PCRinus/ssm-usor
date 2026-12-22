@@ -818,8 +818,7 @@ type AnyItem = {
 } & Record<string, unknown>;
 
 // A proposal stored before the substances were read has none.
-export const itemsOf = (proposal: Proposal, list: ItemList) =>
-  (proposal[list] ?? []) as unknown as AnyItem[];
+export const itemsOf = (proposal: Proposal, list: ItemList) => (proposal[list] ?? []) as AnyItem[];
 
 export type UntickedReason =
   NonNullable<ReturnType<typeof proposedUntickedReason>> | 'position_left_out';

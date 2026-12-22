@@ -119,9 +119,8 @@ async function loadTraining(db: DataClient, clientId: string, trainingId: string
   if (error) throw fromDatabaseError(error, 'get training');
   if (!data) throw noSuchTraining();
   const { training_records: records, ...training } = data;
-  const slotsOf = records as unknown as RecordSigning[];
   const slotState = (slot: SignerSlot) =>
-    overRecords(slotsOf.map((record) => slotStateOf(training.source, record, slot)));
+    overRecords(records.map((record) => slotStateOf(training.source, record, slot)));
   const requests = records
     .flatMap((record) => record.signature_requests)
     .sort((a, b) => Date.parse(a.issued_at) - Date.parse(b.issued_at));
@@ -129,7 +128,7 @@ async function loadTraining(db: DataClient, clientId: string, trainingId: string
     requests.find((request) => request.slot === slot)?.signer_account_id ?? null;
   return {
     ...toTraining(training),
-    ...signingOf(training.source, records as unknown as RecordSigning[]),
+    ...signingOf(training.source, records),
     slotSignatures: {
       trainer: slotState('trainer'),
       verifier: training.verifier_name ? slotState('verifier') : null,
@@ -150,7 +149,7 @@ async function loadTraining(db: DataClient, clientId: string, trainingId: string
         },
         occupation: record.occupation,
         admission: toAdmission(record),
-        signature: slotStateOf(training.source, record as unknown as RecordSigning, 'trainee'),
+        signature: slotStateOf(training.source, record, 'trainee'),
       }))
       .sort(
         (a, b) =>
@@ -548,8 +547,8 @@ export const listEmployeeTrainingRecords: RouteHandler<
           admission: toAdmission(record),
           training: toTraining(training),
           attendeeCount: records.length,
-          signature: slotStateOf(training.source, record as unknown as RecordSigning, 'trainee'),
-          ...signingOf(training.source, records as unknown as RecordSigning[]),
+          signature: slotStateOf(training.source, record, 'trainee'),
+          ...signingOf(training.source, records),
         };
       }),
     },

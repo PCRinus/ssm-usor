@@ -316,8 +316,7 @@ async function sheetResultOf(c: Context<ApiEnv>, participantId: string, resultId
   if (error) throw fromDatabaseError(error, 'portal test result');
   if (!data) throw new ApiError('not_found', 'This test result is not yours to read.');
   if (data.source !== 'portal') throw testSheetNotAvailable();
-  const employee = data.employees as unknown as { last_name: string; first_name: string };
-  return { result: data, fileName: testSheetFileName(employee, data) };
+  return { result: data, fileName: testSheetFileName(data.employees, data) };
 }
 
 export const getPortalTestSheet: RouteHandler<typeof getPortalTestSheetRoute, ApiEnv> = async (

@@ -45,11 +45,10 @@ export async function uninvitedOfImports(db: DataClient, clientId: string, impor
     portalStandings(db, clientId),
   ]);
   if (employees.error) throw fromDatabaseError(employees.error, 'uninvited import employees');
-  const rows = employees.data as unknown as { id: string; client_files: { import_id: string }[] }[];
-  for (const row of rows) {
+  for (const row of employees.data) {
     if (standings.has(row.id)) continue;
     for (const importId of new Set(row.client_files.map((file) => file.import_id))) {
-      counts.set(importId, (counts.get(importId) ?? 0) + 1);
+      if (importId) counts.set(importId, (counts.get(importId) ?? 0) + 1);
     }
   }
   return counts;

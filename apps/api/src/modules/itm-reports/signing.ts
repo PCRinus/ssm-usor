@@ -112,7 +112,7 @@ export async function readItmReportSignings(
   organizationId: string,
   { year, half }: ItmReportSemester
 ): Promise<{ signing: ItmReportSigning | null; voidedSigning: ItmReportVoidedSigning | null }> {
-  const { data, error } = await db
+  const { data: round, error } = await db
     .from('itm_report_signings')
     .select(signingColumns)
     .eq('organization_id', organizationId)
@@ -122,8 +122,7 @@ export async function readItmReportSignings(
     .limit(1)
     .maybeSingle();
   if (error) throw fromDatabaseError(error, 'itm report signing');
-  if (!data) return { signing: null, voidedSigning: null };
-  const round = data as unknown as SigningRead;
+  if (!round) return { signing: null, voidedSigning: null };
   if (round.voided_at) {
     if (round.void_reason !== 'report_changed') return { signing: null, voidedSigning: null };
     return {

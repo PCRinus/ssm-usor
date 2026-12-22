@@ -6,7 +6,6 @@ import {
 } from '@ssm-usor/contracts';
 import type { Context } from 'hono';
 
-import type { Json } from '../../database';
 import { createAdminClient } from '../../lib/admin-db';
 import { type DataClient, everyRowOf, fromDatabaseError, idBatches } from '../../lib/db';
 import type { ApiEnv } from '../../lib/env';
@@ -189,7 +188,7 @@ export async function issueSignatureRequests(
   if (replacements.length === 0) return 0;
 
   const issued = await db.rpc('issue_signature_requests', {
-    p_requests: replacements as unknown as Json,
+    p_requests: replacements,
   });
   if (issued.error) throw fromDatabaseError(issued.error, 'issue signature requests');
   const rows = issued.data.flatMap(({ ids, slot, signer_account_id }) =>

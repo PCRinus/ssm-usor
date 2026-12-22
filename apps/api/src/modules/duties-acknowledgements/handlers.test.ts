@@ -17,7 +17,7 @@ import {
   testUser,
   type UpstreamRoutes,
 } from '../../test/upstream';
-import { type DutyAnnexContext, ssmDutiesFingerprints } from '../documents/ssm-duties';
+import { ssmDutiesFingerprints } from '../documents/ssm-duties';
 
 const clientId = 'a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d';
 const employeeId = '7c9e6679-7425-40de-944b-e07fc1f90ae7';
@@ -116,7 +116,7 @@ const snapshot = {
   ],
 };
 
-const issued = await ssmDutiesFingerprints(snapshot.dutyAnnexes as unknown as DutyAnnexContext[]);
+const issued = await ssmDutiesFingerprints(snapshot.dutyAnnexes);
 const issuedState = {
   ...stateRow,
   annex_fingerprint: issued.annexes[0]!.fingerprint,

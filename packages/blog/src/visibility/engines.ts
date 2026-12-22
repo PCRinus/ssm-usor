@@ -243,25 +243,20 @@ export function createSearchClient({
     const texts: string[] = [];
     const urls = new Set<string>();
 
-    for (const block of message.content as unknown as Record<string, unknown>[]) {
-      if (block.type === 'text' && typeof block.text === 'string') {
+    for (const block of message.content) {
+      if (block.type === 'text') {
         texts.push(block.text);
-        const citations = Array.isArray(block.citations) ? block.citations : [];
-        for (const citation of citations) {
-          const url = (citation as { url?: unknown } | null)?.url;
-          if (typeof url === 'string' && url) urls.add(url);
+        for (const citation of block.citations ?? []) {
+          if ('url' in citation && citation.url) urls.add(citation.url);
         }
       } else if (block.type === 'web_search_tool_result' && Array.isArray(block.content)) {
         for (const result of block.content) {
-          const url = (result as { url?: unknown } | null)?.url;
-          if (typeof url === 'string' && url) urls.add(url);
+          if (result.url) urls.add(result.url);
         }
       }
     }
 
-    const serverUsage = (
-      message.usage as unknown as { server_tool_use?: { web_search_requests?: number } }
-    ).server_tool_use;
+    const serverUsage = message.usage.server_tool_use;
     const searchCalls = serverUsage?.web_search_requests ?? 0;
     const citedUrls = [...urls];
     const costUsd =

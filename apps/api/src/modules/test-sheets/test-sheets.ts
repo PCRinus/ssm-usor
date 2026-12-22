@@ -146,22 +146,10 @@ export async function storedTestSheet(admin: AdminClient | DataClient, resultId:
   return data as TestSheetRow | null;
 }
 
-export type EmployeeTestSheetRow = {
-  id: string;
-  test_result_id: string;
-  storage_path: string;
-  test_results: {
-    domain: 'ssm' | 'su';
-    test: 'hiring' | 'annual';
-    taken_on: string;
-    source: 'portal';
-  };
-};
-
 export async function employeeTestSheets(
   db: DataClient,
   ids: { organizationId: string; clientId: string; employeeId: string }
-): Promise<EmployeeTestSheetRow[]> {
+) {
   const { data, error } = await db
     .from('test_sheets')
     .select('id, test_result_id, storage_path, test_results!inner(domain, test, taken_on, source)')
@@ -172,7 +160,7 @@ export async function employeeTestSheets(
     .order('generated_at')
     .order('id');
   if (error) throw fromDatabaseError(error, 'employee test sheets');
-  return data as unknown as EmployeeTestSheetRow[];
+  return data;
 }
 
 async function drawTestSheet(deps: TestSheetDeps, result: ResultRow) {
@@ -452,13 +440,7 @@ async function examinerCandidates(admin: AdminClient, result: ResultRow): Promis
       name: row.full_name ?? '',
       member: true,
     })),
-    ...(
-      participants as unknown as {
-        user_id: string;
-        full_name: string | null;
-        employees: { last_name: string; first_name: string } | null;
-      }[]
-    ).map((row) => ({
+    ...participants.map((row) => ({
       accountId: row.user_id,
       name: row.employees
         ? `${row.employees.last_name} ${row.employees.first_name}`
