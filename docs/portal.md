@@ -31,7 +31,7 @@ Romania as the default (`normalizePhone` from the contracts, built on `libphonen
 foreign number is typed with its `+` or `00` prefix, and the field has no country picker. The auth store's `requestCode`
 calls `signInWithOtp` with `shouldCreateUser: false` and reports only whether the request
 reached Supabase: an address nobody invited, a number the Send SMS hook refuses and a rate
-limit all show the same "if this address is known, a code is on its way", so the page never
+limit all show the same "if the address has an account, you get the code", so the page never
 says which addresses exist. `verifyCode` calls `verifyOtp` with type `email` or `sms`. Another
 code can be asked for after 60 seconds, Supabase's limit per address.
 
@@ -178,8 +178,8 @@ The locale is chosen in this order (`src/features/language/locale.ts`):
 `activateLocale` loads the English catalog on demand (Romanian is bundled statically) and sets the
 catalog, `<html lang>` and the tab title, without a reload. The language button
 (`src/features/language/language-picker.tsx`: a globe and the language's own name) opens a list,
-or a sheet on a phone. It sits in the header beside the account menu from 640 px, in a row of
-_Contul meu_ for the phone, and at the top of every page in the public frame. Where a
+or a sheet on a phone. It sits in the header beside the account menu from 1024 px, in a row of
+_Contul meu_ at every width, and at the top of every page in the public frame. Where a
 participation is chosen it saves the language on it (`PUT
 /portal/participants/{participantId}/language`) and updates the cached `/portal/me`; it also
 remembers the choice on the device, which is all the sign-in page does. The Playwright configs

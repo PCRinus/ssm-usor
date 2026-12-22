@@ -42,7 +42,7 @@ export function PublicFrame({
       <div className="flex flex-1 flex-col items-center px-4 pt-2 pb-8 sm:justify-center sm:pb-40">
         <div
           className={cn(
-            'grid w-full gap-5 rounded-2xl border bg-card p-5 text-card-foreground shadow-[0_6px_24px_rgb(24_52_46/0.12)] min-[24rem]:p-6 sm:p-8',
+            'grid w-full gap-5 rounded-2xl wrap-anywhere border bg-card p-5 text-card-foreground shadow-[0_6px_24px_rgb(24_52_46/0.12)] min-[24rem]:p-6 sm:p-8',
             cardWidths[width]
           )}
         >

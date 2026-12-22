@@ -151,7 +151,7 @@ export function SignInPage() {
             </p>
           )}
         </div>
-        <div ref={captchaRef} className="empty:hidden" />
+        <div ref={captchaRef} />
         <Button
           type="submit"
           data-testid="sign-in-request"
@@ -288,8 +288,8 @@ function CodeStep({
           <Trans>Am cerut un cod nou. Folosește-l pe cel mai recent.</Trans>
         </Notice>
       )}
-      <div ref={captchaRef} className="empty:hidden" />
-      <div className="flex justify-between gap-4">
+      <div ref={captchaRef} />
+      <div className="flex flex-wrap justify-between gap-x-4">
         <Button
           type="button"
           variant="link"

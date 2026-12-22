@@ -38,12 +38,12 @@ export function ParticipationPicker() {
             >
               <Building2 aria-hidden="true" className="size-5.5 shrink-0" />
               <span className="grid min-w-0 flex-1 gap-0.5">
-                <span className="font-semibold break-words">{item.clientName}</span>
+                <span className="font-semibold wrap-anywhere">{item.clientName}</span>
                 <span className="text-sm text-muted-foreground">
                   {i18n._(participationKindMessages[item.kind])}
                 </span>
                 {sameName(item) && (
-                  <span className="text-sm break-words text-muted-foreground">
+                  <span className="text-sm wrap-anywhere text-muted-foreground">
                     {t`Prestator SSM: ${item.organizationName}`}
                   </span>
                 )}

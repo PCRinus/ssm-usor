@@ -60,7 +60,9 @@ export function PortalHeader({
           </ul>
         </nav>
         <div className="ml-auto hidden items-center gap-4 sm:flex">
-          <ParticipantLanguagePicker participation={participation} />
+          <div className="hidden lg:block">
+            <ParticipantLanguagePicker participation={participation} />
+          </div>
           <AccountMenu participation={participation} />
         </div>
       </div>
