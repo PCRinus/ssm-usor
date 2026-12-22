@@ -745,6 +745,12 @@ export const helpTopics = {
     title: 'Dashboard',
     heading: 'Clienții cu date lipsă',
   },
+  'dashboard.dosare-de-accident': {
+    path: '/cum-functioneaza/dashboard/',
+    anchor: 'dosarele-de-accident',
+    title: 'Dashboard',
+    heading: 'Dosarele de accident',
+  },
   'dashboard.ghid-de-configurare': {
     path: '/cum-functioneaza/dashboard/',
     anchor: 'ghidul-de-configurare',
