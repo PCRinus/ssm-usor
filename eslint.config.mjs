@@ -27,6 +27,11 @@ const orderedImports = {
   },
 };
 
+const generatedDatabaseTypes = {
+  group: ['**/database.types'],
+  message: 'Import from src/database.ts, which types the columns as the database enforces them.',
+};
+
 export default defineConfig([
   globalIgnores([
     '**/.astro/**',
@@ -54,6 +59,24 @@ export default defineConfig([
     files: scriptFiles,
     extends: [js.configs.recommended, tseslint.configs.recommended],
     ...orderedImports,
+  },
+  {
+    // The casts from before the rule are listed in eslint-suppressions.json.
+    files: ['**/*.{ts,tsx}'],
+    ignores: ['**/*.{test,spec,fixture}.{ts,tsx}', '**/{test,e2e}/**'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "TSAsExpression > TSAsExpression[typeAnnotation.type='TSUnknownKeyword']",
+          message: 'A cast through unknown hides any mismatch. Fix the type or parse the value.',
+        },
+        {
+          selector: "TSAsExpression[typeAnnotation.type='TSNeverKeyword']",
+          message: 'A cast to never fits every type. Fix the type or parse the value.',
+        },
+      ],
+    },
   },
   ...astro.configs.recommended,
   {
@@ -93,12 +116,20 @@ export default defineConfig([
     },
   },
   {
+    files: ['apps/api/**/*.ts'],
+    ignores: ['apps/api/src/database.ts', 'apps/api/scripts/check-legislation.ts'],
+    rules: {
+      'no-restricted-imports': ['error', { patterns: [generatedDatabaseTypes] }],
+    },
+  },
+  {
     files: ['apps/api/src/modules/**/*.ts'],
     rules: {
       'no-restricted-imports': [
         'error',
         {
           patterns: [
+            generatedDatabaseTypes,
             {
               group: ['../*/handlers', '../*/*-handlers', '../*/routes', '../*/*-routes'],
               message:

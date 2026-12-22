@@ -1,0 +1,142 @@
+{
+  "apps/admin/src/components/list-table.tsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/api/scripts/check-itm-report-signing.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/api/scripts/check-signed-sheet.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/api/scripts/lib/import-test-run/results.ts": {
+    "no-restricted-syntax": {
+      "count": 4
+    }
+  },
+  "apps/api/scripts/lib/seed-releases.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/api/src/modules/imports/store.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/api/src/modules/work-accidents/statement-signing.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "apps/app/src/features/clients/use-company-lookup.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/app/src/features/fire-safety-means/substance-dialog.tsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/app/src/features/imports/review-fields.tsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/app/src/features/imports/review-model.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/app/src/features/missing-data/focus.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/app/src/features/risk-factor-sheets/risk-sheet-dialogs.tsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/app/src/features/risk-factor-sheets/risk-sheet-field.tsx": {
+    "no-restricted-syntax": {
+      "count": 6
+    }
+  },
+  "apps/app/src/features/risk-factor-sheets/risk-sheet-summary.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/app/src/features/risk-factor-sheets/risk-sheet-work-dialog.tsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/app/src/features/training/fire-safety-card.tsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/app/src/features/work-accidents/case-facts-dialog.tsx": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "apps/app/src/features/work-accidents/intake-dialog.tsx": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "apps/app/src/features/work-accidents/sending-dialog.tsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/marketing/src/components/safety-signs/pdf.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/marketing/src/components/site/WaitlistForm.astro": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "apps/marketing/src/lib/pdfFonts.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "packages/contracts/src/fiam-codes.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "packages/evacuation-plan/src/pdf.ts": {
+    "no-restricted-syntax": {
+      "count": 4
+    }
+  },
+  "packages/import/src/employee-import.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "packages/import/src/employee-payload.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "packages/import/src/reading.ts": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  }
+}

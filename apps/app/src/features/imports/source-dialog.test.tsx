@@ -394,14 +394,14 @@ describe('the source dialog', () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     for (const button of buttons) {
       fireEvent.pointerEnter(button);
-      act(() => vi.advanceTimersByTime(60));
+      act(() => void vi.advanceTimersByTime(60));
       fireEvent.pointerLeave(button);
     }
-    act(() => vi.advanceTimersByTime(1000));
+    act(() => void vi.advanceTimersByTime(1000));
     expect(requestsTo(`/imports/${importId}/source`)).toEqual([]);
 
     fireEvent.pointerEnter(buttons[0]!);
-    act(() => vi.advanceTimersByTime(150));
+    act(() => void vi.advanceTimersByTime(150));
     vi.useRealTimers();
     await waitFor(() => expect(requestsTo(`/imports/${importId}/source`)).toHaveLength(1));
   });
