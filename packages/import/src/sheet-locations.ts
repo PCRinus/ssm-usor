@@ -208,6 +208,7 @@ export const locatingAnswer: AnswerFormat<LocatingAnswer> = {
     additionalProperties: false,
   },
   parse: (answer) => locatingSchema.parse(answer),
+  parseKept: (kept) => locatingSchema.parse(kept),
 };
 
 export const locatingOutputTokens = 32_000;

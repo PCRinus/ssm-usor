@@ -1,15 +1,27 @@
 import type { ImportLibraryPart } from '@ssm-usor/contracts';
-import type { Evidence } from '@ssm-usor/import';
+import { type AnswerFormat, type Evidence, evidenceSchema } from '@ssm-usor/import';
+import { z } from 'zod';
 
 import type { ImportMessage } from '../../lib/env';
 import { type ImportObjects, type PipelineDeps, requireQueue } from './pipeline';
 import { decoder, encoder, folderOf } from './pipeline-files';
 import type { ImportFileRow, ImportRow } from './store';
 
-export type Inventory = Record<
-  string,
-  Evidence & { pages?: { number: number; coverage: Evidence['coverage']; accepted: boolean }[] }
->;
+const inventorySchema = z.record(
+  z.string(),
+  evidenceSchema.extend({
+    pages: z
+      .array(
+        z.object({
+          number: z.number(),
+          coverage: evidenceSchema.shape.coverage,
+          accepted: z.boolean(),
+        })
+      )
+      .optional(),
+  })
+);
+export type Inventory = z.infer<typeof inventorySchema>;
 
 export async function keepEvidence(
   objects: Pick<ImportObjects, 'write'>,
@@ -27,7 +39,9 @@ export async function loadEvidence(
   objects: Pick<ImportObjects, 'read'>,
   row: Pick<ImportRow, 'id' | 'organization_id'>
 ): Promise<Inventory> {
-  return JSON.parse(decoder.decode(await objects.read(`${folderOf(row)}/evidence.json`)));
+  return inventorySchema.parse(
+    JSON.parse(decoder.decode(await objects.read(`${folderOf(row)}/evidence.json`)))
+  );
 }
 
 export function serves(
@@ -45,12 +59,13 @@ export async function keptAnswer<T>(
   deps: PipelineDeps,
   row: ImportRow,
   name: string,
+  format: AnswerFormat<T>,
   ask: () => Promise<T>
 ): Promise<T> {
   const path = `${folderOf(row)}/${name}.json`;
   const kept = await deps.objects
     .read(path)
-    .then((bytes) => JSON.parse(decoder.decode(bytes)) as T)
+    .then((bytes) => format.parseKept(JSON.parse(decoder.decode(bytes))))
     .catch(async (error: unknown) => {
       // A transient read failure must not turn a paid answer into a cache miss.
       if ((await deps.objects.list(folderOf(row), `${name}.json`)).includes(name + '.json'))
@@ -68,7 +83,7 @@ export async function keptAnswer<T>(
 export async function readBatches<T>(
   deps: PipelineDeps,
   row: ImportRow,
-  batches: { name: string | null; ask: () => Promise<T> }[],
+  batches: { name: string | null; format: AnswerFormat<T>; ask: () => Promise<T> }[],
   resume: ImportMessage
 ) {
   const answers: T[] = [];
@@ -82,7 +97,9 @@ export async function readBatches<T>(
       requested = true;
       return batch.ask();
     };
-    answers.push(batch.name === null ? await ask() : await keptAnswer(deps, row, batch.name, ask));
+    answers.push(
+      batch.name === null ? await ask() : await keptAnswer(deps, row, batch.name, batch.format, ask)
+    );
   }
   return answers;
 }

@@ -9,7 +9,16 @@ import { safetySheetAnswer } from './safety-sheet';
 import { sheetPageAnswer } from './sheet-page';
 import { sortingAnswer } from './sorting';
 import { wireAnswer } from './test/fixtures';
-import { answerFormat, flatten, minutes, months, restore, strictJsonSchema } from './wire';
+import { answer as risks } from './test/risks-pack';
+import {
+  type AnswerFormat,
+  answerFormat,
+  flatten,
+  minutes,
+  months,
+  restore,
+  strictJsonSchema,
+} from './wire';
 
 function visit(node: unknown, each: (node: Record<string, unknown>) => void) {
   if (Array.isArray(node)) node.forEach((child) => visit(child, each));
@@ -166,6 +175,50 @@ describe('the wire form', () => {
     const format = answerFormat('test', schema);
 
     expect(() => format.parse({ name: 'x', count: '', kind: 'c', items: [] })).toThrow(z.ZodError);
+  });
+
+  it.each<[string, AnswerFormat<unknown>, unknown]>([
+    ['reading', readingAnswer, wireAnswer()],
+    [
+      'sorting',
+      sortingAnswer,
+      {
+        files: [
+          {
+            passageId: 'P1',
+            kind: 'own_instructions',
+            companyName: ' S.C. Test S.R.L. ',
+            companyCui: '',
+            carriesClientData: true,
+            purposes: ['instructions_ssm'],
+            domain: 'ssm',
+            clientBlocks: [],
+          },
+        ],
+      },
+    ],
+    ['risks', risksAnswer, risks],
+    [
+      'SSM instructions',
+      instructionsAnswer('ssm'),
+      {
+        instructions: [
+          {
+            file: 'SSM/IPSSM.docx',
+            number: '',
+            title: 'Lucrul la casa de marcat',
+            category: 'work_equipment',
+            startWords: 'Art. 7. Casa de marcat',
+            endWords: 'se predă la sfârșitul turei',
+          },
+        ],
+        positions: [],
+      },
+    ],
+  ])('reads a kept %s answer back as it was', (_, format, wire) => {
+    const answer = format.parse(wire);
+
+    expect(format.parseKept(JSON.parse(JSON.stringify(answer)))).toEqual(answer);
   });
 
   it.each([

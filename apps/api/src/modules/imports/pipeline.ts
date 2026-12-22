@@ -19,6 +19,7 @@ import {
   proposalSchema,
   type ProviderIdentity,
 } from '@ssm-usor/import';
+import { ZodError } from 'zod';
 
 import type { AiReadingDayReader } from '../../lib/ai-reading-alerts';
 import type { AlertSender } from '../../lib/alerts';
@@ -399,7 +400,7 @@ export function isTransient(error: unknown) {
     return error.status === null || error.status === 429 || error.status >= 500;
   }
   if (error instanceof ApiError) return error.code === 'service_unavailable';
-  if (error instanceof SyntaxError) return false;
+  if (error instanceof SyntaxError || error instanceof ZodError) return false;
   return true;
 }
 

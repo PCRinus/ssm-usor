@@ -1,4 +1,3 @@
-import { type PdfPageText } from '@ssm-usor/contracts';
 import {
   type DocumentKind,
   docxToText,
@@ -9,10 +8,13 @@ import {
   scanAnswer,
   scanPrompt,
   type ScanReading,
+  scanReadingSchema,
   type SheetPage,
   sheetPageAnswer,
   sheetPageMessages,
+  sheetPageSchema,
 } from '@ssm-usor/import';
+import { z } from 'zod';
 
 import type { ImportMessage } from '../../lib/env';
 import { sha256 } from '../../lib/hash';
@@ -108,15 +110,16 @@ export const pageLabel = (file: Pick<ImportFileRow, 'upload_path' | 'mime_type'>
   isImage(file) ? file.upload_path : `${file.upload_path} (pagina ${page})`;
 
 /** What a PDF or a photograph keeps at its `text_path`; a photograph is one scanned page. */
-export interface PreparedPages {
-  pageCount: number;
-  pages: PdfPageText[];
+export const preparedPagesSchema = z.object({
+  pageCount: z.number(),
+  pages: z.array(z.object({ number: z.number(), text: z.string(), isScan: z.boolean() })),
   // By page label, what the model read on each scanned page, once every one of them is read.
-  readings?: Record<string, ScanReading | null>;
+  readings: z.record(z.string(), scanReadingSchema.nullable()).optional(),
   // An employee import's: by page number, what the model read on each page; null for a page it
   // could not read.
-  sheets?: Record<string, SheetPage | null>;
-}
+  sheets: z.record(z.string(), sheetPageSchema.nullable()).optional(),
+});
+export type PreparedPages = z.infer<typeof preparedPagesSchema>;
 
 export interface LoadedFile {
   file: ImportFileRow;
@@ -141,7 +144,7 @@ export async function loadPrepared(
   const path = file.text_path ?? textPathOf(file);
   const bytes = await objects.read(path);
   if (isWord(file)) return { file, text: decoder.decode(bytes), pages: null };
-  const pages = JSON.parse(decoder.decode(bytes)) as PreparedPages;
+  const pages = preparedPagesSchema.parse(JSON.parse(decoder.decode(bytes)));
   return {
     file,
     text: pages.pages
@@ -504,13 +507,16 @@ async function finishScan(
   const gathered: PreparedPages = { pageCount: prepared.pageCount, pages: prepared.pages };
   if (row.kind === 'employees') {
     gathered.sheets = Object.fromEntries(
-      [...pageReadings].map(([page, reading]) => [String(page), reading as SheetPage | null])
+      [...pageReadings].map(([page, reading]) => [
+        String(page),
+        sheetPageSchema.nullable().parse(reading),
+      ])
     );
   } else {
     gathered.readings = Object.fromEntries(
       [...pageReadings].map(([page, reading]) => [
         pageLabel(file, page),
-        reading as ScanReading | null,
+        scanReadingSchema.nullable().parse(reading),
       ])
     );
   }

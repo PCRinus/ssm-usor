@@ -165,6 +165,9 @@ export interface AnswerFormat<T> {
   jsonSchema: JsonSchema;
   // Throws a ZodError when the answer is outside the schema.
   parse: (answer: unknown) => T;
+  // For an answer `parse` gave and the caller stored: the same check, without the wire form's
+  // conversions, which would trim a file's path once more.
+  parseKept: (kept: unknown) => T;
 }
 
 export function answerFormat<S extends z.ZodType, T = z.infer<S>>(
@@ -176,5 +179,6 @@ export function answerFormat<S extends z.ZodType, T = z.infer<S>>(
     name,
     jsonSchema: strictJsonSchema(flatten(schema)),
     parse: (answer) => then(schema.parse(restore(schema, answer))),
+    parseKept: (kept) => then(schema.parse(kept)),
   };
 }

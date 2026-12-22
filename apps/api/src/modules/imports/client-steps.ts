@@ -114,7 +114,7 @@ export async function sortImport(deps: PipelineDeps, importId: string) {
       const hash = await sha256(
         encoder.encode(JSON.stringify([sortingModel, sortingAnswer.jsonSchema, messages]))
       );
-      return keptAnswer(deps, row, `discovery-${hash}`, request);
+      return keptAnswer(deps, row, `discovery-${hash}`, sortingAnswer, request);
     }
   );
   const { sorting } = discovery;
