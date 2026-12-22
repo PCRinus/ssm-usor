@@ -650,10 +650,37 @@ describe('Declarația', { timeout: 20_000 }, () => {
     vi.mocked(savePortalStatementDraft).mockRejectedValueOnce(cause);
     await user.click(screen.getByTestId('statement-sign'));
     expect((await screen.findByTestId('statement-closed')).textContent).toContain(
-      'A fost semnată sau anulată între timp.'
+      'Nu o mai poți completa sau semna.'
     );
     expect(createPortalSigningSession).not.toHaveBeenCalled();
     expect(asksBeforeClosing()).toBe(false);
+  });
+
+  it('asks for no code when the save it waited for says the statement no longer waits', async () => {
+    const user = userEvent.setup();
+    await openDraft();
+    await user.click(screen.getByTestId('statement-confirm'));
+    for (const step of ['identity', 'home']) {
+      await atStep(step);
+      await next(user);
+    }
+    await atStep('story');
+    await user.type(screen.getByTestId('statement-text'), ' Atât.');
+    let refuse = () => {};
+    vi.mocked(savePortalStatementDraft).mockImplementationOnce(
+      () =>
+        new Promise((_resolve, reject) => {
+          refuse = () => reject(new ApiHttpError(409, { reason: 'statement_not_awaiting' }));
+        })
+    );
+    await next(user);
+    await atStep('read');
+    await user.click(screen.getByTestId('statement-sign'));
+    await act(async () => refuse());
+    await screen.findByTestId('statement-closed');
+    await act(async () => {});
+    expect(screen.getByTestId('statement-closed')).toBeTruthy();
+    expect(createPortalSigningSession).not.toHaveBeenCalled();
   });
 
   it('drops a CNP left unfinished once the record has one', async () => {

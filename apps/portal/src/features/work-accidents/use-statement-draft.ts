@@ -31,7 +31,7 @@ export function useStatementDraft(
   participantId: string,
   statement: PortalStatement,
   onStatement: (update: SetStateAction<PortalStatement>) => void,
-  /** The statement was signed or cancelled meanwhile, so nothing more can be saved. */
+  /** The statement stopped waiting for the worker, so nothing more can be saved. */
   onClosed: () => void
 ) {
   const apiRequest = useApiRequest();
@@ -48,6 +48,7 @@ export function useStatementDraft(
   async function persist(): Promise<PortalStatement | null> {
     // Several can wait for one save, and the first to go on starts the next.
     while (inFlight.current) await inFlight.current;
+    if (closed.current) return null;
     const next = pending.current;
     if (!next) return kept.current.statement;
     pending.current = null;

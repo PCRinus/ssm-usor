@@ -212,10 +212,6 @@ msgid "A apărut o versiune nouă a portalului."
 msgstr "A apărut o versiune nouă a portalului."
 
 #: src/features/work-accidents/statement-page.tsx
-msgid "A fost semnată sau anulată între timp."
-msgstr "A fost semnată sau anulată între timp."
-
-#: src/features/work-accidents/statement-page.tsx
 msgid "A intrat în dosarul cercetării."
 msgstr "A intrat în dosarul cercetării."
 
@@ -1962,6 +1958,10 @@ msgstr "Nu mai așteaptă semnătura ta: a fost semnat, anulat sau modificat în
 #: src/features/signing/signing-messages.ts
 msgid "Nu mai poți semna pentru această firmă. Spune-i specialistului."
 msgstr "Nu mai poți semna pentru această firmă. Spune-i specialistului."
+
+#: src/features/work-accidents/statement-page.tsx
+msgid "Nu o mai poți completa sau semna. Dacă nu știi de ce, întreabă specialistul."
+msgstr "Nu o mai poți completa sau semna. Dacă nu știi de ce, întreabă specialistul."
 
 #: src/features/analytics-consent/analytics-consent-page.tsx
 msgid "Nu permit"

@@ -354,7 +354,11 @@ function StatementSteps({
         <section data-testid="statement-closed" className="grid gap-5">
           <StepHeading
             title={<Trans>Declarația nu mai așteaptă semnătura ta</Trans>}
-            description={<Trans>A fost semnată sau anulată între timp.</Trans>}
+            description={
+              <Trans>
+                Nu o mai poți completa sau semna. Dacă nu știi de ce, întreabă specialistul.
+              </Trans>
+            }
           />
           <HomeButton />
         </section>
