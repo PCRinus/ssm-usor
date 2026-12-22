@@ -3,12 +3,11 @@ import { Moon, Smartphone, Sun } from 'lucide-react';
 
 import { Picker, type PickerOption } from '@/components/picker';
 
-import { chooseTheme, type Theme, useIsDark, useTheme } from './theme';
+import { chooseTheme, type Theme, useTheme } from './theme';
 
 export function ThemePicker() {
   const { t } = useLingui();
   const theme = useTheme();
-  const Icon = useIsDark() ? Moon : Sun;
   const options: PickerOption<Theme>[] = [
     { value: 'auto', label: t`Automat`, description: t`Ca pe dispozitivul tău`, icon: Smartphone },
     { value: 'light', label: t`Luminos`, icon: Sun },
@@ -24,7 +23,8 @@ export function ThemePicker() {
       value={theme}
       onChoose={chooseTheme}
     >
-      <Icon aria-hidden="true" className="size-5" />
+      <Sun aria-hidden="true" className="size-5 dark:hidden" />
+      <Moon aria-hidden="true" className="hidden size-5 dark:block" />
     </Picker>
   );
 }
