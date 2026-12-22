@@ -48,14 +48,16 @@ La **Calendarul instruirii**, alegi **Prima lună**, **Zilele lunii** între 1 �
 
 Programul SU este separat de cel SSM. Cât timp nu este salvat, formularul pornește cu durata minimă de 2 ore (OMAI 712/2005, art. 21), cu intervale de 3 luni la execuție și 6 luni la personalul tehnico-administrativ, și cu calendarul de la **Instruire SSM**. Nimic nu se salvează până apeși **Salvează programul**.
 
-Pentru fiecare categorie cu posturi alegi un interval între 1 și 6 luni. Legea stabilește intervalele după felul muncii (OMAI 712/2005, art. 26):
+Pentru fiecare categorie cu posturi alegi un [interval între 1 și 6 luni](#intervalul-instruirii-su). Durata se alege între 2 și 8 ore. Programul intră în decizia **1.2**, în tematica **3.1** și în [graficul anual de instruire (3.2)](/clienti/documente-su/#graficele-32-și-54).
+
+### Intervalul instruirii SU
+
+Legea stabilește intervalele după felul muncii (OMAI 712/2005, art. 26):
 
 - cel mult o lună (30 de zile), pentru personalul de execuție sau operativ care sprijină serviciile de urgență;
 - 1–3 luni, pentru cel care lucrează nemijlocit cu aparate, mașini, utilaje și instalații tehnologice și pentru analiști, cercetători și personalul din laboratoare;
 - 3–6 luni, pentru personalul auxiliar din producție, control tehnic, cercetare, proiectare, întreținere și reparații, investiții și transporturi și pentru cel din instituțiile publice;
 - 1–6 luni, pentru personalul auxiliar cu atribuții de organizare, conducere și control, pentru conducerea firmei sau a instituției și pentru personalul autorităților publice și al instituțiilor statului.
-
-Durata se alege între 2 și 8 ore. Programul intră în decizia **1.2**, în tematica **3.1** și în [graficul anual de instruire (3.2)](/clienti/documente-su/#graficele-32-și-54).
 
 ## Fumat și deșeuri
 

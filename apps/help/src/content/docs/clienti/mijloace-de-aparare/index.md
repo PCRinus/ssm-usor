@@ -47,7 +47,7 @@ Adaugă fiecare stingător pe un rând separat, cu datele lui de service. Aplica
 Documentele SU cer cel puțin un stingător la fiecare punct de lucru activ cu activitate. Dacă ștergi ultimul stingător al unui loc de muncă, setul SU nu se mai poate genera. Sub tabel apare minimul orientativ din anexa 6, care este doar o indicație (vezi [Norma de dotare cu stingătoare](/clienti/detalii/puncte-de-lucru/#norma-de-dotare-cu-stingătoare)).
 
 - Din **Anul fabricației** reiese anul scoaterii din uz în graficele **5.4** (vezi [Graficele (3.2 și 5.4)](/clienti/documente-su/#graficele-32-și-54)).
-- La **Următorul service**, scrie data următoarei verificări. Un termen trecut apare **depășit** aici și în **Ce e de făcut** pe pagina clientului.
+- **Următorul service** este ziua până la care trebuie făcut service-ul. Un termen trecut apare **depășit** aici și în **Ce e de făcut** pe pagina clientului.
 
 Tot aici adaugi alte mijloace: **Ladă cu nisip**, **Pichet de incendiu**, **Pătură antifoc** sau **Alt mijloc**.
 
