@@ -1,6 +1,11 @@
+import { msg } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react/macro';
+import { useFileLink } from '@ssm-usor/api-http/file-link';
 
+import { getPortalSigningAgreement, getPortalSigningAgreementLink } from '@/api/generated/api';
+import { type DocumentOpening, usePreview } from '@/components/use-preview';
 import { romanianDayOf, useFormatDate } from '@/lib/format';
+import { useApiRequest } from '@/lib/request';
 
 import { awaitsEmployee, type OwnAgreementState } from './signing-items';
 
@@ -12,6 +17,36 @@ export function ownAgreementReading({ agreement, unavailable }: OwnAgreementStat
     // The agreement in force stays the worker's to read while a newer text awaits a signature.
     signedAt: agreement?.employerSignedAt ?? agreement?.employeeSignedAt ?? null,
   };
+}
+
+/** The text that awaits the worker's signature, drawn up when it is opened. */
+export function useOwnAgreementPreview(participantId: string) {
+  const { t } = useLingui();
+  const apiRequest = useApiRequest();
+  return usePreview({
+    load: () => getPortalSigningAgreement(participantId, apiRequest),
+    title: t`Actul adițional privind semnarea electronică`,
+    pending: t`Se pregătește documentul…`,
+    failureOf: () => msg`Nu am putut deschide documentul. Încearcă din nou.`,
+  });
+}
+
+export function useOwnAgreementOpening(
+  participantId: string,
+  state: OwnAgreementState
+): DocumentOpening | null {
+  const apiRequest = useApiRequest();
+  const { readable, signedAt } = ownAgreementReading(state);
+  const preview = useOwnAgreementPreview(participantId);
+  const link = useFileLink({
+    queryKey: ['signing-agreement-link', participantId, 'own', signedAt],
+    load: (signal) => getPortalSigningAgreementLink(participantId, { ...apiRequest, signal }),
+    enabled: signedAt !== null,
+    apiRequest,
+    disposition: 'inline',
+  });
+  if (!readable) return null;
+  return signedAt === null ? preview : { kind: 'link', link };
 }
 
 export function useOwnAgreementText({ agreement, unavailable }: OwnAgreementState) {

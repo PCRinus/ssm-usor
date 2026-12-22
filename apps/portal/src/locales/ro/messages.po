@@ -294,9 +294,9 @@ msgstr "Actul adițional nu mai așteaptă semnătura ta: a fost semnat sau schi
 msgid "Actul adițional nu poate fi întocmit încă: lipsesc date ale firmei pe care le completează specialistul."
 msgstr "Actul adițional nu poate fi întocmit încă: lipsesc date ale firmei pe care le completează specialistul."
 
-#: src/features/documents/agreement-row.tsx
 #: src/features/signing/agreement-pdf-button.tsx
 #: src/features/signing/agreement-section.tsx
+#: src/features/signing/own-agreement.ts
 msgid "Actul adițional privind semnarea electronică"
 msgstr "Actul adițional privind semnarea electronică"
 
@@ -1047,6 +1047,7 @@ msgid "Descarcă tot"
 msgstr "Descarcă tot"
 
 #: src/features/signing/agreement-pdf-button.tsx
+#: src/features/signing/agreement-section.tsx
 #: src/features/tests/study-card.tsx
 #: src/features/training/training-sheets.tsx
 msgid "Deschide PDF"
@@ -1745,8 +1746,8 @@ msgstr "Nu am putut citi alegerile tale."
 msgid "Nu am putut citi buletinul. Completează datele de mână."
 msgstr "Nu am putut citi buletinul. Completează datele de mână."
 
-#: src/features/documents/agreement-row.tsx
 #: src/features/signing/agreement-pdf-button.tsx
+#: src/features/signing/own-agreement.ts
 msgid "Nu am putut deschide documentul. Încearcă din nou."
 msgstr "Nu am putut deschide documentul. Încearcă din nou."
 
@@ -2286,8 +2287,8 @@ msgstr "Se încarcă…"
 msgid "Se întocmește după prima instruire {label}."
 msgstr "Se întocmește după prima instruire {label}."
 
-#: src/features/documents/agreement-row.tsx
 #: src/features/signing/agreement-pdf-button.tsx
+#: src/features/signing/own-agreement.ts
 msgid "Se pregătește documentul…"
 msgstr "Se pregătește documentul…"
 
@@ -2744,7 +2745,6 @@ msgstr "Versiunea actualizată așteaptă semnătura ta."
 msgid "Versiunea portalului: {version}, commit {commitSha}"
 msgstr "Versiunea portalului: {version}, commit {commitSha}"
 
-#: src/features/signing/agreement-pdf-button.tsx
 #: src/features/signing/signing-item-view.tsx
 msgid "Vezi"
 msgstr "Vezi"
@@ -2753,10 +2753,9 @@ msgstr "Vezi"
 msgid "Vezi actul adițional"
 msgstr "Vezi actul adițional"
 
-#. placeholder {0}: item.employeeName
 #: src/features/signing/signing-item-view.tsx
-msgid "Vezi actul adițional: {0}"
-msgstr "Vezi actul adițional: {0}"
+msgid "Vezi actul adițional: {employeeName}"
+msgstr "Vezi actul adițional: {employeeName}"
 
 #: src/features/signing/signing-page.tsx
 msgid "Vezi mai jos de ce."

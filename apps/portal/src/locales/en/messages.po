@@ -294,9 +294,9 @@ msgstr "The addendum no longer waits for your signature: it was signed or change
 msgid "Actul adițional nu poate fi întocmit încă: lipsesc date ale firmei pe care le completează specialistul."
 msgstr "The addendum cannot be drawn up yet: some company details the specialist fills in are missing."
 
-#: src/features/documents/agreement-row.tsx
 #: src/features/signing/agreement-pdf-button.tsx
 #: src/features/signing/agreement-section.tsx
+#: src/features/signing/own-agreement.ts
 msgid "Actul adițional privind semnarea electronică"
 msgstr "Electronic signing addendum"
 
@@ -1047,6 +1047,7 @@ msgid "Descarcă tot"
 msgstr "Download all"
 
 #: src/features/signing/agreement-pdf-button.tsx
+#: src/features/signing/agreement-section.tsx
 #: src/features/tests/study-card.tsx
 #: src/features/training/training-sheets.tsx
 msgid "Deschide PDF"
@@ -1745,8 +1746,8 @@ msgstr "We could not read your choices."
 msgid "Nu am putut citi buletinul. Completează datele de mână."
 msgstr "We could not read the ID card. Enter the details manually."
 
-#: src/features/documents/agreement-row.tsx
 #: src/features/signing/agreement-pdf-button.tsx
+#: src/features/signing/own-agreement.ts
 msgid "Nu am putut deschide documentul. Încearcă din nou."
 msgstr "We could not open the document. Try again."
 
@@ -2286,8 +2287,8 @@ msgstr "Loading…"
 msgid "Se întocmește după prima instruire {label}."
 msgstr "Drawn up after the first {label} training."
 
-#: src/features/documents/agreement-row.tsx
 #: src/features/signing/agreement-pdf-button.tsx
+#: src/features/signing/own-agreement.ts
 msgid "Se pregătește documentul…"
 msgstr "Preparing the document…"
 
@@ -2744,7 +2745,6 @@ msgstr "The updated version awaits your signature."
 msgid "Versiunea portalului: {version}, commit {commitSha}"
 msgstr "Portal version: {version}, commit {commitSha}"
 
-#: src/features/signing/agreement-pdf-button.tsx
 #: src/features/signing/signing-item-view.tsx
 msgid "Vezi"
 msgstr "View"
@@ -2753,10 +2753,9 @@ msgstr "View"
 msgid "Vezi actul adițional"
 msgstr "View the addendum"
 
-#. placeholder {0}: item.employeeName
 #: src/features/signing/signing-item-view.tsx
-msgid "Vezi actul adițional: {0}"
-msgstr "View the addendum: {0}"
+msgid "Vezi actul adițional: {employeeName}"
+msgstr "View the addendum: {employeeName}"
 
 #: src/features/signing/signing-page.tsx
 msgid "Vezi mai jos de ce."

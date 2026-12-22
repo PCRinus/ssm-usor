@@ -1,17 +1,20 @@
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useFileLink } from '@ssm-usor/api-http/file-link';
-import { Button } from '@ssm-usor/ui/components/button';
+import { Button, buttonVariants } from '@ssm-usor/ui/components/button';
+import { cn } from '@ssm-usor/ui/lib/utils';
+import { LoaderCircle } from 'lucide-react';
 import { useId, useState } from 'react';
 
-import { getPortalTestSheetLink } from '@/api/generated/api';
-import { FileLinkButton } from '@/components/file-link-button';
+import { getPortalEmployeeSigningAgreementLink, getPortalTestSheetLink } from '@/api/generated/api';
+import { OpeningFailure, OpeningTrigger } from '@/components/document-opening';
+import type { DocumentOpening } from '@/components/use-preview';
 import type { Participation } from '@/features/participation/participation-context';
 import { useFormatDuration } from '@/lib/format';
 import { useApiRequest } from '@/lib/request';
 
-import { AgreementPdfButton } from './agreement-pdf-button';
+import { useOwnAgreementPreview } from './own-agreement';
 import { useRequestDocument } from './request-document';
-import type { PortalSignatureRequest, SigningItem } from './signing-items';
+import type { AgreementItem, PortalSignatureRequest, SigningItem } from './signing-items';
 
 const viewClass = 'h-12 min-w-14 px-2 text-[0.9375rem] underline';
 
@@ -25,19 +28,10 @@ export function SigningItemView({
   const { t } = useLingui();
   const documentOf = useRequestDocument();
   if (item.kind === 'agreement') {
-    return (
-      <AgreementPdfButton
-        participation={participation}
-        party={item.party}
-        employeeId={item.employeeId}
-        signedAt={item.party === 'employer' ? item.employeeSignedAt : null}
-        className={viewClass}
-        viewLabel={
-          item.party === 'employer'
-            ? t`Vezi actul adițional: ${item.employeeName}`
-            : t`Vezi actul adițional`
-        }
-      />
+    return item.party === 'employer' ? (
+      <EmployerAgreement participantId={participation.participantId} item={item} />
+    ) : (
+      <OwnAgreement participantId={participation.participantId} />
     );
   }
   const { request } = item;
@@ -53,6 +47,65 @@ export function SigningItemView({
   }
   if (request.record || request.testSheet) return <Details request={request} title={title} />;
   return null;
+}
+
+function ViewDocument({
+  opening,
+  label,
+  testId,
+}: {
+  opening: DocumentOpening;
+  label: string;
+  testId: string;
+}) {
+  return (
+    <>
+      <OpeningTrigger
+        opening={opening}
+        label={label}
+        testId={testId}
+        className={cn(buttonVariants({ variant: 'link' }), viewClass)}
+      >
+        {opening.kind === 'drawn' && opening.busy ? (
+          <LoaderCircle aria-hidden="true" className="animate-spin" />
+        ) : (
+          <Trans>Vezi</Trans>
+        )}
+      </OpeningTrigger>
+      <OpeningFailure opening={opening} className="col-span-full px-4 pb-3" />
+    </>
+  );
+}
+
+function OwnAgreement({ participantId }: { participantId: string }) {
+  const { t } = useLingui();
+  const opening = useOwnAgreementPreview(participantId);
+  return <ViewDocument opening={opening} label={t`Vezi actul adițional`} testId="agreement-pdf" />;
+}
+
+function EmployerAgreement({
+  participantId,
+  item: { employeeId, employeeName, employeeSignedAt },
+}: {
+  participantId: string;
+  item: Extract<AgreementItem, { party: 'employer' }>;
+}) {
+  const { t } = useLingui();
+  const apiRequest = useApiRequest();
+  const link = useFileLink({
+    queryKey: ['signing-agreement-link', participantId, employeeId, employeeSignedAt],
+    load: (signal) =>
+      getPortalEmployeeSigningAgreementLink(participantId, employeeId, { ...apiRequest, signal }),
+    apiRequest,
+    disposition: 'inline',
+  });
+  return (
+    <ViewDocument
+      opening={{ kind: 'link', link }}
+      label={t`Vezi actul adițional: ${employeeName}`}
+      testId="agreement-pdf"
+    />
+  );
 }
 
 function OwnTestSheet({
@@ -71,17 +124,7 @@ function OwnTestSheet({
     apiRequest,
     disposition: 'inline',
   });
-  return (
-    <FileLinkButton
-      variant="link"
-      className={viewClass}
-      link={link}
-      aria-label={label}
-      data-testid="signing-item-view"
-    >
-      <Trans>Vezi</Trans>
-    </FileLinkButton>
-  );
+  return <ViewDocument opening={{ kind: 'link', link }} label={label} testId="signing-item-view" />;
 }
 
 function Details({ request, title }: { request: PortalSignatureRequest; title: string }) {
