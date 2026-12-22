@@ -1436,7 +1436,9 @@ evidence. A correction is a new draft revision of the same document.
 is read by members under `built-in/` and under their own organization, and written only with
 the secret key. In `documents`, a member reads everything under their organization's folder
 and can upload, replace, or delete a file only where a draft revision of their organization
-says it lives (`is_draft_document_path`). Issuing a revision therefore locks its file as
+says it lives (`is_draft_document_path`). That function and `is_readable_document_path` decide
+only among the revisions `private.document_revisions_near_path` finds for the path through the
+unique indexes, so a new kind of path in either rule must be found there too. Issuing a revision therefore locks its file as
 well as its row, and tenancy and impersonation apply to files exactly as they do to rows,
 because the policies use `current_organization_id()`. Every file of `documents` is under its
 organization, the signing evidence too (`<organization>/signed-sheets/…`, `…/test-sheets/…`,
