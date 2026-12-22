@@ -100,7 +100,7 @@ Când scurtează ziua de lucru sau întrerupe colectiv lucrul, angajatorul stabi
 - **cu recuperare în următoarele 6 luni**: salariații își păstrează drepturile salariale avute anterior;
 - **fără recuperare**: salariații primesc drepturile salariale proporțional cu timpul efectiv lucrat.
 
-La fel stabilesc aceste modalități, după caz, ordonatorii de credite sau conducătorii instituțiilor finanțate din fonduri extrabugetare.
+Varianta o stabilesc, după caz, și ordonatorii de credite sau conducătorii instituțiilor finanțate din fonduri extrabugetare.
 
 Pe durata întreruperii colective, contractele individuale de muncă **se mențin**, iar perioada este **vechime în muncă** (art. 9).
 
