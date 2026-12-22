@@ -95,7 +95,7 @@ const voidReasonLabels: Record<SignatureVoidReason, string> = {
   paper: 'trecută pe hârtie',
   signer_left: 'semnatarul nu mai face parte din client sau din organizație',
   archived: 'clientul a fost arhivat',
-  withdrawn: 'salariatul a revenit la semnarea de mână',
+  withdrawn: 'lucrătorul a revenit la semnarea de mână',
   signed_on_paper: 'semnată pe hârtie',
 };
 

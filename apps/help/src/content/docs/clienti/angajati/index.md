@@ -41,7 +41,7 @@ Adaugă lucrătorii [din formular](/clienti/angajati/adaugare-si-editare/) sau, 
 
 ## Starea instruirii
 
-Fiecare lucrător actual are o stare pentru SSM și una pentru SU. Aplicația o calculează din instruirile înregistrate și din [termenul următoarei instruiri](/clienti/angajati/instruire-si-teste/#termenul-următoarei-instruiri).
+Fiecare lucrător actual are o stare pentru SSM și una pentru SU. Aplicația o calculează din instruirile înregistrate și din [termenul următoarei instruiri](/clienti/angajati/instruire/#termenul-următoarei-instruiri).
 
 - **Neinstruit**: nu este înregistrată nicio instruire la angajare în acel domeniu, nici introductiv-generală, nici la locul de muncă.
 - **La zi**: mai sunt mai mult de 30 de zile până la termen.
@@ -52,11 +52,11 @@ După instruirea la angajare, un lucrător fără interval de instruire apare to
 
 ## Starea testării
 
-Starea spune dacă lucrătorul are de dat un test, separat pentru SSM și pentru SU. Vezi și [când are lucrătorul de dat un test](/clienti/angajati/instruire-si-teste/#când-îl-așteaptă-un-test).
+Starea spune dacă lucrătorul are de dat un test, separat pentru SSM și pentru SU. Vezi și [când are lucrătorul de dat un test](/clienti/angajati/teste/#când-îl-așteaptă-un-test).
 
 - **Fără test**: nu este înregistrată instruirea după care se dă testul la angajare: introductiv-generală pentru SSM, la locul de muncă pentru SU.
 - **De susținut**: instruirea este înregistrată, iar testul la angajare nu este promovat. Lucrătorul îl dă în portal sau pe hârtie.
-- **Neverificat pe fișă**: instruirea este transcrisă de pe fișa pe hârtie, iar testul dat după ea nu este înregistrat. Lucrătorul nu are de dat un test în portal. Dacă pe original scrie că testul a fost promovat, [înregistrează rezultatul](/clienti/angajati/instruire-si-teste/#rezultatul-de-pe-hârtie).
+- **Neverificat pe fișă**: instruirea este transcrisă de pe fișa pe hârtie, iar testul dat după ea nu este înregistrat. Lucrătorul nu are de dat un test în portal. Dacă pe original scrie că testul a fost promovat, [înregistrează rezultatul](/clienti/angajati/teste/#rezultatul-de-pe-hârtie).
 - **Promovat**: lucrătorul a promovat testul. Pentru SU, starea ține 12 luni de la ultimul test promovat.
 - **Anual scadent**: apare doar la SU, când au trecut 12 luni de la ultimul test promovat. Rămâne până când lucrătorul promovează testul anual.
 

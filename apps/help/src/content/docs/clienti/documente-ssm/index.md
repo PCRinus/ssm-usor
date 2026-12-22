@@ -68,7 +68,7 @@ Fiecare anexă cuprinde:
 - rolurile deținute de lucrătorii postului, cu numele lor: conducător al locului de muncă, prim ajutor, pericol grav și iminent (1.4) și reprezentant al lucrătorilor (1.5). Reprezentantul apare doar cât timp setul cuprinde decizia **1.5**. Cine are două roluri apare la amândouă.
 - răspunderea pentru neîndeplinirea lor.
 
-O regulă proprie unui post o pui într-o instrucțiune proprie aplicată postului, nu în documentul **13**. Documentul **13** nu se modifică în editor și nu are **Modifică documentul emis**. Schimbă datele, alege **Generează din nou**, apoi **Emite**. [Fișa de luare la cunoștință a atribuțiilor SSM](/clienti/angajati/instruire-si-teste/#fișa-de-luare-la-cunoștință-a-atribuțiilor-ssm) se face din ultimul document **13** emis.
+O regulă proprie unui post o pui într-o instrucțiune proprie aplicată postului, nu în documentul **13**. Documentul **13** nu se modifică în editor și nu are **Modifică documentul emis**. Schimbă datele, alege **Generează din nou**, apoi **Emite**. [Fișa de luare la cunoștință a atribuțiilor SSM](/clienti/angajati/fise-si-atributii/#fișa-de-luare-la-cunoștință-a-atribuțiilor-ssm) se face din ultimul document **13** emis.
 
 ## Fișele factorilor de risc profesional
 

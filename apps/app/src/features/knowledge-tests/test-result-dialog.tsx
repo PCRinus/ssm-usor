@@ -319,7 +319,6 @@ function ResultForm({
               id="test-result-examiner-name"
               label="Examinatorul"
               mark={fromPaper ? 'optional' : 'required'}
-              help="angajati.examinator"
               error={errors.examinerName}
             >
               <Input
@@ -339,7 +338,6 @@ function ResultForm({
               id="test-result-examiner-job-title"
               label="Funcția"
               mark={fromPaper ? 'optional' : 'required'}
-              help="angajati.examinator"
               error={errors.examinerJobTitle}
             >
               <Input

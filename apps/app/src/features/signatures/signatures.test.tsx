@@ -648,7 +648,7 @@ describe("a record's signatures", () => {
         .getAllByTestId('signature-slot')
         .map((item) => item.textContent)
     ).toEqual([
-      'InstruitAnulatMotiv: salariatul a revenit la semnarea de mână',
+      'InstruitAnulatMotiv: lucrătorul a revenit la semnarea de mână',
       'InstructorAnulatMotiv: instruirea a fost modificată',
       'VerificatorAnulatMotiv: Data greșită',
     ]);

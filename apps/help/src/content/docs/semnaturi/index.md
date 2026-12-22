@@ -35,7 +35,7 @@ Pagina arată doar semnăturile tale, nu și pe ale lucrătorilor ori colegilor,
 
 Raportul semestrial pentru ITM apare pe un rând propriu când un admin pornește semnarea și te alege semnatar. Îl semnezi cu același cod ca instruirile (vezi [Raportul semestrial pentru ITM](/organizatie/raport-itm/#semnarea-și-trimiterea)).
 
-Când un lucrător nu are actul adițional semnat, rândul arată un avertisment, cum ar fi **Act adițional nesemnat** sau **Act adițional așteaptă angajatorul**. Avertismentul nu blochează semnarea: discută cu clientul înainte să semnezi (vezi [Actul adițional privind semnarea electronică](/clienti/angajati/portal-si-act-aditional/)).
+Când un lucrător nu are actul adițional semnat, rândul arată un avertisment, cum ar fi **Act adițional nesemnat** sau **Act adițional așteaptă angajatorul**. Avertismentul nu blochează semnarea: discută cu clientul înainte să semnezi (vezi [Actul adițional privind semnarea electronică](/clienti/angajati/act-aditional/)).
 
 Caută după numele unui lucrător, nu după CNP. Filtrele, ordonarea și păstrarea selecției între pagini urmează [Căutarea, filtrele și ordinea](/cum-functioneaza/cautare/).
 
@@ -60,7 +60,7 @@ Lucrătorul își semnează rubrica **Instruit** în portal. Rubrica **Admite la
 
 Codul semnează exact lista afișată când l-ai cerut. Cererile apărute după aceea se semnează cu un cod nou.
 
-Semnătura este o semnătură electronică avansată: este legată doar de tine, te identifică și o creezi cu un cod pe care îl primești doar tu. Orice modificare ulterioară a fișei poate fi detectată (Regulamentul (UE) 910/2014, art. 26). Angajatorul stabilește în regulamentul intern dacă fișele se semnează electronic (HG 1425/2006, art. 81 alin. (3¹)). În documentația SSM, semnarea electronică este stabilită prin [anexa 15 la regulamentul intern](/clienti/angajati/portal-si-act-aditional/#anexa-15-la-regulamentul-intern).
+Semnătura este o semnătură electronică avansată: este legată doar de tine, te identifică și o creezi cu un cod pe care îl primești doar tu. Orice modificare ulterioară a fișei poate fi detectată (Regulamentul (UE) 910/2014, art. 26). Angajatorul stabilește în regulamentul intern cum se semnează fișele (HG 1425/2006, art. 81 alin. (3¹)). În documentația SSM, semnarea electronică este stabilită prin [anexa 15 la regulamentul intern](/clienti/angajati/act-aditional/#anexa-15-la-regulamentul-intern).
 
 ## Cel mult 30 de semnături cu un cod
 
@@ -78,4 +78,4 @@ O cerere dispare de pe pagina ta când:
 
 ## Unde ajunge semnătura
 
-Semnătura unei instruiri ajunge pe fișa individuală a lucrătorului, în tabul **Instruire SSM** sau **Instruire SU**, la **Originalele** (vezi [Copia de citire și originalele](/clienti/angajati/instruire-si-teste/#copia-de-citire-și-originalele)). Semnătura de examinator ajunge pe fișa de test, sub rezultatul testului, în același tab.
+Semnătura unei instruiri ajunge pe fișa individuală a lucrătorului, în tabul **Instruire SSM** sau **Instruire SU**, la **Originalele** (vezi [Copia de citire și originalele](/clienti/angajati/fise-si-atributii/#copia-de-citire-și-originalele)). Semnătura de examinator ajunge pe fișa de test, sub rezultatul testului, în același tab.
