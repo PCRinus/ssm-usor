@@ -13,7 +13,6 @@ import { ChevronDown, ChevronLeft, ChevronRight, Megaphone } from 'lucide-react'
 import type { Release } from '@/api/generated/api';
 import { openedHere } from '@/app/opener';
 import { EmptyState } from '@/components/empty-state';
-import { HelpLink } from '@/components/help-link';
 
 import { InlineMarkdown } from './inline-markdown';
 import {
@@ -201,10 +200,7 @@ export function UpdatesPage({ month }: { month?: string }) {
   return (
     <div data-testid="updates-page" className="mx-auto grid w-full max-w-[860px] gap-5 sm:gap-7">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
-        <div className="flex items-center gap-1.5">
-          <h1 className="text-[26px] font-bold tracking-[-0.02em] sm:text-[28px]">Actualizări</h1>
-          <HelpLink topic="actualizari.lista" label="Ajutor: Actualizări" />
-        </div>
+        <h1 className="text-[26px] font-bold tracking-[-0.02em] sm:text-[28px]">Actualizări</h1>
         {shown && (
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             {unreadCount > 0 && (
