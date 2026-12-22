@@ -205,7 +205,7 @@ export function PositionInstructionsCard({
   return (
     <SectionCard
       id={id}
-      help="instructiuni.aplicare"
+      help={domain === 'ssm' ? 'instructiuni.aplicare' : undefined}
       data-testid={testId('card')}
       title={
         <span>

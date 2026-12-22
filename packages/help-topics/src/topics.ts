@@ -1237,17 +1237,17 @@ export const helpTopics = {
     title: 'Instrucțiuni proprii',
     heading: 'Aplicarea la posturi',
   },
+  'instructiuni.arhivare': {
+    path: '/instructiuni/',
+    anchor: 'arhivarea-și-schimbarea-domeniului',
+    title: 'Instrucțiuni proprii',
+    heading: 'Arhivarea și schimbarea domeniului',
+  },
   'instructiuni.biblioteca': {
     path: '/instructiuni/',
     anchor: 'ipssm-și-ipsu',
     title: 'Instrucțiuni proprii',
     heading: 'IPSSM și IPSU',
-  },
-  'instructiuni.ce-este': {
-    path: '/instructiuni/',
-    anchor: 'ce-este-o-instrucțiune-proprie',
-    title: 'Instrucțiuni proprii',
-    heading: 'Ce este o instrucțiune proprie',
   },
   'instructiuni.din-import': {
     path: '/instructiuni/',
@@ -1272,12 +1272,6 @@ export const helpTopics = {
     anchor: 'numele-unui-client-în-text',
     title: 'Instrucțiuni proprii',
     heading: 'Numele unui client în text',
-  },
-  'instructiuni.pornire-existenta': {
-    path: '/instructiuni/',
-    anchor: 'pornești-de-la-o-instrucțiune-existentă',
-    title: 'Instrucțiuni proprii',
-    heading: 'Pornești de la o instrucțiune existentă',
   },
   'instructiuni.tiparire': {
     path: '/instructiuni/',
@@ -1813,12 +1807,6 @@ export const helpTopics = {
     anchor: 'minimum-zece-întrebări-active',
     title: 'Teste',
     heading: 'Minimum zece întrebări active',
-  },
-  'teste.pagina': {
-    path: '/teste/',
-    anchor: 'pagina-teste',
-    title: 'Teste',
-    heading: 'Pagina Teste',
   },
   'teste.predefinite-si-proprii': {
     path: '/teste/',
