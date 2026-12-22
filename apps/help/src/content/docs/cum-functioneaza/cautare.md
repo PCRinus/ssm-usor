@@ -97,12 +97,12 @@ Excepții:
 
 ## Cum se ordonează listele
 
-Cele mai multe liste se ordonează după o singură coloană odată. Apasă pe titlul unei coloane ca să ordonezi lista crescător: de la A la Z, de la cel mai mic număr, de la cea mai veche dată sau de la starea cea mai urgentă. Apasă din nou ca să inversezi ordinea.
+Cele mai multe liste se ordonează după o singură coloană odată. De obicei, prima apăsare pe titlul unei coloane ordonează lista crescător: de la A la Z, de la cel mai mic număr, de la cea mai veche dată sau de la starea cea mai urgentă. În câteva coloane, cum sunt **Adăugat**, **Folosită la** și **Nivel global**, prima apăsare pune întâi valorile cele mai mari sau cele mai recente. Apasă din nou ca să inversezi ordinea.
 
-Liste cu reguli diferite:
+## Liste care se ordonează altfel
 
 - Fără ordonare pe coloane: **Radar**, care are [ordinea lui](/oferte/radar/#ordinea-din-listă), **Accidente de muncă**, **Puncte de lucru**, **Persoane responsabile**, tabul **Încheiate** din **Importuri AI** și **Documente de actualizat** din **Legislație**.
 - **Planuri de evacuare** se ordonează doar după **Ultima modificare**. Inițial vezi cele mai recente primele.
-- **Legislație** arată inițial actele **În analiză** primele, apoi pe celelalte după nume. După ce apeși pe o coloană, lista se ordonează după acea coloană.
+- **Legislație** arată inițial actele **În analiză** primele, apoi pe celelalte după nume.
 - **Factori de risc** dintr-o evaluare revine la ordinea pe componente la a treia apăsare pe aceeași coloană.
 - **Echipă** ordonează doar membrii. Invitațiile rămân mereu sub ei.
