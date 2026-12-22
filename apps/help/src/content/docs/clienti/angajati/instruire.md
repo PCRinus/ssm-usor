@@ -67,10 +67,12 @@ Termenul este ultima zi până la care lucrătorul trebuie instruit din nou. Apl
 
 Intervalul vine din locuri diferite în cele două domenii:
 
-- **SSM**: intervalul propriu al postului, dacă există, sau intervalul din programul de instruire al clientului pentru categoria de personal a postului.
-- **SU**: întotdeauna intervalul din programul de instruire SU al clientului, pentru categoria de personal a postului. Un post nu are interval propriu pentru SU.
+- **SSM**: intervalul propriu al postului, dacă există, sau intervalul din [programul de instruire SSM](/clienti/instruire/#instruire-ssm) al clientului pentru categoria de personal a postului.
+- **SU**: întotdeauna intervalul din [programul de instruire SU](/clienti/instruire/#instruire-su) al clientului, pentru categoria de personal a postului. Un post nu are interval propriu pentru SU.
 
-În SSM, intervalul se stabilește prin programul de instruire-testare și este de cel mult 6 luni. Pentru personalul tehnico-administrativ este de cel mult 12 luni (HG 1425/2006, art. 96 alin. (2), (2¹) și (3)). Dacă intervalul apare **Nestabilit**, apasă **Stabilește intervalul** ca să îl completezi în pagina **Program de instruire și responsabili** a clientului.
+În SSM, intervalul se stabilește prin programul de instruire-testare (HG 1425/2006, art. 96 alin. (2)). Intervalele maxime din lege sunt la programele de mai sus.
+
+Dacă intervalul apare **Nestabilit**, apasă **Stabilește intervalul** ca să îl completezi în pagina **Program de instruire și responsabili** a clientului.
 
 ## Înregistrarea unei instruiri
 

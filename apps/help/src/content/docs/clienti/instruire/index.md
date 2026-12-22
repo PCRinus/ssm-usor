@@ -42,7 +42,7 @@ Alegi intervalul instruirii periodice pentru fiecare categorie de personal în c
 
 Intervalul maxim este de 6 luni pentru personalul de execuție și de 12 luni pentru personalul tehnico-administrativ (HG 1425/2006, art. 96 alin. (2¹) și alin. (3)). Poți alege mai des. Un post cu interval propriu stabilit în **Posturi și riscuri** apare sub **Posturi cu alt interval**.
 
-La **Calendarul instruirii**, alegi **Prima lună**, **Zilele lunii** între 1 și 31 și **Durata unei instruiri, în minute**: 60, 90 sau 120, cel puțin o oră (HG 1425/2006, art. 80¹). Pentru o singură zi, scrie aceeași zi în ambele câmpuri. Programul intră în decizia **1.1** și în tematica **4.1** și stabilește [termenul următoarei instruiri](/clienti/angajati/instruire-si-teste/#termenul-următoarei-instruiri).
+La **Calendarul instruirii**, alegi **Prima lună**, **Zilele lunii** între 1 și 31 și **Durata unei instruiri, în minute**: 60, 90 sau 120, cel puțin o oră (HG 1425/2006, art. 80¹). Pentru o singură zi, scrie aceeași zi în ambele câmpuri. Programul intră în decizia **1.1** și în tematica **4.1** și stabilește [termenul următoarei instruiri](/clienti/angajati/instruire/#termenul-următoarei-instruiri).
 
 ## Instruire SU
 
