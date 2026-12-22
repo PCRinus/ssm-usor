@@ -38,13 +38,21 @@ A field whose section could only repeat its label gets no section.
 
 A form starts with no "?". One is added only where a specialist who knows the trade would still stop:
 
-- **The field asks for something from our own model**, which the trade does not name that way or splits differently: „Post de lucru” beside „Funcția din contract”.
-- **The field is complex**: it raises several questions, or its answer decides something the screen does not show, such as who investigates an accident.
+- **It comes from our own model**: the app asks for or shows something the trade does not name that way or splits differently. „Post de lucru” beside „Funcția din contract”; a status or a number the app works out, such as „Neverificat pe fișă”.
+- **It is complex**: the field raises several questions, or its answer decides something the screen does not show, such as who investigates an accident.
+- **It asks for a legal judgement**, or belongs to a legal procedure met rarely: „Condiții normale, deosebite sau speciale”, „La sediul social se desfășoară activitate”, the steps of an accident file. The words are the trade's own, but the right answer or the deadline is in the law, and a wrong one costs.
 - **A page, a panel or a group raises several questions.** It gets one "?" on its title, and its plain fields get none.
 
 Every other field goes without, even when it has a section: a name, a date, an address, an email, a note, a field whose hint already says what to write. On the worker form, six are left of the original twenty-seven: the group „Fișa de instruire”, „Post de lucru”, „Funcția din contract”, „Punct de lucru”, „Traseul de deplasare” and „Mijloace de transport”.
 
-**The "?" and the section are two decisions.** A section that answers one of the five questions stays when its "?" goes, with its topic: the reader finds it from the search and from the other articles. A „De ce?” after an error message is not a "?" beside a field, and stays wherever the message does not give the reason. Where the code requires a topic for every field, change that type rather than keep a "?" to satisfy it.
+- **One topic, one "?" on a screen.** County, town and address do not each get the same one, nor does a group and its first field.
+- **The "?" stands where the answer is given**, not again beside the saved value on the page that shows it.
+- **A field left empty that blocks something later** is explained where it blocks, not where it is first asked. A CNP is needed for the occupational-medicine sheet, so the download asks for it.
+- **An action that cannot be undone** says so in its own dialog. A "?" never carries the only warning.
+
+These are not a "?" beside a field, and the rule leaves them alone: a „De ce?” after an error message, which stays wherever the message does not give the reason, and a link in words inside a text, such as „Află mai mult”.
+
+**The "?" and the section are two decisions.** A section that answers one of the five questions stays when its "?" goes, with its topic: the reader finds it from the search and from the other articles. Where the code requires a topic for every field, change that type rather than keep a "?" to satisfy it.
 
 ## Tidy
 
