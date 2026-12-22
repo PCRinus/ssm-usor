@@ -62,16 +62,16 @@ Fișa se întocmește ca PDF la descărcare, din ultimul document 13 emis. O cio
 
 ### Fișa semnată pe hârtie
 
-Fișa atribuțiilor se semnează pe hârtie, chiar și de lucrătorii care semnează electronic instruirile, pentru că [actul adițional](/clienti/angajati/act-aditional/) nu acoperă fișa postului.
+Fișa atribuțiilor se semnează pe hârtie, chiar și de lucrătorii care semnează electronic instruirile, pentru că [actul adițional](/clienti/angajati/act-aditional/) nu acoperă această fișă.
 
 1. Apasă **Descarcă fișa pentru semnare pe hârtie** și dă-o lucrătorului la semnat.
 2. Apasă **Înregistrează fișa semnată pe hârtie…**.
-3. Alege **Data semnării**, cel mult azi și cel devreme ziua emiterii documentului 13.
+3. Alege **Data semnării**. Nu poate fi în viitor și nici înainte de ziua în care a fost emis documentul 13.
 4. Opțional, atașează scanul fișei. Un scan nou se salvează în **Documente**, la lucrător. Nu poți alege fișierul altui lucrător sau o pagină dintr-un import.
 
-Dacă între timp documentul 13 a fost emis din nou ori lucrătorul a schimbat postul, descarcă fișa nouă. O înregistrare greșită o ștergi cu **Șterge înregistrarea…**. Scanul rămâne în **Documente**.
+Dacă între timp documentul 13 a fost emis din nou ori lucrătorul a schimbat postul, aplicația refuză înregistrarea: descarcă fișa nouă. O înregistrare greșită o ștergi cu **Șterge înregistrarea…**. Scanul rămâne în **Documente**.
 
-În lista lucrătorilor, filtrul **Atribuții SSM** îi găsește pe cei de semnat: **Noi, nesemnate** înseamnă **De semnat din nou**, iar **Postul lipsește din doc. 13** arată posturile fără anexă. Fără documentul 13 emis, filtrul nu găsește pe nimeni.
+În lista lucrătorilor, filtrul **Atribuții SSM** are opțiunile **Semnate**, **Nesemnate**, **Noi, nesemnate** și **Postul lipsește din doc. 13**. **Noi, nesemnate** îi arată pe cei cu fișa **De semnat din nou**, iar **Postul lipsește din doc. 13**, pe cei al căror post nu are anexă. Fără documentul 13 emis, filtrul nu găsește pe nimeni.
 
 ### De semnat din nou
 
@@ -85,8 +85,8 @@ Dacă emiți din nou documentul 13 fără să schimbi atribuțiile anexei, fișa
 
 ### Când nu există fișă
 
-- **Documentul 13 nu este emis**: generează-l și emite-l din **Documentație SSM**.
-- **Postul este arhivat**: apasă **Schimbă postul** ca să muți lucrătorul pe un post activ.
-- **Postul este creat după ultima emitere**: generează și emite din nou documentul 13.
+- Documentul 13 nu este emis: generează-l și emite-l din **Documentație SSM**.
+- Postul este arhivat: apasă **Schimbă postul** ca să muți lucrătorul pe un post activ.
+- Postul este creat după ultima emitere: generează și emite din nou documentul 13.
 
 La un client arhivat și la un fost lucrător, nu mai poți descărca fișa pentru semnare și nu mai poți înregistra una nouă. O fișă deja semnată rămâne descărcabilă.

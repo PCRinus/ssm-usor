@@ -51,13 +51,13 @@ Lucrătorii intră în portal ca să își vadă instruirile, să semneze fișel
 
 În portal, lucrătorul își vede instruirile, fișele individuale și datele tipărite pe fișe, își semnează rubricile și susține testele. Nu vede CNP-ul și nici observațiile tale. Pentru ce poate descărca după un accident, vezi [Documentele lucrătorului după un accident](/clienti/accidente-de-munca/dosarul-de-cercetare/#documentele-lucrătorului-după-un-accident).
 
-Lucrătorul intră fără parolă, cu un cod trimis pe email sau prin SMS. Uneori, pagina de conectare cere confirmarea că nu este un program automat.
+Lucrătorul intră fără parolă, cu un cod trimis pe email sau prin SMS. Uneori, pagina de conectare îi cere lucrătorului să confirme că nu este un program automat.
 
-Dreptul de acces la datele personale rămâne neschimbat: lucrătorul îl exercită printr-o cerere către angajator (Regulamentul (UE) 2016/679, art. 15). Pentru opțiunile de confidențialitate din portal, vezi [Analiza utilizării și înregistrarea sesiunilor](/organizatie/setari/#analiza-utilizării-și-înregistrarea-sesiunilor).
+Portalul nu înlocuiește dreptul de acces la datele personale: lucrătorul îl exercită printr-o cerere către angajator (Regulamentul (UE) 2016/679, art. 15). Pentru opțiunile de confidențialitate din portal, vezi [Analiza utilizării și înregistrarea sesiunilor](/organizatie/setari/#analiza-utilizării-și-înregistrarea-sesiunilor).
 
 ## Invitația
 
-Apasă **Invită în portal** pe tabul **Portal** al lucrătorului. Dacă are atât email, cât și telefon, alegi canalul, iar emailul este ales implicit. Lucrătorul primește codurile de conectare la adresa pe care l-ai invitat.
+Apasă **Invită în portal** pe tabul **Portal** al lucrătorului. Dacă are atât email, cât și telefon, alegi canalul, iar emailul este ales implicit. Lucrătorul primește codurile de conectare la adresa la care l-ai invitat.
 
 Pentru restricțiile SMS, numerele din România și perioada de probă, vezi [Codurile de semnare prin SMS](/organizatie/credite-si-sms/#codurile-de-semnare-prin-sms).
 
@@ -73,11 +73,11 @@ Fără email și fără telefon nu poți trimite invitația. Apasă **Adaugă em
 
 ### Invitarea lucrătorilor din fișe
 
-După un import din fișe, secțiunea de pe pagina **Lucrători** oferă butonul **Invită în portal lucrătorii din fișe** cât timp mai există lucrători importați neinvitați. Cu **Ascunde** o ascunzi în browserul curent pentru acel import.
+După un import din fișe, pe pagina **Lucrători** apare butonul **Invită în portal lucrătorii din fișe**, cât timp mai există lucrători importați neinvitați. Cu **Ascunde** nu îl mai vezi pentru acel import, în browserul în care lucrezi.
 
-Lucrătorii cu email sau telefon primesc invitația automat, pe email dacă le au pe amândouă. Pentru cei fără contact, scrie un email sau un telefon din România. Adresele trimise se salvează în datele lucrătorilor, iar o adresă refuzată nu se salvează. Un rând lăsat gol rămâne neinvitat fără să îi oprească pe ceilalți. Foștii lucrători și cei deja invitați sau în portal nu primesc invitație nouă.
+Când trimiți invitațiile, lucrătorii cu email sau telefon o primesc pe a lor, pe email dacă le au pe amândouă. Pentru cei fără contact, scrie un email sau un telefon din România. Adresele trimise se salvează în datele lucrătorilor, iar o adresă refuzată nu se salvează. Un rând lăsat gol rămâne neinvitat fără să îi oprească pe ceilalți. Foștii lucrători și cei deja invitați sau în portal nu primesc invitație nouă.
 
-La prima intrare, lucrătorii văd informarea despre evidența instruirilor, obligație legală a angajatorului, și aleg opțiunile de confidențialitate. Găsesc apoi actul adițional și instruirile viitoare. Instruirile transcrise rămân semnate pe hârtie, doar de citit.
+La prima intrare, lucrătorii citesc informarea despre evidența instruirilor, care este o obligație legală a angajatorului. Apoi aleg opțiunile de confidențialitate și găsesc actul adițional și instruirile de acum înainte. Instruirile transcrise rămân semnate pe hârtie, doar de citit.
 
 ## Revocarea accesului
 

@@ -34,17 +34,19 @@ Secțiunea **Testare** de pe taburile **Instruire SSM** și **Instruire SU** ara
 
 ## Testarea lucrătorului
 
+Un test îl așteaptă pe lucrător după instruirea la angajare și, în SU, în fiecare an. Fără portal, îi înregistrezi rezultatul de pe hârtie.
+
 Pentru semnificația fiecărei stări, vezi [Starea testării](/clienti/angajati/#starea-testării). Întrebările testelor, comune tuturor clienților organizației tale, le gestionezi pe pagina [Teste](/teste/).
 
 ## Când îl așteaptă un test
 
 Un test nu se trimite manual. El îl așteaptă pe lucrător automat, de îndată ce este îndeplinită condiția:
 
-- **Testul la angajare SSM** (TASSM): după ce înregistrezi instruirea introductiv-generală ținută în aplicație, pe care o încheie (HG 1425/2006, art. 89 alin. (1)).
+- **Testul la angajare SSM** (TASSM): după ce înregistrezi instruirea introductiv-generală ținută în aplicație. Testul încheie această instruire (HG 1425/2006, art. 89 alin. (1)).
 - **Testul la angajare SU** (TASU): după ce înregistrezi instruirea la locul de muncă ținută în aplicație. Un singur test acoperă cele două verificări la angajare din OMAI 712/2005 (vezi [Cele trei teste](/teste/#cele-trei-teste)).
-- **Testul anual SU** (TPSU): la 12 luni de la ultimul test SU promovat, până când lucrătorul îl promovează (OMAI 712/2005, art. 30).
+- **Testul anual SU** (TPSU): OMAI 712/2005 cere o verificare anuală pe bază de test, consemnată în fișa individuală (art. 30). Aplicația cere testul la 12 luni de la ultimul test SU promovat, până când lucrătorul îl promovează.
 
-În SSM nu există test periodic. Cât timp testul la angajare nu este promovat, apare un avertisment pe tab, fără să blocheze nimic: admiterea la lucru rămâne decizia angajatorului.
+În SSM nu există test periodic. Cât timp testul la angajare este **De susținut**, pe tab apare un avertisment. Aplicația nu blochează nimic: admiterea la lucru rămâne decizia angajatorului.
 
 ### După o instruire de pe fișa pe hârtie
 
@@ -79,6 +81,6 @@ Dacă aplicația nu are pe cine propune, apare „nenumit încă” și butonul 
 
 ## Fișa de test
 
-Un test promovat în portal generează o **Fișă de test** PDF cu întrebările, răspunsurile alese, scorul și calificativul. O semnează lucrătorul și examinatorul, electronic sau cu **Marchează semnat pe hârtie**. Un rezultat de pe hârtie nu are fișă de test, pentru că semnăturile sunt pe exemplarul tipărit.
+Un test promovat în portal are **Fișa de test**, un PDF cu întrebările, răspunsurile alese, scorul și calificativul. O semnează lucrătorul și examinatorul. Pentru o semnătură de mână, apasă **Marchează semnat pe hârtie**. Un rezultat de pe hârtie nu are fișă de test, pentru că semnăturile sunt pe exemplarul tipărit.
 
 Pe fișa individuală SSM, rezultatele apar în blocul „Rezultatele testărilor”. Pe fișa SU, fiecare test promovat apare ca rând în tabelul instruirilor periodice, de exemplu „Verificare anuală pe bază de test (TPSU): admis”.

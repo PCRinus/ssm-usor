@@ -33,7 +33,7 @@ Un lucrător care pleacă trece la foștii lucrători ai clientului. Instruirile
 
 Apasă **Trece la foști lucrători…** de pe pagina lucrătorului sau din meniul rândului său din listă. Alege **Data încetării**, care nu poate fi înaintea datei angajării, și confirmă cu **Trece la foști**.
 
-Concediile, șomajul tehnic și suspendarea contractului nu sunt plecări: lucrătorul rămâne lucrător actual. Dacă lipsește peste 30 de zile lucrătoare, la revenire înregistrează o [instruire periodică suplimentară](/clienti/angajati/instruire/#instruirea-periodică-suplimentară).
+Concediile, șomajul tehnic și suspendarea contractului nu sunt plecări: lucrătorul rămâne lucrător actual. Dacă un lucrător lipsește peste 30 de zile lucrătoare, la revenire înregistrează o [instruire periodică suplimentară](/clienti/angajati/instruire/#instruirea-periodică-suplimentară).
 
 ## Ce rămâne după plecare
 
@@ -62,7 +62,7 @@ Dacă un fost lucrător revine după o pauză, adaugă-l ca lucrător nou, cu da
 
 Poți scrie același CNP și, dacă clientul o păstrează, aceeași marcă. Ele sunt unice doar printre lucrătorii actuali.
 
-Dacă fostul rând are încă acces la portal, revocă-l pe tabul **Portal** al fostului rând înainte să inviți rândul nou la aceeași adresă (vezi [Revocarea accesului](/clienti/angajati/portal/#revocarea-accesului)).
+Dacă fostul rând are încă acces la portal, revocă accesul pe tabul **Portal** al fostului rând înainte să inviți rândul nou la aceeași adresă (vezi [Revocarea accesului](/clienti/angajati/portal/#revocarea-accesului)).
 
 ## Un lucrător nu se șterge
 

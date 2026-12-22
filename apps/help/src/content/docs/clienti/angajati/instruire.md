@@ -50,7 +50,9 @@ Taburile **Instruire SSM** și **Instruire SU** ale unui lucrător strâng stare
 
 Lista **Instruiri** arată fiecare instruire a lucrătorului în acel domeniu. O instruire cu mai mulți participanți poartă eticheta **Instruire de grup**, care duce la ea pe pagina **Instruiri ținute** a clientului.
 
-Starea semnăturilor poate fi **De semnat**, **Semnată**, când instruirea are semnături electronice și este înghețată, sau **Semnată de mână**. Pe **Instruiri ținute**, **N de semnat** numără rubricile nesemnate ale participanților și fiecare rubrică a instruirii fără semnătură. Intră aici și rubricile fără semnatar, nemarcate pe hârtie sau anulate.
+Pe tabul lucrătorului, semnătura lui apare **De semnat**, **Semnată**, când a semnat în aplicație sau în portal, ori **Semnată de mână**.
+
+Pe **Instruiri ținute**, starea privește toate rubricile instruirii. **Semnată** înseamnă că nu mai este nimic de semnat și că instruirea are semnături electronice. **N de semnat** arată câte rubrici nu sunt încă semnate: câte una pentru fiecare participant, plus rubricile celor care semnează pentru instruire, numărate o singură dată. Intră aici și rubricile fără semnatar, cele semnate de mână dar nemarcate și cele cu semnătura anulată.
 
 Pentru căutarea după numele unui participant, filtre și ordonare, vezi [Căutarea, filtrele și ordinea](/cum-functioneaza/cautare/).
 
@@ -70,7 +72,7 @@ Intervalul vine din locuri diferite în cele două domenii:
 - **SSM**: intervalul propriu al postului, dacă există, sau intervalul din [programul de instruire SSM](/clienti/instruire/#instruire-ssm) al clientului pentru categoria de personal a postului.
 - **SU**: întotdeauna intervalul din [programul de instruire SU](/clienti/instruire/#instruire-su) al clientului, pentru categoria de personal a postului. Un post nu are interval propriu pentru SU.
 
-În SSM, intervalul se stabilește prin programul de instruire-testare (HG 1425/2006, art. 96 alin. (2)). Intervalele maxime din lege sunt la programele de mai sus.
+În SSM, intervalul se stabilește prin programul de instruire-testare (HG 1425/2006, art. 96 alin. (2)). Intervalele maxime din lege sunt în articolul despre program, la linkurile de mai sus.
 
 Dacă intervalul apare **Nestabilit**, apasă **Stabilește intervalul** ca să îl completezi în pagina **Program de instruire și responsabili** a clientului.
 
@@ -100,9 +102,9 @@ Pe fișa SSM, instruirile suplimentare au tabel propriu. Pe fișa SU apar în ta
 
 ## Instruirile de pe fișa pe hârtie
 
-Pentru instruirile ținute anterior pe hârtie, bifează **Transcrisă de pe fișa pe hârtie** în fereastra de înregistrare. Ce lipsește pe fișa originală lași gol: o instruire transcrisă se salvează și fără durată, material sau instructor. O instruire ținută în aplicație le cere pe toate. În aplicație și în portal, lipsurile apar ca „necompletată pe fișă”, „necompletat pe fișă” sau „nume neînscris pe fișă”. Pe fișa individuală, rubricile lor rămân goale.
+Pentru instruirile ținute anterior pe hârtie, bifează **Transcrisă de pe fișa pe hârtie** în fereastra de înregistrare. Ce lipsește pe fișa originală lași gol: o instruire transcrisă se salvează și fără durată, material sau instructor. O instruire ținută în aplicație le cere pe toate. În aplicație și în portal, lipsurile apar ca „necompletată pe fișă”, „necompletat pe fișă” sau „nume neînscris pe fișă”. Pe fișa individuală din aplicație, acele câmpuri rămân goale.
 
-Pentru termene corecte ajung instruirile la angajare și ultima instruire periodică. Semnăturile rămân pe fișa pe hârtie, așa că aplicația nu cere semnături electronice și nici [testul la angajare](/clienti/angajati/teste/#după-o-instruire-de-pe-fișa-pe-hârtie).
+Pentru termene corecte ajung instruirile la angajare și ultima instruire periodică. Semnăturile rămân pe fișa pe hârtie, așa că aplicația nu cere semnături electronice. Nu cere nici [testul la angajare](/clienti/angajati/teste/#după-o-instruire-de-pe-fișa-pe-hârtie), consemnat și el pe hârtie.
 
 Poți transcrie astfel și instruirile unui fost lucrător. Scanul fișei pe hârtie îl încarci pe tabul **Documente**. Dacă ai fișele mai multor lucrători, folosește [importul din fișe](/clienti/import/#importul-lucrătorilor-din-fișe).
 
@@ -116,8 +118,8 @@ O instruire transcrisă de pe fișa pe hârtie nu are semnături electronice de 
 
 ## Semnăturile unei instruiri
 
-O instruire ținută în aplicație are rubricile **Instruit**, **Instructor** și, pe fișa SSM, **Verificator** și **Admite la lucru**. Fișa SU are doar rubricile **Instruit** și **Instructor**.
+O instruire ținută în aplicație are rubricile **Instruit** și **Instructor**. Se adaugă **Verificator**, când instruirea are un verificator, și **Admite la lucru**, când ai completat blocul **Admis la lucru**. Fișa SU tipărește doar rubricile celui instruit și ale instructorului.
 
 Deschide rândul instruirii ca să vezi starea fiecărei rubrici. Lucrătorul își semnează rubrica în portal, iar tu semnezi rubricile tale de pe pagina [Semnături](/semnaturi/). Pentru o rubrică semnată de mână, apasă **Marchează semnat pe hârtie**.
 
-O instruire transcrisă de pe fișa pe hârtie nu cere semnături și arată „Semnat pe hârtie” cu rubricile aplicabile.
+O instruire transcrisă de pe fișa pe hârtie nu cere semnături. În locul rubricilor apare „Semnat pe hârtie: instruit, instructor” și, când instruirea îi are, verificatorul și cel care a admis la lucru.

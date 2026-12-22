@@ -32,7 +32,7 @@ Pe tabul **Portal** al lucrătorului, secțiunea **Actul adițional privind semn
 
 ## Actul adițional privind semnarea electronică
 
-Procedura semnării electronice a fișei de instruire trebuie cuprinsă în contractul individual de muncă (HG 1425/2006, art. 81 alin. (3²)). Contractul se modifică doar prin acordul părților (Codul muncii, art. 41 alin. (1)), iar angajatorul nu îl poate obliga pe lucrător să folosească semnătura electronică (Codul muncii, art. 16 alin. (1⁶)).
+Procedura semnării electronice a fișei de instruire trebuie cuprinsă în contractul individual de muncă (HG 1425/2006, art. 81 alin. (3²)). Contractul se modifică doar prin acordul părților (Codul muncii, art. 41 alin. (1)), iar angajatorul nu îl poate obliga pe lucrător să semneze actul adițional cu semnătură electronică avansată sau calificată (Codul muncii, art. 16 alin. (1⁶)).
 
 În portal, lucrătorul semnează actul adițional de la prima autentificare, înaintea instruirilor. Apoi administratorul clientului îl contrasemnează în portal pentru angajator, pentru că la modificarea contractului părțile trebuie să folosească același tip de semnătură (Codul muncii, art. 16 alin. (1⁷)).
 
@@ -40,7 +40,7 @@ Procedura semnării electronice a fișei de instruire trebuie cuprinsă în cont
 
 Fără actul adițional semnat, lucrătorul poate semna în continuare instruirile. Lipsa apare ca avertisment, **Act adițional nesemnat** sau **Act adițional așteaptă angajatorul**, pe pagina lucrătorului, pe tabul **Portal** și în listele de semnături. Avertismentul din capul paginii nu apare la un lucrător fără acces și fără invitație în portal. Nu apare nici după revenirea la semnarea de mână, la un fost lucrător sau la un client arhivat.
 
-Pentru declarațiile din cercetarea unui eveniment, lucrătorul poate semna electronic numai după ce intră în vigoare versiunea 2, care le acoperă. Dacă un act vechi acoperă doar instruirile, portalul îi oferă versiunea nouă doar când are o declarație cerută. Până contrasemnează administratorul clientului, actul vechi rămâne în vigoare și apare rândul **Versiunea nouă**. Dacă lucrătorul a retras acordul, ia declarația pe hârtie.
+Pentru declarațiile din cercetarea unui eveniment, lucrătorul poate semna electronic numai după ce intră în vigoare versiunea 2, care le acoperă. Dacă un act vechi acoperă doar instruirile, portalul îi oferă versiunea nouă doar când are o declarație cerută. După ce lucrătorul o semnează, apare rândul **Versiunea nouă**. Până când o contrasemnează administratorul clientului, actul vechi rămâne în vigoare. Dacă lucrătorul și-a retras acordul, ia-i declarația pe hârtie.
 
 ## Stările actului adițional
 
@@ -56,7 +56,7 @@ La un fost lucrător actul nu se mai semnează și nu se mai înregistrează, da
 
 ## Ce trebuie completat înainte
 
-Poți descărca actul sau îl poate semna lucrătorul în portal doar dacă sunt completate:
+Actul se poate descărca sau semna în portal numai după ce completezi:
 
 - emailul sau telefonul lucrătorului, unde primește codurile de semnare;
 - numele și funcția reprezentantului legal, în datele clientului.
@@ -83,8 +83,8 @@ Revenirea produce efecte din momentul în care o înregistrezi, nu din data cere
 
 ## Anexa 15 la regulamentul intern
 
-Angajatorul stabilește în regulamentul intern dacă fișele de instruire se semnează electronic (HG 1425/2006, art. 81 alin. (3¹)). În [Documentația SSM](/clienti/documente-ssm/#documentele-care-nu-se-aplică), documentul **15** are acest rol pentru orice client cu participanți în portal sau cu o invitație neexpirată.
+Angajatorul stabilește în regulamentul intern cum se semnează fișele de instruire (HG 1425/2006, art. 81 alin. (3¹)). Pentru semnarea electronică, [Documentația SSM](/clienti/documente-ssm/#documentele-care-nu-se-aplică) are documentul **15**, la orice client cu participanți în portal sau cu o invitație neexpirată.
 
 Anexa acoperă și declarațiile din cercetarea unui eveniment, pe care le semnează cel care dă declarația. Rubrica **Dată în fața mea/noastră** și copia certificată le semnează un membru al comisiei ori, fără comisie la un accident ușor, cine a luat declarația.
 
-Până emiți documentul **15**, secțiunea actului adițional afișează un avertisment. Emite anexa odată cu actele adiționale.
+Până când emiți documentul **15**, secțiunea actului adițional afișează un avertisment. Emite anexa odată cu actele adiționale.
