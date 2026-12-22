@@ -1,6 +1,6 @@
 ---
 title: 'Instruirea PSI a salariaților: termene, durate și fișe'
-description: 'Cele 7 instructaje pentru situații de urgență: cât durează, la cât timp se face cel periodic, cine îl ține și cum se completează fișa individuală.'
+description: 'Cele 7 instructaje pentru situații de urgență, cât durează cele de bază, la cât timp se face cel periodic, cine îl ține și cum se completează fișa.'
 lede: Afli prin ce instructaje trec salariații clientului, la ce interval se face cel periodic, cine are voie să îl țină și cine semnează fișa.
 topic: su-psi
 published: 2026-11-13
@@ -26,7 +26,7 @@ Regulile sunt în Dispozițiile generale privind instruirea salariaților în do
 
 ## Cele șapte instructaje pentru situații de urgență
 
-Instruirea este obligatorie pentru tot personalul angajat și o adaptezi la pregătirea oamenilor și la activitatea clientului (art. 7–8). Se face la angajare și periodic, prin șapte categorii de instructaje (art. 9):
+Instruirea este obligatorie. Patronul sau managerul firmei ori conducătorul instituției publice trebuie să o asigure pentru tot personalul angajat, potrivit pregătirii oamenilor și specificului activității (art. 7–8). Se face la angajare și periodic, prin șapte categorii de instructaje (art. 9):
 
 1. introductiv general;
 2. specific locului de muncă;
@@ -36,7 +36,7 @@ Instruirea este obligatorie pentru tot personalul angajat și o adaptezi la preg
 6. la recalificarea profesională;
 7. pentru personalul din afara operatorului economic sau a instituției.
 
-Pentru ultimele patru, întreabă clientul dacă lucrează în schimburi, are lucrări periculoase, recalifică salariați sau primește personal din afară. Dacă se lucrează în schimburi, vezi și când se impune instructajul pe schimb.
+Pentru ultimele patru, întreabă clientul dacă lucrează în schimburi, are lucrări periculoase, recalifică salariați sau primește personal din afară. Instructajul pe schimb se face acolo unde situația o impune, așa că la un client cu schimburi verifică dacă e cazul.
 
 ## Instructajul introductiv general: minimum 8 ore
 
@@ -51,11 +51,11 @@ Roagă clientul să te anunțe și când vin zilieri sau practicanți. Lucrezi c
 
 Instructajul durează **cel puțin 8 ore**. Durata exactă se stabilește prin reglementările interne ale clientului, în funcție de specificul activității, de complexitatea procesului tehnologic, de riscul de incendiu sau de explozie, de nivelul de risc din clasificarea de protecție civilă și de pregătirea participanților (art. 13).
 
-Le prezinți oamenilor legislația și cum e organizată apărarea împotriva incendiilor la client. Le arăți ce mijloace de stingere au la dispoziție și cum le folosesc și le explici ce fac dacă observă un incendiu sau apare altă situație de urgență (art. 10).
+Le prezinți oamenilor legislația și cum e organizată apărarea împotriva incendiilor la client. Le arăți ce mijloace de stingere au la dispoziție și cum le folosesc și le explici ce fac dacă observă un incendiu sau apare altă situație de urgență. Le vorbești și despre mijloacele de protecție civilă și despre cum se limitează urmările (art. 10).
 
 La final, participanții dau un test. Pentru fiecare categorie de personal se stabilește un nivel minim de cunoștințe, iar **cine nu îl atinge nu este admis la locul de muncă** (art. 14–15).
 
-## Instructajul specific locului de muncă și când îl repeți
+## Instructajul specific locului de muncă și când se repetă
 
 Șeful locului de muncă face instructajul specific cu fiecare salariat în parte, după cel introductiv general (art. 16). Durează tot **cel puțin 8 ore**, în funcție de complexitatea activității (art. 18). Cu cele două instructaje, un nou-angajat are cel puțin 16 ore de instruire. Programează-le din timp.
 
