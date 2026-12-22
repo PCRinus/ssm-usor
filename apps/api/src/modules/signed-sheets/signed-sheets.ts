@@ -15,7 +15,7 @@ import {
 } from '@ssm-usor/contracts';
 import type { Context } from 'hono';
 
-import { createLastingAdminClient } from '../../lib/admin-db';
+import { type AdminClient, createLastingAdminClient } from '../../lib/admin-db';
 import type { ApiEnv } from '../../lib/env';
 import { ApiError, failureLabel } from '../../lib/errors';
 import { sha256 } from '../../lib/hash';
@@ -23,13 +23,13 @@ import {
   arrayBufferOf,
   type FinalizeSignature,
   type PdfSigningServices,
-  pdfSigningServices,
+  pdfSigningServicesFor,
   rewriteVersioned,
   signField,
 } from '../../lib/pdf-signing';
 import { printedNames } from '../../lib/printed-names';
 import { mergeBuiltIn } from '../../lib/templates';
-import { backupProducer } from '../signing/pdf-publication';
+import { backupProducer, type EnqueueBackup } from '../signing/pdf-publication';
 import { loadSheetFacts } from '../trainings/employee-sheets';
 import {
   chronological,
@@ -76,13 +76,19 @@ export type SignedSheetContext = PdfSigningServices & {
 };
 
 /** With the secret key and no request signal, as `pdfSigningServices`. */
-export function signedSheetContext(c: Context<ApiEnv>): SignedSheetContext {
-  const db = createLastingAdminClient(c);
-  const services = pdfSigningServices(c);
+export const signedSheetContext = (c: Context<ApiEnv>) =>
+  signedSheetContextFor(c.env, createLastingAdminClient(c), backupProducer(c));
+
+export function signedSheetContextFor(
+  env: ApiEnv['Bindings'],
+  db: AdminClient,
+  enqueue: EnqueueBackup
+): SignedSheetContext {
+  const services = pdfSigningServicesFor(env);
   const { files } = services;
   return {
     ...services,
-    store: supabaseSheetStore(db, backupProducer(c)),
+    store: supabaseSheetStore(db, enqueue),
     sheetFacts: (clientId, employeeId) => loadSheetFacts(db, clientId, employeeId),
     async drawForm(domain, data) {
       const typeKey = trainingSheetTypeKeys[domain];
@@ -175,7 +181,7 @@ const notesToWrite = (sheet: StoredSheet, rows: StoredRow[]) =>
 async function rewriteSheet(
   ctx: SignedSheetContext,
   sheetId: string,
-  rewrite: (sheet: StoredSheet, bytes: Uint8Array) => Promise<Rewrite>
+  rewrite: (sheet: StoredSheet, bytes: Uint8Array, rows: StoredRow[]) => Promise<Rewrite>
 ): Promise<{ before: StoredSheet; after: StoredSheet }> {
   return rewriteVersioned(ctx.files, {
     async read() {
@@ -193,14 +199,15 @@ async function rewriteSheet(
     },
     async rewrite(sheet, stored) {
       let bytes = stored;
-      const notes = notesToWrite(sheet, await ctx.store.rowsOf(sheet.id));
+      const rows = await ctx.store.rowsOf(sheet.id);
+      const notes = notesToWrite(sheet, rows);
       if (notes.length > 0) {
         const values = Object.fromEntries(notes.map(({ note }) => [note, voidedNote]));
         bytes = new Uint8Array(
           await need(ctx.signer, signerUnavailable).fillFields(arrayBufferOf(bytes), values)
         );
       }
-      return { ...(await rewrite(sheet, bytes)), notes };
+      return { ...(await rewrite(sheet, bytes, rows)), notes };
     },
     async advance(sheet, next, { path, digest, sizeBytes }) {
       const notedRows = next.notes.map(({ row }) => row.id);
@@ -459,47 +466,79 @@ async function valuesOf(
   rowKey: SheetRowKey,
   sheet: Pick<StoredSheet, 'form'>
 ) {
-  const facts = await ctx.sheetFacts(record.clientId, record.employeeId);
-  const place = placeOfWork(facts);
-  const byHand = !(await ctx.store.electronicRequested(record.id));
+  const [place, electronic] = await Promise.all([
+    rowKey === 'h2'
+      ? ctx.sheetFacts(record.clientId, record.employeeId).then(placeOfWork)
+      : Promise.resolve(''),
+    ctx.store.electronicRequested(record.id),
+  ]);
+  const byHand = !electronic;
   return rowValues(record.domain, rowKey, record, place, { byHand, form: sheet.form });
 }
 
 async function resultValuesOf(ctx: SignedSheetContext, result: StoreResult, rowKey: SheetRowKey) {
-  const facts = await ctx.sheetFacts(result.clientId, result.employeeId);
-  return resultRowValues(result.domain, rowKey, result, facts.employee.position.name.trim());
+  const occupation =
+    result.domain === 'su'
+      ? (await ctx.sheetFacts(result.clientId, result.employeeId)).employee.position.name.trim()
+      : '';
+  return resultRowValues(result.domain, rowKey, result, occupation);
 }
 
-const placeableValues = (
+async function currentValues(
   ctx: SignedSheetContext,
   placeable: Placeable,
   rowKey: SheetRowKey,
   sheet: StoredSheet
-) =>
-  placeable.kind === 'record'
-    ? valuesOf(ctx, placeable.item, rowKey, sheet)
-    : resultValuesOf(ctx, placeable.item, rowKey);
+) {
+  if (placeable.kind === 'result') {
+    const result = await ctx.store.result(placeable.item.id);
+    return resultValuesOf(ctx, result ?? placeable.item, rowKey);
+  }
+  const record = await ctx.store.record(placeable.item.id);
+  return valuesOf(ctx, record ?? placeable.item, rowKey, sheet);
+}
 
-/** One version for any number of rows of one sheet; each row's digest once the version stands. */
+/**
+ * One version for any number of rows of one sheet; each row's digest once the version stands. The
+ * values are read after the version they go on: of two writes that overlap, the one that lands
+ * last has then read last, and an edit is never undone by the write of the save before it. A row
+ * voided meanwhile is left out: filling it would write over its "anulat".
+ */
 async function fillRows(
   ctx: SignedSheetContext,
   sheetId: string,
-  rows: { row: StoredRow; values: Record<string, string> }[],
+  rows: { row: StoredRow; placeable: Placeable }[],
   keepRows?: () => void
 ) {
   const signer = need(ctx.signer, signerUnavailable);
-  const values = Object.assign({}, ...rows.map((each) => each.values)) as Record<string, string>;
+  let filled: { row: StoredRow; values: Record<string, string> }[] = [];
   const periodic = rows.flatMap(({ row }) => {
     const table = tableRowOf(row.rowKey);
     return table?.table === 'p' ? [table.index] : [];
   });
-  const { after } = await rewriteSheet(ctx, sheetId, async (sheet, bytes) => ({
-    bytes: new Uint8Array(await signer.fillFields(arrayBufferOf(bytes), values)),
-    keepRows,
-    changes: periodic.length > 0 ? { rowsUsed: Math.max(sheet.rowsUsed, ...periodic) } : undefined,
-  }));
-  for (const { row, values: own } of rows) {
-    await ctx.store.setFilledDigest(row.id, await rowDigest(own));
+  const { after } = await rewriteSheet(ctx, sheetId, async (sheet, bytes, stored) => {
+    const live = new Set(stored.flatMap((row) => (row.voidedAt ? [] : [row.id])));
+    const standing = rows.filter(({ row }) => live.has(row.id));
+    if (standing.length === 0) throw sheetBusy();
+    filled = await Promise.all(
+      standing.map(async ({ row, placeable }) => ({
+        row,
+        values: await currentValues(ctx, placeable, row.rowKey, sheet),
+      }))
+    );
+    const values = Object.assign({}, ...filled.map((each) => each.values)) as Record<
+      string,
+      string
+    >;
+    return {
+      bytes: new Uint8Array(await signer.fillFields(arrayBufferOf(bytes), values)),
+      keepRows,
+      changes:
+        periodic.length > 0 ? { rowsUsed: Math.max(sheet.rowsUsed, ...periodic) } : undefined,
+    };
+  });
+  for (const { row, values } of filled) {
+    await ctx.store.setFilledDigest(row.id, await rowDigest(values));
   }
   return after;
 }
@@ -543,24 +582,19 @@ async function placeNewRows(ctx: SignedSheetContext, placeables: Placeable[]) {
     bySheet.set(each.row.signedSheetId, [...(bySheet.get(each.row.signedSheetId) ?? []), each]);
   }
   const sheets = new Map<string, StoredSheet>();
-  const unpublished = new Set(bySheet.keys());
-  try {
-    for (const [sheetId, rows] of bySheet) {
-      const filled = await Promise.all(
-        rows.map(async ({ row, placeable, sheet }) => ({
-          row,
-          values: await placeableValues(ctx, placeable, row.rowKey, sheet),
-        }))
-      );
-      // A lost response can leave the row in a committed PDF. Keep its slot for the next sync.
-      sheets.set(sheetId, await fillRows(ctx, sheetId, filled, () => unpublished.delete(sheetId)));
+  const failures: unknown[] = [];
+  for (const [sheetId, rows] of bySheet) {
+    // A lost response can leave the row in a committed PDF. Keep its slot for the next sync.
+    let published = false;
+    try {
+      sheets.set(sheetId, await fillRows(ctx, sheetId, rows, () => (published = true)));
+    } catch (error) {
+      // The other sheets are still filled: nothing places their rows again after a first sheet.
+      failures.push(error);
+      if (!published) for (const { row } of rows) await ctx.store.removeRow(row.id);
     }
-  } catch (error) {
-    for (const { row } of placed) {
-      if (unpublished.has(row.signedSheetId)) await ctx.store.removeRow(row.id);
-    }
-    throw error;
   }
+  if (failures.length > 0) throw failures[0];
   return placed.map(({ row }) => ({ ...row, sheet: sheets.get(row.signedSheetId)! }));
 }
 
@@ -578,18 +612,18 @@ async function refreshRow(
   row: StoredRow,
   record: StoreRecord,
   sheet: StoredSheet
-) {
-  if (row.printedAsText) return;
-  const values = await valuesOf(ctx, record, row.rowKey, sheet);
-  const digest = await rowDigest(values);
-  if (row.filledDigest === digest) return;
-  if (await ctx.store.signedSince(record.id, row.filledAt)) return;
+): Promise<StoredSheet> {
+  if (row.printedAsText) return sheet;
+  const digest = await rowDigest(await valuesOf(ctx, record, row.rowKey, sheet));
+  if (row.filledDigest === digest) return sheet;
   try {
-    await fillRows(ctx, row.signedSheetId, [{ row, values }]);
+    return await fillRows(ctx, row.signedSheetId, [
+      { row, placeable: { kind: 'record', item: record } },
+    ]);
   } catch (error) {
     if (!(error instanceof ApiError) || error.reason !== 'locked_field') throw error;
     const again = (await ctx.store.rowsOf(row.signedSheetId)).find((each) => each.id === row.id);
-    if (again?.filledDigest === digest) return;
+    if (again?.filledDigest === digest) return (await ctx.store.sheet(row.signedSheetId))!;
     throw rowLocked();
   }
 }
@@ -610,16 +644,21 @@ export async function syncRecordRow(
   const record = await ctx.store.record(recordId);
   if (!record) throw new ApiError('not_found', 'This training record does not exist.');
   const { employeeId, domain } = record;
-  if ((await ctx.store.sheets(employeeId, domain)).length === 0) {
+  const sheets = await ctx.store.sheets(employeeId, domain);
+  if (sheets.length === 0) {
     if (!create) return null;
     await ensureSignedSheet(ctx, employeeId, domain);
   }
   const kind = rowKindOf(domain, record.training.phase);
   let live = await ctx.store.liveRowOf(recordId);
   let liveSheet: StoredSheet | null = null;
+  let signed = false;
   if (live) {
-    liveSheet = (await ctx.store.sheet(live.signedSheetId))!;
+    const { signedSheetId } = live;
+    liveSheet =
+      sheets.find((sheet) => sheet.id === signedSheetId) ?? (await ctx.store.sheet(signedSheetId))!;
     const signatures = await ctx.store.signaturesSince(recordId, live.filledAt);
+    signed = signatures.live > 0;
     const outgrown =
       liveSheet.domain !== domain ||
       !fitsRow(kind, live.rowKey) ||
@@ -633,8 +672,8 @@ export async function syncRecordRow(
     const [placed] = await placeNewRows(ctx, [{ kind: 'record', item: record }]);
     return placed!;
   }
-  await refreshRow(ctx, live, record, liveSheet);
-  return { ...live, sheet: (await ctx.store.sheet(live.signedSheetId))! };
+  const sheet = signed ? liveSheet : await refreshRow(ctx, live, record, liveSheet);
+  return { ...live, sheet };
 }
 
 /**
@@ -683,7 +722,9 @@ export async function syncResultRow(
   }
   const values = await resultValuesOf(ctx, result, live.rowKey);
   if (live.filledDigest !== (await rowDigest(values))) {
-    await fillRows(ctx, live.signedSheetId, [{ row: live, values }]);
+    await fillRows(ctx, live.signedSheetId, [
+      { row: live, placeable: { kind: 'result', item: result } },
+    ]);
   }
   return { ...live, sheet: (await ctx.store.sheet(live.signedSheetId))! };
 }

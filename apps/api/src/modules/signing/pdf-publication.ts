@@ -10,14 +10,19 @@ import { evidenceRejected } from './evidence';
 
 export type EnqueueBackup = (versionId: string) => void;
 
-export function backupProducer(c: Context<ApiEnv>): EnqueueBackup {
+export const backupProducer = (c: Context<ApiEnv>) =>
+  backupProducerFor(c.env, (work) => later(c, work));
+
+export function backupProducerFor(
+  env: ApiEnv['Bindings'],
+  later: (work: Promise<unknown>) => void
+): EnqueueBackup {
   return (versionId) => {
-    const queue = c.env.FILE_BACKUPS;
-    if (!isProduction(c.env) || !queue) return;
+    const queue = env.FILE_BACKUPS;
+    if (!isProduction(env) || !queue) return;
     const message = fileBackupMessageSchema.safeParse({ versionId });
     if (!message.success) return;
     later(
-      c,
       Promise.resolve()
         .then(() => queue.send(message.data))
         .catch(() => {

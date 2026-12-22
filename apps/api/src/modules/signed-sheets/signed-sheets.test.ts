@@ -168,7 +168,7 @@ class MemoryStore implements SignedSheetStore {
     return added;
   }
   async removeRow(id: string) {
-    this.rows = this.rows.filter((row) => row.id !== id);
+    this.rows = this.rows.filter((row) => row.id !== id || row.filledDigest);
   }
   async advance(sheet: StoredSheet, changes: Parameters<SignedSheetStore['advance']>[1]) {
     const index = this.sheetRows.findIndex((each) => each.id === sheet.id);
@@ -197,9 +197,6 @@ class MemoryStore implements SignedSheetStore {
     );
     const voided = made.filter((each) => each.voided).length;
     return { live: made.length - voided, voided };
-  }
-  async signedSince(recordId: string, since: string) {
-    return (await this.signaturesSince(recordId, since)).live > 0;
   }
   async electronicRequested(recordId: string) {
     return this.requested.has(recordId);
@@ -641,6 +638,101 @@ describe('syncTrainingRows', () => {
     expect((await ctx.store.liveRowOf(onSheet.id))?.rowKey).toBe('p1');
     expect(await ctx.store.liveRowOf(fire.id)).toBeNull();
     expect(memory.sheetRows.filter((sheet) => sheet.domain === 'su')).toEqual([]);
+  });
+
+  it('keeps an edit when the write of the save before it lands last', async () => {
+    await ensureSignedSheet(ctx, employeeId, 'ssm');
+    const record = add(sheetRecord('periodic', '2026-04-03', { occupation: 'Sudor' }));
+    const write = ctx.files.writeDocument;
+    vi.spyOn(ctx.files, 'writeDocument').mockImplementationOnce(async (...args) => {
+      const at = memory.recordList.findIndex((each) => each.id === record.id);
+      memory.recordList[at] = { ...memory.recordList[at]!, occupation: 'Lăcătuș' };
+      memory.raceAdvances = 1;
+      return write(...args);
+    });
+
+    await placeRecord(ctx, record.id);
+
+    expect(signer.fillFields.mock.lastCall?.[1]).toMatchObject({ p1_occupation: 'Lăcătuș' });
+    const filled = signer.fillFields.mock.calls.length;
+    await placeRecord(ctx, record.id);
+    expect(signer.fillFields).toHaveBeenCalledTimes(filled);
+  });
+
+  it('fills the other rows of a first sheet when one is voided while it is drawn up', async () => {
+    add(sheetRecord('periodic', '2026-04-03'));
+    add(sheetRecord('periodic', '2026-07-03', { occupation: 'Lăcătuș' }));
+    const write = ctx.files.writeDocument;
+    vi.spyOn(ctx.files, 'writeDocument')
+      .mockImplementationOnce(write)
+      .mockImplementationOnce(async (...args) => {
+        memory.rows[0]!.voidedAt = '2026-07-04T10:00:00.000Z';
+        memory.raceAdvances = 1;
+        return write(...args);
+      });
+
+    await ensureSignedSheet(ctx, employeeId, 'ssm');
+
+    const filled = signer.fillFields.mock.lastCall![1];
+    expect(filled).toMatchObject({ p2_occupation: 'Lăcătuș' });
+    expect(filled).not.toHaveProperty('p1_occupation');
+    expect(memory.rows.map((row) => row.filledDigest !== null)).toEqual([false, true]);
+  });
+
+  it("fills the continuation when the first sheet's only new row is voided while it is drawn up", async () => {
+    for (let day = 1; day < rowCapacity('ssm'); day++) {
+      add(sheetRecord('periodic', `2026-01-${String(day).padStart(2, '0')}`, { source: 'paper' }));
+    }
+    const voided = add(sheetRecord('periodic', '2026-04-03'));
+    const other = add(sheetRecord('periodic', '2026-07-03', { occupation: 'Lăcătuș' }));
+    const write = ctx.files.writeDocument;
+    vi.spyOn(ctx.files, 'writeDocument')
+      .mockImplementationOnce(write)
+      .mockImplementationOnce(write)
+      .mockImplementationOnce(async (...args) => {
+        memory.rows.find((row) => row.trainingRecordId === voided.id)!.voidedAt =
+          '2026-07-04T10:00:00.000Z';
+        memory.raceAdvances = 1;
+        return write(...args);
+      });
+
+    await expect(ensureSignedSheet(ctx, employeeId, 'ssm')).rejects.toMatchObject({
+      reason: 'sheet_busy',
+    });
+
+    expect(await ctx.store.liveRowOf(other.id)).toMatchObject({ rowKey: 'p1' });
+    expect((await ctx.store.liveRowOf(other.id))!.filledDigest).not.toBeNull();
+    expect(signer.fillFields.mock.lastCall![1]).toMatchObject({ p1_occupation: 'Lăcătuș' });
+  });
+
+  it('leaves a row voided while it was being written as anulat', async () => {
+    const record = add(sheetRecord('periodic', '2026-04-03', { occupation: 'Sudor' }));
+    await placeRecord(ctx, record.id);
+    memory.recordList[0] = { ...memory.recordList[0]!, occupation: 'Lăcătuș' };
+    const write = ctx.files.writeDocument;
+    vi.spyOn(ctx.files, 'writeDocument').mockImplementationOnce(async (...args) => {
+      memory.rows[0]!.voidedAt = '2026-04-04T10:00:00.000Z';
+      memory.raceAdvances = 1;
+      return write(...args);
+    });
+
+    await expect(placeRecord(ctx, record.id)).rejects.toMatchObject({ reason: 'sheet_busy' });
+
+    expect(signer.fillFields.mock.lastCall?.[1]).toEqual({ p1_note: 'anulat' });
+    expect(memory.rows).toHaveLength(1);
+  });
+
+  it('leaves a row that another write filled and a signature locked in the meantime', async () => {
+    await ensureSignedSheet(ctx, employeeId, 'ssm');
+    const record = add(sheetRecord('periodic', '2026-04-03'));
+    signer.fillFields.mockImplementationOnce(async () => {
+      memory.rows[0]!.filledDigest = 'f'.repeat(64);
+      throw new ApiError('conflict', undefined, undefined, 'locked_field');
+    });
+
+    await expect(placeRecord(ctx, record.id)).rejects.toMatchObject({ reason: 'locked_field' });
+
+    expect(memory.rows).toHaveLength(1);
   });
 
   it('reads no record of an employee without a stored sheet', async () => {

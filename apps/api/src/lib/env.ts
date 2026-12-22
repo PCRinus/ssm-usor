@@ -17,7 +17,16 @@ import type { Membership } from './membership';
 import type { Participation } from './participant';
 
 export type RegenerationMessage =
-  { jobId: string; clientId: string } | { kind: 'client_bulk'; jobId: string };
+  | { jobId: string; clientId: string }
+  | { kind: 'client_bulk'; jobId: string }
+  | {
+      kind: 'signature_notice';
+      accountId: string;
+      place: 'portal' | 'app';
+      requestIds: string[];
+      actorId: string;
+    }
+  | { kind: 'training_sheet_row'; recordId: string; actorId: string };
 
 // Not the Workers `Queue` type: the Node scripts that import this file do not know it.
 export type RegenerationQueue = {
@@ -116,7 +125,8 @@ export type ApiEnv = {
     SIGNING_CA_KEY?: string;
     SIGNING_CA_CERT?: string;
     SIGNING_KEY_ENCRYPTION_KEY?: string;
-    // Bulk regeneration (ADR 017), consumed by this same Worker.
+    // Bulk regeneration (ADR 017) and what follows a saved training (ADR 023), consumed by this
+    // same Worker.
     REGENERATION_QUEUE?: RegenerationQueue;
     // Billing (ADR 029): a Stripe sandbox key on non-prod, a live restricted key in production.
     STRIPE_SECRET_KEY?: string;

@@ -67,7 +67,9 @@ start without those user scopes and add them only if Wrangler reports an account
 
 The marketing site does not currently need Workers KV, R2, D1, DNS Edit, or Zone Settings Edit.
 The API needs three Cloudflare Queues, which it consumes: `ssm-usor-regeneration` for bulk
-regeneration ([ADR 017](architecture/adr-017-legislation-monitoring.md)), `ssm-usor-import` for
+regeneration ([ADR 017](architecture/adr-017-legislation-monitoring.md)) and for the signature
+notices and sheet rows of a saved training
+([ADR 023](architecture/adr-023-advanced-electronic-signature.md)), `ssm-usor-import` for
 imports from documents ([ADR 030](architecture/adr-030-import-from-documents.md)), both of which
 it also sends to, and `ssm-usor-import-dead-letter`, where the import queue puts a message whose
 every delivery died before recording a failure. Each has `-non-prod` after it in non-prod.
@@ -84,7 +86,8 @@ pnpm --filter @ssm-usor/api exec wrangler queues create ssm-usor-import-dead-let
 The regeneration consumer takes up to 4 messages per batch, runs at most 3 batches at once, and
 retries a failed message 3 times, 30 seconds apart. The import consumer takes one message per
 batch, since a message can wait minutes on a model, runs at most 10 at once, and retries the same
-way. The last delivery records the client, the file or the import as failed itself. An import
+way. The last delivery records the client, the file or the import as failed itself; the sheet rows and signature
+notices of a saved training, on the same queue as regeneration, are only logged. An import
 message whose invocation ran out of memory or time cannot, so after its last delivery it goes to
 the dead-letter queue, whose consumer records the failure. `wrangler dev` runs the queues locally, so `pnpm dev` and
 `pnpm dev:local` need nothing more. The API Worker has three cron triggers: a daily cron for import

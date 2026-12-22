@@ -93,6 +93,7 @@ export interface SignedSheetStore {
   createSheet(sheet: NewSheet, discard?: () => Promise<void>): Promise<StoredSheet | null>;
   /** Null when a key is taken on its sheet or a record already has a live row. */
   addRows(rows: NewRow[]): Promise<StoredRow[] | null>;
+  /** Nothing once the row is filled: another write put it on the sheet, where it may be signed. */
   removeRow(rowId: string): Promise<void>;
   /** The next version of the sheet; null when another write moved it on first. */
   advance(
@@ -107,7 +108,6 @@ export interface SignedSheetStore {
    * Whether the record has a live electronic signature made at or after `since`, both sides on
    * the database's clock.
    */
-  signedSince(recordId: string, since: string): Promise<boolean>;
   signaturesSince(recordId: string, since: string): Promise<{ live: number; voided: number }>;
   electronicRequested(recordId: string): Promise<boolean>;
 }
@@ -435,7 +435,11 @@ export function supabaseSheetStore(db: DataClient, enqueue?: EnqueueBackup): Sig
     },
 
     async removeRow(rowId) {
-      const { error } = await db.from('signed_sheet_rows').delete().eq('id', rowId);
+      const { error } = await db
+        .from('signed_sheet_rows')
+        .delete()
+        .eq('id', rowId)
+        .is('filled_digest', null);
       if (error) throw fromDatabaseError(error, 'remove signed sheet row');
     },
 
@@ -477,10 +481,6 @@ export function supabaseSheetStore(db: DataClient, enqueue?: EnqueueBackup): Sig
         .in('id', rowIds)
         .is('void_noted_at', null);
       if (error) throw fromDatabaseError(error, 'signed sheet rows noted');
-    },
-
-    async signedSince(recordId, since) {
-      return (await signaturesSince(recordId, since)).live > 0;
     },
 
     async electronicRequested(recordId) {

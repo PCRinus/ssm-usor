@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { adminAccessToken } from '../../lib/access-token.fixture';
+import type { RegenerationMessage } from '../../lib/env';
 import { apiRequest, testAccessToken } from '../../test/request';
 import {
   callsTo,
@@ -11,9 +12,10 @@ import {
   testUser as user,
   type UpstreamRoute,
 } from '../../test/upstream';
+import { consumeRegenerationBatch } from '../documents/regeneration-queue';
 import {
   clientId,
-  env,
+  env as signingEnv,
   mockUpstream,
   sendSignatureRequestEmail,
   sendSignatureRequestSms,
@@ -116,6 +118,24 @@ const body = {
 };
 
 let nextRequestId = 0;
+let toldIds: string[] = [];
+
+const queued: RegenerationMessage[] = [];
+const sendBatch = vi.fn(async (messages: Iterable<{ body: RegenerationMessage }>) => {
+  for (const { body } of messages) queued.push(body);
+});
+const env = { ...signingEnv, REGENERATION_QUEUE: { sendBatch } };
+
+async function deliver(messages = queued) {
+  const batch = messages.map((message) => ({
+    body: message,
+    attempts: 1,
+    ack: vi.fn(),
+    retry: vi.fn(),
+  }));
+  await consumeRegenerationBatch({ messages: batch }, env);
+  return batch;
+}
 
 type Issue = {
   training_record_id: string;
@@ -140,7 +160,14 @@ function upstream(overrides: Record<string, UpstreamRoute> = {}) {
       },
     ],
     '/rest/v1/rpc/organization_member_list': () => members,
-    '/rest/v1/client_participants': () => participants,
+    '/rest/v1/client_participants': ({ url }) => {
+      const account = url.searchParams.get('user_id');
+      return account ? participants.filter((row) => `eq.${row.user_id}` === account) : participants;
+    },
+    [`/auth/v1/admin/users/${trainerAccount}`]: () => ({
+      id: trainerAccount,
+      email: 'Dan@Example.ro',
+    }),
     '/rest/v1/employees': () => [
       { id: ionId, job_positions: { name: 'Sudor' } },
       { id: mariaId, job_positions: { name: 'Vopsitor' } },
@@ -160,7 +187,15 @@ function upstream(overrides: Record<string, UpstreamRoute> = {}) {
             },
           ]
         : [trainingDetail],
-    'GET /rest/v1/signature_requests': () => [],
+    'GET /rest/v1/signature_requests': ({ url }) =>
+      (/^in\.\((.+)\)$/.exec(url.searchParams.get('id') ?? '')?.[1]?.split(',') ?? [])
+        .filter((id) => !toldIds.includes(id))
+        .map((id) => ({
+          id,
+          client_id: clientId,
+          organization_id: organizationId,
+          organizations: { name: 'Protect SSM' },
+        })),
     '/rest/v1/rpc/issue_signature_requests': ({ body: payload }) => {
       const bySigner = new Map<
         string,
@@ -175,10 +210,12 @@ function upstream(overrides: Record<string, UpstreamRoute> = {}) {
       }
       return [...bySigner.values()];
     },
-    'PATCH /rest/v1/signature_requests': () => [],
+    'PATCH /rest/v1/signature_requests': ({ url }) => {
+      toldIds.push(...url.searchParams.get('id')!.slice(4, -1).split(','));
+      return [];
+    },
     '/rest/v1/employee_signing_agreements': () => [],
     '/rest/v1/training_records': () => [],
-    '/rest/v1/organizations': () => [{ name: 'Protect SSM' }],
     ...overrides,
   });
 }
@@ -194,6 +231,9 @@ stubFetch();
 
 beforeEach(() => {
   nextRequestId = 0;
+  toldIds = [];
+  queued.length = 0;
+  sendBatch.mockClear();
   sendSignatureRequestEmail.mockReset().mockResolvedValue({ id: 'm1' });
   sendSignatureRequestSms.mockReset().mockResolvedValue({ id: 's1' });
   vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -256,10 +296,33 @@ describe('requests issued when a training is saved', () => {
     expect(callsTo('/rest/v1/rpc/save_training')).toHaveLength(0);
   });
 
+  it('answers once the notices are queued, one message per signer', async () => {
+    upstream();
+
+    expect((await save()).status).toBe(201);
+
+    expect(sendSignatureRequestEmail).not.toHaveBeenCalled();
+    expect(sendSignatureRequestSms).not.toHaveBeenCalled();
+    expect(
+      queued.map((message) =>
+        'requestIds' in message
+          ? [message.accountId, message.place, message.requestIds.length]
+          : message
+      )
+    ).toEqual([
+      [ionAccount, 'portal', 1],
+      [trainerAccount, 'app', 2],
+      [managerAccount, 'portal', 2],
+      [mariaAccount, 'portal', 1],
+    ]);
+    expect(queued[0]).toMatchObject({ actorId: user.id });
+  });
+
   it('tells each signer once, with a count, by email where there is one and in the place they sign', async () => {
     upstream();
 
     await save();
+    const messages = await deliver();
 
     expect(sendSignatureRequestEmail.mock.calls.map(([message]) => message)).toEqual([
       {
@@ -281,11 +344,26 @@ describe('requests issued when a training is saved', () => {
       { to: '+40722000999', count: 2, signUrl: 'https://portal.example.ro', place: 'portal' },
       { to: '+40722000002', count: 1, signUrl: 'https://portal.example.ro', place: 'portal' },
     ]);
-    const [stamp] = callsTo('/rest/v1/signature_requests', 'PATCH');
-    expect(stamp!.secret).toBe(true);
-    expect(stamp!.url.searchParams.get('id')).toMatch(/^in\.\(.+\)$/);
-    expect(stamp!.url.searchParams.get('id')!.split(',')).toHaveLength(6);
-    expect(stamp!.body).toEqual({ notified_at: expect.any(String) });
+    const stamps = callsTo('/rest/v1/signature_requests', 'PATCH');
+    expect(stamps.every((stamp) => stamp.secret)).toBe(true);
+    expect(stamps[0]!.body).toEqual({ notified_at: expect.any(String) });
+    expect(toldIds).toHaveLength(6);
+    expect(messages.every((message) => message.ack.mock.calls.length === 1)).toBe(true);
+  });
+
+  it('tells nobody again when the queue delivers a message twice, and reads only pending requests', async () => {
+    upstream();
+
+    await save();
+    await deliver();
+    await deliver();
+
+    expect(sendSignatureRequestEmail).toHaveBeenCalledTimes(2);
+    expect(sendSignatureRequestSms).toHaveBeenCalledTimes(2);
+    const read = callsTo('/rest/v1/signature_requests', 'GET').at(-1)!.url.searchParams;
+    expect(read.get('state')).toBe('eq.pending');
+    expect(read.get('notified_at')).toBe('is.null');
+    expect(read.get('signer_account_id')).toBe(`eq.${mariaAccount}`);
   });
 
   it('stamps the requests of a training of many people two hundred at a time', async () => {
@@ -311,14 +389,18 @@ describe('requests issued when a training is saved', () => {
     expect((await save()).status).toBe(201);
 
     expect(issued()).toHaveLength(250);
-    expect(
-      callsTo('/rest/v1/signature_requests', 'PATCH').map(
-        ({ url }) => url.searchParams.get('id')!.split(',').length
-      )
-    ).toEqual([200, 50]);
+    expect(queued).toHaveLength(1);
     expect(
       callsTo('/rest/v1/signature_requests', 'GET').map(
         ({ url }) => url.searchParams.get('training_record_id')!.split(',').length
+      )
+    ).toEqual([200, 50]);
+
+    await deliver();
+
+    expect(
+      callsTo('/rest/v1/signature_requests', 'PATCH').map(
+        ({ url }) => url.searchParams.get('id')!.split(',').length
       )
     ).toEqual([200, 50]);
   });
@@ -402,7 +484,7 @@ describe('requests issued when a training is saved', () => {
     expect((await save({ ...body, source: 'paper' })).status).toBe(201);
     expect(callsTo('/rest/v1/signature_requests')).toHaveLength(0);
     expect(callsTo('/rest/v1/rpc/issue_signature_requests')).toHaveLength(0);
-    expect(sendSignatureRequestEmail).not.toHaveBeenCalled();
+    expect(queued).toEqual([]);
   });
 
   it('refuses a signer who is neither a member nor a participant before saving anything', async () => {
@@ -430,7 +512,7 @@ describe('requests issued when a training is saved', () => {
     const response = await save();
 
     expect(response.status).toBe(201);
-    expect(sendSignatureRequestEmail).not.toHaveBeenCalled();
+    expect(queued).toEqual([]);
     expect(console.error).toHaveBeenCalledWith(expect.stringContaining('signer_not_of_client'));
   });
 
@@ -443,18 +525,39 @@ describe('requests issued when a training is saved', () => {
     expect(callsTo('/rest/v1/rpc/save_training')).toHaveLength(0);
   });
 
-  it('keeps the requests when a message fails, and stamps only those whose signer was told', async () => {
+  it('tries a failed message again and stamps only the requests whose signer was told', async () => {
     upstream();
     sendSignatureRequestEmail.mockImplementation(async ({ to }) => {
       if (to === 'dan@example.ro') throw new Error('Resend refused');
       return { id: 'm1' };
     });
 
-    const response = await save();
+    await save();
+    const messages = await deliver();
 
-    expect(response.status).toBe(201);
-    const [stamp] = callsTo('/rest/v1/signature_requests', 'PATCH');
-    expect(stamp!.url.searchParams.get('id')!.split(',')).toHaveLength(4);
+    expect(messages.map((message) => message.retry.mock.calls.length)).toEqual([0, 1, 0, 0]);
+    expect(messages.map((message) => message.ack.mock.calls.length)).toEqual([1, 0, 1, 1]);
+    expect(toldIds).toHaveLength(4);
+  });
+
+  it('does not send a message again because its stamp failed', async () => {
+    upstream({ 'PATCH /rest/v1/signature_requests': () => databaseError('57014', 'timeout', 500) });
+
+    await save();
+    const messages = await deliver();
+
+    expect(messages.every((message) => message.ack.mock.calls.length === 1)).toBe(true);
+    expect(console.error).toHaveBeenCalledWith('Signature requests notified_at failed: 57014');
+  });
+
+  it('keeps the saved training when the queue refuses the notices', async () => {
+    upstream();
+    sendBatch.mockRejectedValueOnce(new Error('queue down'));
+
+    expect((await save()).status).toBe(201);
+
+    expect(issued()).toHaveLength(6);
+    expect(console.error).toHaveBeenCalledWith(expect.stringContaining('Signature requests of'));
   });
 
   it('issues the requests of a save by an admin impersonating a member, and tells no signer', async () => {
@@ -468,15 +571,14 @@ describe('requests issued when a training is saved', () => {
 
     expect(response.status).toBe(201);
     expect(issued()).toHaveLength(6);
-    expect(sendSignatureRequestEmail).not.toHaveBeenCalled();
-    expect(sendSignatureRequestSms).not.toHaveBeenCalled();
-    expect(callsTo('/rest/v1/signature_requests', 'PATCH')).toEqual([]);
+    expect(queued).toEqual([]);
   });
 
   it('logs each texted notice against the organization, uncounted', async () => {
     upstream();
 
     await save();
+    await deliver();
 
     const claims = callsTo('/rest/v1/rpc/claim_sms_send', 'POST');
     expect(claims.map((claim) => claim.body)).toEqual([
@@ -502,13 +604,38 @@ describe('requests issued when a training is saved', () => {
       }),
     });
 
-    const response = await save();
+    await save();
+    await deliver();
 
-    expect(response.status).toBe(201);
     expect(sendSignatureRequestSms).not.toHaveBeenCalled();
     expect(sendSignatureRequestEmail).toHaveBeenCalledTimes(2);
-    const [stamp] = callsTo('/rest/v1/signature_requests', 'PATCH');
-    expect(stamp!.url.searchParams.get('id')!.split(',')).toHaveLength(3);
+    expect(toldIds).toHaveLength(3);
+  });
+
+  it('queues the sheet row of each record whose employee has a stored sheet of the domain', async () => {
+    const withSheets = (id: string, ...domains: string[]) => ({
+      id,
+      trainings: { domain: 'ssm' },
+      employees: { signed_sheets: domains.map((domain) => ({ domain })) },
+    });
+    upstream({
+      '/rest/v1/training_records': ({ url }) =>
+        url.searchParams.has('training_id')
+          ? [{ id: ionRecord }, { id: mariaRecord }]
+          : [withSheets(ionRecord, 'su', 'ssm'), withSheets(mariaRecord, 'su')],
+    });
+
+    expect((await save({ ...body, signers: undefined })).status).toBe(201);
+
+    expect(queued).toEqual([
+      {
+        kind: 'training_sheet_row',
+        recordId: ionRecord,
+        actorId: user.id,
+      },
+    ]);
+    const [, sheets] = callsTo('/rest/v1/training_records');
+    expect(sheets!.secret).toBe(true);
   });
 
   it('answers 409 when the training is signed and the edit changes what it prints', async () => {

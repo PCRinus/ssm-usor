@@ -16,13 +16,15 @@ import { searchTerms } from '@ssm-usor/contracts';
 import type { Context } from 'hono';
 
 import type { Database, Json } from '../../database';
+import { createLastingAdminClient } from '../../lib/admin-db';
 import { createDataClient, type DataClient, everyRowOf, fromDatabaseError } from '../../lib/db';
 import type { ApiEnv } from '../../lib/env';
 import { ApiError, failureLabel } from '../../lib/errors';
 import { listPage, orderedBy } from '../../lib/list-page';
 import { collator, romanianDay } from '../../lib/romanian';
 import { clientNotFound } from '../clients/lookup';
-import { signedSheetContext, syncTrainingRows } from '../signed-sheets/signed-sheets';
+import { supabaseSheetStore } from '../signed-sheets/store';
+import { sendAfterSave } from '../signing/after-save';
 import {
   issueSignatureRequests,
   planSignatureRequests,
@@ -433,9 +435,9 @@ export const listTrainings: RouteHandler<typeof listTrainingsRoute, ApiEnv> = as
 
 /**
  * After a save, best effort: the requests the save asks for, then the rows of its records on the
- * employees' stored sheets, filled from the records as they are now. The training stands either
- * way; a request that did not go out is issued by the next save, and a row a failed write left
- * behind is filled again before its next signature.
+ * employees' stored sheets, one queue message each, filled from the records as the queue finds
+ * them. The training stands either way; a request that did not go out is issued by the next save,
+ * and a row not filled yet is filled before its next signature.
  */
 async function afterSave(
   c: Context<ApiEnv>,
@@ -446,7 +448,7 @@ async function afterSave(
     await issueSignatureRequests(c, db, input);
   } catch (error) {
     console.error(
-      `Signature requests of training ${input.trainingId} not issued: ${failureLabel(error)}`
+      `Signature requests of training ${input.trainingId} not issued or not announced: ${failureLabel(error)}`
     );
   }
   try {
@@ -455,9 +457,12 @@ async function afterSave(
       .select('id')
       .eq('training_id', input.trainingId);
     if (error) throw fromDatabaseError(error, 'records of a saved training');
-    await syncTrainingRows(
-      signedSheetContext(c),
+    const onSheets = await supabaseSheetStore(createLastingAdminClient(c)).recordsWithSheet(
       data.map((record) => record.id)
+    );
+    await sendAfterSave(
+      c,
+      onSheets.map((recordId) => ({ kind: 'training_sheet_row', recordId }))
     );
   } catch (error) {
     console.error(

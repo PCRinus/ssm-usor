@@ -415,9 +415,9 @@ async function notifyItmReportSigners(
       .eq('itm_report_signings.half', half)
       .is('itm_report_signings.voided_at', null);
     if (error) throw fromDatabaseError(error, 'itm report signature requests');
-    await notifySigners(c, db, await memberSigners(db), data);
+    await notifySigners(c, await memberSigners(db), data);
   } catch {
-    console.error('ITM report signers not notified: the requests could not be read.');
+    console.error('ITM report signers not notified.');
   }
 }
 
