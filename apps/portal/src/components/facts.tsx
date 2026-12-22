@@ -2,6 +2,8 @@ import { Trans } from '@lingui/react/macro';
 import { cn } from '@ssm-usor/ui/lib/utils';
 import { createContext, type ReactNode, useContext } from 'react';
 
+import { cardClass } from './page';
+
 type FactsLayout = 'rows' | 'columns';
 
 const FactsLayoutContext = createContext<FactsLayout>('columns');
@@ -49,6 +51,27 @@ export function Fact({ label, children }: { label: ReactNode; children: ReactNod
         {children ?? <NotFilled />}
       </dd>
     </div>
+  );
+}
+
+export function FactRows({
+  testId,
+  facts,
+}: {
+  testId?: string;
+  facts: { label: string; value: ReactNode }[];
+}) {
+  return (
+    <dl data-testid={testId} className={cn(cardClass, 'divide-y overflow-hidden')}>
+      {facts.map(({ label, value }) => (
+        <div key={label} className="flex justify-between gap-4 px-4 py-3 text-[0.9375rem]">
+          <dt data-replay-copy className="shrink-0 text-muted-foreground">
+            {label}
+          </dt>
+          <dd className="min-w-0 text-right font-medium wrap-anywhere">{value ?? <NotFilled />}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
