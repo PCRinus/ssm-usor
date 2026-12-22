@@ -11445,6 +11445,10 @@ export type Database = {
           user_id: string;
         }[];
       };
+      admin_business_numbers: {
+        Args: { p_include_tests?: boolean; p_now?: string };
+        Returns: Json;
+      };
       admin_link_legal_change: {
         Args: { p_change_id: string; p_template_version_id: string };
         Returns: {
@@ -11469,10 +11473,6 @@ export type Database = {
           isOneToOne: true;
           isSetofReturn: false;
         };
-      };
-      admin_business_numbers: {
-        Args: { p_include_tests?: boolean; p_now?: string };
-        Returns: Json;
       };
       admin_list_imports: {
         Args: {
