@@ -43,7 +43,7 @@ sources:
   - apps/api/src/modules/documents/risk-zones-record.ts
 ---
 
-Evaluarea riscurilor se face pe fișe de evaluare a riscurilor: câte una pentru fiecare post al clientului și, unde este cazul, pentru grupurile sensibile și alte persoane expuse. Din aceste fișe aplicația generează evaluarea riscurilor (9.1) și planul de prevenire și protecție (10).
+Evaluarea riscurilor se face pe fișe de evaluare a riscurilor: una pentru fiecare post al clientului și, unde este cazul, pentru grupurile sensibile ori alte persoane expuse. Din aceste fișe aplicația generează evaluarea riscurilor (9.1) și planul de prevenire și protecție (10).
 
 ## Biblioteca
 
@@ -64,7 +64,7 @@ O evaluare din bibliotecă are aceleași secțiuni ca fișa unui client, cu trei
 - **Termenele** și **Persoana care răspunde** din plan sunt valori implicite pe care le adaptezi la fiecare client.
 - Ce schimbi în bibliotecă nu ajunge în fișele în care ai aplicat deja evaluarea.
 
-Calea cea mai scurtă să umpli biblioteca este să evaluezi postul la un client și să apeși **Salvează în bibliotecă…** pe o fișă cu cel puțin un factor. Se copiază factorii, măsurile, câmpurile planului și textele sistemului de muncă. Expunerea se copiază doar dacă ai schimbat-o de la „8 h / schimb”.
+Cel mai repede umpli biblioteca evaluând postul la un client și apăsând **Salvează în bibliotecă…** pe o fișă cu cel puțin un factor. Se copiază factorii, măsurile, câmpurile planului și textele sistemului de muncă. Expunerea se copiază doar dacă ai schimbat-o de la „8 h / schimb”.
 
 Secțiunea **Unde este folosită** arată toate fișele care au cel puțin un factor venit din evaluare, inclusiv clienții arhivați și posturile arhivate.
 
@@ -90,13 +90,13 @@ Deschide fișa unui post de pe pagina postului, cu **Începe evaluarea** sau **D
 
 În **Sistemul de muncă**, sarcina de muncă a unui post vine din activitățile lui, iar persoanele expuse din lucrătorii actuali. Tu completezi **Mijloace de producție**, **Mediul de muncă** și **Expunere**, care pornește cu „8 h / schimb”.
 
-Cu **Copiază de la altă fișă** adaugi factorii altei fișe a aceluiași client, apoi ajustezi clasele. Un factor venit din bibliotecă își păstrează mențiunea de origine și după ce îl modifici: ea arată de unde a pornit, nu că cele două au rămas la fel.
+Cu **Copiază de la altă fișă** adaugi factorii altei fișe a aceluiași client, apoi ajustezi clasele. Un factor venit din bibliotecă își păstrează mențiunea de origine și după ce îl modifici. Mențiunea arată de unde a pornit, nu că cele două au rămas identice.
 
 ### Fișele în afara posturilor și grupurile sensibile
 
-Pe pagina **Posturi și riscuri**, secțiunea **Fișe de evaluare a riscurilor în afara posturilor** ține fișa grupurilor sensibile și fișele altor persoane expuse, cum ar fi vizitatorii, adăugate cu **Adaugă o fișă**. La acestea completezi și **Sarcina de muncă** și **Persoanele expuse**.
+Pe pagina **Posturi și riscuri**, secțiunea **Fișe de evaluare a riscurilor în afara posturilor** ține fișa grupurilor sensibile și fișele altor persoane expuse, cum ar fi vizitatorii. Adaugi una nouă cu **Adaugă o fișă** și completezi și **Sarcina de muncă** și **Persoanele expuse**.
 
-Grupurile sensibile la riscuri specifice, cum ar fi femeile gravide, lăuze sau care alăptează, tinerii sub 18 ani și persoanele cu dizabilități, trebuie protejate împotriva pericolelor specifice (Legea 319/2006, art. 35). Pentru ele ai două opțiuni:
+Grupurile sensibile, cum ar fi femeile gravide, lăuze sau care alăptează, tinerii sub 18 ani și persoanele cu dizabilități, trebuie protejate împotriva pericolelor specifice (Legea 319/2006, art. 35). Pentru ele ai două opțiuni:
 
 - **Evaluează**: pornește fișa grupurilor sensibile.
 - **Nu există grupuri sensibile**: înregistrează declarația clientului, tipărită în documentele 9.1 și 10.
@@ -105,7 +105,7 @@ După declarație, **Evaluează totuși** o înlocuiește cu o fișă, iar **Mod
 
 ## Factorii de risc
 
-Apasă **Adaugă un factor** și completează **Componenta sistemului de muncă**, adică executant, sarcină de muncă, mijloace de producție sau mediul de muncă, **Grupa** și **Descrierea factorului** la acel loc de muncă. Dacă bifezi **Adaugă încă unul**, formularul păstrează componenta și grupa pentru factorul următor.
+Apasă **Adaugă un factor** și completează **Componenta sistemului de muncă**, **Grupa** și **Descrierea factorului** la acel loc de muncă. Cele patru componente sunt executant, sarcină de muncă, mijloace de producție și mediul de muncă. Dacă bifezi **Adaugă încă unul**, formularul păstrează componenta și grupa pentru factorul următor.
 
 Poți filtra factorii pe componente, după o celulă aleasă din grila metodei, sau îi poți ordona (vezi [Cum se ordonează listele](/cum-functioneaza/cautare/#cum-se-ordonează-listele)). Când unui factor îi lipsește ceva pentru documente, lipsa apare chiar în rândul lui.
 
@@ -125,7 +125,7 @@ Pentru fiecare factor care are măsuri, completează **Termen** și **Persoana c
 
 ## Zonele cu risc ridicat și specific
 
-Angajatorul trebuie să țină evidența zonelor cu risc ridicat și specific (Legea 319/2006, art. 13 lit. k)). Evidența cuprinde nominalizarea, localizarea și măsurile stabilite în urma evaluării riscurilor (HG 1425/2006, art. 105). Zonele se aduc la cunoștința tuturor lucrătorilor, măsurile se aduc la cunoștința conducătorilor locurilor de muncă și a lucrătorilor din acele zone (HG 1425/2006, art. 106), iar acțiunile lor sunt prioritare în planul de prevenire (HG 1425/2006, art. 107).
+Angajatorul trebuie să țină evidența zonelor cu risc ridicat și specific (Legea 319/2006, art. 13 lit. k)). Evidența cuprinde nominalizarea, localizarea și măsurile stabilite în urma evaluării riscurilor (HG 1425/2006, art. 105). Zonele se aduc la cunoștința tuturor lucrătorilor, iar măsurile la cunoștința conducătorilor locurilor de muncă și a lucrătorilor din acele zone (HG 1425/2006, art. 106). Acțiunile pentru aceste zone sunt prioritare în planul de prevenire (HG 1425/2006, art. 107).
 
 Un nivel de risc mare nu face singur o zonă, iar o zonă periculoasă, ca tabloul electric, rămâne zonă indiferent de scoruri. Aplicația propune sugestii din factorii inacceptabili nelegați, grupate după zona de lucru a postului, dar nu adaugă nicio zonă fără confirmarea ta.
 

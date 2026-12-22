@@ -38,13 +38,13 @@ sources:
   - apps/api/src/modules/documents/regeneration.ts
 ---
 
-**Legislație** arată ce acte normative citează documentele aplicației, ce forme consolidate noi au apărut pe Portalul Legislativ și ce documente ale clienților trebuie regenerate după schimbarea unui șablon sau a unor instrucțiuni proprii.
+**Legislație** arată ce acte normative citează documentele aplicației și ce forme consolidate noi au apărut pe Portalul Legislativ. Tot aici vezi ce documente ale clienților trebuie regenerate după schimbarea unui șablon sau a unor instrucțiuni proprii.
 
 ## Ce urmărește pagina Legislație
 
 Actele urmărite sunt aceleași pentru toate organizațiile, pentru că documentele pornesc din aceleași șabloane. Instrucțiunile proprii din biblioteca ta sunt scrise de tine și nu intră în această verificare.
 
-Nu trebuie să urmărești Portalul Legislativ, să compari texte de lege, să actualizezi șabloane sau să închizi modificări: aplicația verifică zilnic actele, iar echipa SSM Ușor actualizează șabloanele când legea afectează documentele. Singura ta acțiune este regenerarea documentelor rămase în urmă.
+Nu trebuie să urmărești Portalul Legislativ, să compari texte de lege, să actualizezi șabloane sau să închizi modificări. Aplicația verifică zilnic actele, iar echipa SSM Ușor actualizează șabloanele când legea afectează documentele. Singura ta acțiune este regenerarea documentelor rămase în urmă.
 
 Pagina nu trimite emailuri. Vezi ce s-a schimbat când o deschizi, iar numărul de documente de actualizat apare în meniu și pe Dashboard.
 
@@ -62,7 +62,7 @@ Stările la care merită să fii atent, sub titlul paginii:
 
 În **Acte urmărite**, coloana **Domeniu** urmează documentele care citează actul. Contractul de prestări servicii acoperă ambele domenii, deci nu schimbă domeniul unui act.
 
-**Forma de bază** înseamnă că actul nu a fost consolidat niciodată și portalul are doar textul inițial. Semnul „—” la **Domeniu** și **Citat în** înseamnă că niciun document nu mai citează actul, iar la **Ultima formă consolidată**, că actul nu a fost citit încă pe portal.
+**Forma de bază** înseamnă că actul nu a fost consolidat niciodată și portalul are doar textul inițial. Semnul „—” la **Domeniu** și **Citat în** înseamnă că niciun document nu mai citează actul. Același semn la **Ultima formă consolidată** arată că actul nu a fost citit încă.
 
 Căutarea după număr, nume sau titlu, filtrele și ordonarea urmează [Căutarea, filtrele și ordinea](/cum-functioneaza/cautare/).
 
@@ -70,14 +70,14 @@ Căutarea după număr, nume sau titlu, filtrele și ordonarea urmează [Căutar
 
 O **preluare** copiază textul unui articol de lege într-un document, de exemplu în materialul de instruire introductiv-generală (2.1). O **trimitere** doar numește actul sau articolul, fără să-i copieze textul.
 
-Când legea se schimbă, o preluare poate rămâne cu textul vechi în document, în timp ce o trimitere rămâne corectă cât timp articolul spune același lucru. **Doar trimiteri** înseamnă că documentele numesc actul fără să preia text din el.
+Când legea se schimbă, o preluare poate rămâne cu textul vechi în document. O trimitere rămâne corectă cât timp articolul spune același lucru. **Doar trimiteri** înseamnă că documentele numesc actul fără să preia text din el.
 
 ## O modificare în analiză
 
 O formă consolidată nouă rămâne **În analiză** până se încheie. Verificarea compară articolele citate din forma urmărită de documente cu forma nouă:
 
 - **Modifică un text citat în documente**: textul unui articol preluat s-a schimbat. Pe pagina modificării vezi textul **Înainte** și **Acum** și documentele atinse.
-- **Modifică un articol la care trimit documentele**: s-a schimbat un articol la care documentele trimit, sau este nevoie de verificare manuală, de exemplu după o abrogare ori republicare.
+- **Modifică un articol la care trimit documentele**: s-a schimbat un articol la care documentele trimit, ori este nevoie de verificare manuală, de exemplu după o abrogare sau republicare.
 
 Până la prima comparație apare „Nu a fost încă analizată”, cu **Poate atinge** pentru documentele care citează actul. După comparație, **Atinge** arată documentele care folosesc articolele schimbate. Cât timp modificarea este **În analiză**, nu ai nimic de pornit.
 
@@ -90,7 +90,7 @@ O modificare se încheie în două feluri:
 
 ## Documentele de actualizat
 
-**Documente SSM de actualizat** și **Documente SU de actualizat** arată documentele generate din versiuni vechi ale șablonului, cu **Modificare legislativă** ori **Corectură**, și documentele 3.1, 4.1 SSM ori 2.1, 3.1 SU cu **Instrucțiuni schimbate**. Schimbările care mută doar aranjarea în pagină nu apar aici.
+**Documente SSM de actualizat** și **Documente SU de actualizat** arată documentele generate din versiuni vechi ale șablonului, cu **Modificare legislativă** ori **Corectură**. Aici intră și documentele 3.1, 4.1 SSM ori 2.1, 3.1 SU cu **Instrucțiuni schimbate**. Schimbările care mută doar aranjarea în pagină nu apar aici.
 
 La regenerare, cu **Regenerează**, **Regenerează toate** ori de pe pagina unei modificări aplicate:
 

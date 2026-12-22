@@ -33,10 +33,10 @@ sources:
 Testele nu se trimit manual: îl așteaptă pe lucrător în portal de îndată ce este îndeplinită condiția legală.
 
 - **SSM la angajare**: încheie instruirea introductiv-generală, care se finalizează cu verificarea însușirii cunoștințelor pe bază de teste (HG 1425/2006, art. 89 alin. (1)).
-- **SU la angajare**: dispozițiile generale cer câte o verificare pe bază de teste la sfârșitul instructajului introductiv-general și înainte de admiterea definitivă la lucru, după instructajul la locul de muncă (OMAI 712/2005, art. 14 și 20). Aplicația le acoperă deocamdată printr-un singur test, după instruirea la locul de muncă.
+- **SU la angajare**: legea cere o verificare pe bază de teste la sfârșitul instructajului introductiv-general și încă una înainte de admiterea definitivă la lucru (OMAI 712/2005, art. 14 și 20). Aplicația le acoperă deocamdată printr-un singur test, după instruirea la locul de muncă.
 - **SU anual**: verificare anuală de fond pe bază de teste tip chestionar asupra problematicii instructajului periodic, cu rezultatele consemnate în fișa individuală de instructaj (OMAI 712/2005, art. 30). Îl așteaptă pe lucrător la 12 luni de la ultimul test SU promovat. Se numește **anual**, nu periodic, pentru că periodic este instructajul, iar verificarea este anuală.
 
-Legea nu cere un test la instruirea periodică SSM. Periodicitatea verificării se stabilește prin programul de instruire-testare (HG 1425/2006, art. 96 alin. (2)), iar verificarea o fac șeful ierarhic al instructorului și, prin sondaj, angajatorul, lucrătorul desemnat sau serviciul de prevenire și protecție, prin semnătura din rubrica **Verificator** (HG 1425/2006, art. 96 alin. (4)).
+Legea nu cere un test la instruirea periodică SSM. Periodicitatea verificării se stabilește prin programul de instruire-testare (HG 1425/2006, art. 96 alin. (2)). Instruirea periodică este verificată de șeful ierarhic al instructorului și, prin sondaj, de angajator, lucrătorul desemnat sau serviciul de prevenire și protecție, care semnează la **Verificator** (HG 1425/2006, art. 96 alin. (4)).
 
 Când așteaptă un test un lucrător și cum înregistrezi rezultatele de pe hârtie vezi în [Testarea](/clienti/angajati/instruire-si-teste/#testarea).
 
@@ -52,7 +52,7 @@ Testul tipărit din documentația clientului (5.1 în SSM, 4.1 și 4.2 în SU) c
 
 Fiecare test pornește cu **întrebări predefinite**, comune tuturor organizațiilor, cu explicație și temei. Nu le poți modifica sau șterge. Dacă una nu ți se potrivește, apasă **Ascunde din test** ca să nu mai intre nici în portal, nici în testul tipărit. **Repune în test** o readuce.
 
-Cu **Adaugă o întrebare** scrii **întrebări proprii**: textul, între două și patru variante de răspuns, din care cel puțin una corectă, și opțional explicația și temeiul. Pe acestea le poți modifica sau șterge oricând.
+Cu **Adaugă o întrebare** scrii **întrebări proprii**: textul, între două și patru variante, cel puțin una corectă, și opțional explicația și temeiul. Pe acestea le poți modifica sau șterge oricând.
 
 Explicația apare pe cardul de studiu dinaintea testului și după un răspuns greșit. Fără explicație, lucrătorul vede doar că a greșit. Aplicația nu verifică dacă o întrebare proprie sau răspunsurile ei respectă legea: conținutul este răspunderea ta.
 

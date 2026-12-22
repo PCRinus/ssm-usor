@@ -32,7 +32,7 @@ sources:
   - apps/app/src/features/imports/library/library-model.ts
 ---
 
-**Instrucțiuni proprii** este biblioteca ta de texte pentru activitățile și echipamentele clienților. Angajatorul are obligația să elaboreze instrucțiuni proprii pentru activitățile și locurile lui de muncă (Legea 319/2006, art. 13 lit. e)). Scrii o instrucțiune o dată, o aplici la posturile oricărui client, iar aplicația o tipărește ca anexă a instrucțiunilor proprii ale clientului (3.1 în SSM, 2.1 în SU).
+**Instrucțiuni proprii** este biblioteca ta de texte pentru activitățile și echipamentele clienților. Angajatorul are obligația să elaboreze instrucțiuni proprii pentru activitățile și locurile lui de muncă (Legea 319/2006, art. 13 lit. e)). Scrii o instrucțiune o dată și o aplici la posturile oricărui client. Aplicația o include apoi ca anexă la instrucțiunile proprii ale clientului (3.1 în SSM, 2.1 în SU).
 
 ## IPSSM și IPSU
 
@@ -62,11 +62,11 @@ Apasă **Scrie o instrucțiune**, completează titlul, domeniul și categoria, a
 
 Instrucțiunea intră în bibliotecă la prima salvare. Textul are doar articole numerotate de la 1 și titluri de secțiune nenumerotate, fără formatare, tabele sau imagini. Fiecare rând dintr-un articol este un paragraf. Un rând care începe cu „a)”, „1.”, „–” sau „•” se tipărește ca punct al unei enumerări.
 
-După ultimul articol, anexa tipărește singură „Acte normative avute în vedere”: Legea 319/2006 și HG 1425/2006 la IPSSM, Legea 307/2006 și normele generale aprobate prin OMAI 163/2007 la IPSU. Nu le scrie tu.
+După ultimul articol, pe anexă se tipăresc automat „Acte normative avute în vedere”. La IPSSM apar Legea 319/2006 și HG 1425/2006, iar la IPSU apar Legea 307/2006 și normele aprobate prin OMAI 163/2007. Nu le scrie tu.
 
 ### Lipește text
 
-Dacă ai instrucțiunea în Word sau PDF, apasă **Lipește text** și lipește conținutul. Aplicația îl împarte în articole după numerotare, de exemplu „Art. 12”, „12.” sau „12)”, transformă rândurile scurte în titluri de secțiune și renumerotează articolele de la 1. Un text fără numerotare devine câte un articol pe paragraf.
+Dacă ai instrucțiunea în Word sau PDF, apasă **Lipește text** și lipește conținutul. Aplicația împarte textul în articole după numerotare, de exemplu „Art. 12”, „12.” sau „12)”, și le renumerotează de la 1. Rândurile scurte devin titluri de secțiune, iar un text fără numerotare devine câte un articol pe paragraf.
 
 Verifică împărțirea în previzualizare înainte să adaugi articolele. Aplicația propune împărțirea și când lipești mai multe paragrafe într-un singur articol.
 
@@ -78,13 +78,13 @@ O instrucțiune din bibliotecă se aplică la mai mulți clienți. Dacă textul 
 
 Pe pagina unui post, în secțiunile **Instrucțiuni specifice SSM** și **Instrucțiuni specifice SU**, apasă **Alege instrucțiunile** sau **Copiază de la alt post**.
 
-Fiecare post are nevoie de cel puțin o instrucțiune specifică SSM și una SU. Instruirea la locul de muncă cuprinde prevederile instrucțiunilor proprii elaborate pentru locul de muncă sau postul de lucru (HG 1425/2006, art. 93 alin. (2) lit. b)). Instructajul specific locului de muncă în domeniul situațiilor de urgență îi asigură fiecărui salariat cunoștințe despre cauzele potențiale de incendiu ale locului de muncă și măsurile de prevenire (OMAI 712/2005, art. 17 lit. b)).
+Fiecare post are nevoie de cel puțin o instrucțiune specifică SSM și una SU. Instruirea la locul de muncă cuprinde prevederile instrucțiunilor proprii pentru locul de muncă sau postul de lucru (HG 1425/2006, art. 93 alin. (2) lit. b)). Instructajul specific locului de muncă SU prezintă cauzele potențiale de incendiu și măsurile de prevenire ale acelui loc de muncă (OMAI 712/2005, art. 17 lit. b)).
 
 Un post fără instrucțiuni SSM blochează generarea instrucțiunilor proprii ale clientului (3.1). Un post fără instrucțiuni SU blochează generarea documentelor SU.
 
 ## Unde se tipărește
 
-Fiecare instrucțiune aplicată la un post al clientului devine o anexă a instrucțiunilor proprii ale clientului: IPSSM în 3.1 din Documentație SSM, IPSU în 2.1 din Documentație SU.
+Fiecare instrucțiune aplicată la un post al clientului devine o anexă a instrucțiunilor proprii ale lui. IPSSM intră în 3.1 din Documentație SSM, iar IPSU intră în 2.1 din Documentație SU.
 
 Anexa începe cu o pagină de titlu cu „ANEXA N”, continuă cu articolele numerotate „Art. N.” și actele normative la sfârșit și își numără paginile separat de restul documentului, de exemplu „Anexa 2 · Pag. 1 din 3”. **Descarcă Word** include anexele cu „Pag. X”, fără total. PDF-ul emis arată și totalul de pagini.
 
@@ -98,4 +98,4 @@ Documentele emise cu o versiune mai veche apar cu **Instrucțiuni actualizate** 
 
 ## Instrucțiunile din documentația importată
 
-La importul unui client din documentația lui, aplicația citește separat instrucțiunile proprii din pachet și le propune pentru bibliotecă, împreună cu posturile la care se aplică. Le verifici în pagina importului, la **Instrucțiuni proprii**, după crearea clientului (vezi [Importul din documente](/clienti/import/#instrucțiunile-proprii-din-documentație)).
+La importul unui client din documentație, aplicația citește separat instrucțiunile proprii din pachet și le propune pentru bibliotecă, cu posturile lor. Le verifici în pagina importului, la **Instrucțiuni proprii**, după crearea clientului (vezi [Importul din documente](/clienti/import/#instrucțiunile-proprii-din-documentație)).
