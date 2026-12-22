@@ -63,7 +63,7 @@ Apasă **Cere declarații** pentru lucrătorii clientului. Pentru persoane din a
 
 La **Carte de identitate (buletin)**, lucrătorul scrie **Seria**, **Numărul**, **Eliberat de** și **Eliberat la**, ori apasă **Fotografiază buletinul** sau **Încarcă un PDF** (primele două pagini) și verifică valorile. Dacă buletinul a expirat, portalul avertizează fără să oprească semnarea.
 
-O citire reușită consumă 1 credit AI și se permit cel mult 5 citiri reușite pe declarație. Dacă citirea eșuează, creditul revine. Când lucrătorul ajunge la limită sau creditele se termină, el scrie datele de mână (vezi [Creditele AI](/organizatie/abonament/#creditele-ai)).
+O citire reușită consumă un credit AI al organizației, iar numărul de citiri pe declarație este limitat (vezi [Creditele AI](/organizatie/credite-si-sms/#creditele-ai)). Când lucrătorul ajunge la limită sau creditele se termină, scrie datele de mână.
 
 ## Pune în dosar o declarație
 
