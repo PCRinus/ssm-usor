@@ -185,7 +185,6 @@ export function EmployeeForm({
               label="CNP"
               mark="optional"
               hint="13 cifre."
-              help="angajati.cnp"
               error={errors.cnp}
               errorHelp={employeeErrorHelp(errors.cnp)}
             >
@@ -203,7 +202,6 @@ export function EmployeeForm({
               id="employeeNumber"
               label="Marca"
               mark="optional"
-              help="angajati.marca"
               error={errors.employeeNumber}
               errorHelp={employeeErrorHelp(errors.employeeNumber)}
             >
@@ -218,7 +216,7 @@ export function EmployeeForm({
             </Field>
           </FormSection>
 
-          <FormSection title="Angajare" help="angajati.termen-instruire">
+          <FormSection title="Angajare">
             <Field
               id="jobPosition"
               label="Post de lucru"
@@ -267,7 +265,6 @@ export function EmployeeForm({
               label="Nr. contractului individual de muncă"
               mark="optional"
               hint="De exemplu 125/2024."
-              help="angajati.numar-contract"
               error={errors.contractNumber}
             >
               <Input
@@ -284,7 +281,6 @@ export function EmployeeForm({
               label="Data angajării"
               mark="required"
               hint="zz.ll.aaaa, ca în contract."
-              help="angajati.data-angajarii"
               error={errors.hiredAt}
             >
               <Controller
@@ -305,11 +301,7 @@ export function EmployeeForm({
             </Field>
           </FormSection>
 
-          <FormSection
-            title="Contact"
-            description="Pentru portal și codurile de semnare."
-            help="angajati.contact"
-          >
+          <FormSection title="Contact" description="Pentru portal și codurile de semnare.">
             <Field id="email" label="Email" mark="optional" error={errors.email}>
               <Input
                 id="email"
@@ -378,7 +370,6 @@ export function EmployeeForm({
               id="birthDate"
               label="Data nașterii"
               mark="optional"
-              help="angajati.data-nasterii"
               error={errors.birthDate}
               errorHelp={employeeErrorHelp(errors.birthDate)}
             >
@@ -414,7 +405,6 @@ export function EmployeeForm({
               id="homeAddress"
               label="Domiciliu"
               mark="optional"
-              help="angajati.domiciliu"
               error={errors.homeAddress}
               className="sm:col-span-2"
             >
@@ -433,7 +423,6 @@ export function EmployeeForm({
               label="Adresa unde locuiește"
               mark="optional"
               hint="Dacă diferă de domiciliul din buletin."
-              help="angajati.domiciliu"
               error={errors.residenceAddress}
               className="sm:col-span-2"
             >
@@ -577,7 +566,6 @@ export function EmployeeForm({
               id="commuteMinutes"
               label="Durata deplasării (minute)"
               mark="optional"
-              help="angajati.durata-deplasarii"
               hint="0 dacă nu face navetă."
               error={errors.commuteMinutes}
             >
@@ -599,7 +587,6 @@ export function EmployeeForm({
               id="notes"
               label="Observații"
               mark="optional"
-              help="angajati.observatii"
               error={errors.notes}
               className="sm:col-span-2"
             >

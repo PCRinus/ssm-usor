@@ -35,6 +35,29 @@ export function missingAnchors(
   return problems;
 }
 
+/** The links from one built page to another, or to a heading, that lead nowhere. */
+export function brokenLinks(pages: Map<string, string>): string[] {
+  const ids = new Map([...pages].map(([path, html]) => [path, idsInHtml(html)]));
+  const problems: string[] = [];
+  for (const [page, html] of pages) {
+    const links = new Set(
+      [...html.matchAll(/<a\b[^>]*?\shref="([^"]*)"/g)].map((match) => match[1])
+    );
+    for (const link of links) {
+      const url = new URL(decodeAttribute(link ?? ''), `https://help.invalid${page}`);
+      if (url.host !== 'help.invalid') continue;
+      const path = decodeURIComponent(url.pathname);
+      const anchor = decodeURIComponent(url.hash.slice(1));
+      const target = ids.get(path);
+      if (!target) problems.push(`${page} links to ${path}, which is not a page.`);
+      else if (anchor && !target.has(anchor)) {
+        problems.push(`${page} links to ${path}#${anchor}, which has no such heading.`);
+      }
+    }
+  }
+  return problems;
+}
+
 // Pagefind writes its index and fragments gzipped.
 export function readBuiltText(file: string): string {
   const bytes = readFileSync(file);
