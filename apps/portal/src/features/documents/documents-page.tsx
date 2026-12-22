@@ -91,40 +91,39 @@ function OwnDocuments({ participation }: { participation: Participation }) {
       {isPending ? (
         <PageLoading />
       ) : (
-        <>
-          <div className={cn('grid gap-6 lg:col-span-2', training && 'lg:grid-cols-2')}>
-            {training}
-            <div className="grid content-start gap-6 lg:gap-7">
-              <Section title={t`Acorduri`} testId="documents-agreements">
-                {agreement.data ? (
-                  <Rows>
-                    <AgreementRow participantId={participantId} state={agreement.data} />
-                  </Rows>
-                ) : (
-                  <PageFailed onRetry={() => void agreement.refetch()} />
-                )}
-              </Section>
-              {accidents.data?.items.map((accident) => (
-                <AccidentSection
-                  key={accident.caseId}
-                  participantId={participantId}
-                  accident={accident}
-                />
-              ))}
-              {accidents.isError && (
-                <Section title={t`Accidente de muncă`} testId="documents-accidents">
-                  <PageFailed onRetry={() => void accidents.refetch()} />
-                </Section>
+        <div className={cn('grid gap-6 lg:col-span-2', training && 'lg:grid-cols-2')}>
+          {training}
+          <div className="grid content-start gap-6 lg:gap-7">
+            <Section title={t`Acorduri`} testId="documents-agreements">
+              {agreement.data ? (
+                <Rows>
+                  <AgreementRow participantId={participantId} state={agreement.data} />
+                </Rows>
+              ) : (
+                <PageFailed onRetry={() => void agreement.refetch()} />
               )}
-            </div>
+            </Section>
+            {accidents.data?.items.map((accident) => (
+              <AccidentSection
+                key={accident.caseId}
+                participantId={participantId}
+                accident={accident}
+              />
+            ))}
+            {accidents.isError && (
+              <Section title={t`Accidente de muncă`} testId="documents-accidents">
+                <PageFailed onRetry={() => void accidents.refetch()} />
+              </Section>
+            )}
           </div>
-          <ArchiveDownload
-            participantId={participantId}
-            employeeName={fullName}
-            className="content-start lg:col-start-2 lg:row-start-1 lg:max-w-80 lg:justify-self-end"
-          />
-        </>
+        </div>
       )}
+      {/* Kept while a list is asked for again: leaving the page is what stops a download. */}
+      <ArchiveDownload
+        participantId={participantId}
+        employeeName={fullName}
+        className="content-start lg:col-start-2 lg:row-start-1 lg:max-w-80 lg:justify-self-end"
+      />
     </div>
   );
 }

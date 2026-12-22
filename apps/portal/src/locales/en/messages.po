@@ -962,6 +962,10 @@ msgstr "The data is processed for the employer's legal obligations, not on the b
 msgid "Datele tale"
 msgstr "Your details"
 
+#: src/features/training/training-items.ts
+msgid "De continuat"
+msgstr "To continue"
+
 #: src/features/work-accidents/statement-correction-dialog.tsx
 msgid "De exemplu: domiciliul s-a schimbat, acum stau în…"
 msgstr "For example: my address has changed, I now live at…"
@@ -2359,9 +2363,22 @@ msgstr "Signed on paper."
 msgid "Semnată"
 msgstr "Signed"
 
+#: src/features/documents/test-sheet-rows.tsx
 #: src/features/documents/training-sheet-rows.tsx
 msgid "semnată electronic"
 msgstr "signed electronically"
+
+#: src/features/documents/test-sheet-rows.tsx
+msgid "semnată pe hârtie"
+msgstr "signed on paper"
+
+#: src/features/documents/test-sheet-rows.tsx
+msgid "semnătura ta a fost anulată"
+msgstr "your signature was cancelled"
+
+#: src/features/documents/test-sheet-rows.tsx
+msgid "semnătura ta nu a fost cerută încă"
+msgstr "your signature has not been requested yet"
 
 #: src/features/employees/employees-page.tsx
 #: src/features/signing/client-signatures-page.tsx

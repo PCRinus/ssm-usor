@@ -2,7 +2,7 @@ import { useLingui } from '@lingui/react/macro';
 import { cn } from '@ssm-usor/ui/lib/utils';
 import type { ReactNode } from 'react';
 
-import { rowClass, RowContent,rowLayout } from './rows';
+import { rowClass, RowContent, rowLayout } from './rows';
 import type { DocumentOpening } from './use-preview';
 
 export function OpeningFailure({
@@ -35,11 +35,14 @@ export function OpeningFailure({
 export function OpeningTrigger({
   opening,
   testId,
+  label,
   className,
   children,
 }: {
   opening: DocumentOpening;
   testId?: string;
+  // For a trigger whose own text does not tell it from the others on the page.
+  label?: string;
   className?: string;
   children: ReactNode;
 }) {
@@ -51,6 +54,7 @@ export function OpeningTrigger({
         target={target}
         onClick={(event) => void onClick(event)}
         data-testid={testId}
+        aria-label={label}
         className={className}
       >
         {children}
@@ -63,6 +67,7 @@ export function OpeningTrigger({
       disabled={opening.kind === 'link' ? !opening.link.error : opening.busy}
       onClick={() => (opening.kind === 'link' ? void opening.link.refetch() : opening.open())}
       data-testid={testId}
+      aria-label={label}
       className={className}
     >
       {children}

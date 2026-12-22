@@ -20,7 +20,7 @@ export function AgreementRow({
   const { t } = useLingui();
   const apiRequest = useApiRequest();
   const agreementText = useOwnAgreementText();
-  const { canSign, readable, signedAt } = ownAgreementReading(state);
+  const { canSign, first, readable, signedAt } = ownAgreementReading(state);
   const link = useFileLink({
     queryKey: ['signing-agreement-link', participantId, 'own', signedAt],
     load: (signal) => getPortalSigningAgreementLink(participantId, { ...apiRequest, signal }),
@@ -34,8 +34,6 @@ export function AgreementRow({
     pending: t`Se pregătește documentul…`,
     failureOf: () => msg`Nu am putut deschide documentul. Încearcă din nou.`,
   });
-  // A first agreement that waits says so in its state alone.
-  const waitsForFirst = canSign && signedAt === null;
   return (
     <DocumentRow
       opening={!readable ? null : signedAt === null ? preview : { kind: 'link', link }}
@@ -45,7 +43,7 @@ export function AgreementRow({
       description={
         <>
           {t`Semnarea electronică`}
-          {!waitsForFirst && <span className="block">{agreementText(state)}</span>}
+          {!(canSign && first) && <span className="block">{agreementText(state)}</span>}
         </>
       }
       {...(canSign && { state: { text: t`De semnat`, tone: 'warning' as const } })}

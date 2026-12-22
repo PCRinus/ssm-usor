@@ -63,6 +63,7 @@ export function TrainingTable({
           {items.map((item) => {
             const { day, name, domain, trainer, state } = cells(item);
             const sheet = sheetToOpen(item);
+            const label = [name, domain, day].filter(Boolean).join(', ');
             return (
               <TableRow
                 key={trainingItemKey(item)}
@@ -72,11 +73,11 @@ export function TrainingTable({
                 <TableCell className={cellClass}>{day}</TableCell>
                 <TableCell className={cn(cellClass, 'whitespace-normal')}>
                   {sheet ? (
-                    <TestSheetTrigger participantId={participantId} result={sheet}>
+                    <TestSheetTrigger participantId={participantId} result={sheet} label={label}>
                       {name}
                     </TestSheetTrigger>
                   ) : (
-                    <Link {...pageOf(item)} className={triggerClass}>
+                    <Link {...pageOf(item)} aria-label={label} className={triggerClass}>
                       {name}
                     </Link>
                   )}
@@ -100,16 +101,18 @@ export function TrainingTable({
 function TestSheetTrigger({
   participantId,
   result,
+  label,
   children,
 }: {
   participantId: string;
   result: TestResult;
+  label: string;
   children: ReactNode;
 }) {
   const opening = useTestSheetOpening(participantId, result);
   return (
     <>
-      <OpeningTrigger opening={opening} className={triggerClass}>
+      <OpeningTrigger opening={opening} label={label} className={triggerClass}>
         {children}
       </OpeningTrigger>
       <OpeningFailure opening={opening} />

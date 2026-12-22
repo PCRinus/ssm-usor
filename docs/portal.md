@@ -158,7 +158,8 @@ result, from which a failed attempt is retaken at once.
 to the stored PDF (`GET …/tests/results/{id}/sheet/link`, fetched anew when a slot changes, since a
 signature stores a new version); a sheet the pass could not draw up opens from `GET
 …/tests/results/{id}/sheet` in a tab opened before the request, which draws it up
-(`useTestSheetOpening`). While the trainee's slot is `pending` the row says _De semnat_; the result
+(`useTestSheetOpening`). While the trainee's slot is `pending` the row says _De semnat_, and on
+_Instruiri_ opens `/semneaza` instead; the result
 screen of a pass points to Semnături. A paper result has no sheet. Its request is listed and signed
 with the records' (`SigningItemText`, the signing screen, the client administrator's pending list),
 named through Lingui from `testSheet` rather than the API's Romanian `label`, with the examiner as a

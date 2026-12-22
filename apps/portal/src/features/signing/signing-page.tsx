@@ -39,6 +39,7 @@ import {
   invalidateSigningQueries,
   type SigningItem,
   signingLimit,
+  unsettledAgreement,
   useSigningItems,
 } from './signing-items';
 import { itemFailureMessages } from './signing-messages';
@@ -152,10 +153,16 @@ function startingChoice(
   recordOnly: string | undefined,
   agreementsOnly: boolean | undefined
 ) {
-  if (agreementOnly) return defaultChoice(items, new Set([agreementKey(agreementOnly)]));
-  if (recordOnly) {
+  if (agreementOnly !== undefined)
+    return defaultChoice(items, new Set([agreementKey(agreementOnly)]));
+  if (recordOnly !== undefined) {
     return defaultChoice(
-      items.filter((item) => item.kind === 'request' && item.request.record?.id === recordOnly)
+      items.filter(
+        (item) =>
+          item.kind === 'request' &&
+          item.request.slot === 'trainee' &&
+          item.request.record?.id === recordOnly
+      )
     );
   }
   if (agreementsOnly) {
@@ -231,7 +238,8 @@ function ChooseStep({
       (item) =>
         item.kind === 'request' &&
         item.request.record !== null &&
-        item.request.employee.id === participation.employeeId
+        item.request.employee.id === participation.employeeId &&
+        unsettledAgreement(item.request)
     );
 
   async function send(event: FormEvent<HTMLFormElement>) {

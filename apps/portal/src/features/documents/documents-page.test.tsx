@@ -29,6 +29,7 @@ import {
   fakeAuthClient,
   fakeSession,
   mockFailure,
+  mockPending,
   mockQuery,
   mountPortal,
   participation,
@@ -301,7 +302,7 @@ describe('Fișe de test', () => {
     const sheets = await screen.findAllByTestId('documents-test-sheet');
     expect(sheets.map((sheet) => sheet.textContent)).toEqual([
       'Testul anual SU16 decembrie 2026De semnat',
-      'Testul la angajare SU11 decembrie 2025',
+      'Testul la angajare SU11 decembrie 2025, semnată electronic',
     ]);
     await waitFor(() =>
       expect(sourceOf(screen.getAllByTestId('documents-test-sheet')[0]!)).toBe(
@@ -374,6 +375,18 @@ describe('Actul adițional', () => {
       { ...generated, state: 'withdrawn' as const, awaiting: null },
       'Ai revenit la semnarea de mână: fișele tale se semnează pe hârtie.',
       false,
+    ],
+    [
+      'on paper, with a newer text to sign',
+      {
+        ...awaitingRenewal,
+        state: 'signed_on_paper' as const,
+        employeeSignedAt: null,
+        employerSignedAt: null,
+        awaiting: 'employee' as const,
+      },
+      'Versiunea actualizată așteaptă semnătura ta.',
+      true,
     ],
     [
       'on paper',
@@ -477,6 +490,22 @@ describe('Descarcă tot', () => {
     await waitFor(() => expect(button).toHaveProperty('disabled', false));
     expect(button.textContent).toBe('Descarcă tot');
     expect(saveFile).toHaveBeenCalledWith(zip, 'Pop Ana - documente.zip');
+  });
+
+  it('goes on while a list is asked for again', async () => {
+    let signal: AbortSignal | null | undefined;
+    vi.mocked(getPortalEmployeeArchive).mockImplementation((_id, options) => {
+      signal = options?.signal;
+      return new Promise<File>(() => {});
+    });
+    mockFailure(useGetPortalTests, 500);
+    const { router } = mountPortal(signedIn(), '/documente');
+    await userEvent.click(await screen.findByTestId('documents-download-all'));
+    mockPending(useGetPortalTests);
+    await act(() => router.invalidate());
+    await act(() => router.navigate({ to: '/documente', search: { again: 1 } as never }));
+    expect(await screen.findByTestId('page-loading')).toBeTruthy();
+    expect(signal?.aborted).toBe(false);
   });
 
   it('can be tried again after a failure', async () => {

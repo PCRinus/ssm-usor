@@ -210,6 +210,9 @@ describe('Instruiri', () => {
       ['1 iulie 2025', 'Instruire periodică', 'SSM', 'Radu Stan', 'Pe hârtie'],
     ]);
     expect(screen.queryByTestId('training-year')).toBeNull();
+    expect(within(table).getAllByRole('link')[0]!.getAttribute('aria-label')).toBe(
+      'Instruire introductiv-generală, SU, 3 februarie 2026'
+    );
   });
 });
 
@@ -287,25 +290,33 @@ describe('one training', () => {
     );
   });
 
-  it('opens the signing page with only this training chosen', async () => {
-    const request = (id: string, record: typeof ssmRecord) => ({
-      id,
-      kind: 'training_record' as const,
-      label: '',
-      slot: 'trainee' as const,
-      issuedAt: '2026-10-17T08:00:00Z',
-      signerName: 'Pop Ana',
+  const request = (id: string, record: typeof ssmRecord, agreement: 'signed' | null = null) => ({
+    id,
+    kind: 'training_record' as const,
+    label: '',
+    slot: 'trainee' as const,
+    issuedAt: '2026-10-17T08:00:00Z',
+    signerName: 'Pop Ana',
+    employee: { id: participation().employeeId!, lastName: 'Pop', firstName: 'Ana' },
+    record: {
+      ...record,
+      durationMinutes: 90,
+      material: 'Instrucțiuni proprii',
+      trainer: { name: 'Radu Stan', jobTitle: 'Șef de atelier' },
       employee: { id: participation().employeeId!, lastName: 'Pop', firstName: 'Ana' },
-      record: {
-        ...record,
-        durationMinutes: 90,
-        material: 'Instrucțiuni proprii',
-        trainer: { name: 'Radu Stan', jobTitle: 'Șef de atelier' },
-        employee: { id: participation().employeeId!, lastName: 'Pop', firstName: 'Ana' },
-      },
-      testSheet: null,
-      agreement: null,
-    });
+    },
+    testSheet: null,
+    agreement: agreement && {
+      state: 'signed_electronically' as const,
+      employeeSignedAt: '2026-10-17T09:00:00Z',
+      employerSignedAt: '2026-10-18T09:00:00Z',
+    },
+  });
+
+  const choices = async () =>
+    (await screen.findAllByRole('checkbox')).map((check) => check.getAttribute('aria-checked'));
+
+  it('opens the signing page with only this training chosen', async () => {
     mockQuery(useListPortalSignatureRequests, {
       items: [request('other', suRecord), request('this', waiting)],
     });
@@ -314,12 +325,23 @@ describe('one training', () => {
     expect(signatures()).toEqual(['TuDe semnat']);
     await userEvent.click(screen.getByTestId('training-record-sign'));
 
-    const checks = await screen.findAllByRole('checkbox');
-    expect(checks.map((check) => check.getAttribute('aria-checked'))).toEqual([
-      'false',
-      'false',
-      'true',
-    ]);
+    expect(await choices()).toEqual(['false', 'false', 'true']);
+    expect(screen.getByTestId('signing-agreement-warning')).toBeTruthy();
+  });
+
+  it.each(['', '7', 'nimic'])('chooses nothing for the training "%s"', async (id) => {
+    mockQuery(useListPortalSignatureRequests, { items: [request('this', waiting)] });
+    mockQuery(useGetPortalSigningAgreementState, { agreement: null, unavailable: null });
+    mountPortal(signedIn(), `/semneaza?instruire=${id}`);
+    expect(await choices()).toEqual(['false', 'false']);
+  });
+
+  it('does not call the agreement unsigned while only its newer text waits', async () => {
+    mockQuery(useListPortalSignatureRequests, { items: [request('this', waiting, 'signed')] });
+    mockQuery(useGetPortalSigningAgreementState, { agreement: null, unavailable: null });
+    mountPortal(signedIn(), `/semneaza?instruire=${waiting.id}`);
+    expect(await choices()).toEqual(['false', 'true']);
+    expect(screen.queryByTestId('signing-agreement-warning')).toBeNull();
   });
 
   it('says calmly that a training is not found, with the way back', async () => {

@@ -185,9 +185,7 @@ async function approvedFiam(provider: Provider, accident: { id: string }, victim
   if (carried.error) throw carried.error;
 }
 
-test('the injured worker downloads their filed statement and the approved FIAM', async ({
-  page,
-}) => {
+test('the injured worker opens their filed statement and the approved FIAM', async ({ page }) => {
   test.setTimeout(180_000);
   const provider = await createProvider('Siguranța Muncii E2E', 'Rapid Livrări E2E S.R.L.');
   const worker = await injuredWorker(provider, 'accidentat');
@@ -247,7 +245,8 @@ test('the injured worker downloads their filed statement and the approved FIAM',
     [0, 'Declarația ta - evenimentul din 14.11.2026.pdf'],
     [1, 'FIAM - evenimentul din 14.11.2026.pdf'],
   ] as const) {
-    // The link opens in a tab of its own, so the test reads what it serves.
+    // A headless browser may save a PDF instead of showing it, so the test reads what the link serves.
+    await expect(rows.nth(index)).toHaveAttribute('target', '_blank');
     await expect(rows.nth(index)).toHaveAttribute('href', /\/files\/download\?/);
     const file = await page.request.get((await rows.nth(index).getAttribute('href'))!);
     expect(file.status()).toBe(200);

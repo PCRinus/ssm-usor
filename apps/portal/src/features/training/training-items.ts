@@ -114,7 +114,10 @@ export function useTrainingItemText() {
         name: i18n._(testNameMessages[item.test]),
         domain: i18n._(trainingDomainMessages[item.domain]),
         trainer: null,
-        state: { text: t`De susținut`, tone: 'warning' as Tone },
+        state: {
+          text: item.inProgress ? t`De continuat` : t`De susținut`,
+          tone: 'warning' as Tone,
+        },
       };
     }
     const { domain } = item.kind === 'result' ? item.result : item.record;

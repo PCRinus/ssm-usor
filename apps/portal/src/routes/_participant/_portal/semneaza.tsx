@@ -6,8 +6,9 @@ export const Route = createFileRoute('/_participant/_portal/semneaza')({
   validateSearch: (
     search: Record<string, unknown>
   ): { acord?: string; instruire?: string; doar?: 'acte' } => ({
-    ...(typeof search.acord === 'string' ? { acord: search.acord } : {}),
-    ...(typeof search.instruire === 'string' ? { instruire: search.instruire } : {}),
+    // An id that is not one still has to choose nothing, where no id at all chooses everything.
+    ...('acord' in search ? { acord: String(search.acord) } : {}),
+    ...('instruire' in search ? { instruire: String(search.instruire) } : {}),
     ...(search.doar === 'acte' ? { doar: 'acte' as const } : {}),
   }),
   component: SigningRoute,

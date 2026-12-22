@@ -8,6 +8,7 @@ export function ownAgreementReading({ agreement, unavailable }: OwnAgreementStat
   const canSign = awaitsEmployee(agreement) && unavailable === null;
   return {
     canSign,
+    first: agreement === null || agreement.state === 'generated',
     readable: agreement !== null || unavailable === null,
     // The agreement in force stays the worker's to read while a newer text awaits a signature.
     signedAt:

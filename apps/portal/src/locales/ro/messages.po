@@ -962,6 +962,10 @@ msgstr "Datele sunt prelucrate pentru obligațiile legale ale angajatorului, nu 
 msgid "Datele tale"
 msgstr "Datele tale"
 
+#: src/features/training/training-items.ts
+msgid "De continuat"
+msgstr "De continuat"
+
 #: src/features/work-accidents/statement-correction-dialog.tsx
 msgid "De exemplu: domiciliul s-a schimbat, acum stau în…"
 msgstr "De exemplu: domiciliul s-a schimbat, acum stau în…"
@@ -2359,9 +2363,22 @@ msgstr "Semnat pe hârtie."
 msgid "Semnată"
 msgstr "Semnată"
 
+#: src/features/documents/test-sheet-rows.tsx
 #: src/features/documents/training-sheet-rows.tsx
 msgid "semnată electronic"
 msgstr "semnată electronic"
+
+#: src/features/documents/test-sheet-rows.tsx
+msgid "semnată pe hârtie"
+msgstr "semnată pe hârtie"
+
+#: src/features/documents/test-sheet-rows.tsx
+msgid "semnătura ta a fost anulată"
+msgstr "semnătura ta a fost anulată"
+
+#: src/features/documents/test-sheet-rows.tsx
+msgid "semnătura ta nu a fost cerută încă"
+msgstr "semnătura ta nu a fost cerută încă"
 
 #: src/features/employees/employees-page.tsx
 #: src/features/signing/client-signatures-page.tsx
