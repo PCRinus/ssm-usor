@@ -37,14 +37,15 @@ Dacă toate victimele au urmarea **Accident ușor**, propune **Fără comisie (a
 Bifează **Cercetează ITM** și în următoarele situații:
 
 - incapacitate temporară de muncă a unui lucrător al unui angajator persoană fizică (Legea 319/2006, art. 29 alin. (1) lit. b));
-- printre victime sunt cetățeni străini aflați în îndeplinirea sarcinilor de serviciu, lucrători ai unor angajatori străini (HG 1425/2006, art. 116 alin. (1¹) lit. b)–c) și alin. (1²));
-- accident colectiv produs de un eveniment deosebit, cum ar fi o avarie sau o explozie, pe care îl cercetează **Inspecția Muncii** (Legea 319/2006, art. 29 alin. (1) lit. c)).
+- printre victime sunt cetățeni străini aflați în îndeplinirea sarcinilor de serviciu, lucrători ai unor angajatori străini (HG 1425/2006, art. 116 alin. (1¹) lit. b)–c) și alin. (1²)).
+
+Un accident colectiv produs de un eveniment deosebit, cum ar fi o avarie sau o explozie, îl cercetează **Inspecția Muncii** (Legea 319/2006, art. 29 alin. (1) lit. c)). Traseul din aplicație rămâne **ITM**. Urmează indicațiile autorității care cercetează.
 
 ## Decizia de numire a comisiei
 
 Incapacitatea temporară de muncă de cel puțin 3 zile calendaristice consecutive, confirmată prin documente medicale, o cercetează de regulă angajatorul victimei (HG 1425/2006, art. 2 pct. 5 și art. 116 alin. (1)–(1²)).
 
-Angajatorul numește de îndată, prin decizie scrisă, o comisie de cel puțin 3 persoane. Din ea face parte lucrătorul desemnat sau un reprezentant al serviciului intern ori extern de prevenire și protecție cu pregătirea cerută. Membrii trebuie să aibă pregătire tehnică corespunzătoare. Ei nu pot fi persoane care au organizat ori condus locul de muncă sau au avut răspundere în producerea evenimentului (HG 1425/2006, art. 116 alin. (2)–(4)).
+Angajatorul numește de îndată, prin decizie scrisă, o comisie de cel puțin 3 persoane. Din ea face parte lucrătorul desemnat sau un reprezentant al serviciului intern ori extern de prevenire și protecție cu pregătirea cerută. Membrii trebuie să aibă pregătire tehnică corespunzătoare. Ei nu pot fi persoane care au organizat ori au condus locul de muncă unde s-a produs evenimentul sau au avut răspundere în producerea evenimentului (HG 1425/2006, art. 116 alin. (2)–(4)).
 
 Dacă victimele au angajatori diferiți, angajatorul pe teritoriul căruia s-a produs evenimentul numește comisia, cu reprezentanți ai tuturor angajatorilor victimelor (HG 1425/2006, art. 116 alin. (6)). Pentru accidentele de circulație cu transport asigurat de angajator, vezi [Mijloacele de transport](/clienti/angajati/adaugare-si-editare/#mijloacele-de-transport).
 
@@ -54,19 +55,19 @@ Completează comisia în pasul **Decizia de numire a comisiei**, verifică docum
 
 Verifică câmpul **Înregistrează accidentul** pentru fiecare victimă. Aplicația propune **Clientul** pentru lucrătorii lui și **Angajatorul persoanei** pentru persoanele din afară. Dacă alegi **Alt angajator**, scrie-i denumirea. FIAM și rândurile din registrele clientului se pregătesc numai pentru victimele înregistrate de client.
 
-Regula este că accidentul îl înregistrează angajatorul victimei, pe baza procesului-verbal de cercetare (HG 1425/2006, art. 135 alin. (1)–(2)). Pentru servicii prestate în baza unui contract, a unei comenzi sau a altui document legal în unitatea altui angajator, se aplică clauzele din document. Dacă acestea lipsesc, sunt insuficiente ori contravin normelor, înregistrează angajatorul găsit răspunzător prin cercetare. Pentru un accident în timpul stagiului de practică profesională, înregistrează angajatorul la care se face practica (HG 1425/2006, art. 136 alin. (1), (2) și (5)).
+Regula este că accidentul îl înregistrează angajatorul victimei, pe baza procesului-verbal de cercetare (HG 1425/2006, art. 135 alin. (1)–(2)). Pentru servicii prestate în baza unui contract, a unei comenzi sau a altui document legal în unitatea altui angajator, accidentul se înregistrează potrivit clauzelor despre înregistrare din document. Dacă acestea lipsesc, sunt insuficiente ori contravin normelor, înregistrează angajatorul găsit răspunzător prin cercetare. Pentru un accident în timpul stagiului de practică profesională, înregistrează angajatorul la care se face practica (HG 1425/2006, art. 136 alin. (1), (2) și (5)).
 
 ## Registrele clientului
 
-Cu **Deschide documentul 7.1** ajungi la registrele din **Documentație SSM**. Dacă pasul arată că documentul are date anterioare, generează-l din nou.
+Cu **Deschide documentul 7.1** ajungi la registrele din **Documentație SSM**. Dacă pasul **Registrele clientului** arată că documentul are date anterioare, generează-l din nou.
 
-Legea prevede patru registre (HG 1425/2006, art. 141 alin. (1)–(2)):
+Legea prevede patru registre (HG 1425/2006, art. 141 alin. (1)–(2)). Aplicația adaugă rândurile astfel:
 
 - **Anexa 15**: un rând pentru fiecare persoană accidentată înregistrată de client, după ce consemnezi avizarea FIAM de către ITM.
-- **Anexa 18**: persoanele cu cel puțin 4 zile lucrătoare de incapacitate temporară, numărate din perioadele consemnate fără ziua accidentului (până azi pentru o perioadă deschisă).
+- **Anexa 18**: dintre persoanele din anexa 15, cele cu cel puțin 4 zile lucrătoare de incapacitate temporară. Zilele se numără din perioadele consemnate, fără ziua accidentului. O perioadă deschisă se numără până azi.
 - **Anexele 16 și 17**: incidentul periculos sau accidentul ușor intră după ce închizi dosarul ca **Înregistrat**, inclusiv accidentele ușoare din dosarele comisiei sau ale ITM.
 
-Rubricile fără date rămân goale pentru completare de mână, urmate de rânduri libere pentru evidența pe hârtie.
+Rubricile fără date rămân goale, ca să le completezi de mână. După rândurile din aplicație urmează rânduri libere pentru evidența pe hârtie.
 
 ### Actualizarea după redeschidere
 

@@ -19,7 +19,7 @@ sources:
   - apps/app/src/features/work-accidents/sending-dialog.tsx
 ---
 
-Aici ții dosarul accidentului pentru fiecare eveniment al clientului, de la comunicarea inițială până la înregistrare. Aplicația pregătește actele și calculează termenele. Tu trimiți actele, consemnezi trimiterile și urmărești răspunsurile.
+În **Accidente de muncă** ții câte un dosar pentru fiecare eveniment al clientului, de la comunicare până la înregistrare. Aplicația pregătește actele și calculează termenele. Tu trimiți actele, consemnezi trimiterile și urmărești răspunsurile.
 
 ## Deschide dosarul unui eveniment
 
@@ -31,7 +31,7 @@ Dacă lucrătorul a adus un certificat medical cu cod „accident de muncă”, 
 
 Angajatorul comunică orice eveniment de îndată, în cel mult 24 de ore de la producere. Comunicarea merge la inspectoratul teritorial de muncă (ITM), iar la confirmarea incapacității temporare de muncă, a invalidității sau a decesului, și la asigurător. După caz, se comunică și organelor de urmărire penală (Legea 319/2006, art. 27 alin. (1); HG 1425/2006, art. 2 pct. 16 și art. 108 alin. (1)).
 
-În pasul **Comunicarea evenimentului** pregătești formularul din anexa 13. Verifică datele cerute de lege: împrejurările cunoscute, ocupația, vechimea, starea civilă, copiii și celelalte persoane în întreținere ale fiecărei victime (HG 1425/2006, art. 109).
+În pasul **Comunicarea evenimentului** pregătești formularul din anexa 13. Verifică datele cerute de lege, inclusiv împrejurările cunoscute, ocupația, vechimea, starea civilă, copiii și celelalte persoane în întreținere ale fiecărei victime (HG 1425/2006, art. 109).
 
 Poți actualiza aici datele lucrătorului. Dacă o valoare era alta la data evenimentului, alege **Doar în acest dosar, ca la data accidentului**. Datele lipsă rămân goale în document și le completezi acolo.
 

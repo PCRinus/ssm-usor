@@ -41,17 +41,17 @@ Caută în liste după denumire sau cod. În secțiunile J și K alegi, după co
 
 ## Ce verifici înainte de semnare
 
-Compară formularul generat cu procesul-verbal și cu actele medicale. Verifică persoana accidentată, angajatorul care înregistrează, ITM care ia în evidență, numărul și data procesului-verbal, urmările, codurile și descrierea. Dacă modifici datele după generarea ciornei, alege **Generează din nou** din meniul documentului înainte de semnare.
+Compară formularul generat cu procesul-verbal și cu actele medicale. Verifică persoana accidentată, angajatorul care înregistrează, ITM care ia în evidență accidentul, numărul și data procesului-verbal, urmările, codurile și descrierea. Dacă modifici datele după generarea ciornei, alege **Generează din nou** din meniul documentului înainte de semnare.
 
-Formularul SSM Ușor păstrează rubricile A–L ale anexei 1 într-o punere în pagină proprie. Verifică varianta și cerințele de depunere ale ITM care avizează. Formularul și anexa păstrează rubrica „L.S.” din model, dar angajatorii privați nu au obligația de a aplica ștampila (vezi [Dosarul trimis la ITM pentru avizare](/clienti/accidente-de-munca/dosarul-de-cercetare/#dosarul-trimis-la-itm-pentru-avizare)).
+Formularul SSM Ușor păstrează rubricile A–L ale anexei 1 într-o punere în pagină proprie. Verifică varianta și cerințele de depunere ale ITM care avizează. Formularul și anexa păstrează rubrica „L.S.” din model, dar angajatorii nu au obligația să aplice ștampila (vezi [Dosarul trimis la ITM pentru avizare](/clienti/accidente-de-munca/dosarul-de-cercetare/#dosarul-trimis-la-itm-pentru-avizare)).
 
 ## Avizarea și exemplarele FIAM
 
-Trimite 4 exemplare pentru fiecare persoană accidentată, în cel mult 3 zile lucrătoare. Pe traseul comisiei, termenul curge de la avizarea dosarului și trimiți la ITM care a avizat. Pe traseul ITM, termenul curge de la primirea procesului-verbal și trimiți la ITM care a cercetat. ITM verifică și avizează FIAM în 5 zile lucrătoare de la primire (HG 1425/2006, art. 140 alin. (2)–(3)). Apasă **Înregistrează trimiterea** după expediere.
+Trimite 4 exemplare pentru fiecare persoană accidentată, în cel mult 3 zile lucrătoare. Pe traseul comisiei, termenul curge de la primirea avizului pe dosar și trimiți la ITM care a avizat. Pe traseul ITM, termenul curge de la primirea procesului-verbal și trimiți la ITM care a cercetat. ITM verifică și avizează FIAM în 5 zile lucrătoare de la primire (HG 1425/2006, art. 140 alin. (2)–(3)). Apasă **Înregistrează trimiterea** după expediere.
 
-După avizare, angajatorul păstrează un exemplar la dosar sau la procesul-verbal și distribuie celelalte persoanei accidentate, ITM și asigurătorului de la sediul social, domiciliul ori reședința sa (HG 1425/2006, art. 140 alin. (4)). Dacă ITM care avizează și ITM care ia în evidență diferă, confirmă circuitul exemplarelor cu inspectoratul care avizează.
+După avizare, angajatorul care înregistrează accidentul anexează un exemplar la dosar sau la procesul-verbal. Pe celelalte le dă persoanei accidentate, asigurătorului și ITM de la sediul social, domiciliul ori reședința angajatorului (HG 1425/2006, art. 140 alin. (4)). Dacă ITM care avizează și ITM care ia în evidență accidentul diferă, confirmă circuitul exemplarelor cu inspectoratul care avizează.
 
-Dacă decizia de invaliditate propune pensionarea victimei, completează un exemplar pentru dosarul de pensionare trimis unității de expertiză medicală și recuperare a capacității de muncă (HG 1425/2006, art. 140 alin. (5)).
+Dacă victima a fost propusă pentru pensionare odată cu emiterea deciziei de încadrare într-o grupă de invaliditate, completează un exemplar pentru dosarul de pensionare trimis unității de expertiză medicală și recuperare a capacității de muncă (HG 1425/2006, art. 140 alin. (5)).
 
 ## Anexa FIAM
 
