@@ -70,7 +70,7 @@ Apasă **Alege un plan** și plătește cu cardul, Apple Pay, Google Pay ori **R
 
 Cu **Revolut Pay**, reînnoirile următoare și **Extra** se încasează automat din contul Revolut. Doar trecerea la un plan sau o treaptă mai mare pe abonament anual, care se plătește pe loc, cere o nouă confirmare în aplicația Revolut.
 
-Dacă abonamentul apare după un minut, așteaptă fără să plătești din nou. Chiar dacă reîncerci, aplicația găsește abonamentul plătit și nu taxează a doua oară.
+Uneori abonamentul apare abia după un minut. Nu plăti din nou. Dacă o faci totuși, aplicația găsește abonamentul deja plătit și nu plătești a doua oară.
 
 ## Schimbarea planului
 

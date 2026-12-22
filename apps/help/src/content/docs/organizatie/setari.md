@@ -46,9 +46,9 @@ Adresa de email cu care te autentifici nu se poate schimba deocamdată din aplic
 În **Setări** › **Confidențialitate** alegi separat ce poate vedea echipa SSM Ușor ca să îmbunătățească aplicația. Datele sunt legate de contul tău, ca să putem repara mai repede o problemă.
 
 - **Analiza utilizării**: paginile deschise, butoanele apăsate și erorile tehnice.
-- **Înregistrarea sesiunilor**: ce se întâmplă pe ecran. Numele persoanelor și datele lor personale sunt ascunse. Rămân vizibile datele de lucru (clienți, posturi, instrucțiuni și textul scris în ele, inclusiv un nume scris acolo). Înregistrările le vede doar echipa SSM Ușor și se păstrează 30 de zile.
+- **Înregistrarea sesiunilor**: ce se întâmplă pe ecran. Numele persoanelor și datele lor personale sunt ascunse. Rămân vizibile datele de lucru (clienți, posturi, instrucțiuni și textul scris în ele, inclusiv un nume scris acolo). Înregistrările se păstrează 30 de zile. Le vede doar echipa SSM Ușor, care nu evaluează pe nimeni după ele.
 
-Răspunzi o dată la intrare sau când apare un scop nou și poți schimba oricând alegerea din **Setări**. Aplicația funcționează la fel indiferent ce alegi.
+Poți schimba oricând alegerea. Aplicația funcționează la fel, orice alegi.
 
 Alegerea este doar a ta: adminul și colegii nu o văd și nu o pot schimba. În portal, lucrătorii și administratorii clienților au aceleași opțiuni în **Contul meu** › **Confidențialitate**, oprite implicit și ascunse față de tine și de angajator.
 
