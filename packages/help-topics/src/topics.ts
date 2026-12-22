@@ -577,12 +577,6 @@ export const helpTopics = {
     title: 'Căutarea, filtrele și ordinea',
     heading: 'Cum se potrivește textul',
   },
-  'clienti.adaugare': {
-    path: '/clienti/adaugare-si-modificare/',
-    anchor: 'adăugarea-unui-client',
-    title: 'Adăugarea și modificarea unui client',
-    heading: 'Adăugarea unui client',
-  },
   'clienti.arhivare': {
     path: '/clienti/',
     anchor: 'arhivarea-unui-client',
@@ -625,12 +619,6 @@ export const helpTopics = {
     title: 'Adăugarea și modificarea unui client',
     heading: 'CUI invalid',
   },
-  'clienti.denumire': {
-    path: '/clienti/adaugare-si-modificare/',
-    anchor: 'denumirea',
-    title: 'Adăugarea și modificarea unui client',
-    heading: 'Denumirea',
-  },
   'clienti.documentatie': {
     path: '/clienti/',
     anchor: 'documentația-ssm-și-su',
@@ -642,18 +630,6 @@ export const helpTopics = {
     anchor: 'firmă-inactivă',
     title: 'Adăugarea și modificarea unui client',
     heading: 'Firmă inactivă',
-  },
-  'clienti.identificare': {
-    path: '/clienti/adaugare-si-modificare/',
-    anchor: 'identificare',
-    title: 'Adăugarea și modificarea unui client',
-    heading: 'Identificare',
-  },
-  'clienti.inregistrare': {
-    path: '/clienti/adaugare-si-modificare/',
-    anchor: 'înregistrare',
-    title: 'Adăugarea și modificarea unui client',
-    heading: 'Înregistrare',
   },
   'clienti.lista': {
     path: '/clienti/',
@@ -685,23 +661,11 @@ export const helpTopics = {
     title: 'Adăugarea și modificarea unui client',
     heading: 'Numărul din Registrul Comerțului',
   },
-  'clienti.salvare-refuzata': {
-    path: '/clienti/adaugare-si-modificare/',
-    anchor: 'când-nu-se-salvează',
-    title: 'Adăugarea și modificarea unui client',
-    heading: 'Când nu se salvează',
-  },
   'clienti.sediu-social': {
     path: '/clienti/adaugare-si-modificare/',
     anchor: 'sediul-social',
     title: 'Adăugarea și modificarea unui client',
     heading: 'Sediul social',
-  },
-  'clienti.tva': {
-    path: '/clienti/adaugare-si-modificare/',
-    anchor: 'plătitor-de-tva',
-    title: 'Adăugarea și modificarea unui client',
-    heading: 'Plătitor de TVA',
   },
   'detalii.activitate': {
     path: '/clienti/detalii/puncte-de-lucru/',

@@ -49,7 +49,6 @@ export function ClientForm({ lead, newStage }: { lead?: Client; newStage?: Clien
   const contactSection = (
     <FormSection
       title="Persoană de contact"
-      help="detalii.persoana-de-contact"
       description={
         stage === 'lead'
           ? 'Poate fi altcineva decât reprezentantul legal. La această adresă vei putea trimite contractul.'
@@ -86,7 +85,7 @@ export function ClientForm({ lead, newStage }: { lead?: Client; newStage?: Clien
         onSubmit={onSubmit}
       >
         <Card className="gap-0 divide-y py-0">
-          <FormSection title="Identificare" help="clienti.identificare">
+          <FormSection title="Identificare">
             <IdentificationFields
               form={form}
               busy={busy}
@@ -97,11 +96,11 @@ export function ClientForm({ lead, newStage }: { lead?: Client; newStage?: Clien
 
           {stage === 'lead' && contactSection}
 
-          <FormSection title="Înregistrare" help="clienti.inregistrare">
+          <FormSection title="Înregistrare">
             <RegistrationFields form={form} busy={busy} />
           </FormSection>
 
-          <FormSection title="Sediu social" help="clienti.sediu-social">
+          <FormSection title="Sediu social">
             <RegisteredOfficeFields form={form} busy={busy} />
           </FormSection>
 
@@ -111,7 +110,6 @@ export function ClientForm({ lead, newStage }: { lead?: Client; newStage?: Clien
                 id="legalRepresentativeName"
                 label="Reprezentant legal"
                 mark="optional"
-                help="detalii.nume-reprezentant"
                 error={errors.legalRepresentativeName}
               >
                 <Input

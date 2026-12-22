@@ -7,7 +7,6 @@ import { Controller, type FieldError, type UseFormReturn, useFormState } from 'r
 import { replayShow } from '@/app/observability/replay-masking';
 import { describedBy } from '@/components/described-by';
 import { Field } from '@/components/form-field';
-import { HelpLink } from '@/components/help-link';
 
 import { AnafLookupButton } from './anaf-lookup-button';
 import { CaenCombobox } from './caen-combobox';
@@ -52,7 +51,6 @@ export function IdentificationFields({
         label="CUI"
         mark="required"
         hint="Cu sau fără prefixul RO, de exemplu RO1590082."
-        help="clienti.cui"
         error={errors.cui}
         errorHelp={clientErrorHelp(errors.cui)}
         className="sm:col-span-2"
@@ -87,7 +85,6 @@ export function IdentificationFields({
         id="legalName"
         label="Denumire"
         mark="required"
-        help="clienti.denumire"
         error={errors.legalName}
         className="sm:col-span-2"
       >
@@ -135,7 +132,6 @@ export function VatPayerField({
         )}
       />
       <Label htmlFor={id}>Plătitor de TVA</Label>
-      <HelpLink topic="clienti.tva" label="Ajutor: Plătitor de TVA" className="-ml-2" />
     </div>
   );
 }
@@ -144,13 +140,7 @@ export function RegistrationFields({ form, busy }: { form: ClientForm; busy: boo
   const { errors } = useFormState({ control: form.control });
   return (
     <>
-      <Field
-        id="caenCode"
-        label="Cod CAEN"
-        mark="optional"
-        help="clienti.caen"
-        error={errors.caenCode}
-      >
+      <Field id="caenCode" label="Cod CAEN" mark="optional" error={errors.caenCode}>
         <Controller
           control={form.control}
           name="caenCode"
@@ -172,7 +162,6 @@ export function RegistrationFields({ form, busy }: { form: ClientForm; busy: boo
         label="Nr. Registrul Comerțului"
         mark="optional"
         hint="De exemplu J40/1234/2020."
-        help="clienti.registrul-comertului"
         error={errors.tradeRegisterNumber}
       >
         <Input
@@ -192,13 +181,7 @@ export function RegisteredOfficeFields({ form, busy }: { form: ClientForm; busy:
   const { errors } = useFormState({ control: form.control });
   return (
     <>
-      <Field
-        id="countyCode"
-        label="Județ"
-        mark="optional"
-        help="clienti.sediu-social"
-        error={errors.countyCode}
-      >
+      <Field id="countyCode" label="Județ" mark="optional" error={errors.countyCode}>
         <Controller
           control={form.control}
           name="countyCode"
@@ -215,13 +198,7 @@ export function RegisteredOfficeFields({ form, busy }: { form: ClientForm; busy:
           )}
         />
       </Field>
-      <Field
-        id="locality"
-        label="Localitate"
-        mark="optional"
-        help="clienti.sediu-social"
-        error={errors.locality}
-      >
+      <Field id="locality" label="Localitate" mark="optional" error={errors.locality}>
         <Input
           id="locality"
           data-testid="client-locality"
@@ -236,7 +213,6 @@ export function RegisteredOfficeFields({ form, busy }: { form: ClientForm; busy:
         id="addressLine"
         label="Adresă"
         mark="optional"
-        help="clienti.sediu-social"
         error={errors.addressLine}
         className="sm:col-span-2"
       >
@@ -270,7 +246,6 @@ export function ContactFields({
         id="contactName"
         label="Nume"
         mark="optional"
-        help="detalii.persoana-de-contact"
         error={errors.contactName}
         className="sm:col-span-2"
       >
@@ -284,13 +259,7 @@ export function ContactFields({
           {...inputProps('contactName', errors.contactName, busy)}
         />
       </Field>
-      <Field
-        id="contactEmail"
-        label="Email"
-        mark="optional"
-        help="detalii.contact-email"
-        error={errors.contactEmail}
-      >
+      <Field id="contactEmail" label="Email" mark="optional" error={errors.contactEmail}>
         <Input
           id="contactEmail"
           type="email"
@@ -301,13 +270,7 @@ export function ContactFields({
           {...inputProps('contactEmail', errors.contactEmail, busy)}
         />
       </Field>
-      <Field
-        id="contactPhone"
-        label="Telefon"
-        mark="optional"
-        help="detalii.contact-telefon"
-        error={errors.contactPhone}
-      >
+      <Field id="contactPhone" label="Telefon" mark="optional" error={errors.contactPhone}>
         <Input
           id="contactPhone"
           type="tel"
