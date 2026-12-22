@@ -1,4 +1,4 @@
-import type { Database } from '../../../database.types';
+import type { Database } from '../../../database';
 import { everyRow, fromDatabaseError } from '../../../lib/db';
 import { readServiceContractRow } from '../../documents/rows';
 import type { OrganizationExportQueueDeps } from '../queue';

@@ -1,6 +1,6 @@
 import type { UpdateFeature } from '@ssm-usor/contracts';
 
-import type { Database } from '../../src/database.types';
+import type { Database } from '../../src/database';
 import type { SeedClient } from './seed-organization';
 
 type ReleaseInsert = Database['public']['Tables']['releases']['Insert'];

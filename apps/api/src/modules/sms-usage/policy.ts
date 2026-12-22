@@ -51,7 +51,7 @@ export function smsPolicy(row: EntitlementRow | null, now: Date): SmsPolicy {
   return {
     sends: true,
     period: monthAround(billingAnchor(row), now),
-    allowance: stepOf(row).monthlySms,
+    allowance: stepOf(row.plan, row.employee_step).monthlySms,
     extraCents: smsExtraCents(row),
   };
 }

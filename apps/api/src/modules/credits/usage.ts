@@ -238,7 +238,7 @@ export async function grantWelcomeGift(
   store: Pick<CreditsStore, 'welcomeGift'>,
   row: {
     organization_id: string;
-    plan: string;
+    plan: EntitlementRow['plan'];
     employee_step: number | null;
     first_paid_at: string | null;
   } | null

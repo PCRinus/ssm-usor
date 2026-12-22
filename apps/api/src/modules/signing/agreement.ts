@@ -82,7 +82,7 @@ const representativeMissing = (client: RepresentativeColumns) =>
 export const agreementColumns = `state, text_version, generated_at, signed_at, client_file_id, storage_path, employee_signed_at, employer_signed_at, withdrawal_requested_on, withdrawal_file_id, withdrawn_at, ${renewalColumns}`;
 
 export type AgreementRow = {
-  state: string;
+  state: SigningAgreementState;
   text_version: number;
   generated_at: string;
   signed_at: string | null;
@@ -107,7 +107,7 @@ export const toAgreementState = (
   row: AgreementRow,
   offerRenewal = false
 ): NonNullable<SigningAgreementResponse['agreement']> => ({
-  state: row.state as SigningAgreementState,
+  state: row.state,
   textVersion: row.text_version === statementAgreementVersion ? 2 : 1,
   generatedAt: toIso(row.generated_at),
   signedAt: toIsoOrNull(row.signed_at),

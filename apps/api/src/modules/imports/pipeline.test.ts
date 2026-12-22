@@ -1,4 +1,9 @@
-import { extractionRefused, type ExtractorService, importLimits } from '@ssm-usor/contracts';
+import {
+  extractionRefused,
+  type ExtractorService,
+  type ImportFileType,
+  importLimits,
+} from '@ssm-usor/contracts';
 import {
   createModelClient,
   type EmployeeImportClient,
@@ -95,7 +100,7 @@ const scannedFirstPage =
 
 interface FileSpec {
   path: string;
-  mime: string;
+  mime: ImportFileType;
   bytes: Uint8Array;
 }
 
@@ -1003,7 +1008,11 @@ describe('the import queue', () => {
   });
 
   it('reads a PNG as the upright JPEG made of it and keeps the original as uploaded', async () => {
-    const png = { path: 'Dosar/Poze/schita.png', mime: 'image/png', bytes: strToU8('png-schita') };
+    const png: FileSpec = {
+      path: 'Dosar/Poze/schita.png',
+      mime: 'image/png',
+      bytes: strToU8('png-schita'),
+    };
     startWith([files[0]!, png]);
     await drain(deps());
 
@@ -2852,7 +2861,7 @@ describe('the risk evaluations', () => {
   const part = () => world.parts.get(`${importId}:risk_evaluations`)!;
 
   it('keeps the assessment and neighboring passages when one risk tag brings in a large manual', async () => {
-    const manual = {
+    const manual: FileSpec = {
       path: 'Dosar/Instructaj.docx',
       mime: word,
       bytes: docx([
@@ -3693,7 +3702,11 @@ describe('bounded concurrency and direct import lookups', () => {
 
   it('uses single-file DB queries and prefix-filtered Storage lists during prepare, scan, and locate', async () => {
     world.addImport({ status: 'preparing', kind: 'employees' });
-    const photoSpec = { path: 'Fise/Popescu 1.jpg', mime: 'image/jpeg', bytes: strToU8('jpeg-1') };
+    const photoSpec: FileSpec = {
+      path: 'Fise/Popescu 1.jpg',
+      mime: 'image/jpeg',
+      bytes: strToU8('jpeg-1'),
+    };
     const id = world.addFile(photoSpec, 0, 'uploaded');
     const otherId = world.addFile({ ...photoSpec, path: 'Fise/Popescu 2.jpg' }, 1, 'uploaded');
 

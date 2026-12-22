@@ -1,4 +1,5 @@
 import {
+  type CountyCode,
   countyCodeSchema,
   countyNames,
   decodeCnp,
@@ -14,7 +15,7 @@ import {
   type WorkAccidentDocumentContext,
 } from '@ssm-usor/document-engine';
 
-import type { Database } from '../../database.types';
+import type { Database } from '../../database';
 import { printsBranding } from '../../lib/branding';
 import { type DataClient, everyRow, fromDatabaseError } from '../../lib/db';
 import { romanianDay, romanianTime } from '../../lib/romanian';
@@ -41,7 +42,7 @@ export function countyName(code: string | null) {
 export const address = (place: {
   address_line: string | null;
   locality: string | null;
-  county_code: string | null;
+  county_code: CountyCode | null;
 }) =>
   [place.address_line, place.locality, countyName(place.county_code)].filter(Boolean).join(', ') ||
   null;
@@ -64,7 +65,7 @@ type CaseClient = {
   trade_register_number: string | null;
   address_line: string | null;
   locality: string | null;
-  county_code: string | null;
+  county_code: CountyCode | null;
   contact_phone: string | null;
   legal_representative_name: string | null;
   legal_representative_role: string | null;
@@ -73,7 +74,7 @@ type CasePlace = {
   name: string;
   address_line: string | null;
   locality: string | null;
-  county_code: string | null;
+  county_code: CountyCode | null;
 };
 type CaseEvent = Pick<
   CaseDetailRow,

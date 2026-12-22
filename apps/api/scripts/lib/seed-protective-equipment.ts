@@ -1,4 +1,4 @@
-import type { Database } from '../../src/database.types';
+import type { Database } from '../../src/database';
 import { officeJobTitles } from './seed-employees';
 import type { SeedClient } from './seed-organization';
 

@@ -42,7 +42,7 @@ import {
   readWorkAccidentFiamAnswers,
 } from '@ssm-usor/contracts/work-accident-fiam';
 
-import type { Database, Tables } from '../../database.types';
+import type { Database, Tables } from '../../database';
 import { collator } from '../../lib/romanian';
 import { endDateOf } from '../service-contracts/facts';
 

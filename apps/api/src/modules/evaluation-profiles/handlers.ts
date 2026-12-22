@@ -12,7 +12,7 @@ import {
   searchTerms,
 } from '@ssm-usor/contracts';
 
-import type { Database } from '../../database.types';
+import type { Database } from '../../database';
 import { createDataClient, type DataClient, fromDatabaseError } from '../../lib/db';
 import type { ApiEnv } from '../../lib/env';
 import { ApiError } from '../../lib/errors';

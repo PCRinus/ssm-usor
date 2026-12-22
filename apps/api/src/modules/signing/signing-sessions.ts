@@ -271,7 +271,7 @@ type SessionRow = {
   account_id: string;
   place: string;
   participant_id: string | null;
-  channel: string;
+  channel: ParticipantChannel;
   address: string;
   code_hash: string;
   code_sent_at: string;
@@ -287,7 +287,7 @@ const toSession = (row: SessionRow): SigningSession => ({
   accountId: row.account_id,
   place: row.place === 'portal' ? 'portal' : 'app',
   participantId: row.participant_id,
-  channel: row.channel as ParticipantChannel,
+  channel: row.channel,
   address: row.address,
   codeSentAt: new Date(row.code_sent_at),
   expiresAt: new Date(row.expires_at),
@@ -317,7 +317,7 @@ export function signingSessionStore(admin: AdminClient): SigningSessionStore {
           p_code_hash: session.codeHash,
           p_valid_minutes: SIGNING_CODE_MINUTES,
           p_interval_seconds: intervalSeconds,
-          p_client_ip: (session.clientIp ?? undefined) as unknown as string,
+          p_client_ip: session.clientIp ?? undefined,
           p_user_agent: session.userAgent ?? undefined,
         })
         .single();

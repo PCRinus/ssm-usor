@@ -1,7 +1,7 @@
 import { fakerRO } from '@faker-js/faker';
 import { bloodGroups, cnpControlDigit, rhFactors } from '@ssm-usor/contracts';
 
-import type { Database } from '../../src/database.types';
+import type { Database } from '../../src/database';
 import type { SeedClient } from './seed-organization';
 
 // The database assigns the job position named like the title, creating it when the client

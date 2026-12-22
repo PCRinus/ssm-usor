@@ -14,7 +14,7 @@ import {
   stepFor,
 } from '@ssm-usor/contracts';
 
-import { addMonths } from './entitlements';
+import { addMonths, type EntitlementRow } from './entitlements';
 
 export type Usage = { employees: number; members: number };
 
@@ -157,8 +157,8 @@ export function choiceFromItems(items: PricedItem[]) {
 
 export function usageLimits(
   row: {
-    plan: string;
-    status: string;
+    plan: EntitlementRow['plan'];
+    status: EntitlementRow['status'];
     trial_ends_at: string | null;
     employee_step: number | null;
   } | null,
@@ -167,10 +167,9 @@ export function usageLimits(
   if (!row || row.plan === 'enterprise') return { employees: null, members: null };
   const inTrial =
     row.status === 'trialing' && row.trial_ends_at !== null && new Date(row.trial_ends_at) > now;
-  const plan = row.plan as PaidPlan;
   if (inTrial) return { ...selfServeLimits };
   return {
-    employees: row.employee_step ?? billingPlans[plan].steps[0]!.employees,
-    members: billingPlans[plan].members,
+    employees: row.employee_step ?? billingPlans[row.plan].steps[0]!.employees,
+    members: billingPlans[row.plan].members,
   };
 }

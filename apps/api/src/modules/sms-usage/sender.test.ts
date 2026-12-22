@@ -111,7 +111,7 @@ describe('the SMS sender', () => {
   });
 
   it("passes no extras for a tester's hard stop, and never reports one", async () => {
-    const tester = {
+    const tester: EntitlementRow = {
       ...paid,
       plan: 'profesional',
       status: 'trialing',

@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 
 import { riskLevelTotals } from '@ssm-usor/contracts';
 
-import type { Database } from '../../src/database.types';
+import type { Database } from '../../src/database';
 import {
   officeEvaluation,
   type RiskEvaluationFixture,

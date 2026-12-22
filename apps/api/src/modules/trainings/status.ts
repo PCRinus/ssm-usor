@@ -1,6 +1,6 @@
 import type { EmployeeTraining, TrainingStatus } from '@ssm-usor/contracts';
 
-import type { Database } from '../../database.types';
+import type { Database } from '../../database';
 
 type StatusRow = Database['public']['Views']['employee_training_status']['Row'];
 
@@ -28,14 +28,13 @@ const statusOf = (
   dueOn: string | null | undefined,
   lastPeriodicOn: string | null | undefined,
   intervalMonths: number | null | undefined,
-  intervalSource: string | null | undefined
+  intervalSource: TrainingStatus['intervalSource'] | undefined
 ): TrainingStatus => ({
   state: state ?? null,
   dueOn: dueOn ?? null,
   lastPeriodicOn: lastPeriodicOn ?? null,
   intervalMonths: intervalMonths ?? null,
-  // The view answers only 'position', 'client' or null.
-  intervalSource: (intervalSource ?? null) as TrainingStatus['intervalSource'],
+  intervalSource: intervalSource ?? null,
 });
 
 export function toEmployeeTraining(row: TrainingStatusRow | null | undefined): EmployeeTraining {

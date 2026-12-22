@@ -1,6 +1,5 @@
 import {
   availableWorkAccidentEndings,
-  type CountyCode,
   type DashboardSummary,
   minimumWorkAccidentCommissionSize,
   nearestWorkAccidentDeadline,
@@ -23,7 +22,7 @@ import {
 } from '@ssm-usor/contracts';
 import type { QueryData } from '@supabase/supabase-js';
 
-import type { Database } from '../../database.types';
+import type { Database } from '../../database';
 import { type DataClient, everyRow, fromDatabaseError } from '../../lib/db';
 import { ApiError } from '../../lib/errors';
 import { toWorkerFacts, workerFactColumns } from '../employees/worker-facts';
@@ -336,7 +335,7 @@ function toPlace(row: CaseDetailRow): WorkAccidentPlace {
       type: 'client_workplace',
       workplaceId: row.workplace_id,
       name: workplace?.name ?? '',
-      countyCode: (workplace?.county_code ?? null) as CountyCode | null,
+      countyCode: workplace?.county_code ?? null,
       archived: workplace?.archived_at != null,
     };
   }
@@ -344,7 +343,7 @@ function toPlace(row: CaseDetailRow): WorkAccidentPlace {
     type: 'other',
     companyName: row.outside_company_name!,
     address: row.outside_address!,
-    countyCode: row.outside_county_code as CountyCode | null,
+    countyCode: row.outside_county_code,
   };
 }
 

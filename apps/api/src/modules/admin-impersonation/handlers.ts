@@ -15,7 +15,7 @@ import {
 import type { Context } from 'hono';
 import { z } from 'zod';
 
-import type { Database } from '../../database.types';
+import type { Database } from '../../database';
 import { type AdminClient, createAdminClient } from '../../lib/admin-db';
 import { createDataClient, fromDatabaseError } from '../../lib/db';
 import { type ApiEnv, appOrigin } from '../../lib/env';

@@ -1,7 +1,7 @@
 import { fakerRO } from '@faker-js/faker';
 import { countyCodes, cuiControlDigit } from '@ssm-usor/contracts';
 
-import type { Database } from '../../src/database.types';
+import type { Database } from '../../src/database';
 import type { SeedClient } from './seed-organization';
 
 export type ClientInsert = Database['public']['Tables']['clients']['Insert'];

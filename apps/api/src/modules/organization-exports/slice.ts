@@ -1,5 +1,3 @@
-import type { OrganizationExportKind } from '@ssm-usor/contracts';
-
 import { fromDatabaseError } from '../../lib/db';
 import { ApiError, errorMessage } from '../../lib/errors';
 import { createPartChunker, createPartWriter, DEFAULT_PART_CHUNK_SIZE } from './archive';
@@ -93,7 +91,7 @@ export async function runOrganizationExportSlice(
   const sliceExport: SliceExport = {
     id: exportRow.id,
     organizationId: exportRow.organization_id,
-    kinds: exportRow.kinds as OrganizationExportKind[],
+    kinds: exportRow.kinds,
     includeArchived: exportRow.include_archived,
     requestedAt: new Date(exportRow.requested_at),
   };

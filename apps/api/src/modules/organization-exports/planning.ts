@@ -1,7 +1,7 @@
 import type { OrganizationExportKind } from '@ssm-usor/contracts';
 import { byRomanianName } from '@ssm-usor/contracts/romanian';
 
-import type { Database } from '../../database.types';
+import type { Database } from '../../database';
 import type { AdminClient } from '../../lib/admin-db';
 import { everyRow } from '../../lib/db';
 import { printedDay } from '../../lib/romanian';

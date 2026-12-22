@@ -1,6 +1,6 @@
 import { type RiskSheetAnswers, riskSheetQuestions } from '@ssm-usor/contracts';
 
-import type { Json } from '../../database.types';
+import type { Json } from '../../database';
 
 /** Reads what the database holds question by question: the form may have changed since the save. */
 export function storedRiskSheetAnswers(stored: Json | undefined): RiskSheetAnswers {

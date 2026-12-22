@@ -76,10 +76,10 @@ async function defaultZone(c: Context<ApiEnv>, db: DataClient): Promise<Zone> {
 }
 
 type SettingsRow = {
-  county_codes: string[] | null;
+  county_codes: RadarSettings['countyCodes'] | null;
   office_lat: number | null;
   office_lon: number | null;
-  disabled_kinds: string[];
+  disabled_kinds: RadarSettings['disabledKinds'];
 };
 
 // A row without counties holds only a visit: the zone still follows the organization's details.
@@ -88,11 +88,10 @@ async function toSettings(
   db: DataClient,
   row: SettingsRow | null
 ): Promise<RadarSettings> {
-  // The database checks both lists against the same values.
-  const disabledKinds = (row?.disabled_kinds ?? []) as RadarSettings['disabledKinds'];
+  const disabledKinds = row?.disabled_kinds ?? [];
   if (!row?.county_codes) return { ...(await defaultZone(c, db)), disabledKinds };
   return {
-    countyCodes: row.county_codes as RadarSettings['countyCodes'],
+    countyCodes: row.county_codes,
     office:
       row.office_lat !== null && row.office_lon !== null
         ? { lat: row.office_lat, lon: row.office_lon }

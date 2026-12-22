@@ -7,7 +7,7 @@ import type {
   Usage,
 } from '@ssm-usor/import';
 
-import type { Database, Json } from '../../database.types';
+import type { Database, Json } from '../../database';
 import type { AdminClient } from '../../lib/admin-db';
 import { fromDatabaseError } from '../../lib/db';
 import { type CreditsHooks, creditsStore } from '../credits/store';
@@ -239,8 +239,8 @@ export function importStore(admin: AdminClient, hooks?: CreditsHooks): ImportSto
     async recordUsage(importId, fileId, step, usage, cost) {
       const { error } = await admin.rpc('record_import_usage', {
         p_import_id: importId,
-        // Null for a request about the whole import; the generated type does not know it can be.
-        p_import_file_id: fileId as string,
+        // Null for a request about the whole import.
+        p_import_file_id: fileId,
         p_step: step,
         p_input_tokens: usage.input,
         p_cached_input_tokens: usage.cachedInput,

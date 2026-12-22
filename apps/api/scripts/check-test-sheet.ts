@@ -12,7 +12,7 @@ import {
 } from '@ssm-usor/contracts';
 import { createClient } from '@supabase/supabase-js';
 
-import type { Database } from '../src/database.types';
+import type { Database } from '../src/database';
 import { generateSigningCa } from '../src/lib/signing-ca';
 
 // The test sheet of ADR 024 end to end on the local stack, as check-signing.ts does for the

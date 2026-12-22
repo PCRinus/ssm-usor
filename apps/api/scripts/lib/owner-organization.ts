@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
-import type { Database } from '../../src/database.types';
+import type { Database } from '../../src/database';
 import { entitlementColumns, type EntitlementRow } from '../../src/modules/billing/entitlements';
 
 export type OwnerOrganization = {

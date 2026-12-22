@@ -1,6 +1,6 @@
-import { type BloodGroup, orderedCommuteMeans, type RhFactor } from '@ssm-usor/contracts';
+import { orderedCommuteMeans } from '@ssm-usor/contracts';
 
-import type { Database } from '../../database.types';
+import type { Database } from '../../database';
 
 // No CNP here: the portal reads these with the secret key and must never select it.
 export const particularsColumns =
@@ -27,9 +27,8 @@ export function toParticulars(row: ParticularsRow) {
     birthDate: row.birth_date,
     birthPlace: row.birth_place,
     homeAddress: row.home_address,
-    // The database constrains both to the shared lists.
-    bloodGroup: row.blood_group as BloodGroup | null,
-    rhFactor: row.rh_factor as RhFactor | null,
+    bloodGroup: row.blood_group,
+    rhFactor: row.rh_factor,
     qualification: row.qualification,
     education: row.education,
     authorizations: row.authorizations,

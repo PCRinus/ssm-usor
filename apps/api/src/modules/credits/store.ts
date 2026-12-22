@@ -1,6 +1,6 @@
 import { creditsExtra, statementIdReadLimits } from '@ssm-usor/contracts';
 
-import type { Database } from '../../database.types';
+import type { Database } from '../../database';
 import type { AdminClient } from '../../lib/admin-db';
 import { fromDatabaseError } from '../../lib/db';
 import { errorMessage } from '../../lib/errors';
@@ -38,19 +38,15 @@ export type ImportCreditEntry = {
   import_part: Database['public']['Enums']['import_library_part'] | null;
 };
 
-// The generated types take no null for these arguments, though the functions read null as "no
-// limit" or "no month before"; leaving them out would make PostgREST look for another function.
-const none = null as unknown as never;
-
 function periodArgs(policy: CreditPolicy) {
   const limited = policy.limited ? policy : null;
   return {
     p_period_start: policy.period.start.toISOString(),
     p_period_end: policy.period.end.toISOString(),
-    p_allowance: limited?.allowance ?? none,
-    p_previous_start: limited?.previous?.period.start.toISOString() ?? none,
-    p_previous_end: limited?.previous?.period.end.toISOString() ?? none,
-    p_previous_allowance: limited?.previous?.allowance ?? none,
+    p_allowance: limited?.allowance ?? null,
+    p_previous_start: limited?.previous?.period.start.toISOString() ?? null,
+    p_previous_end: limited?.previous?.period.end.toISOString() ?? null,
+    p_previous_allowance: limited?.previous?.allowance ?? null,
   };
 }
 
@@ -115,9 +111,9 @@ export function creditsStore(db: AdminClient, hooks: CreditsHooks = {}) {
           p_organization_id: input.organizationId,
           p_kind: input.kind,
           p_credits: input.credits,
-          p_import_id: input.importId ?? none,
-          p_import_file_id: input.fileId ?? none,
-          p_page: input.page ?? none,
+          p_import_id: input.importId ?? null,
+          p_import_file_id: input.fileId ?? null,
+          p_page: input.page ?? null,
           p_key: input.key,
           p_require: input.require,
           ...periodArgs(input.policy),

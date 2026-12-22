@@ -15,7 +15,7 @@ import type {
 import { searchTerms } from '@ssm-usor/contracts';
 import type { Context } from 'hono';
 
-import type { Database, Json } from '../../database.types';
+import type { Database, Json } from '../../database';
 import { createDataClient, type DataClient, everyRowOf, fromDatabaseError } from '../../lib/db';
 import type { ApiEnv } from '../../lib/env';
 import { ApiError, failureLabel } from '../../lib/errors';
@@ -369,7 +369,7 @@ function toListItem(row: ListViewRow): TrainingListItem {
   return {
     ...toTraining(row),
     attendeeCount: row.attendee_count,
-    signatureState: row.signature_state as TrainingSignatureState,
+    signatureState: row.signature_state,
     pendingTraineeSignatures: row.pending_trainee_count,
     pendingSignerSignatures: row.pending_signer_count,
     signed: row.signed,

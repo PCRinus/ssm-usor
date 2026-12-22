@@ -1,6 +1,6 @@
 import { GatewayError, ModelAnswerError, type ModelId } from '@ssm-usor/import';
 
-import type { Database } from '../database.types';
+import type { Database } from '../database';
 import { type AdminClient, adminClient } from './admin-db';
 import { type AlertMessage, type AlertSender, alertSender } from './alerts';
 import { fromDatabaseError } from './db';

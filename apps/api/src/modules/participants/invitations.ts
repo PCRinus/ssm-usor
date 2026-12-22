@@ -33,7 +33,7 @@ export interface InvitationRow {
   kind: ParticipantKind;
   employee_id: string | null;
   full_name: string | null;
-  channel: string;
+  channel: ParticipantChannel;
   address: string;
   last_sent_at: string;
   expires_at: string;
@@ -59,7 +59,7 @@ export function toInvitation(row: InvitationRow): ParticipantInvitation {
     kind: row.kind,
     employeeId: row.employee_id,
     fullName: nameOf(row.employees, row.full_name),
-    channel: row.channel as ParticipantChannel,
+    channel: row.channel,
     address: row.address,
     status: statusOf(row),
     lastSentAt: toIso(row.last_sent_at),
@@ -68,10 +68,6 @@ export function toInvitation(row: InvitationRow): ParticipantInvitation {
     createdAt: toIso(row.created_at),
   };
 }
-
-// The generated types take no null for these arguments, though the function reads null as
-// "none"; leaving them out would make PostgREST look for a function without them.
-export const none = null as unknown as string;
 
 export function messenger(c: Context<ApiEnv>, channel: ParticipantChannel) {
   const service = channel === 'email' ? c.env.MAIL : c.env.SMS;
@@ -127,7 +123,7 @@ export async function send(
   names: SenderNames,
   sms?: { sender: SmsSender; subscription: EntitlementRow | null }
 ) {
-  const channel = invitation.channel as ParticipantChannel;
+  const { channel } = invitation;
   await ensureParticipantAccount(admin, channel, invitation.address);
 
   const message = {
@@ -218,8 +214,8 @@ export async function createInvitation(
   const { data, error } = await db.rpc('create_participant_invitation', {
     p_client_id: args.clientId,
     p_kind: args.kind,
-    p_employee_id: args.employeeId ?? none,
-    p_full_name: args.fullName ?? none,
+    p_employee_id: args.employeeId,
+    p_full_name: args.fullName,
     p_channel: args.channel,
     p_address: args.address,
   });

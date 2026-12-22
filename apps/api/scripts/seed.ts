@@ -4,7 +4,7 @@ import process from 'node:process';
 import { createClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 
-import type { Database } from '../src/database.types';
+import type { Database } from '../src/database';
 import { seedAdmin, seedConfigSchema } from './lib/seed-admin';
 import { fakeClients, fakeLeads, seedClients, seedLeads } from './lib/seed-clients';
 import {

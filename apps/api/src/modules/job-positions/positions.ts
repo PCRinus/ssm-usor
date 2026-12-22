@@ -4,7 +4,7 @@ import {
   unansweredRiskSheetQuestions,
 } from '@ssm-usor/contracts';
 
-import type { Database, Json } from '../../database.types';
+import type { Database, Json } from '../../database';
 import { type DataClient, fromDatabaseError } from '../../lib/db';
 import { ApiError } from '../../lib/errors';
 import { toTrainMatch } from '../employees/training-match';

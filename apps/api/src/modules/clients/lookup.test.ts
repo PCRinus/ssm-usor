@@ -1,7 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { describe, expect, it } from 'vitest';
 
-import type { Database } from '../../database.types';
+import type { Database } from '../../database';
 import { ApiError } from '../../lib/errors';
 import { callsTo, mockUpstream, stubFetch } from '../../test/upstream';
 import { requireClient, requireWritableClient } from './lookup';

@@ -27,7 +27,7 @@ import {
 import type { QueryData } from '@supabase/supabase-js';
 import { z } from 'zod';
 
-import type { Json } from '../../database.types';
+import type { Json } from '../../database';
 import { type DataClient, everyRow, fromDatabaseError } from '../../lib/db';
 import { stableJson } from '../../lib/json';
 import { romanianTime } from '../../lib/romanian';

@@ -239,8 +239,8 @@ export async function issueQueuedDocument(
     p_issued_by: actor.createdBy,
     p_docx_sha256: hash,
     ...(pdfFile ? { p_pdf_path: pdfFile.path, p_pdf_sha256: pdfFile.hash } : {}),
-    p_expected_edited_at: expected.editedAt as unknown as string,
-    p_expected_generation_id: expected.generationId as unknown as string,
+    p_expected_edited_at: expected.editedAt,
+    p_expected_generation_id: expected.generationId,
     p_check_expected: true,
     ...(draft.docx_path ? { p_expected_docx_path: draft.docx_path } : {}),
   });

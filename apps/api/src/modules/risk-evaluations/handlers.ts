@@ -6,7 +6,7 @@ import {
   type RiskFactorSuggestionField,
 } from '@ssm-usor/contracts';
 
-import type { Database } from '../../database.types';
+import type { Database } from '../../database';
 import {
   archivedClientError,
   createDataClient,

@@ -1,6 +1,6 @@
 import { isSheetRowKey, type SheetRowKey, type TrainingDomain } from '@ssm-usor/contracts';
 
-import type { Database } from '../../database.types';
+import type { Database } from '../../database';
 import { type DataClient, everyRowOf, fromDatabaseError } from '../../lib/db';
 import { type EnqueueBackup, publishPdf } from '../signing/pdf-publication';
 import { type SheetTestResult, toSheetTestResult } from '../trainings/sheet';

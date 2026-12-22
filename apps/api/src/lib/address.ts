@@ -10,11 +10,11 @@ export function printedAddress({
   locality,
   addressLine,
 }: {
-  countyCode: string | null;
+  countyCode: CountyCode | null;
   locality: string | null;
   addressLine: string | null;
 }) {
-  const county = countyCode ? countyNames[countyCode as CountyCode] : undefined;
+  const county = countyCode ? countyNames[countyCode] : undefined;
   const place =
     countyCode === 'B'
       ? [locality && namesTheCapital(locality) ? null : 'București', locality]

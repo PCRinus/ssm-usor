@@ -6,7 +6,7 @@ import { manifestEntries, templatesUrl } from '@ssm-usor/document-engine/templat
 import { createClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 
-import type { Database } from '../src/database.types';
+import type { Database } from '../src/database';
 import { manifestEntrySchema, registerTemplates } from './lib/register-templates';
 import { localSupabase, secretFromCli } from './lib/supabase-cli';
 

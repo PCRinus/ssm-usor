@@ -4,14 +4,13 @@ import {
   type ImportChanges,
   type ImportDetail,
   importErrorReasons,
-  type ImportFileType,
   type ImportKind,
   type ImportUsage,
 } from '@ssm-usor/contracts';
 import { type EmployeeImportProposal, toEmployeePayload } from '@ssm-usor/import';
 import type { Context } from 'hono';
 
-import type { Json } from '../../database.types';
+import type { Json } from '../../database';
 import { createAdminClient } from '../../lib/admin-db';
 import { adminToolsAllowed } from '../../lib/auth';
 import { createDataClient, type DataClient, fromDatabaseError } from '../../lib/db';
@@ -93,7 +92,7 @@ function presentFile(file: ImportFileRow) {
     id: file.id,
     uploadPath: file.upload_path,
     fileName: file.original_file_name,
-    mimeType: file.mime_type as ImportFileType,
+    mimeType: file.mime_type,
     sizeBytes: file.size_bytes,
     state: file.state,
     documentKind: file.document_kind,

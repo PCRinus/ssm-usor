@@ -1,6 +1,6 @@
 import type { BuiltInDocumentTypeKey, InstructionDomain } from '@ssm-usor/contracts';
 
-import type { Json } from '../../database.types';
+import type { Json } from '../../database';
 
 /**
  * Paths a set document's projected snapshot must keep beyond what its own `.docx` template

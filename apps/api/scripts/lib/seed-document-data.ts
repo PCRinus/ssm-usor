@@ -1,6 +1,6 @@
-import { requiredWorkersRepresentatives } from '@ssm-usor/contracts';
+import { type CountyCode, requiredWorkersRepresentatives } from '@ssm-usor/contracts';
 
-import type { Database } from '../../src/database.types';
+import type { Database } from '../../src/database';
 import { type SeedClient, seedOrganizationId } from './seed-organization';
 
 type Tables = Database['public']['Tables'];
@@ -9,7 +9,7 @@ type ResponsiblePersonInsert = Tables['client_responsible_persons']['Insert'];
 
 export interface SeededClient {
   id: string;
-  county_code: string | null;
+  county_code: CountyCode | null;
   locality: string | null;
   address_line: string | null;
   legal_representative_name: string | null;

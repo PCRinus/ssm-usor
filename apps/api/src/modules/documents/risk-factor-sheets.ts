@@ -13,7 +13,7 @@ import {
   type PrintedRiskFactorSheets,
 } from '@ssm-usor/document-engine/risk-factor-sheets';
 
-import type { Database } from '../../database.types';
+import type { Database } from '../../database';
 import { printedAddress } from '../../lib/address';
 import { storedRiskSheetAnswers } from '../risk-factor-sheets/answers';
 import type { DocumentFacts } from './context';
@@ -80,11 +80,10 @@ export const riskSheetsFacts = (
     workplaces.map((row) => [
       row.id,
       {
-        sanitaryFacilities:
-          row.sanitary_facilities as WorkplaceRiskSheetAnswers['sanitaryFacilities'],
+        sanitaryFacilities: row.sanitary_facilities,
         otherSanitaryFacilities: row.other_sanitary_facilities,
         sufficientLighting: row.sufficient_lighting,
-        lightingKind: row.lighting_kind as WorkplaceRiskSheetAnswers['lightingKind'],
+        lightingKind: row.lighting_kind,
         roomSizeVaries: row.room_size_varies,
         roomLengthM: row.room_length_m,
         roomWidthM: row.room_width_m,

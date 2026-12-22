@@ -4,7 +4,7 @@ import { type TemplateVersionKind, templateVersionKindSchema } from '@ssm-usor/c
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 
-import type { Database } from '../../src/database.types';
+import type { Database } from '../../src/database';
 
 // Safe to run again: a file already in Storage stays, and a hash already registered is the
 // version it was; only a changed file becomes a new version.

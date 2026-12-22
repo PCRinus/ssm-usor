@@ -222,8 +222,8 @@ type JobItemRow = {
   position: number;
   type_key: string;
   title: string;
-  status: string;
-  reason: string | null;
+  status: RegenerationItemStatus;
+  reason: ClientDocumentJobItemReason | null;
   detail: string | null;
   missing: string[] | null;
 };
@@ -231,8 +231,8 @@ type JobItemRow = {
 type JobRow = {
   id: string;
   client_id: string;
-  document_set: string;
-  action: string;
+  document_set: DocumentSet;
+  action: ClientDocumentJobAction;
   section_id: string | null;
   requested_by: string | null;
   requested_at: string;
@@ -270,8 +270,8 @@ function toJob(row: JobRow, nowMs = Date.now()): ClientDocumentJob {
         documentId: item.document_id,
         typeKey: item.type_key,
         title: item.title,
-        status: item.status as RegenerationItemStatus,
-        reason: item.reason as ClientDocumentJobItemReason | null,
+        status: item.status,
+        reason: item.reason,
         detail: item.detail,
         missing: (item.missing ?? []).filter(knownCode),
       };
@@ -282,8 +282,8 @@ function toJob(row: JobRow, nowMs = Date.now()): ClientDocumentJob {
   return {
     id: row.id,
     clientId: row.client_id,
-    set: row.document_set as DocumentSet,
-    action: row.action as ClientDocumentJobAction,
+    set: row.document_set,
+    action: row.action,
     sectionId: row.section_id,
     requestedBy: row.requested_by,
     requestedAt: row.requested_at,
@@ -395,8 +395,8 @@ async function recordItem(
     p_job_id: jobId,
     p_document_id: documentId,
     p_status: status,
-    p_reason: reason as unknown as string,
-    p_detail: detail as unknown as string,
+    p_reason: reason,
+    p_detail: detail,
     ...(missing.length > 0 ? { p_missing: missing } : {}),
   });
   if (error) throw fromDatabaseError(error, 'record client document job item');

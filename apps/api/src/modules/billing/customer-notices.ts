@@ -1,4 +1,4 @@
-import type { Json } from '../../database.types';
+import type { Json } from '../../database';
 import type { AdminClient } from '../../lib/admin-db';
 import { fromDatabaseError } from '../../lib/db';
 import { type NoticeRecipient, noticeRecipient } from './usage-notices';

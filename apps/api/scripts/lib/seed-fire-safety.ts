@@ -1,6 +1,6 @@
 import { fireSafetyStartingValues, type ResponsiblePersonRole } from '@ssm-usor/contracts';
 
-import type { Database } from '../../src/database.types';
+import type { Database } from '../../src/database';
 import { type SeedClient, seedOrganizationId } from './seed-organization';
 
 type Tables = Database['public']['Tables'];

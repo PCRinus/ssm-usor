@@ -598,7 +598,10 @@ async function offeredSheets(db: DataClient, clientId: string) {
       pageCount: file.page_count,
       importId: file.imports.id,
       confirmedAt: file.imports.confirmed_at!,
-      clientFile: file.client_file,
+      clientFile: {
+        ...file.client_file,
+        mime_type: file.client_file.mime_type as FoundSheet['mimeType'],
+      },
     }));
 }
 
@@ -715,7 +718,7 @@ export const listFoundSheets: RouteHandler<typeof listFoundSheetsRoute, ApiEnv> 
       clientFileId: sheet.clientFile.id,
       uploadPath: sheet.uploadPath,
       fileName: sheet.clientFile.original_file_name,
-      mimeType: sheet.clientFile.mime_type as FoundSheet['mimeType'],
+      mimeType: sheet.clientFile.mime_type,
       sizeBytes: sheet.clientFile.size_bytes,
       pageCount: sheet.pageCount,
     });

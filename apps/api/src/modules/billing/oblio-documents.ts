@@ -33,7 +33,7 @@ export type BillingOrganization = {
   name: string;
   cui: string;
   registryNumber: string | null;
-  countyCode: string | null;
+  countyCode: CountyCode | null;
   locality: string | null;
   addressLine: string | null;
   vatPayer: boolean;
@@ -114,9 +114,7 @@ function products(lines: PaidInvoiceLine[]): OblioProduct[] {
 }
 
 function realClient(organization: BillingOrganization): OblioClientDetails {
-  const county = organization.countyCode
-    ? countyNames[organization.countyCode as CountyCode]
-    : undefined;
+  const county = organization.countyCode ? countyNames[organization.countyCode] : undefined;
   return {
     name: organization.name,
     cif: organization.cui,

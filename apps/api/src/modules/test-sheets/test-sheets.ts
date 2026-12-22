@@ -13,7 +13,7 @@ import {
 import { buildTestSheetData, testSheetTypeKey } from '@ssm-usor/document-engine';
 import type { Context } from 'hono';
 
-import type { Database } from '../../database.types';
+import type { Database } from '../../database';
 import { type AdminClient, createAdminClient, createLastingAdminClient } from '../../lib/admin-db';
 import { printsBranding } from '../../lib/branding';
 import { fileNameWords } from '../../lib/content-disposition';

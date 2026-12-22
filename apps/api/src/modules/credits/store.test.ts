@@ -2,11 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { adminClient } from '../../lib/admin-db';
 import { routeUpstream, stubFetch } from '../../test/upstream';
+import type { EntitlementRow } from '../billing/entitlements';
 import { env, organizationId } from '../billing/upstream.fixture';
 import { creditPolicy } from './policy';
 import { creditsStore } from './store';
 
-const paid = {
+const paid: EntitlementRow = {
   plan: 'start',
   status: 'active',
   created_at: '2026-10-14T08:00:00.000Z',
@@ -145,7 +146,7 @@ describe('blocks already bought', () => {
     });
     const store = creditsStore(adminClient(env));
 
-    for (const row of [paid, { ...paid, status: 'past_due' }]) {
+    for (const row of [paid, { ...paid, status: 'past_due' as const }]) {
       expect(await store.balance(organizationId, creditPolicy(row, now), null)).toMatchObject({
         extraLeft: 70,
         extrasOn: false,

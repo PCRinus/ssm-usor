@@ -2,7 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import type { Context } from 'hono';
 import { z } from 'zod';
 
-import type { Database } from '../database.types';
+import type { Database } from '../database';
 import { supabaseConfigOf, timedFetch } from './db';
 import type { ApiEnv } from './env';
 import { ApiError } from './errors';

@@ -1,4 +1,4 @@
-import type { Database, Json } from '../../database.types';
+import type { Database, Json } from '../../database';
 import type { AdminClient } from '../../lib/admin-db';
 import { fromDatabaseError } from '../../lib/db';
 import type { BillingOrganization } from './oblio-documents';

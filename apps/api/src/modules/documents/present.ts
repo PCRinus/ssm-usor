@@ -7,7 +7,6 @@ import {
   fireDecisionNumber,
   isDatedDocumentType,
   isDocumentEditable,
-  type TemplateVersionKind,
 } from '@ssm-usor/contracts';
 import { eventRegisterAnnexes } from '@ssm-usor/document-engine';
 
@@ -190,7 +189,7 @@ function toRevision(
         : null,
     templateVersion: revision.document_template_versions && {
       version: revision.document_template_versions.version,
-      kind: revision.document_template_versions.kind as TemplateVersionKind,
+      kind: revision.document_template_versions.kind,
       note: revision.document_template_versions.note,
     },
     annexes: toAnnexes(document, revision, lookup),

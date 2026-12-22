@@ -6,7 +6,7 @@ import {
   TemplateError,
 } from '@ssm-usor/document-engine';
 
-import type { Json } from '../../database.types';
+import type { Json } from '../../database';
 import { type DataClient, fromDatabaseError } from '../../lib/db';
 import { ApiError } from '../../lib/errors';
 import { printedNames } from '../../lib/printed-names';

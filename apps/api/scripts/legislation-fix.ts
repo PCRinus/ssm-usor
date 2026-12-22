@@ -8,7 +8,7 @@ import { createModelClient } from '@ssm-usor/import';
 import { createClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 
-import type { Database } from '../src/database.types';
+import type { Database } from '../src/database';
 import { changeFilter, readOpenChanges, readRuns } from './lib/legislation-fix/changes';
 import { runLegislationFix } from './lib/legislation-fix/fix';
 import { createGitHub } from './lib/legislation-fix/github';

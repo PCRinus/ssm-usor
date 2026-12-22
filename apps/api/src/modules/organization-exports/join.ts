@@ -306,7 +306,7 @@ export async function runOrganizationExportJoin(
 type ClaimedExportRow = {
   id: string;
   organization_id: string;
-  kinds: string[];
+  kinds: OrganizationExportKind[];
   include_archived: boolean;
   requested_by: string | null;
   requested_at: string;
@@ -384,7 +384,7 @@ async function runClaimedOrganizationExportJoin(
       organizationName,
       requestedAt: exportRow.requested_at,
       requestedByName,
-      kinds: exportRow.kinds as OrganizationExportKind[],
+      kinds: exportRow.kinds,
       includeArchived: exportRow.include_archived,
       fileCount,
       omissions,
@@ -554,7 +554,7 @@ async function runClaimedOrganizationExportJoin(
       id: finalized.id,
       organization_id: finalized.organization_id,
       requested_by: finalized.requested_by,
-      kinds: finalized.kinds,
+      kinds: exportRow.kinds,
       include_archived: finalized.include_archived,
       expires_at: finalized.expires_at,
       size_bytes: finalized.size_bytes,

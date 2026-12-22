@@ -1,6 +1,6 @@
 import type { WorkerFacts } from '@ssm-usor/contracts';
 
-import type { Database } from '../../database.types';
+import type { Database } from '../../database';
 import { sentColumns } from '../../lib/partial-update';
 
 export const workerFactColumns =

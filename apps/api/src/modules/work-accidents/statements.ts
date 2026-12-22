@@ -10,7 +10,7 @@ import {
 } from '@ssm-usor/contracts';
 import type { Context } from 'hono';
 
-import type { Database } from '../../database.types';
+import type { Database } from '../../database';
 import { createAdminClient } from '../../lib/admin-db';
 import { createDataClient, type DataClient, fromDatabaseError } from '../../lib/db';
 import { type ApiEnv, portalOrigin } from '../../lib/env';
@@ -143,7 +143,7 @@ async function findStatement(
 function hintOf(row: ListedStatement) {
   if (!row.notified_channel || !row.employees) return null;
   const address = row.notified_channel === 'email' ? row.employees.email : row.employees.phone;
-  return address ? addressHint(row.notified_channel as ParticipantChannel, address) : null;
+  return address ? addressHint(row.notified_channel, address) : null;
 }
 
 function toDetail(
@@ -171,7 +171,7 @@ function toDetail(
     victimId: row.victim_id,
     requestedAt: row.requested_at,
     notifiedAt: row.notified_at,
-    notifiedChannel: row.notified_channel as ParticipantChannel | null,
+    notifiedChannel: row.notified_channel,
     notifiedAddressHint: hintOf(row),
     signedAt: row.signed_at,
     filedAt: row.filed_at,
@@ -375,7 +375,7 @@ async function reach(
   }
   if (invitation.data) {
     return sendStatementRequest(c, organization, {
-      channel: invitation.data.channel as ParticipantChannel,
+      channel: invitation.data.channel,
       address: invitation.data.address,
     });
   }

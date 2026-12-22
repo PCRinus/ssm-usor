@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 
-import type { Database } from '../../../src/database.types';
+import type { Database } from '../../../src/database';
 import type { AdminClient } from '../../../src/lib/admin-db';
 import { fromDatabaseError } from '../../../src/lib/db';
 import { importStore } from '../../../src/modules/imports/store';

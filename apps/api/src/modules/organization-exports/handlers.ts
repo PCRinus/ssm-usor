@@ -4,11 +4,10 @@ import {
   type OrganizationExport,
   type OrganizationExportDownload,
   organizationExportErrorReasons,
-  type OrganizationExportKind,
   type OrganizationExportResponse,
 } from '@ssm-usor/contracts';
 
-import type { Database } from '../../database.types';
+import type { Database } from '../../database';
 import { createAdminClient, createLastingAdminClient } from '../../lib/admin-db';
 import { createDataClient, fromDatabaseError } from '../../lib/db';
 import type { ApiEnv } from '../../lib/env';
@@ -53,7 +52,7 @@ function presentExport(
   const base = {
     id: row.id,
     choice: {
-      kinds: row.kinds as OrganizationExportKind[],
+      kinds: row.kinds,
       includeArchived: row.include_archived,
     },
     requestedByName,
