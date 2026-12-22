@@ -219,14 +219,7 @@ function ExamChoice({
 }) {
   return (
     <fieldset className="grid gap-2">
-      <legend className="mb-2 text-sm leading-none">
-        Examenul medical
-        <HelpLink
-          topic="medicina-muncii.examenul"
-          label="Ajutor: Examenul medical"
-          className="ml-1"
-        />
-      </legend>
+      <legend className="mb-2 text-sm leading-none">Examenul medical</legend>
       <div role="radiogroup" className="grid gap-x-4 gap-y-2 sm:grid-cols-2">
         {medicalExams.map((exam) => (
           <label key={exam} className="flex items-center gap-2 text-sm">
@@ -567,7 +560,6 @@ function EmployeeCopyForm({
               id="risk-sheet-copy-cnp"
               label="CNP"
               mark="required"
-              help="medicina-muncii.cnp"
               hint="Se salvează și în datele lucrătorului."
               error={cnpError ? { type: 'validate', message: cnpError } : undefined}
             >
@@ -647,10 +639,7 @@ function CommuteChoice({
       data-testid="risk-sheet-copy-commute"
       aria-describedby={error ? 'risk-sheet-copy-commute-error' : 'risk-sheet-copy-commute-hint'}
     >
-      <legend className="mb-2 text-sm leading-none">
-        Navetă
-        <HelpLink topic="medicina-muncii.naveta" label="Ajutor: Navetă" className="ml-1" />
-      </legend>
+      <legend className="mb-2 text-sm leading-none">Navetă</legend>
       <div role="radiogroup" className="flex flex-wrap gap-x-5 gap-y-2">
         {[
           { value: true, label: 'Face navetă', testId: 'risk-sheet-copy-commute-yes' },
