@@ -4,6 +4,7 @@ import { type QueryClient, useQuery } from '@tanstack/react-query';
 import {
   type EmployeeListResponse,
   getGetTrainingProposalUrl,
+  getGetTrainingSheetsQueryKey,
   getListEmployeesQueryKey,
   getListJobPositionsQueryKey,
   getListOrganizationEmployeesQueryKey,
@@ -32,6 +33,27 @@ export function invalidateTrainings(queryClient: QueryClient, clientId: string) 
     queryClient.invalidateQueries({ queryKey: getListJobPositionsQueryKey(clientId) }),
     invalidateSignatures(queryClient, clientId),
   ]);
+}
+
+// The API brings the stored sheets up to date from a queue once the save has answered, and a
+// download link names a version: without another look the page would offer the PDF from before.
+const sheetRefreshDelays = [5_000, 20_000];
+
+export function refreshSheetsAfterSave(
+  queryClient: QueryClient,
+  clientId: string,
+  employeeIds: string[]
+) {
+  const sheets = new Set(employeeIds.map((id) => getGetTrainingSheetsQueryKey(clientId, id)[0]));
+  for (const delay of sheetRefreshDelays) {
+    setTimeout(
+      () =>
+        void queryClient.invalidateQueries({
+          predicate: ({ queryKey: [key] }) => sheets.has(key as string),
+        }),
+      delay
+    );
+  }
 }
 
 // The generated key of a POST starts with its method; what is out of date is found by the path.

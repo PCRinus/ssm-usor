@@ -662,6 +662,23 @@ describe('syncTrainingRows', () => {
     expect(signer.fillFields).toHaveBeenCalledTimes(filled);
   });
 
+  it('leaves a row voided while it was being written as anulat', async () => {
+    const record = add(sheetRecord('periodic', '2026-04-03', { occupation: 'Sudor' }));
+    await placeRecord(ctx, record.id);
+    memory.recordList[0] = { ...memory.recordList[0]!, occupation: 'Lăcătuș' };
+    const write = ctx.files.writeDocument;
+    vi.spyOn(ctx.files, 'writeDocument').mockImplementationOnce(async (...args) => {
+      memory.rows[0]!.voidedAt = '2026-04-04T10:00:00.000Z';
+      memory.raceAdvances = 1;
+      return write(...args);
+    });
+
+    await expect(placeRecord(ctx, record.id)).rejects.toMatchObject({ reason: 'sheet_busy' });
+
+    expect(signer.fillFields.mock.lastCall?.[1]).toEqual({ p1_note: 'anulat' });
+    expect(memory.rows).toHaveLength(1);
+  });
+
   it('leaves a row that another write filled and a signature locked in the meantime', async () => {
     await ensureSignedSheet(ctx, employeeId, 'ssm');
     const record = add(sheetRecord('periodic', '2026-04-03'));

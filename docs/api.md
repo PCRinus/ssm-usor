@@ -1964,8 +1964,8 @@ answers `201` or `200`, the next save issuing what is missing. A signed request 
 a save. Then the rows: one read finds the records whose employee has a stored sheet of the domain, and each
 of those is a `training_sheet_row` message on the queue `ssm-usor-regeneration`, so the save does not wait
 for the PDFs. The consumer (`consumeAfterSave` in `modules/signing/after-save.ts`) gives the record a row if it has none and fills its row again from the
-record as it is then, while no live electronic signature holds it (see the signed sheet below); an unreachable service or a busy sheet is tried
-again, up to four deliveries, and a signature that comes first fills the row itself.
+record as it is then, while no live electronic signature holds it (see the signed sheet below); a failure that may pass, such as an unreachable
+service, a database error or a busy sheet, is tried again, up to four deliveries, and a signature that comes first fills the row itself.
 `GET …/trainings/{trainingId}` answers `signers: { trainer, verifier, admitter }`, the account
 each slot's live request (pending or signed) is addressed to on any of the records, the first
 issued, null when none is, for the form to start from.
@@ -1976,7 +1976,8 @@ on their row; otherwise the address of the participant's accepted invitation), e
 the phone, through `sendSignatureRequest` of the mail or SMS Worker. Each signer is one
 `signature_notice` message on the same queue, naming the account and the request ids and never the address:
 the consumer reads the contact, and counts the requests still pending and untold, so a message delivered
-twice tells nobody again. A member is sent to the
+again after `notified_at` is set tells nobody twice. A delivery cut short before that tells the signer again
+rather than never. A member is sent to the
 app's address and signs there; a participant, and every trainee, to the portal's. A message
 that fails is tried again as above and otherwise leaves its requests standing; `notified_at`, which members may not write, is set
 with the secret key on the requests whose signer was told.

@@ -51,6 +51,7 @@ describe('the sheet row of a saved training', () => {
     ['an unreachable service', new ApiError('service_unavailable')],
     ['another write on the sheet', ApiError.conflict('sheet_busy', 'Busy.')],
     ['a network failure', new TypeError('fetch failed')],
+    ['a database deadlock', new ApiError('internal_error')],
   ])('is tried again after %s', async (_, error) => {
     vi.mocked(syncRecordRow).mockRejectedValue(error);
 

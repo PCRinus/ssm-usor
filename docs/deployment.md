@@ -86,7 +86,8 @@ pnpm --filter @ssm-usor/api exec wrangler queues create ssm-usor-import-dead-let
 The regeneration consumer takes up to 4 messages per batch, runs at most 3 batches at once, and
 retries a failed message 3 times, 30 seconds apart. The import consumer takes one message per
 batch, since a message can wait minutes on a model, runs at most 10 at once, and retries the same
-way. The last delivery records the client, the file or the import as failed itself. An import
+way. The last delivery records the client, the file or the import as failed itself; the sheet rows and signature
+notices of a saved training, on the same queue as regeneration, are only logged. An import
 message whose invocation ran out of memory or time cannot, so after its last delivery it goes to
 the dead-letter queue, whose consumer records the failure. `wrangler dev` runs the queues locally, so `pnpm dev` and
 `pnpm dev:local` need nothing more. The API Worker has three cron triggers: a daily cron for import

@@ -39,13 +39,18 @@ export async function sendAfterSave(c: Context<ApiEnv>, messages: Unaddressed<Af
   const queue = c.env.REGENERATION_QUEUE;
   if (!queue) throw new Error('REGENERATION_QUEUE is not configured');
   const actor = auditActorOf(c)!;
+  const batches: Promise<unknown>[] = [];
   for (let start = 0; start < messages.length; start += sendBatchSize) {
-    await queue.sendBatch(
-      messages
-        .slice(start, start + sendBatchSize)
-        .map((message) => ({ body: { ...message, actor } }))
+    batches.push(
+      queue.sendBatch(
+        messages
+          .slice(start, start + sendBatchSize)
+          .map((message) => ({ body: { ...message, actor } }))
+      )
     );
   }
+  const failed = (await Promise.allSettled(batches)).find(({ status }) => status === 'rejected');
+  if (failed) throw (failed as PromiseRejectedResult).reason;
 }
 
 /** Throws only for what another delivery may get past. */
@@ -133,6 +138,7 @@ async function syncRow(
     const passing =
       !(error instanceof ApiError) ||
       error.code === 'service_unavailable' ||
+      error.code === 'internal_error' ||
       error.reason === 'sheet_busy';
     if (passing) throw error;
     console.error(`Signed sheet row of ${recordId} not brought up to date: ${failureLabel(error)}`);

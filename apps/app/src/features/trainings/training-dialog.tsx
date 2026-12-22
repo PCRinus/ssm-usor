@@ -65,7 +65,12 @@ import {
   trainingIssueTarget,
 } from './training-form-schema';
 import { attendeeCountLabel, notOnSheet } from './training-format';
-import { type CurrentEmployee, invalidateTrainings, useCurrentEmployees } from './training-queries';
+import {
+  type CurrentEmployee,
+  invalidateTrainings,
+  refreshSheetsAfterSave,
+  useCurrentEmployees,
+} from './training-queries';
 import { useSignerSlots } from './use-signer-slots';
 import { useTrainingProposal } from './use-training-proposal';
 
@@ -354,6 +359,7 @@ function TrainingForm({
       if (training) await update.mutateAsync({ clientId, trainingId: training.id, data });
       else await create.mutateAsync({ clientId, data });
       await invalidateTrainings(queryClient, clientId);
+      refreshSheetsAfterSave(queryClient, clientId, data.employeeIds);
       toast.success(training ? 'Instruirea a fost modificată.' : 'Instruirea a fost înregistrată.');
       onClose();
     } catch (cause) {

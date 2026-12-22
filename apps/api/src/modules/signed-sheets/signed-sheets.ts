@@ -181,7 +181,7 @@ const notesToWrite = (sheet: StoredSheet, rows: StoredRow[]) =>
 async function rewriteSheet(
   ctx: SignedSheetContext,
   sheetId: string,
-  rewrite: (sheet: StoredSheet, bytes: Uint8Array) => Promise<Rewrite>
+  rewrite: (sheet: StoredSheet, bytes: Uint8Array, rows: StoredRow[]) => Promise<Rewrite>
 ): Promise<{ before: StoredSheet; after: StoredSheet }> {
   return rewriteVersioned(ctx.files, {
     async read() {
@@ -199,14 +199,15 @@ async function rewriteSheet(
     },
     async rewrite(sheet, stored) {
       let bytes = stored;
-      const notes = notesToWrite(sheet, await ctx.store.rowsOf(sheet.id));
+      const rows = await ctx.store.rowsOf(sheet.id);
+      const notes = notesToWrite(sheet, rows);
       if (notes.length > 0) {
         const values = Object.fromEntries(notes.map(({ note }) => [note, voidedNote]));
         bytes = new Uint8Array(
           await need(ctx.signer, signerUnavailable).fillFields(arrayBufferOf(bytes), values)
         );
       }
-      return { ...(await rewrite(sheet, bytes)), notes };
+      return { ...(await rewrite(sheet, bytes, rows)), notes };
     },
     async advance(sheet, next, { path, digest, sizeBytes }) {
       const notedRows = next.notes.map(({ row }) => row.id);
@@ -493,7 +494,8 @@ async function currentValues(
 /**
  * One version for any number of rows of one sheet; each row's digest once the version stands. The
  * values are read after the version they go on: of two writes that overlap, the one that lands
- * last has then read last, and an edit is never undone by the write of the save before it.
+ * last has then read last, and an edit is never undone by the write of the save before it. A row
+ * voided meanwhile is refused: filling it would write over its "anulat".
  */
 async function fillRows(
   ctx: SignedSheetContext,
@@ -507,7 +509,9 @@ async function fillRows(
     const table = tableRowOf(row.rowKey);
     return table?.table === 'p' ? [table.index] : [];
   });
-  const { after } = await rewriteSheet(ctx, sheetId, async (sheet, bytes) => {
+  const { after } = await rewriteSheet(ctx, sheetId, async (sheet, bytes, stored) => {
+    const live = new Set(stored.flatMap((row) => (row.voidedAt ? [] : [row.id])));
+    if (rows.some(({ row }) => !live.has(row.id))) throw sheetBusy();
     filled = await Promise.all(
       rows.map(async ({ row, placeable }) => ({
         row,
