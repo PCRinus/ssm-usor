@@ -169,9 +169,11 @@ function startingChoice(items: SigningItem[], only: Only) {
       )
     );
   }
-  if (only.employerAgreements) {
+  if (only.employerAgreements !== undefined) {
     return defaultChoice(
-      items.filter((item) => item.kind === 'agreement' && item.party === 'employer')
+      items.filter(
+        (item) => only.employerAgreements && item.kind === 'agreement' && item.party === 'employer'
+      )
     );
   }
   return defaultChoice(items);

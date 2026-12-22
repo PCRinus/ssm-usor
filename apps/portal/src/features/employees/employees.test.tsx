@@ -522,9 +522,10 @@ describe("one worker's training", () => {
   });
 
   it.each([
-    ['this training', `/semneaza?instruire=${periodic!.id}`, ['false', 'true']],
-    ['this test sheet', '/semneaza?test=result-1', ['true', 'false']],
-  ])('has only %s ticked when it is opened to be signed', async (_, path, expected) => {
+    ['only this training', `/semneaza?instruire=${periodic!.id}`, ['false', 'true']],
+    ['only this test sheet', '/semneaza?test=result-1', ['true', 'false']],
+    ['nothing for a link that names nothing', '/semneaza?doar=act', ['false', 'false']],
+  ])('ticks %s when it is opened to be signed', async (_, path, expected) => {
     mockQuery(useListPortalSignatureRequests, { items: [testSheetSignature, trainerSignature] });
     mountPortal(signedIn(), path);
     const boxes = await screen.findAllByRole('checkbox');
