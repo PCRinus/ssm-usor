@@ -104,11 +104,7 @@ export function LegalChanges() {
         </ChangePanel>
       )}
       {meta.total > 0 && (
-        <ChangePanel
-          title="Aplicate în documente"
-          help={{ topic: 'legislatie.aplicate', label: 'Ajutor: modificări aplicate' }}
-          testId="legal-changes-applied"
-        >
+        <ChangePanel title="Aplicate în documente" testId="legal-changes-applied">
           {applied.data.items.length === 0 ? (
             <div className="grid justify-items-start gap-3 px-6 py-5 text-sm max-sm:px-4">
               <p>Pagina {page} nu are modificări.</p>

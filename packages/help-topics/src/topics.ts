@@ -1237,24 +1237,6 @@ export const helpTopics = {
     title: 'Legislație',
     heading: 'Actele urmărite',
   },
-  'legislatie.aplicate': {
-    path: '/legislatie/',
-    anchor: 'modificările-aplicate-în-documente',
-    title: 'Legislație',
-    heading: 'Modificările aplicate în documente',
-  },
-  'legislatie.cautare': {
-    path: '/legislatie/',
-    anchor: 'căutarea-filtrele-și-ordinea',
-    title: 'Legislație',
-    heading: 'Căutarea, filtrele și ordinea',
-  },
-  'legislatie.ce-nu-faci': {
-    path: '/legislatie/',
-    anchor: 'ce-nu-ai-de-făcut',
-    title: 'Legislație',
-    heading: 'Ce nu ai de făcut',
-  },
   'legislatie.citat-in': {
     path: '/legislatie/',
     anchor: 'preluări-și-trimiteri',
@@ -1687,12 +1669,6 @@ export const helpTopics = {
     anchor: 'zona-și-sursele',
     title: 'Radar',
     heading: 'Zona și sursele',
-  },
-  'semnaturi.cautare': {
-    path: '/semnaturi/',
-    anchor: 'căutarea-filtrele-și-ordinea',
-    title: 'Semnături',
-    heading: 'Căutarea, filtrele și ordinea',
   },
   'semnaturi.cereri-reluate': {
     path: '/semnaturi/',
