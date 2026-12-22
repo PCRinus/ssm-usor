@@ -582,18 +582,19 @@ async function placeNewRows(ctx: SignedSheetContext, placeables: Placeable[]) {
     bySheet.set(each.row.signedSheetId, [...(bySheet.get(each.row.signedSheetId) ?? []), each]);
   }
   const sheets = new Map<string, StoredSheet>();
-  const unpublished = new Set(bySheet.keys());
-  try {
-    for (const [sheetId, rows] of bySheet) {
-      // A lost response can leave the row in a committed PDF. Keep its slot for the next sync.
-      sheets.set(sheetId, await fillRows(ctx, sheetId, rows, () => unpublished.delete(sheetId)));
+  const failures: unknown[] = [];
+  for (const [sheetId, rows] of bySheet) {
+    // A lost response can leave the row in a committed PDF. Keep its slot for the next sync.
+    let published = false;
+    try {
+      sheets.set(sheetId, await fillRows(ctx, sheetId, rows, () => (published = true)));
+    } catch (error) {
+      // The other sheets are still filled: nothing places their rows again after a first sheet.
+      failures.push(error);
+      if (!published) for (const { row } of rows) await ctx.store.removeRow(row.id);
     }
-  } catch (error) {
-    for (const { row } of placed) {
-      if (unpublished.has(row.signedSheetId)) await ctx.store.removeRow(row.id);
-    }
-    throw error;
   }
+  if (failures.length > 0) throw failures[0];
   return placed.map(({ row }) => ({ ...row, sheet: sheets.get(row.signedSheetId)! }));
 }
 
