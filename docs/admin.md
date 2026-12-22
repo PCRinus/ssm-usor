@@ -162,8 +162,7 @@ The business numbers of [ADR 056](architecture/adr-056-analytics-and-session-rep
 which defines what each one counts. They come from the service's own records, not from PostHog, so
 they hold whatever people chose about analytics. Totals only: no organization or person is named.
 
-- **Organizations now**: how many are on a trial, have chosen a plan and wait for its first charge,
-  pay, have a failing payment, let their trial end without a plan, or canceled; and those that pay,
+- **Organizations now**: how many are on a trial, pay, have a failing payment, let their trial end without a plan, or canceled; and those that pay,
   by plan.
 - **New organizations**: the last 12 weeks, newest first, with how many of each week's made their
   first document within 7 days. A week whose organizations are all younger reads **Too early to

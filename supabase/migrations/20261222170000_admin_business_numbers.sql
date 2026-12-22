@@ -1,6 +1,21 @@
+-- The log keeps a training's source too: once the training is deleted, nothing else tells one held
+-- in the app from one copied from paper.
+drop trigger audit_insert on public.trainings;
+drop trigger audit_update on public.trainings;
+drop trigger audit_delete on public.trainings;
+create trigger audit_insert after insert on public.trainings
+  referencing new table as new_rows
+  for each statement execute function audit.record_changes('id', 'domain', 'phase', 'source');
+create trigger audit_update after update on public.trainings
+  referencing old table as old_rows new table as new_rows
+  for each statement execute function audit.record_changes('id', 'domain', 'phase', 'source');
+create trigger audit_delete after delete on public.trainings
+  referencing old table as old_rows
+  for each statement execute function audit.record_changes('id', 'domain', 'phase', 'source');
+
 -- The admin area's Numbers page (ADR 056, "Measure outcomes from work the service already does"):
 -- totals only, never an organization or a person. Work is read from the audit log where it can be,
--- since its events outlive a deleted client and say when an admin was acting as a member.
+-- since its events outlive a deleted client.
 create function public.admin_business_numbers(
   p_include_tests boolean default false,
   p_now timestamptz default now()
@@ -14,7 +29,10 @@ as $$
   with every_organization as materialized (
     select
       o.id, o.created_at, s.organization_id is not null as has_subscription,
-      s.plan, s.status, s.trial_ends_at, s.first_paid_at, s.stripe_subscription_id,
+      s.plan, s.status, s.trial_ends_at, s.first_paid_at,
+      -- Paying during the trial moves trial_ends_at to the payment (ADR 029). Judged by that date,
+      -- payers would count as ended trials days before the others who signed up with them.
+      greatest(s.trial_ends_at, s.created_at + interval '14 days') as planned_trial_end,
       -- Without a subscription row: seeded, end-to-end or older than billing (ADR 029).
       s.organization_id is null
         or s.tester_allowances
@@ -34,6 +52,17 @@ as $$
   counted as materialized (
     select * from every_organization where p_include_tests or not is_test
   ),
+  -- An admin who is no member can only have been acting as one.
+  visiting_admins as materialized (
+    select c.id as organization_id, u.id as user_id
+    from auth.users u
+    cross join counted c
+    where u.raw_app_meta_data ->> 'role' = 'admin'
+      and not exists (
+        select 1 from public.organization_members m
+        where m.organization_id = c.id and m.user_id = u.id
+      )
+  ),
   states as (
     select
       case
@@ -41,7 +70,6 @@ as $$
         when status = 'active' then 'paying'
         when status = 'past_due' then 'past_due'
         when status = 'canceled' then 'canceled'
-        when stripe_subscription_id is not null then 'plan_chosen'
         when trial_ends_at > p_now then 'trial'
         else 'trial_over'
       end as state,
@@ -64,7 +92,10 @@ as $$
         where e.organization_id = c.id
           and e.occurred_at >= c.created_at and e.occurred_at < c.created_at + interval '7 days'
           and e.action = 'insert' and e.table_name = 'document_revisions'
-          and e.impersonating_user_id is null
+          and not exists (
+            select 1 from visiting_admins v
+            where v.organization_id = e.organization_id and v.user_id = e.actor_id
+          )
       ) as started
     from counted c
     where c.created_at >= (select min(starts_at) from weeks) and c.created_at <= p_now
@@ -77,14 +108,14 @@ as $$
     left join new_organizations n on n.created_at >= w.starts_at and n.created_at < w.ends_at
     group by w.week
   ),
-  -- The first charge falls on the trial's last day and can wait for a bank confirmation or a
-  -- retry, so a payment counts as the trial's own for seven days after it.
+  -- The account becomes read-only when the trial ends, which is when some owners decide: a payment
+  -- in the seven days after it still counts as the trial's.
   trials as (
-    select first_paid_at <= trial_ends_at + interval '7 days' as converted,
-      first_paid_at > trial_ends_at + interval '7 days' as paid_later
+    select first_paid_at <= planned_trial_end + interval '7 days' as converted,
+      first_paid_at > planned_trial_end + interval '7 days' as paid_later
     from counted
-    where trial_ends_at <= p_now - interval '7 days'
-      and trial_ends_at > p_now - interval '97 days'
+    where planned_trial_end <= p_now - interval '7 days'
+      and planned_trial_end > p_now - interval '97 days'
   ),
   work as (
     select e.organization_id, e.occurred_at,
@@ -97,7 +128,11 @@ as $$
     from counted c
     join audit.events e on e.organization_id = c.id
       and e.occurred_at > p_now - interval '60 days' and e.occurred_at <= p_now
-    where e.action = 'insert' and e.impersonating_user_id is null
+    where e.action = 'insert'
+      and not exists (
+        select 1 from visiting_admins v
+        where v.organization_id = e.organization_id and v.user_id = e.actor_id
+      )
       and (
         e.table_name in (
           'document_revisions', 'agreement_signatures', 'itm_report_signatures',
@@ -106,21 +141,16 @@ as $$
         or (e.table_name in ('training_signatures', 'test_sheet_signatures')
           and e.details #>> '{method,1}' = 'electronic')
         or (e.table_name = 'test_results' and e.details #>> '{source,1}' = 'portal')
-        -- A training copied from paper, by an import or by hand, was not held in the app.
-        or (e.table_name = 'trainings' and not exists (
-          select 1 from public.trainings t where t.id = e.row_id and t.source = 'paper'
-        ))
+        or (e.table_name = 'trainings' and e.details #>> '{source,1}' = 'app')
       )
     union all
     select i.organization_id, i.confirmed_at, 'imports'
     from counted c
     join public.imports i on i.organization_id = c.id
     where i.confirmed_at > p_now - interval '60 days' and i.confirmed_at <= p_now
-      -- Imports are not audited; an admin acting as the member confirms in the member's name.
       and not exists (
-        select 1 from public.impersonations p
-        where p.target_user_id = i.confirmed_by
-          and i.confirmed_at between p.started_at and coalesce(p.ended_at, p.expires_at)
+        select 1 from visiting_admins v
+        where v.organization_id = i.organization_id and v.user_id = i.confirmed_by
       )
   ),
   use_by_organization as (
@@ -184,7 +214,6 @@ as $$
     'tests', (select count(*) from every_organization where is_test),
     'organizations', (select jsonb_build_object(
       'trial', count(*) filter (where state = 'trial'),
-      'planChosen', count(*) filter (where state = 'plan_chosen'),
       'paying', count(*) filter (where state = 'paying'),
       'pastDue', count(*) filter (where state = 'past_due'),
       'trialOver', count(*) filter (where state = 'trial_over'),

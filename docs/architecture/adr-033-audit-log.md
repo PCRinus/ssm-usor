@@ -4,6 +4,7 @@
 - Date: 2026-11-01
 - Amended 2026-11-05: on the secret key, an account's active impersonation is named only when the API also sends `x-audit-aal: aal2`, for a platform admin whose session passed its second factor ([ADR 038](adr-038-admin-area.md)); with the password alone the database does not act as the member, so the log does not say it did.
 - Amended 2026-12-20 by [ADR 029](adr-029-billing-plans-and-trials.md#how-it-is-built): `organization_exports` is audited on insert only, so the log shows who asked for an organization archive; its parts table is not audited.
+- Amended 2026-12-22: a training's events keep its `source`, so the [business numbers](adr-056-analytics-and-session-replay.md#amendment-2026-12-22-the-business-numbers-and-how-each-is-counted) can leave out one copied from paper after it is deleted.
 
 ## Context
 
@@ -67,7 +68,7 @@ The write-once triggers on the evidence tables run before the statement and refu
 | `client_files`                                                         | Uploaded files that cannot be generated again, often about a person                                                                   | `owners_only`                                          |
 | `client_documents`, `document_revisions`, `document_signed_copies`     | Issuing, superseding, deleting a draft, a signed copy recorded                                                                        | `type_key`; `status`, `revision`; `source`             |
 | `service_contracts`                                                    | The contract with the client                                                                                                          |                                                        |
-| `trainings`, `training_records`                                        | The legal record of a training                                                                                                        | `domain`, `phase`; `phase`                             |
+| `trainings`, `training_records`                                        | The legal record of a training                                                                                                        | `domain`, `phase`, `source`; `phase`                   |
 | `signature_requests`                                                   | Who was asked to sign what, and what became of it                                                                                     | `slot`, `state`                                        |
 | `training_signatures`, `agreement_signatures`, `test_sheet_signatures` | The signatures themselves, voids included                                                                                             | `slot`, `method`; `party`; `slot`, `method`            |
 | `signing_identities`                                                   | A signer's certificate being issued                                                                                                   |                                                        |

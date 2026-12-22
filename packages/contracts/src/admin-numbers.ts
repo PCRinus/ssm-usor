@@ -23,7 +23,6 @@ export const adminNumbersSchema = z.object({
   tests: count,
   organizations: z.object({
     trial: count,
-    planChosen: count,
     paying: count,
     pastDue: count,
     trialOver: count,

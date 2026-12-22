@@ -21,7 +21,6 @@ const numbers: AdminNumbers = {
   tests: 4,
   organizations: {
     trial: 3,
-    planChosen: 1,
     paying: 2,
     pastDue: 0,
     trialOver: 1,

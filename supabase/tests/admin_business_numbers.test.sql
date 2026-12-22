@@ -21,10 +21,12 @@ select ('11111111-0000-4000-8000-0000000000' || n)::uuid, name, now() - age
 from (values
   ('d1', 'Paying', interval '70 days'),
   ('d2', 'On trial', interval '10 days'),
-  ('d3', 'Trial over', interval '20 days'),
+  ('d3', 'Trial over', interval '22 days'),
   ('d4', 'Paid late', interval '54 days'),
   ('d5', 'Canceled', interval '95 days'),
-  ('d6', 'Plan chosen', interval '3 days'),
+  ('d6', 'Paid on the third day', interval '12 days'),
+  ('d7', 'Paid early, trial due by now', interval '30 days'),
+  ('d8', 'Just signed up', interval '3 days'),
   ('e1', 'Tester', interval '10 days'),
   ('e2', 'Once a tester', interval '10 days'),
   ('e3', 'Of an admin', interval '10 days'),
@@ -35,8 +37,8 @@ insert into public.organization_members (user_id, organization_id, role) values
   ('aaaaaaaa-0000-4000-8000-0000000000d1', '11111111-0000-4000-8000-0000000000d2', 'owner'),
   ('eeeeeeee-0000-4000-8000-0000000000d1', '11111111-0000-4000-8000-0000000000e3', 'owner');
 
-insert into public.subscriptions (organization_id, plan, status, trial_ends_at, access_until, first_paid_at, tester_allowances)
-select ('11111111-0000-4000-8000-0000000000' || n)::uuid, plan::public.subscription_plan, status::public.subscription_status,
+insert into public.subscriptions (organization_id, created_at, plan, status, trial_ends_at, access_until, first_paid_at, tester_allowances)
+select o.id, o.created_at, plan::public.subscription_plan, status::public.subscription_status,
   now() + trial_end, now() + interval '30 days', now() + paid, tester
 from (values
   ('d1', 'start', 'active', interval '-56 days', interval '-56 days' + interval '2 hours', false),
@@ -44,22 +46,20 @@ from (values
   ('d3', 'profesional', 'trialing', interval '-8 days', null, false),
   ('d4', 'profesional', 'past_due', interval '-40 days', interval '-20 days', false),
   ('d5', 'start', 'canceled', interval '-81 days', null, false),
-  ('d6', 'start', 'trialing', interval '11 days', null, false),
+  ('d6', 'start', 'active', interval '-9 days', interval '-9 days', false),
+  ('d7', 'start', 'active', interval '-27 days', interval '-27 days', false),
+  ('d8', 'profesional', 'trialing', interval '11 days', null, false),
   ('e1', 'profesional', 'trialing', interval '4 days', null, true),
   ('e2', 'profesional', 'active', interval '-20 days', interval '-20 days', false),
   ('e3', 'profesional', 'trialing', interval '4 days', null, false)
-) as v (n, plan, status, trial_end, paid, tester);
-
-update public.subscriptions
-set stripe_account = 'acct_1Test', stripe_customer_id = 'cus_1Test', stripe_subscription_id = 'sub_1Test',
-    billing_interval = 'month', price_version = 'v2', employee_step = 250
-where organization_id = '11111111-0000-4000-8000-0000000000d6';
+) as v (n, plan, status, trial_end, paid, tester)
+join public.organizations o on o.id = ('11111111-0000-4000-8000-0000000000' || n)::uuid;
 
 insert into public.subscription_changes (organization_id, source, change, details) values
   ('11111111-0000-4000-8000-0000000000e2', 'workflow', 'trial_extended', '{"tester": true}');
 
-insert into audit.events (action, table_name, organization_id, occurred_at, details, impersonating_user_id, source)
-select 'insert', table_name, ('11111111-0000-4000-8000-0000000000' || n)::uuid, now() - age, details::jsonb, acting::uuid, 'user'
+insert into audit.events (action, table_name, organization_id, occurred_at, details, actor_id, source)
+select 'insert', table_name, ('11111111-0000-4000-8000-0000000000' || n)::uuid, now() - age, details::jsonb, actor::uuid, 'user'
 from (values
   ('d1', 'document_revisions', interval '69 days', null, null),
   ('d1', 'document_revisions', interval '45 days', null, null),
@@ -67,33 +67,30 @@ from (values
   ('d1', 'training_signatures', interval '45 days', '{"method": [null, "paper"]}', null),
   ('d2', 'document_revisions', interval '9 days', null, null),
   ('d3', 'document_revisions', interval '11 days', null, null),
-  ('d3', 'document_revisions', interval '19 days', null, 'aaaaaaaa-0000-4000-8000-0000000000d1'),
-  ('d4', 'trainings', interval '45 days', null, 'aaaaaaaa-0000-4000-8000-0000000000d1'),
+  ('d3', 'document_revisions', interval '19 days', null, 'eeeeeeee-0000-4000-8000-0000000000d1'),
+  ('d4', 'trainings', interval '45 days', '{"source": [null, "app"]}', 'eeeeeeee-0000-4000-8000-0000000000d1'),
   ('d4', 'test_results', interval '45 days', '{"source": [null, "portal"]}', null),
   ('d4', 'test_results', interval '5 days', '{"source": [null, "paper"]}', null),
   ('e1', 'document_revisions', interval '5 days', null, null)
-) as v (n, table_name, age, details, acting);
+) as v (n, table_name, age, details, actor);
 
 insert into public.clients (id, organization_id, legal_name, cui, stage) values
   ('c1c1c1c1-0000-4000-8000-0000000000d1', '11111111-0000-4000-8000-0000000000d1', 'Client One', '1590082', 'client'),
   ('c1c1c1c1-0000-4000-8000-0000000000d2', '11111111-0000-4000-8000-0000000000d2', 'Client Two', '14399840', 'client'),
   ('c1c1c1c1-0000-4000-8000-0000000000e1', '11111111-0000-4000-8000-0000000000e1', 'Client Three', '14399840', 'client');
 
-insert into public.trainings (organization_id, client_id, domain, phase, held_on, duration_minutes, material, trainer_name, trainer_job_title, source) values
-  ('11111111-0000-4000-8000-0000000000d1', 'c1c1c1c1-0000-4000-8000-0000000000d1', 'ssm', 'periodic', current_date - 3, 60, 'Instrucțiuni', 'Ana Ionescu', 'Specialist SSM', 'paper'),
-  ('11111111-0000-4000-8000-0000000000d2', 'c1c1c1c1-0000-4000-8000-0000000000d2', 'ssm', 'periodic', current_date, 60, 'Instrucțiuni', 'Ana Ionescu', 'Specialist SSM', 'app');
-
-insert into public.impersonations (admin_user_id, target_user_id, reason, started_at, expires_at, ended_at) values
-  ('eeeeeeee-0000-4000-8000-0000000000d1', 'aaaaaaaa-0000-4000-8000-0000000000d1', 'support',
-   now() - interval '49 hours', now() - interval '47 hours', now() - interval '47 hours');
+insert into public.trainings (id, organization_id, client_id, domain, phase, held_on, duration_minutes, material, trainer_name, trainer_job_title, source) values
+  ('a1a1a1a1-0000-4000-8000-0000000000d1', '11111111-0000-4000-8000-0000000000d1', 'c1c1c1c1-0000-4000-8000-0000000000d1', 'ssm', 'periodic', current_date, 60, 'Instrucțiuni', 'Ana Ionescu', 'Specialist SSM', 'app'),
+  ('a1a1a1a1-0000-4000-8000-0000000000d2', '11111111-0000-4000-8000-0000000000d2', 'c1c1c1c1-0000-4000-8000-0000000000d2', 'ssm', 'periodic', current_date - 3, 60, 'Instrucțiuni', 'Ana Ionescu', 'Specialist SSM', 'paper');
+delete from public.trainings where id = 'a1a1a1a1-0000-4000-8000-0000000000d2';
 
 insert into public.imports (organization_id, client_id, kind, status, into_existing_client, created_at, started_at, ready_at, confirmed_at, confirmed_by)
 select ('11111111-0000-4000-8000-0000000000' || n)::uuid, ('c1c1c1c1-0000-4000-8000-0000000000' || n)::uuid, 'client', 'confirmed', true,
   now() - age, now() - age, now() - age, now() - age, confirmed_by::uuid
 from (values
   ('d1', interval '45 days', null),
-  ('d1', interval '2 days', null),
-  ('d2', interval '2 days', 'aaaaaaaa-0000-4000-8000-0000000000d1')
+  ('d1', interval '2 days', 'aaaaaaaa-0000-4000-8000-0000000000d1'),
+  ('d2', interval '2 days', 'eeeeeeee-0000-4000-8000-0000000000d1')
 ) as v (n, age, confirmed_by);
 
 insert into public.employees (id, organization_id, client_id, last_name, first_name, job_title, hired_at)
@@ -120,7 +117,8 @@ from (values
   ('05', 'd1', 1, false, interval '10 minutes'),
   ('06', 'd1', 0, false, interval '10 minutes'),
   ('07', 'd1', 0, false, interval '2 hours'),
-  ('08', 'd3', 0, false, interval '10 minutes')
+  ('08', 'd3', 0, false, interval '10 minutes'),
+  ('09', 'd1', 1, true, interval '10 minutes')
 ) as v (n, account, attempts, verified, open_for)
 join public.client_participants p on p.user_id = ('dddddddd-0000-4000-8000-0000000000' || account)::uuid;
 
@@ -152,6 +150,21 @@ $$;
 select pg_temp.sign_agreement('employee', '5e5e5e5e-0000-4000-8000-000000000001');
 select pg_temp.sign_agreement('employer', '5e5e5e5e-0000-4000-8000-000000000002');
 
+insert into public.training_records (id, organization_id, client_id, training_id, employee_id, occupation, phase) values
+  ('7a7a7a7a-0000-4000-8000-0000000000d1', '11111111-0000-4000-8000-0000000000d1', 'c1c1c1c1-0000-4000-8000-0000000000d1', 'a1a1a1a1-0000-4000-8000-0000000000d1', 'e1e1e1e1-0000-4000-8000-0000000000d1', 'Sudor', 'periodic');
+insert into public.signature_requests (id, organization_id, client_id, training_record_id, slot, signer_account_id) values
+  ('9a9a9a9a-0000-4000-8000-0000000000d1', '11111111-0000-4000-8000-0000000000d1', 'c1c1c1c1-0000-4000-8000-0000000000d1', '7a7a7a7a-0000-4000-8000-0000000000d1', 'trainee', 'dddddddd-0000-4000-8000-0000000000d1');
+insert into public.signing_session_items (session_id, position, request_id) values
+  ('5e5e5e5e-0000-4000-8000-000000000009', 0, '9a9a9a9a-0000-4000-8000-0000000000d1');
+insert into public.training_signatures (
+  organization_id, client_id, training_record_id, slot, request_id, method, signer_account_id, signer_name, channel, address,
+  code_sent_at, code_verified_at, digest_before, digest_after, certificate_serial, signing_session_id
+)
+select q.organization_id, q.client_id, q.training_record_id, q.slot, q.id, 'electronic', q.signer_account_id, 'Popescu Ion',
+  s.channel, s.address, now(), now(), repeat('a', 64), repeat('b', 64), '01', s.id
+from public.signature_requests q, public.signing_sessions s
+where q.id = '9a9a9a9a-0000-4000-8000-0000000000d1' and s.id = '5e5e5e5e-0000-4000-8000-000000000009';
+
 -- An hour on, the codes sent now have run out, but for the one still open.
 create temporary table numbers as
 select public.admin_business_numbers(false, now() + interval '1 hour') as customers,
@@ -165,9 +178,9 @@ create function pg_temp.week_total(p_key text) returns int language sql as $$
 $$;
 
 select is((select customers -> 'organizations' from numbers),
-  '{"trial":1,"planChosen":1,"paying":1,"pastDue":1,"trialOver":1,"canceled":1,"noSubscription":0}'::jsonb,
-  'each organization is in one state, and a chosen plan is not yet a payment');
-select is((select customers -> 'payingByPlan' from numbers), '{"start":1,"profesional":1,"enterprise":0}'::jsonb,
+  '{"trial":2,"paying":3,"pastDue":1,"trialOver":1,"canceled":1,"noSubscription":0}'::jsonb,
+  'each organization is in one state');
+select is((select customers -> 'payingByPlan' from numbers), '{"start":3,"profesional":1,"enterprise":0}'::jsonb,
   'a failed renewal still counts under its plan');
 select is((select (customers ->> 'tests')::int from numbers), (select organizations + 4 from earlier),
   'a tester, a former tester, an admin''s own organization and one without a subscription are tests');
@@ -178,16 +191,16 @@ select is((select jsonb_array_length(customers -> 'newByWeek') from numbers), 12
 select is((select customers #>> '{newByWeek,11,week}' from numbers),
   to_char(date_trunc('week', (now() + interval '1 hour') at time zone 'Europe/Bucharest'), 'YYYY-MM-DD'),
   'the last is the current week, from Monday in Bucharest');
-select is(pg_temp.week_total('created'), 5, 'one older than twelve weeks is not new');
-select is(pg_temp.week_total('observed'), 4, 'one without seven days behind it is not judged yet');
+select is(pg_temp.week_total('created'), 7, 'one older than twelve weeks is not new');
+select is(pg_temp.week_total('observed'), 6, 'one without seven days behind it is not judged yet');
 select is(pg_temp.week_total('started'), 2, 'a first document after the seventh day, or by an admin acting as a member, does not count');
 
-select is((select customers -> 'trials' from numbers), '{"ended":4,"converted":1,"paidLater":1}'::jsonb,
-  'the first charge falls just after the trial, and a payment weeks later is told apart');
+select is((select customers -> 'trials' from numbers), '{"ended":5,"converted":2,"paidLater":1}'::jsonb,
+  'a trial paid early is judged with those who signed up with it, and a payment weeks later is told apart');
 
 select is(pg_temp.feature('documents'), '{"usedBefore":1,"usedAgain":1,"usedRecently":3}'::jsonb, 'documents');
 select is(pg_temp.feature('trainings'), '{"usedBefore":0,"usedAgain":0,"usedRecently":1}'::jsonb,
-  'a training copied from paper, or saved by an admin acting as a member, is left out');
+  'a training copied from paper, deleted since, or saved by an admin acting as a member is left out');
 select is(pg_temp.feature('tests'), '{"usedBefore":1,"usedAgain":0,"usedRecently":0}'::jsonb, 'a test written up from paper is left out');
 select is(pg_temp.feature('signatures'), '{"usedBefore":0,"usedAgain":0,"usedRecently":1}'::jsonb, 'a paper signature is left out');
 select is(pg_temp.feature('imports'), '{"usedBefore":1,"usedAgain":1,"usedRecently":1}'::jsonb,
@@ -195,7 +208,7 @@ select is(pg_temp.feature('imports'), '{"usedBefore":1,"usedAgain":1,"usedRecent
 select is(pg_temp.feature('any'), '{"usedBefore":2,"usedAgain":1,"usedRecently":3}'::jsonb, 'any of them, each organization once');
 
 select is((select customers -> 'signing' from numbers),
-  '{"signed":1,"partlySigned":1,"nothingSigned":1,"wrongCode":1,"notEntered":2}'::jsonb,
+  '{"signed":2,"partlySigned":1,"nothingSigned":1,"wrongCode":1,"notEntered":2}'::jsonb,
   'one outcome per session; an open session and a tester''s are left out');
 
 select ok(not has_function_privilege('anon', 'public.admin_business_numbers(boolean, timestamptz)', 'execute'), 'anon cannot ask');

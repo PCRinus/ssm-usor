@@ -86,9 +86,8 @@ function OrganizationsNow({ numbers }: { numbers: AdminNumbers }) {
   const paying = now.paying + now.pastDue;
   return (
     <Section title="Organizations now" testId="numbers-organizations">
-      <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+      <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
         <Count label="On trial" value={now.trial} />
-        <Count label="Awaiting first charge" value={now.planChosen} />
         <Count label="Paying" value={now.paying} />
         <Count label="Payment failing" value={now.pastDue} />
         <Count label="Trial over, no plan" value={now.trialOver} />
@@ -136,7 +135,7 @@ function NewOrganizations({ weeks }: { weeks: AdminNumbers['newByWeek'] }) {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {weeks.toReversed().map((week) => (
+              {[...weeks].reverse().map((week) => (
                 <TableRow key={week.week} data-testid="numbers-week">
                   <TableCell className="tabular-nums">{formatDate(week.week)}</TableCell>
                   <TableCell className="tabular-nums">{week.created}</TableCell>
@@ -164,7 +163,7 @@ function Trials({ trials }: { trials: AdminNumbers['trials'] }) {
   return (
     <Section
       title="Trials that led to a payment"
-      description="Trials that ended between 7 and 97 days ago. A first payment counts up to 7 days after the trial’s end, because the first charge falls on its last day and can wait for the bank."
+      description="Trials due to end between 7 and 97 days ago, also when a payment ended them early. A first payment counts up to 7 days after that date, because some owners decide once the account is read-only."
       testId="numbers-trials"
     >
       <Headline part={trials.converted} whole={trials.ended} empty="No trial ended in this period.">
@@ -233,7 +232,7 @@ function Signing({ signing }: { signing: AdminNumbers['signing'] }) {
   return (
     <Section
       title="Signing"
-      description="What became of each signing code sent in the last 30 days. A signature tried again with the same code counts once. A code that could not be sent leaves no trace here."
+      description="What became of each signing code sent in the last 30 days. Whoever asks for a new code counts again. A code that could not be sent leaves no trace here."
       testId="numbers-signing"
     >
       <Headline part={signing.signed} whole={total} empty="No code was sent in this period.">

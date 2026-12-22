@@ -4,7 +4,6 @@ export const noNumbers: AdminNumbers = {
   tests: 0,
   organizations: {
     trial: 0,
-    planChosen: 0,
     paying: 0,
     pastDue: 0,
     trialOver: 0,

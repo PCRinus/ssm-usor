@@ -2808,7 +2808,7 @@ to today.
 ## Business numbers
 
 `admin_business_numbers(include_tests default false, now default now())`
-(`20261222150000_admin_business_numbers`), for the secret key only, returns the totals of the admin
+(`20261222170000_admin_business_numbers`), for the secret key only, returns the totals of the admin
 area's Numbers page as one `jsonb`, computed at each call and stored nowhere. It is a security
 definer function because it reads `audit.events`, which no API role can. `now` lets the tests pin
 the time. What each number counts, and which organizations are tests, is in
