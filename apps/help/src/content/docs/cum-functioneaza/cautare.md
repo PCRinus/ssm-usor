@@ -101,8 +101,8 @@ O listă se ordonează după o singură coloană odată. Apasă pe capul unei co
 
 Liste cu reguli diferite:
 
-- **Ordine fixă**, fără ordonare pe coloane: **Radar**, **Accidente de muncă**, **Puncte de lucru**, **Persoane responsabile**, **Importuri încheiate** și **Documente de actualizat** din **Legislație**.
-- **Planuri de evacuare** se ordonează doar după **Ultima modificare**, cu cele mai recente planuri primele la deschidere.
+- Fără ordonare pe coloane: **Radar**, **Accidente de muncă**, **Puncte de lucru**, **Persoane responsabile**, tabul **Încheiate** din **Importuri AI** și **Documente de actualizat** din **Legislație**.
+- **Planuri de evacuare** se ordonează doar după **Ultima modificare**, cu cele mai recente primele.
 - **Legislație** arată inițial actele **În analiză** primele, apoi pe celelalte după nume. După ce apeși pe o coloană, lista se ordonează după acea coloană.
-- **Factorii de risc** dintr-o evaluare revin la ordinea pe componente la a treia apăsare pe aceeași coloană.
+- **Factori de risc** dintr-o evaluare revine la ordinea pe componente la a treia apăsare pe aceeași coloană.
 - **Echipă** ordonează doar membrii. Invitațiile rămân mereu sub ei.

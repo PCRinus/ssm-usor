@@ -48,7 +48,7 @@ O organizație cu mai multe semnale apare o singură dată.
 
 - **Angajează**: loc de muncă liber la ANOFM. Apare pentru angajatori cu cel mult 2 angajați în ultimul bilanț sau pentru posturi în alt județ decât sediul. Apare și pentru firme înființate în ultimele 24 de luni cu cel mult 9 angajați ori număr necunoscut. București și Ilfov contează ca un singur județ. Rămâne cât timp anunțul este deschis.
 - **Firmă nouă**: societate înregistrată în ultimele 90 de zile, din datele ONRC. Datele ONRC apar periodic, la câteva săptămâni. Rămâne 90 de zile de la înregistrare.
-- **Personal în creștere**: firma a trecut de la 0 angajați într-un bilanț anual la cel puțin 1 în următorul, din bilanțurile Ministerului Finanțelor. Bilanțurile fără număr completat nu intră. Rămâne 12 luni.
+- **Personal în creștere**: firma a trecut de la 0 angajați într-un bilanț anual la cel puțin 1 în următorul, din bilanțurile Ministerului Finanțelor. Bilanțurile fără număr completat nu intră în comparație. Rămâne 12 luni.
 - **Achiziție publică SSM/SU**: instituție publică care a cumpărat servicii SSM sau SU, din datele SEAP. Rămâne 12 luni.
 
 ## Cine apare și cine nu
@@ -76,7 +76,7 @@ Dacă același număr apare la mai multe organizații cu semnale active în Rada
 
 Zona este lista județelor în care cauți clienți, comună tuturor adminilor. La început este județul firmei tale.
 
-O organizație intră prin sediu. Excepție face un loc de muncă din alt județ: organizația apare în județul în care se lucrează, cu localitatea și distanța punctului de lucru, nu în al sediului. O firmă din București care angajează în Ilfov, sau invers, apare în ambele. Cu semnale în mai multe localități, apare localitatea semnalului prioritar, apoi cea mai apropiată.
+O organizație intră prin sediu. Un loc de muncă din alt județ o aduce în județul în care se lucrează, cu localitatea și distanța punctului de lucru, nu în județul sediului. O firmă din București care angajează în Ilfov, sau invers, apare în ambele. Cu semnale în mai multe localități, apare localitatea semnalului prioritar, apoi cea mai apropiată.
 
 Din **Zona și sursele** alegi județele și semnalele. Un tip oprit dispare din listă și **Filtre**, iar oprirea **Firmă nouă** ascunde **Firme noi**.
 
@@ -84,7 +84,7 @@ Distanța se măsoară în linie dreaptă din centrul localității tale, când 
 
 ## Harta
 
-Harta arată biroul tău și primele 2.000 de organizații cu poziție cunoscută din rezultate, de pe toate paginile. O organizație fără adresă exactă și un punct de lucru stau în centrul localității, cu mențiunea **Poziție aproximativă**. Dacă harta nu se încarcă, lista funcționează în continuare.
+Harta arată biroul tău și primele 2.000 de organizații cu poziție cunoscută din rezultate, de pe toate paginile. Organizațiile fără adresă exactă și punctele de lucru apar în centrul localității, cu mențiunea **Poziție aproximativă**. Dacă harta nu se încarcă, lista funcționează în continuare.
 
 ## Adăugarea la oferte și ignorarea
 
