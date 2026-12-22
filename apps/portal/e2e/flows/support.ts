@@ -265,12 +265,17 @@ export async function signIn(page: Page, email: string) {
   await expect(page.getByTestId('portal-home')).toBeVisible();
 }
 
-export async function openPlace(
-  page: Page,
-  place: 'home' | 'instruiri' | 'datele-mele' | 'angajati' | 'account'
-) {
+type Place = 'home' | 'instruiri' | 'datele-mele' | 'angajati' | 'account';
+
+export async function openPlace(page: Page, place: Place) {
   await page.getByTestId('menu').click();
   await page.getByTestId(`menu-${place}`).click();
+}
+
+export async function expectOpenPlace(page: Page, place: Place) {
+  await page.getByTestId('menu').click();
+  await expect(page.getByTestId(`menu-${place}`)).toHaveAttribute('aria-current', 'page');
+  await page.keyboard.press('Escape');
 }
 
 export async function cleanUp() {

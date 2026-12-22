@@ -7,6 +7,7 @@ import {
   api,
   cleanUp,
   createProvider,
+  expectOpenPlace,
   inviteByEmail,
   openPlace,
   signIn,
@@ -73,7 +74,7 @@ test('an employee with an awaiting hiring test reads the study card, answers ten
   await awaiting.click();
 
   await expect(page).toHaveURL(/\/instruiri\/test\/ssm\/hiring$/);
-  await expect(page.getByTestId('place-instruiri')).toHaveAttribute('aria-current', 'page');
+  await expectOpenPlace(page, 'instruiri');
   await expect(page.getByTestId('test-page').getByRole('heading', { level: 1 })).toHaveText(
     'Testul la angajare SSM'
   );

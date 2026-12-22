@@ -5,6 +5,7 @@ import {
   addressOf,
   cleanUp,
   createProvider,
+  expectOpenPlace,
   inviteByEmail,
   lastSignInCode,
   openPlace,
@@ -58,7 +59,7 @@ test('an invited employee signs in with an emailed code and finds their places',
   );
 
   await openPlace(page, 'instruiri');
-  await expect(page.getByTestId('place-instruiri')).toHaveAttribute('aria-current', 'page');
+  await expectOpenPlace(page, 'instruiri');
   await expect(page.getByTestId('training-sheet-ssm-untrained')).toHaveText(
     'Se întocmește după prima instruire SSM.'
   );

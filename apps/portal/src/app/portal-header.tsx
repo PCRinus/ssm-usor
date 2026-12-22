@@ -17,8 +17,8 @@ import { TodoCount } from './todo-count';
 export function PortalHeader({ participation }: { participation: Participation }) {
   const { t, i18n } = useLingui();
   const places = placesOf(participation);
-  const { todos, isPending } = useTodos(participation);
-  const todoCount = isPending ? 0 : todos.length;
+  const { todos, isPending, isError } = useTodos(participation);
+  const todoCount = isPending || isError ? 0 : todos.length;
   return (
     // A phone on its side is too short to give a strip of it to the header.
     <header className="sticky top-0 z-30 border-b bg-card [@media(max-height:30rem)]:static">
@@ -29,7 +29,7 @@ export function PortalHeader({ participation }: { participation: Participation }
         <Link
           to="/"
           aria-label={t`SSM Ușor, acasă`}
-          className="flex shrink-0 items-center rounded-md focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+          className="flex h-11 shrink-0 items-center rounded-md focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
         >
           <Logo alt="" className="h-9 w-auto" />
         </Link>

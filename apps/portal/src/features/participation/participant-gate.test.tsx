@@ -183,6 +183,30 @@ describe('the participant shell', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
+  it('leaves the menu closed when Back and Forward return to the page it was open on', async () => {
+    const runtime = mountPortal(signedIn(), '/');
+    await screen.findByTestId('portal-home');
+    await act(() => runtime.router.navigate({ to: '/instruiri' }));
+    await userEvent.click(await screen.findByTestId('menu'));
+    expect(await screen.findByRole('dialog')).toBeTruthy();
+
+    act(() => runtime.router.history.back());
+    await screen.findByTestId('portal-home');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    act(() => runtime.router.history.forward());
+    await screen.findByTestId('training-page');
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('shows no number when one of the lists cannot be read', async () => {
+    mockFailure(useGetPortalTests, 500);
+    mockQuery(useListPortalStatements, { items: [] });
+    mountPortal(signedIn(), '/instruiri');
+
+    expect(await screen.findByRole('button', { name: 'Meniu' })).toBeTruthy();
+    expect(screen.queryByTestId('todo-count')).toBeNull();
+  });
+
   it('counts what waits beside the menu, and on Acasă leaves the count to the list', async () => {
     mockQuery(
       useGetPortalTests,

@@ -65,13 +65,14 @@ header (`src/app/portal-header.tsx`) shows them in two ways:
   (`src/app/portal-menu.tsx`) slides in from the left: the places, and at its foot the name, the
   firm, _Contul meu_, _Schimbă firma_ when there are several, and _Ieși din cont_. Nothing of the
   portal is fixed to the bottom of the screen, where Safari on an iPhone has its own bar. The panel
-  closes when a place is opened and with the phone's Back.
+  closes when a place is opened, and the phone's Back leaves the page along with it.
 - From 1024 px, in a row with their icons, a line under the open one. _Contul meu_ and the rest are
   in the account menu on the right (`src/app/account-menu.tsx`), under the initials and the name; a
   name with no room beside the places leaves only the initials.
 
 The lime number is how many things wait on _Acasă_ (`src/features/home/todo.ts`): one for all there
-is to sign, one for each test and one for each statement. It sits on the menu button, except on
+is to sign, one for each test and one for each statement. Nothing is shown while one of the lists cannot be
+read. It sits on the menu button, except on
 _Acasă_ itself, and beside _Acasă_ in both lists.
 
 The header stays in view while scrolling, except on a phone on its side. The viewport meta has

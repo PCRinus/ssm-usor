@@ -8,6 +8,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from '@ssm-usor/ui/components/sheet';
+import { useIsDesktop } from '@ssm-usor/ui/hooks/use-mobile';
 import { Link, useLocation } from '@tanstack/react-router';
 import { ArrowLeftRight, CircleUserRound, LogOut, Menu, X } from 'lucide-react';
 import { useState } from 'react';
@@ -22,7 +23,7 @@ import type { Place } from './places';
 import { TodoCount } from './todo-count';
 
 const entry =
-  'flex h-12 w-full items-center gap-3 rounded-md px-3 text-left text-base font-medium transition-colors hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none disabled:opacity-60 data-[status=active]:bg-secondary data-[status=active]:font-semibold [&_svg]:size-5';
+  'flex min-h-12 w-full items-center gap-3 rounded-md px-3 py-1.5 text-left text-base font-medium transition-colors hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none disabled:opacity-60 data-[status=active]:bg-secondary data-[status=active]:font-semibold [&_svg]:size-5';
 
 export function PortalMenu({
   participation,
@@ -38,13 +39,15 @@ export function PortalMenu({
   const { signOut, busy, failed } = useSignOut();
   const close = useCloseLabel();
   const path = useLocation({ select: ({ pathname }) => pathname });
-  // The page it was opened on, so that the phone's own Back closes it along with the page.
+  const desktop = useIsDesktop();
+  // The page it was opened on: the phone's own Back leaves that page and closes the panel with it.
   const [openedOn, setOpenedOn] = useState<string | null>(null);
+  if (openedOn !== null && (openedOn !== path || desktop)) setOpenedOn(null);
   // Acasă lists right below what the number counts.
   const waiting = path === '/' ? 0 : todoCount;
 
   return (
-    <Sheet open={openedOn === path} onOpenChange={(open) => setOpenedOn(open ? path : null)}>
+    <Sheet open={openedOn !== null} onOpenChange={(open) => setOpenedOn(open ? path : null)}>
       <SheetTrigger
         data-replay-copy
         data-testid="menu"
@@ -76,7 +79,7 @@ export function PortalMenu({
         showCloseButton={false}
         aria-describedby={undefined}
         data-testid="menu-panel"
-        className="w-72 justify-between gap-6 overflow-y-auto bg-card pb-[max(1.5rem,env(safe-area-inset-bottom))] pl-[env(safe-area-inset-left)]"
+        className="w-72 max-w-full justify-between gap-6 overflow-y-auto bg-card pb-[max(1.5rem,env(safe-area-inset-bottom))] pl-[env(safe-area-inset-left)]"
       >
         <div>
           <div className="flex h-15 items-center justify-between pr-2 pl-5">
