@@ -34,7 +34,7 @@ Secțiunea **Testare** de pe taburile **Instruire SSM** și **Instruire SU** ara
 
 ## Testarea lucrătorului
 
-Un test îl așteaptă pe lucrător după instruirea la angajare și, în SU, în fiecare an. Fără portal, îi înregistrezi rezultatul de pe hârtie.
+Un test îl așteaptă pe lucrător după instruirea la angajare și, în SU, în fiecare an. Pentru un lucrător fără portal, înregistrezi rezultatul de pe hârtie.
 
 Pentru semnificația fiecărei stări, vezi [Starea testării](/clienti/angajati/#starea-testării). Întrebările testelor, comune tuturor clienților organizației tale, le gestionezi pe pagina [Teste](/teste/).
 

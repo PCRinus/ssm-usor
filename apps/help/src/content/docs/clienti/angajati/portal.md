@@ -75,9 +75,9 @@ Fără email și fără telefon nu poți trimite invitația. Apasă **Adaugă em
 
 După un import din fișe, pe pagina **Lucrători** apare butonul **Invită în portal lucrătorii din fișe**, cât timp mai există lucrători importați neinvitați. Cu **Ascunde** nu îl mai vezi pentru acel import, în browserul în care lucrezi.
 
-Când trimiți invitațiile, lucrătorii cu email sau telefon o primesc pe a lor, pe email dacă le au pe amândouă. Pentru cei fără contact, scrie un email sau un telefon din România. Adresele trimise se salvează în datele lucrătorilor, iar o adresă refuzată nu se salvează. Un rând lăsat gol rămâne neinvitat fără să îi oprească pe ceilalți. Foștii lucrători și cei deja invitați sau în portal nu primesc invitație nouă.
+Când trimiți, fiecare lucrător cu email sau telefon primește invitația, pe email dacă le are pe amândouă. Pentru cei fără contact, scrie un email sau un telefon din România. Adresele trimise se salvează în datele lucrătorilor, iar o adresă refuzată nu se salvează. Un rând lăsat gol rămâne neinvitat fără să îi oprească pe ceilalți. Foștii lucrători și cei deja invitați sau în portal nu primesc invitație nouă.
 
-La prima intrare, lucrătorii citesc informarea despre evidența instruirilor, care este o obligație legală a angajatorului. Apoi aleg opțiunile de confidențialitate și găsesc actul adițional și instruirile de acum înainte. Instruirile transcrise rămân semnate pe hârtie, doar de citit.
+La prima intrare, lucrătorii citesc informarea despre evidența instruirilor. Evidența este o obligație legală a angajatorului. Apoi aleg opțiunile de confidențialitate și găsesc actul adițional și instruirile de acum înainte. Instruirile transcrise rămân semnate pe hârtie, doar de citit.
 
 ## Revocarea accesului
 

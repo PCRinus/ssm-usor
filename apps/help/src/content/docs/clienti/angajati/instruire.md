@@ -52,9 +52,9 @@ Lista **Instruiri** arată fiecare instruire a lucrătorului în acel domeniu. O
 
 Pe tabul lucrătorului, semnătura lui apare **De semnat**, **Semnată**, când a semnat în aplicație sau în portal, ori **Semnată de mână**.
 
-Pe **Instruiri ținute**, starea privește toate rubricile instruirii. **Semnată** înseamnă că nu mai este nimic de semnat și că instruirea are semnături electronice. **N de semnat** arată câte rubrici nu sunt încă semnate: câte una pentru fiecare participant, plus rubricile celor care semnează pentru instruire, numărate o singură dată. Intră aici și rubricile fără semnatar, cele semnate de mână dar nemarcate și cele cu semnătura anulată.
+Pe **Instruiri ținute**, starea privește toate rubricile instruirii. **Semnată** înseamnă că nu mai este nimic de semnat și că instruirea are semnături electronice. **Semnată de mână** înseamnă că instruirea este transcrisă de pe fișa pe hârtie sau că toate rubricile au fost marcate semnate pe hârtie. **N de semnat** arată câte rubrici nu sunt încă semnate: câte una pentru fiecare participant, plus o singură dată rubricile celor care semnează pentru instruire. Intră aici și rubricile fără semnatar, cele semnate de mână dar nemarcate și cele cu semnătura anulată.
 
-Pentru căutarea după numele unui participant, filtre și ordonare, vezi [Căutarea, filtrele și ordinea](/cum-functioneaza/cautare/).
+Pentru căutare și filtre, vezi [Căutarea, filtrele și ordinea](/cum-functioneaza/cautare/).
 
 ## Termenul următoarei instruiri
 
@@ -72,7 +72,7 @@ Intervalul vine din locuri diferite în cele două domenii:
 - **SSM**: intervalul propriu al postului, dacă există, sau intervalul din [programul de instruire SSM](/clienti/instruire/#instruire-ssm) al clientului pentru categoria de personal a postului.
 - **SU**: întotdeauna intervalul din [programul de instruire SU](/clienti/instruire/#instruire-su) al clientului, pentru categoria de personal a postului. Un post nu are interval propriu pentru SU.
 
-În SSM, intervalul se stabilește prin programul de instruire-testare (HG 1425/2006, art. 96 alin. (2)). Intervalele maxime din lege sunt în articolul despre program, la linkurile de mai sus.
+În SSM, intervalul se stabilește prin programul de instruire-testare (HG 1425/2006, art. 96 alin. (2)). Intervalele maxime din lege le găsești la linkurile de mai sus.
 
 Dacă intervalul apare **Nestabilit**, apasă **Stabilește intervalul** ca să îl completezi în pagina **Program de instruire și responsabili** a clientului.
 

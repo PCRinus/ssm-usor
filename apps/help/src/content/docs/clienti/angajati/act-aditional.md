@@ -56,7 +56,7 @@ La un fost lucrător actul nu se mai semnează și nu se mai înregistrează, da
 
 ## Ce trebuie completat înainte
 
-Actul se poate descărca sau semna în portal numai după ce completezi:
+Poți descărca actul, iar lucrătorul îl poate semna în portal, numai după ce completezi:
 
 - emailul sau telefonul lucrătorului, unde primește codurile de semnare;
 - numele și funcția reprezentantului legal, în datele clientului.
@@ -83,7 +83,7 @@ Revenirea produce efecte din momentul în care o înregistrezi, nu din data cere
 
 ## Anexa 15 la regulamentul intern
 
-Angajatorul stabilește în regulamentul intern cum se semnează fișele de instruire (HG 1425/2006, art. 81 alin. (3¹)). Pentru semnarea electronică, [Documentația SSM](/clienti/documente-ssm/#documentele-care-nu-se-aplică) are documentul **15**, la orice client cu participanți în portal sau cu o invitație neexpirată.
+Angajatorul stabilește în regulamentul intern cum se semnează fișele de instruire (HG 1425/2006, art. 81 alin. (3¹)). Pentru semnarea electronică, [Documentația SSM](/clienti/documente-ssm/#documentele-care-nu-se-aplică) are documentul **15**, la orice client cu participanți activi în portal sau cu o invitație neexpirată.
 
 Anexa acoperă și declarațiile din cercetarea unui eveniment, pe care le semnează cel care dă declarația. Rubrica **Dată în fața mea/noastră** și copia certificată le semnează un membru al comisiei ori, fără comisie la un accident ușor, cine a luat declarația.
 
