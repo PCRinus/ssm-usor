@@ -71,7 +71,9 @@ export function StatementDataStep({
                 },
               ]),
           ...(declarant.birthDate === null
-            ? []
+            ? declarant.birthPlace === null
+              ? []
+              : [{ label: t`Localitatea nașterii`, value: declarant.birthPlace }]
             : [
                 {
                   label: t`Data nașterii`,

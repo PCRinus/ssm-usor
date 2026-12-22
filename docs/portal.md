@@ -133,7 +133,9 @@ happened, and the reading, from which _Schimbă ceva_ goes back to a step and _C
 declaration for a medical certificate has three: the data, what happened and the reading. The code
 follows as in signing. `statement-values.ts` says which step asks for a field (`stepOf`) and what is
 wrong with it (`problemsOf`); a step checks only its own fields. `useStatementDraft` saves while the
-person writes, on every _Continuă_ and when the page closes, and signing waits for the last save. A
+person writes, on a _Continuă_ that changed something and when they leave the page or switch to
+another app; a browser on a computer asks before it closes one with something unsaved. Signing waits
+for the last save, and goes back to the data when the record changed since the person confirmed it. A
 field left empty is marked „nu e cazul” (`notApplicable`) only when its step is left, never by the
 saving in between, since a mark on the home address hides the first guess from the worker's record.
 The person confirms their data on each visit; without it they can write but not sign, which is how

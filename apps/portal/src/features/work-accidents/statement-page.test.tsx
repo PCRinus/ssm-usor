@@ -358,10 +358,10 @@ describe('Declarația', { timeout: 20_000 }, () => {
     await openDraft({ declaredDetails: emptyDraft.declaredDetails });
     await user.click(screen.getByTestId('statement-confirm'));
     await atStep('identity');
-    // Leaving the earlier steps must not declare the domicile missing, which would hide the guess.
-    expect(savedDraft().declaredDetails.notApplicable).toEqual([]);
     await next(user);
     await atStep('home');
+    // Leaving a step nothing was changed on saves nothing: it could undo what another tab saved.
+    expect(savePortalStatementDraft).not.toHaveBeenCalled();
     expect(inputValue('statement-domicile-locality')).toBe('Cluj-Napoca');
     expect(inputValue('statement-domicile-street')).toBe('str. Horea');
     expect(inputValue('statement-domicile-number')).toBe('41');
@@ -513,6 +513,7 @@ describe('Declarația', { timeout: 20_000 }, () => {
     await atStep('identity');
     await next(user);
     expect(screen.getByText('Scrie numărul actului de identitate.')).toBeTruthy();
+    expect(savePortalStatementDraft).not.toHaveBeenCalled();
     await user.type(screen.getByTestId('statement-id-number'), '482913');
     expect(screen.queryByText('Scrie numărul actului de identitate.')).toBeNull();
     await next(user);
@@ -551,6 +552,74 @@ describe('Declarația', { timeout: 20_000 }, () => {
     expect(vi.mocked(savePortalStatementDraft).mock.invocationCallOrder.at(-1)).toBeLessThan(
       vi.mocked(createPortalSigningSession).mock.invocationCallOrder[0]!
     );
+  });
+
+  it('asks for the confirmation again when the record changed since it was given', async () => {
+    const user = userEvent.setup();
+    await openDraft();
+    await readThrough(user);
+    vi.mocked(savePortalStatementDraft).mockImplementation(async (_p, _s, draft) => ({
+      statement: statement({
+        draft: { ...emptyDraft, ...draft },
+        declarant: { ...statement().declarant, jobTitle: 'șef de depozit' },
+      }),
+    }));
+    await user.click(screen.getByTestId('statement-sign'));
+    await atStep('data');
+    expect(screen.getByTestId('statement-declarant').textContent).toContain('șef de depozit');
+    expect(
+      screen.getByText('Confirmă că datele tale sunt corecte sau spune ce nu e corect.')
+    ).toBeTruthy();
+    expect(createPortalSigningSession).not.toHaveBeenCalled();
+    await user.click(screen.getByTestId('statement-confirm'));
+    await atStep('read');
+    await user.click(screen.getByTestId('statement-sign'));
+    await screen.findByTestId('signing-code');
+  });
+
+  it('leaves no step to change while the code is being asked for', async () => {
+    const user = userEvent.setup();
+    vi.mocked(createPortalSigningSession).mockReturnValueOnce(new Promise(() => {}));
+    await openDraft();
+    await readThrough(user);
+    await user.click(screen.getByTestId('statement-change'));
+    expect(screen.getByTestId('statement-change-story')).toBeTruthy();
+    await user.click(screen.getByTestId('statement-sign'));
+    expect(screen.queryByTestId('statement-change-story')).toBeNull();
+  });
+
+  it('shows the birth place on the record and the birth date the CNP gives, as the document prints them', async () => {
+    const user = userEvent.setup();
+    await openDraft(
+      { missingWorkerFields: {} },
+      { declarant: { ...statement().declarant, cnp: '2910622125784', birthDate: null } }
+    );
+    expect(screen.getByTestId('statement-declarant').textContent).toContain('Turda, jud. Cluj');
+    await readThrough(user);
+    expect(screen.getByTestId('statement-read-facts').textContent).toContain(
+      'Data nașterii22 iunie 1991'
+    );
+  });
+
+  it('says it saves from the first letter, and warns whoever closes the page before it did', async () => {
+    const user = userEvent.setup();
+    await openDraft();
+    await user.click(screen.getByTestId('statement-confirm'));
+    await atStep('identity');
+    const closing = () => {
+      const event = new Event('beforeunload', { cancelable: true });
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    expect(closing()).toBe(false);
+    await user.type(screen.getByTestId('statement-id-issuer'), 'A');
+    expect(screen.getByTestId('statement-save-status').dataset.state).toBe('saving');
+    expect(closing()).toBe(true);
+    await waitFor(
+      () => expect(screen.getByTestId('statement-save-status').dataset.state).toBe('saved'),
+      { timeout: 3000 }
+    );
+    expect(closing()).toBe(false);
   });
 
   it('saves the draft, then signs it with the code', async () => {

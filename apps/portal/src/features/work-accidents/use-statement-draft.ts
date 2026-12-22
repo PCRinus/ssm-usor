@@ -36,6 +36,8 @@ export function useStatementDraft(
   const pending = useRef<StatementValues | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const inFlight = useRef<Promise<boolean> | null>(null);
+  const [opened] = useState(() => JSON.stringify(draftOf(values)));
+  const kept = useRef(opened);
 
   async function persist(): Promise<boolean> {
     // Several can wait for one save, and the first to go on starts the next.
@@ -52,7 +54,8 @@ export function useStatementDraft(
     )
       .then(({ statement: saved }) => {
         onStatement(saved);
-        setSaveState('saved');
+        kept.current = JSON.stringify(draftOf(next));
+        setSaveState(pending.current ? 'saving' : 'saved');
         return true;
       })
       .catch((cause: unknown) => {
@@ -70,13 +73,24 @@ export function useStatementDraft(
   useEffect(() => {
     persistLatest.current = persist;
   });
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    // A phone that switches to another app may never come back to this page; a computer asks
+    // before it closes one with something unsaved.
+    const saveHidden = () => {
+      if (document.visibilityState === 'hidden') void persistLatest.current();
+    };
+    const warn = (event: BeforeUnloadEvent) => {
+      if (pending.current || inFlight.current) event.preventDefault();
+    };
+    document.addEventListener('visibilitychange', saveHidden);
+    window.addEventListener('beforeunload', warn);
+    return () => {
+      document.removeEventListener('visibilitychange', saveHidden);
+      window.removeEventListener('beforeunload', warn);
       if (timer.current) clearTimeout(timer.current);
       void persistLatest.current();
-    },
-    []
-  );
+    };
+  }, []);
 
   const change: StatementChange = (update) => {
     setValues((current) => {
@@ -93,14 +107,18 @@ export function useStatementDraft(
       pending.current = next;
       return next;
     });
+    setSaveState('saving');
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => void persist(), saveDelayMs);
   };
 
-  function saveMarked(alsoMark: (field: StatementDeclaredField) => boolean) {
+  /** `always` also when nothing changed, to hear what the record holds now. */
+  function saveMarked(alsoMark: (field: StatementDeclaredField) => boolean, always = false) {
     const next = withEmptyMarked(values, statement, alsoMark);
     setValues(next);
-    pending.current = next;
+    // Saving an untouched draft could write an old one over what another tab saved since.
+    if (always || pending.current || JSON.stringify(draftOf(next)) !== kept.current)
+      pending.current = next;
     if (timer.current) clearTimeout(timer.current);
     return persist();
   }

@@ -1637,6 +1637,7 @@ msgstr "locality"
 msgid "Localitatea"
 msgstr "Locality"
 
+#: src/features/work-accidents/statement-data-step.tsx
 #: src/features/work-accidents/statement-home-step.tsx
 #: src/features/work-accidents/statement-read-step.tsx
 msgid "Localitatea nașterii"

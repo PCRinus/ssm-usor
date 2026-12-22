@@ -4,7 +4,7 @@ import { Notice } from '@ssm-usor/ui/components/notice';
 import { cn } from '@ssm-usor/ui/lib/utils';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import {
   createPortalSigningSession,
@@ -84,6 +84,10 @@ function rememberNoticeSeen(statementId: string) {
   }
 }
 
+// What the first step shows of the record. The home address is asked for box by box instead.
+const shownDataOf = ({ declarant }: PortalStatement) =>
+  JSON.stringify({ ...declarant, homeAddress: null });
+
 export function StatementPage({ statementId }: { statementId: string }) {
   const { t } = useLingui();
   const participation = useParticipation();
@@ -124,7 +128,9 @@ function StatementSteps({
         ? { kind: 'notice' }
         : { kind: 'form', step: 'data' }
   );
-  const [confirmed, setConfirmed] = useState(false);
+  const latest = useRef(initial);
+  const [confirmedData, setConfirmedData] = useState<string | null>(null);
+  const confirmed = confirmedData === shownDataOf(statement);
   const [problems, setProblems] = useState<StatementProblem[]>([]);
   // Whoever has read the declaration once goes back to reading it from the step they correct.
   const [hasRead, setHasRead] = useState(false);
@@ -144,12 +150,12 @@ function StatementSteps({
   }, [problems]);
 
   function keep(update: StatementUpdate) {
-    const apply = (current: PortalStatement) =>
-      typeof update === 'function' ? update(current) : update;
-    setStatement(apply);
+    const next = typeof update === 'function' ? update(latest.current) : update;
+    latest.current = next;
+    setStatement(next);
     queryClient.setQueryData<{ statement: PortalStatement }>(
       getGetPortalStatementQueryKey(participantId, statement.id),
-      (data) => data && { statement: apply(data.statement) }
+      { statement: next }
     );
   }
 
@@ -161,15 +167,16 @@ function StatementSteps({
   }
 
   function leaveStep(from: StatementStep, nowConfirmed = confirmed) {
-    void draft.saveMarked((field) => stepOf[field] === from);
     // The confirmation is asked for on its own step, but signing is what needs it.
     const found = problemsOf(statement, draft.values, nowConfirmed).filter(
       (problem) => stepOf[problem] === from && problem !== 'confirm'
     );
     if (found.length > 0) {
+      void draft.persist();
       setProblems(found);
       return;
     }
+    void draft.saveMarked((field) => stepOf[field] === from);
     open(hasRead ? 'read' : steps[steps.indexOf(from) + 1]!);
   }
 
@@ -184,7 +191,13 @@ function StatementSteps({
     setStarting(true);
     setStartFailure(null);
     try {
-      if (!(await draft.saveMarked(() => true))) return;
+      if (!(await draft.saveMarked(() => true, true))) return;
+      // The specialist may have changed the record since the worker confirmed it.
+      if (shownDataOf(latest.current) !== confirmedData) {
+        setScreen({ kind: 'form', step: 'data' });
+        setProblems(['confirm']);
+        return;
+      }
       const session = await createPortalSigningSession(
         participantId,
         { requestIds: [], statementIds: [statement.id] },
@@ -254,12 +267,12 @@ function StatementSteps({
               participantId={participantId}
               organizationName={organizationName}
               onConfirm={() => {
-                setConfirmed(true);
+                setConfirmedData(shownDataOf(statement));
                 leaveStep('data', true);
               }}
               onContinue={() => leaveStep('data')}
               onReported={(reported) => {
-                setConfirmed(false);
+                setConfirmedData(null);
                 keep(reported);
               }}
             />

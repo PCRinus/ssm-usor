@@ -1,4 +1,5 @@
 import { Trans, useLingui } from '@lingui/react/macro';
+import { decodeCnp } from '@ssm-usor/contracts';
 import { Button } from '@ssm-usor/ui/components/button';
 import { cn } from '@ssm-usor/ui/lib/utils';
 import { LoaderCircle } from 'lucide-react';
@@ -11,6 +12,7 @@ import { rowClass, RowContent, Rows, Section } from '@/components/rows';
 import { useFormatDate } from '@/lib/format';
 
 import {
+  cnpPattern,
   isDeclaration,
   type PortalStatement,
   type StatementStep,
@@ -103,7 +105,7 @@ export function StatementReadStep({
         >
           <Trans>Schimbă ceva</Trans>
         </Button>
-        {choosing && (
+        {choosing && !starting && (
           <Rows>
             {stepsOf(statement).map(
               (step, index) =>
@@ -129,6 +131,15 @@ export function StatementReadStep({
   );
 }
 
+// As the document takes it when the record has none: what the worker wrote, then the CNP's.
+function birthDateOf(recordCnp: string | null, missing: StatementValues['missing']) {
+  if (missing.birthDate) return missing.birthDate;
+  const cnp = recordCnp ?? missing.cnp?.trim() ?? '';
+  const decoded = cnpPattern.test(cnp) ? decodeCnp(cnp).birthDate : null;
+  // A CNP is kept with only its length checked, and its month may not exist.
+  return decoded && !Number.isNaN(Date.parse(decoded)) ? decoded : null;
+}
+
 function useFactsOf(
   statement: PortalStatement,
   values: StatementValues
@@ -137,6 +148,7 @@ function useFactsOf(
   const formatDate = useFormatDate();
   const { declarant } = statement;
   const { domicile, missing } = values;
+  const birthDate = birthDateOf(declarant.cnp, missing);
   const none = t`nu e cazul`;
   const name = { label: t`Nume`, value: `${declarant.lastName} ${declarant.firstName}` };
   if (isDeclaration(statement)) {
@@ -186,14 +198,8 @@ function useFactsOf(
   return [
     name,
     ...(declarant.cnp === null ? [{ label: t`CNP`, value: missing.cnp?.trim() || null }] : []),
-    // The API takes a missing birth date from the CNP.
-    ...(declarant.birthDate === null && (missing.birthDate || !missing.cnp?.trim())
-      ? [
-          {
-            label: t`Data nașterii`,
-            value: missing.birthDate ? formatDate(missing.birthDate) : null,
-          },
-        ]
+    ...(declarant.birthDate === null
+      ? [{ label: t`Data nașterii`, value: birthDate ? formatDate(birthDate) : null }]
       : []),
     ...(declarant.birthPlace === null
       ? [{ label: t`Localitatea nașterii`, value: missing.birthPlace?.trim() || none }]
