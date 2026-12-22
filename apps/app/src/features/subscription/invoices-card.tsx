@@ -9,7 +9,6 @@ import { useApi } from '@/api/use-api';
 import { keepOpener } from '@/app/opener';
 import { DataTable } from '@/components/data-table/data-table';
 import { EmptyState, ListEmpty } from '@/components/empty-state';
-import { HelpLink } from '@/components/help-link';
 import { ListCount } from '@/components/list-card-header';
 
 import { billingErrorMessage } from './billing-errors';
@@ -87,16 +86,13 @@ export function InvoicesCard({
       className="grid min-w-0 gap-3"
     >
       <div className="flex min-h-9 items-center gap-3">
-        <div className="flex items-center gap-1">
-          <h2
-            id="invoices-title"
-            data-slot="section-card-title"
-            className="text-lg leading-snug font-semibold"
-          >
-            Facturi
-          </h2>
-          <HelpLink topic="organizatie.plata-si-facturi" label="Ajutor: plată și facturi" />
-        </div>
+        <h2
+          id="invoices-title"
+          data-slot="section-card-title"
+          className="text-lg leading-snug font-semibold"
+        >
+          Facturi
+        </h2>
         {!empty && (
           <ListCount testId="invoices-count">
             {countOf(invoices.length, 'factură', 'facturi')}

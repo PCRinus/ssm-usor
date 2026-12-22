@@ -19,7 +19,7 @@ sources:
 
 Din **Organizație** › **Export date** descarci datele organizației într-o singură arhivă `.zip`, ca să le păstrezi la tine sau la încetarea abonamentului.
 
-Tabul este vizibil doar pentru adminii organizației. Exportul funcționează în orice plan, în perioada de probă și în cele 30 de zile în care contul este doar pentru citire (vezi [Contul doar pentru citire](/organizatie/abonament/#contul-doar-pentru-citire)).
+Tabul este vizibil doar pentru adminii organizației. Exportul funcționează în orice plan, în perioada de probă și în perioada [doar pentru citire](/organizatie/abonament/#contul-doar-pentru-citire).
 
 ## Arhiva organizației
 
@@ -28,9 +28,9 @@ Bifează tipurile de date pe care le incluzi. Implicit sunt bifate toate, în af
 ### Clienți, lucrători și accidente
 
 - **Documentația clienților**: documentele SSM și SU (PDF-ul emis, fișierul Word cu anexe și exemplarul semnat, dacă există). Intră doar ultima revizie emisă, fără reviziile mai vechi. Un document care nu a fost emis intră ca fișier Word marcat „ciornă”.
-- **Lucrătorii**: registrul lucrătorilor și istoricul instruirilor (CSV). Pentru fiecare lucrător intră fișele SSM și SU semnate electronic și dovada semnăturilor (inclusiv cele anulate), fișele de test cu dovada semnării electronice, actul adițional (cu dovada sau scanarea lui, plus retragerea, dacă există) și ultima fișă de atribuții SSM scanată. Fișele semnate doar pe hârtie nu se generează. Istoricul lor intră în CSV, iar originalul rămâne la angajator. Scanările intră aici fără dublare. Dacă debifezi **Lucrătorii**, ele intră la **Fișierele încărcate**.
+- **Lucrătorii**: registrul lucrătorilor și istoricul instruirilor (CSV). Pentru fiecare lucrător intră fișele SSM și SU semnate electronic și dovada semnăturilor (inclusiv cele anulate). Intră și fișele de test cu dovada semnării electronice, actul adițional (cu dovada, scanarea și retragerea) și ultima fișă de atribuții SSM scanată. Fișele semnate doar pe hârtie nu se generează. Istoricul lor intră în CSV, iar originalul rămâne la angajator. Scanările intră aici fără dublare. Dacă debifezi **Lucrătorii**, intră la **Fișierele încărcate**.
 - **Fișierele încărcate**: fișierele clientului și contractul de prestări servicii.
-- **Accidentele de muncă**: centralizatorul și câte un folder per eveniment, cu documentele, declarațiile (fără cele anulate), probele și trimiterile. Fotografiile de buletin nu intră.
+- **Accidentele de muncă**: centralizatorul și câte un folder pentru fiecare eveniment, cu documentele, declarațiile (fără cele anulate), probele și trimiterile. Fotografiile de buletin nu intră.
 
 ### Rapoarte, bibliotecă, facturi și oferte
 
@@ -50,7 +50,7 @@ Implicit intră doar clienții activi, lucrătorii actuali și ofertele active. 
 
 Apasă **Pregătește arhiva**. Pregătirea durează câteva minute și poți închide pagina. Când arhiva este gata, primești un email.
 
-Emailul pleacă doar la adminul care a cerut arhiva, dacă are în continuare rolul de admin. Linkul din email deschide pagina **Export date**, nu fișierul direct: descărcarea cere autentificarea unui admin, pentru că arhiva conține date personale și de sănătate ale lucrătorilor, de exemplu grupa sanguină.
+Emailul pleacă doar la adminul care a cerut arhiva, dacă are în continuare rolul de admin. Linkul din email deschide pagina **Export date**, nu fișierul direct. Descărcarea cere autentificarea unui admin, pentru că arhiva conține date personale și de sănătate ale lucrătorilor, de exemplu grupa sanguină.
 
 Dacă pregătirea eșuează, primești un email. Dacă aveai deja o arhivă gata, aceasta reapare pe pagină până expiră și poți încerca din nou cu **Pregătește o arhivă nouă**.
 

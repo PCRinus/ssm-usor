@@ -34,7 +34,7 @@ Adresa de email cu care te autentifici nu se poate schimba deocamdată din aplic
 
 ## Autentificare în doi pași
 
-În **Setări** › **Securitate**, pornește **Cod din aplicația de autentificare** cu un manager de parole (1Password, Bitwarden, Apple Passwords) sau o aplicație de autentificare (Google Authenticator, Authy). Scanează codul QR sau copiază cheia manuală și scrie codul de 6 cifre.
+În **Setări** › **Securitate**, pornește **Cod din aplicația de autentificare**. Poți folosi un manager de parole (1Password, Bitwarden, Apple Passwords) sau o aplicație de autentificare (Google Authenticator, Authy). Scanează codul QR sau copiază cheia manuală și scrie codul de 6 cifre.
 
 - Primești 10 **coduri de recuperare**, fiecare valabil o singură dată. Salvează-le atunci, pentru că nu mai apar. Cu **Generează coduri noi** creezi alt set și le anulezi pe cele vechi.
 - Codul de 6 cifre este cerut la fiecare autentificare, la schimbarea parolei și la oprirea autentificării în doi pași.
@@ -54,9 +54,9 @@ Alegerea este doar a ta: adminul și colegii nu o văd și nu o pot schimba. În
 
 ## Marca SSM Ușor din documente
 
-Documentele generate poartă în subsol rândul „Document generat cu SSM Ușor · ssmusor.ro”. Pe planul **Profesional**, pe **Enterprise** și în perioada de probă, adminul organizației îl poate scoate din **Setări** › **Documente**, oprind **Afișează rândul SSM Ușor în subsolul documentelor**.
+Documentele generate poartă în subsol rândul „Document generat cu SSM Ușor · ssmusor.ro”. Pe **Profesional**, **Enterprise** și în probă, adminul îl poate scoate din **Setări** › **Documente**, oprind **Afișează rândul SSM Ușor în subsolul documentelor**.
 
-Setarea este una pentru toată organizația și se aplică doar documentelor generate de atunci înainte: documentația SSM și SU, contractul de prestări servicii, fișele de instruire și de test, fișa pentru medicina muncii, fișa atribuțiilor SSM și documentele dosarelor de accident.
+Setarea este una pentru toată organizația și se aplică doar documentelor generate de atunci înainte. Intră aici documentația SSM și SU, contractul de prestări servicii, fișele de instruire și de test, fișa pentru medicina muncii, fișa atribuțiilor SSM și documentele dosarelor de accident.
 
 Documentele deja generate rămân cum sunt. La o ciornă poți alege **Generează din nou**, dar pierzi ce ai modificat în ea.
 

@@ -26,12 +26,12 @@ Numărul de utilizatori cuprinde membrii organizației, cu tine cu tot, și invi
 
 O invitație expirată nu mai ține un loc. Dacă o retrimiți, ocupă din nou un loc, așa că nu o poți retrimite când planul este plin.
 
-**Start** are 3 utilizatori, **Profesional** și perioada de probă au 10, iar **Enterprise** nu are limită. Când toate locurile sunt ocupate, poți revoca o invitație în așteptare, elimina un membru sau, de pe un abonament **Start** plătit, apăsa **Treci pe Profesional** (vezi [Schimbarea planului](/organizatie/abonament/#schimbarea-planului)). Pentru peste 10 utilizatori, scrie la contact@ssmusor.ro.
+**Start** are 3 utilizatori, **Profesional** și perioada de probă au 10, iar **Enterprise** nu are limită. Când toate locurile sunt ocupate, revocă o invitație în așteptare sau elimină un membru. De pe un abonament **Start** plătit poți apăsa și **Treci pe Profesional** (vezi [Schimbarea planului](/organizatie/abonament/#schimbarea-planului)). Pentru peste 10 utilizatori, scrie la contact@ssmusor.ro.
 
 ## Rolurile
 
 - **Specialist**: lucrează cu clienții și cu lucrătorii lor.
-- **Admin**: poate tot ce poate un specialist și, în plus, invită membri, le schimbă rolul, îi elimină din organizație și gestionează datele firmei, abilitările, abonamentul, raportul ITM și exportul de date.
+- **Admin**: are acces la tot ce face un specialist. În plus, gestionează echipa, datele firmei, abilitările, abonamentul, raportul ITM și exportul de date.
 
 Adminul schimbă oricând rolul unui coleg din meniul rândului, cu **Schimbă rolul în admin** sau **Schimbă rolul în specialist**. **Elimină din organizație** îi retrage colegului accesul la organizație, dar contul lui și datele introduse rămân.
 
