@@ -92,7 +92,6 @@ export function LegalRepresentativeForm({
       <Field
         id="details-representative-name"
         label="Nume și prenume"
-        help="detalii.nume-reprezentant"
         error={errors.legalRepresentativeName}
       >
         <Input
@@ -114,7 +113,6 @@ export function LegalRepresentativeForm({
         id="details-representative-role"
         label="Funcția"
         hint="De exemplu „Administrator”."
-        help="detalii.functia-reprezentantului"
         error={errors.legalRepresentativeRole}
       >
         <Input

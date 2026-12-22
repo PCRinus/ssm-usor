@@ -44,7 +44,7 @@ export function OwnerNotesCard({ clientId, readOnly }: { clientId: string; readO
   }
 
   return (
-    <SectionCard data-testid="owner-notes-card" title="Notițe" help="detalii.notite">
+    <SectionCard data-testid="owner-notes-card" title="Notițe">
       {notes.isPending ? (
         <Skeleton className="h-32 w-full" />
       ) : notes.isError ? (

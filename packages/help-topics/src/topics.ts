@@ -703,18 +703,6 @@ export const helpTopics = {
     title: 'Sediul și punctele de lucru',
     heading: 'Arhivarea unui punct de lucru',
   },
-  'detalii.contact-email': {
-    path: '/clienti/detalii/',
-    anchor: 'emailul',
-    title: 'Firmă și puncte de lucru',
-    heading: 'Emailul',
-  },
-  'detalii.contact-telefon': {
-    path: '/clienti/detalii/',
-    anchor: 'telefonul',
-    title: 'Firmă și puncte de lucru',
-    heading: 'Telefonul',
-  },
   'detalii.date-firma': {
     path: '/clienti/detalii/',
     anchor: 'datele-firmei',
@@ -769,12 +757,6 @@ export const helpTopics = {
     title: 'Sediul și punctele de lucru',
     heading: 'Fișa pentru medicina muncii',
   },
-  'detalii.functia-reprezentantului': {
-    path: '/clienti/detalii/',
-    anchor: 'funcția',
-    title: 'Firmă și puncte de lucru',
-    heading: 'Funcția',
-  },
   'detalii.iluminat': {
     path: '/clienti/detalii/puncte-de-lucru/',
     anchor: 'iluminatul',
@@ -804,12 +786,6 @@ export const helpTopics = {
     anchor: 'notițele',
     title: 'Firmă și puncte de lucru',
     heading: 'Notițele',
-  },
-  'detalii.nume-reprezentant': {
-    path: '/clienti/detalii/',
-    anchor: 'numele-și-prenumele',
-    title: 'Firmă și puncte de lucru',
-    heading: 'Numele și prenumele',
   },
   'detalii.persoana-de-contact': {
     path: '/clienti/detalii/',

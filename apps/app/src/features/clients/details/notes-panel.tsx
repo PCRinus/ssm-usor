@@ -34,7 +34,6 @@ export function NotesPanel({ clientId, readOnly }: { clientId: string; readOnly:
       data-testid="owner-notes-card"
       className="gap-4"
       title="Notițe"
-      help="detalii.notite"
       action={
         notes.data !== undefined &&
         !readOnly &&
