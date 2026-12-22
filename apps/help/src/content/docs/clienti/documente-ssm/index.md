@@ -86,14 +86,14 @@ Un document poate avea mai multe stări în același timp.
 
 - **Emis**: versiunea definitivă, cu PDF făcut la emitere, care nu se mai modifică. Pentru o corectură, alege **Modifică documentul emis** ca să creezi o ciornă nouă. Revizia emisă rămâne în vigoare și descărcabilă până emiți ciorna. Documentele **13** și **14** nu au această opțiune și se generează din nou.
 - **Ciornă**: versiunea pe care o poți modifica, regenera sau șterge, apoi emite cu **Emite**. Dacă a rămas text „DE COMPLETAT”, aplicația te avertizează înainte de emitere, iar în editor butonul **locuri de completat** te duce la fiecare.
-- **Modificat**: ciorna a fost modificată de mână. Dacă alegi **Generează din nou**, modificările tale se pierd.
+- **Modificat**: ciorna a fost modificată de mână. Dacă alegi **Generează din nou**, modificările se pierd.
 - **Negenerat**: documentul i se aplică clientului, dar nu a fost generat încă. Generează-l cu **Generează documentele lipsă**.
 
 ### Când documentul trebuie actualizat
 
 Trei stări arată că documentul trebuie refăcut cu **Generează din nou**:
 
-- **Date modificate**: datele clientului sau ale firmei tale s-au schimbat după ce a fost generată ciorna.
+- **Date modificate**: datele clientului sau ale firmei tale s-au schimbat după generarea ciornei.
 - **Șablon actualizat**: șablonul are o versiune nouă cu o modificare legislativă sau o corectură. Pune cursorul pe stare ca să vezi ce s-a schimbat. Apare atât la ciorne, cât și la documente emise.
 - **Instrucțiuni actualizate**: apare la instrucțiunile proprii și la tematică când o instrucțiune are o versiune nouă în bibliotecă sau posturile aplică alte instrucțiuni. Generează din nou întâi instrucțiunile proprii, apoi tematica, pentru că tematica citează instrucțiunile proprii generate.
 
