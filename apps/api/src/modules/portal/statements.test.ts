@@ -186,7 +186,7 @@ it('prefills what the app holds and says where the code would go', async () => {
     homeAddress: 'Cluj-Napoca, Str. Fabricii 4',
     employer: 'Rapid Livrări S.R.L.',
   });
-  expect(form.event.involved).toEqual(['Andrei Mihăilescu']);
+  expect(form.event.involved).toEqual(['Mihăilescu Andrei']);
   expect(form.draft.declaredDetails).toEqual({
     birthCounty: null,
     domicile: noDomicile,

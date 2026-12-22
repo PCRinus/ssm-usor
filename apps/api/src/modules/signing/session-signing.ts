@@ -435,14 +435,20 @@ const databaseReasons: Record<string, SigningItemFailureReason> = {
 
 const failureReasonOf = (error: unknown): SigningItemFailureReason => {
   // The document engine's refusal to draw an agreement up without the representative.
-  if (error instanceof Error && error.name === 'SigningAgreementDataError') {
-    return 'missing_document_data';
-  }
-  const reason = error instanceof ApiError ? error.reason : undefined;
+  const dataMissing = error instanceof Error && error.name === 'SigningAgreementDataError';
+  const reason = dataMissing
+    ? 'missing_document_data'
+    : error instanceof ApiError
+      ? error.reason
+      : undefined;
   const known =
     (reason && databaseReasons[reason]) ??
     signingItemFailureReasons.find((each) => each === reason);
-  if (known) return known;
+  if (known) {
+    // The portal tells the signer only what they can act on.
+    console.warn({ event: 'signing_item_failed', reason: known });
+    return known;
+  }
   console.error(
     `A signing session item failed: ${error instanceof Error ? `${error.name} ${error.message}` : 'unknown'}`
   );

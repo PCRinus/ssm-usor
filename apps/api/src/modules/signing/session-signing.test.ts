@@ -200,6 +200,7 @@ stubFetch();
 
 beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
   sendSigningCodeEmail.mockReset().mockResolvedValue({ id: 'm1' });
   sendSigningCodeSms.mockReset().mockResolvedValue({ id: 's1' });
   identityFor.mockClear();
@@ -1197,6 +1198,12 @@ describe('POST /me/signing-sessions/{sessionId}/sign', () => {
       expect(body.failed).toEqual([
         { requestId: requestA, reason: status === 400 ? 'request_not_pending' : 'signing_failed' },
       ]);
+      if (status === 400) {
+        expect(console.warn).toHaveBeenCalledWith({
+          event: 'signing_item_failed',
+          reason: 'request_not_pending',
+        });
+      }
       expect(calls).toBe(2);
       expect(callsTo('/storage/v1/object/documents', 'DELETE')).toHaveLength(0);
     }

@@ -204,7 +204,7 @@ async function toStatement(
       place: accident.client_workplaces?.name ?? accident.outside_company_name,
       involved: accident.work_accident_victims.map((victim) =>
         victim.employees
-          ? `${victim.employees.first_name} ${victim.employees.last_name}`
+          ? `${victim.employees.last_name} ${victim.employees.first_name}`
           : (victim.outside_name ?? '')
       ),
     },

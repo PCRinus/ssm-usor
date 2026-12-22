@@ -72,7 +72,7 @@ function statement(
     event: {
       occurredAt: '2026-11-14T08:40:00Z',
       place: 'Curtea Imobiliara Nord S.R.L., Cluj-Napoca',
-      involved: ['Andrei Mihăilescu'],
+      involved: ['Mihăilescu Andrei'],
     },
     declarant: {
       lastName: 'Pătrașcu',
@@ -335,7 +335,7 @@ describe('Declarația', { timeout: 20_000 }, () => {
   it('shows the event and the record read-only and asks only for what it lacks', async () => {
     await openDraft({ missingWorkerFields: {} });
     expect(screen.getByTestId('statement-event').textContent).toBe(
-      'Evenimentul din 14 noiembrie 2026, ora 10:40, Curtea Imobiliara Nord S.R.L., Cluj-Napoca. Implicat: Andrei Mihăilescu.'
+      'Evenimentul din 14 noiembrie 2026, ora 10:40, Curtea Imobiliara Nord S.R.L., Cluj-Napoca. Implicat: Mihăilescu Andrei.'
     );
     const declarant = screen.getByTestId('statement-declarant');
     expect(declarant.textContent).toContain('Pătrașcu Ioana');
@@ -962,7 +962,7 @@ const declaration = () =>
     event: {
       occurredAt: '2026-11-14T08:40:00Z',
       place: 'Depozit Cluj',
-      involved: ['Andrei Mihăilescu'],
+      involved: ['Mihăilescu Andrei'],
     },
     declarant: {
       lastName: 'Mihăilescu',
