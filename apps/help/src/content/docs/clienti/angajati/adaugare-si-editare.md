@@ -70,7 +70,7 @@ sources:
 
 Deschide **Lucrători** de pe pagina clientului și apasă **Adaugă manual**. Angajatorul este clientul de pe pagina căruia adaugi lucrătorul și nu se mai poate schimba după aceea.
 
-Pentru salvare ajung numele, postul de lucru, funcția din contract și data angajării. Completează restul când îl afli, dar înainte de prima instruire verifică [ce cere fișa de instruire](#datele-pentru-fișa-de-instruire).
+Pentru salvare ajung numele, postul de lucru, funcția din contract și data angajării. Scrie restul când îl afli, dar înainte de prima instruire verifică [ce cere fișa de instruire](#datele-pentru-fișa-de-instruire).
 
 ## Identificare
 
@@ -141,7 +141,7 @@ Grupa sanguină și autorizațiile se tipăresc doar pe fișa SSM, iar studiile 
 
 Alege adresa la care lucrează lucrătorul. Pe fișe, la „Locul de muncă”, se tipăresc punctul de lucru și zona de lucru a postului, de exemplu „Str. Fabricii 3 – Atelier”.
 
-Fișa obiectivului (7.1) din setul SU arată numărul de lucrători din fiecare clădire doar dacă toți lucrătorii actuali au ca punct de lucru o clădire. Dacă un lucrător nu are punct de lucru sau lucrează pe un șantier ori la un sediu fără activitate, în fișă apare doar totalul. Completează atunci tu numărul pentru fiecare clădire.
+Fișa obiectivului (7.1) din setul SU arată numărul de lucrători din fiecare clădire doar dacă toți lucrătorii actuali au ca punct de lucru o clădire. Dacă un lucrător nu are punct de lucru sau lucrează pe un șantier ori la un sediu fără activitate, în fișă apare doar totalul. Scrie atunci tu numărul pentru fiecare clădire.
 
 ### Data nașterii
 
