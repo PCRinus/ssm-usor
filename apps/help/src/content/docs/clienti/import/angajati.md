@@ -83,7 +83,7 @@ Limitele sunt **500 de fotografii sau pagini PDF**, **25 MB** pe fișier și **1
 
 ## Fotografiile neatribuite și paginile de continuare
 
-O pagină de continuare fără nume, CNP sau marcă se așază după funcție ori după ordinea încărcării și primește avertismentul **O pagină pusă după funcție** sau **O pagină pusă după ordine**. Verifică pe fotografie dacă aparține acelei persoane.
+O pagină de continuare fără nume, CNP sau marcă se așază după funcție ori după ordinea încărcării. Primește avertismentul **O pagină pusă după funcție** sau **O pagină pusă după ordine**. Verifică pe fotografie dacă aparține acelei persoane.
 
 Paginile pe care aplicația nu le poate lega de nimeni apar în **Fotografii neatribuite**. Atribuie-le unei persoane sau lasă-le deoparte, caz în care nu ajung în fișierele nimănui. O zi de preluare scrisă de mână pe fișă apare ca notă informativă **Preluare consemnată pe fișă**.
 
@@ -95,7 +95,7 @@ La un client cu mai multe puncte de lucru poți alege și **Fără loc de muncă
 
 ## Datele obligatorii și CNP-ul
 
-Crearea cere nume, prenume, funcția din contract, data angajării și un post. Emailul și telefonul sunt opționale până la invitația în portal. Data angajării se ia de pe fișa SSM ori din declarația de traseu. Data de admitere de pe fișa SU intră la angajare doar dacă celelalte pagini nu scriu alta, dar rămâne pe instruirea SU la locul de muncă.
+Crearea cere nume, prenume, funcția din contract, data angajării și un post. Emailul și telefonul sunt opționale până la invitația în portal. Data angajării se ia de pe fișa SSM ori din declarația de traseu. Data de admitere de pe fișa SU intră la angajare doar fără altă dată pe celelalte pagini. Rămâne oricum pe instruirea SU la locul de muncă.
 
 CNP-ul se verifică după cifra de control și data nașterii. Dacă lipsește o cifră lămurită de data nașterii, aplicația propune corectarea. Altfel îl scrii tu sau alegi **Lasă fără CNP**. Un CNP invalid nu grupează pagini și nu potrivește un lucrător existent.
 
@@ -121,7 +121,7 @@ Sunt semnalate fără blocaj:
 
 O dată viitoare, o dată lipsă ori o instruire suplimentară fără motiv blochează confirmarea. Testul anual SU din tabel devine rezultat de test (OMAI 712/2005, art. 30). Dacă apare pe același rând cu instruirea periodică, amândouă se propun separat.
 
-Rândurile mai multor persoane cu același domeniu, fel, zi, instructor cu aceeași funcție, verificator, durată, material și motiv devin o singură instruire în **Instruiri ținute**.
+Rândurile mai multor persoane cu aceleași date de instruire, instructor, funcție, verificator, durată, material și motiv devin o singură instruire în **Instruiri ținute**.
 
 ### Testul la angajare verificat pe fișă
 

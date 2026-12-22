@@ -58,7 +58,7 @@ IPSSM și IPSU apar separat, fiecare cu starea lui. Confirmarea adaugă instruc�
 
 O instrucțiune care nu a putut fi citită apare cu fișierul și motivul. Adaug-o manual cu [Lipește text](/instructiuni/#lipește-text).
 
-O instrucțiune poate avea cel mult 200 de caractere în titlu, 400 de articole, 200.000 de caractere în total, 300 de caractere într-un titlu de secțiune și 20.000 într-un paragraf.
+O instrucțiune poate avea cel mult 200 de caractere în titlu, 400 de articole și 200.000 de caractere în total. Un titlu de secțiune are cel mult 300 de caractere, iar un paragraf cel mult 20.000.
 
 ## Evaluările de risc din documente
 
@@ -82,4 +82,4 @@ Un factor fără clasă, componentă ori grupă rămâne oprit până îl comple
 
 Sub **Rânduri fără factor** apar rândurile din plan nelegate de un factor. Verifică-le cu **Vezi în document** și alege **Schimbă factorul de pe fișă**, **Adaugă ca factor** ori lasă-le în document. Rândurile de sub **Rânduri pe care nu le preluăm** le poți adăuga manual după confirmare.
 
-La confirmare, evaluările noi intră în bibliotecă, factorii incluși se scriu pe fișele clientului cu legătura **Unde este folosită**, iar documentele 9.1 și 10 se marchează pentru actualizare.
+La confirmare, evaluările noi intră în bibliotecă, iar factorii incluși se scriu pe fișele clientului, cu legătura **Unde este folosită**. Documentele 9.1 și 10 se marchează pentru actualizare.

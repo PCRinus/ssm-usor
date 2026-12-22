@@ -51,7 +51,7 @@ Pe **Deschise**, apasă **Import nou**:
 - pe tabul **Clienți**, alege **Client nou din documente** sau **Client existent din documente**;
 - pe tabul **Lucrători**, alege clientul și încarcă fotografiile fișelor lui.
 
-Poți porni un import și din **Clienți**, cu **Adaugă cu AI**, de pe pagina unui client, cu **Importă cu AI**, ori din **Lucrători**, cu **Adaugă cu AI din fișe**.
+Poți porni un import și din **Clienți**, cu **Adaugă cu AI**, ori de pe pagina clientului, cu **Importă cu AI**. Pentru lucrători, apasă **Adaugă cu AI din fișe** pe pagina **Lucrători**.
 
 După încărcarea fișierelor poți închide pagina. Citirea continuă în fundal, iar dacă ai pornit tu importul primești notificare când este gata sau când s-a oprit. Un client nou apare în lista **Clienți** abia după confirmare.
 
@@ -59,7 +59,7 @@ După încărcarea fișierelor poți închide pagina. Citirea continuă în fund
 
 Pe fiecare tab, **Deschise** grupează importurile la care mai ai ceva de făcut:
 
-- **De verificat**: propuneri gata de verificat și clienți confirmați care mai au instrucțiuni proprii ori evaluări de risc deschise. Rândul arată termenul de păstrare și butonul de verificare (**Verifică propunerea**, **Verifică persoanele** sau **Verifică părțile**).
+- **De verificat**: propuneri gata de verificat și clienți confirmați cu instrucțiuni proprii ori evaluări de risc deschise. Rândul arată termenul de păstrare și butonul de verificare: **Verifică propunerea**, **Verifică persoanele** sau **Verifică părțile**.
 - **Se citesc**: importuri în curs de încărcare sau citire și clienți confirmați ale căror părți de bibliotecă încă se citesc.
 - **S-au oprit**: citiri oprite cu motiv, încărcări neterminate a căror citire nu a pornit și părți de bibliotecă necitite, fiecare cu **Vezi importul**.
 
@@ -77,8 +77,8 @@ Alegerile din verificare se salvează imediat în propunere, fără să modifice
 
 - Un import deschis la care nu lucrezi se păstrează **14 zile** de la ultima modificare, apoi se oprește.
 - După **Renunță la import** sau după oprire, fișierele încărcate se șterg după **14 zile**.
-- La un import confirmat, propunerea temporară se șterge după **30 de zile**, dar documentele rămân în **Alte documente** și fotografiile fișelor în **Documente** la fiecare lucrător.
-- Separat, păstrăm o copie a fiecărui import **12 luni** de la încheierea lui ori a fiecărei părți de bibliotecă, pentru îmbunătățirea citirii, conform acordului de prelucrare a datelor. Acces la ea are doar echipa noastră.
+- La un import confirmat, propunerea temporară se șterge după **30 de zile**. Documentele rămân în **Alte documente**, iar fotografiile fișelor rămân în **Documente** la fiecare lucrător.
+- Separat, păstrăm o copie a fiecărui import **12 luni** de la încheierea lui ori a părții de bibliotecă. Copia îmbunătățește citirea conform acordului de prelucrare a datelor, iar acces are doar echipa noastră.
 
 ## O problemă cu importul
 

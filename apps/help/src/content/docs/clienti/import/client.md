@@ -69,7 +69,7 @@ Dacă ANAF are altă denumire pentru CUI-ul găsit, este aleasă denumirea de la
 
 Când documentele dau valori diferite pentru același câmp, nume sau telefon, alege o variantă sau scrie alta la **Altă valoare**.
 
-Unele elemente sunt propuse oprite: **Posturi menționate doar în instrucțiuni**, reprezentantul legal ca lucrător, posturile doar de conducere, pasajele copiate de la altă firmă și echipamentul posturilor oprite. Pornește-le doar dacă există la client.
+Unele elemente sunt propuse oprite: **Posturi menționate doar în instrucțiuni**, reprezentantul legal ca lucrător și posturile doar de conducere. La fel sunt pasajele copiate de la altă firmă și echipamentul posturilor oprite. Pornește-le doar dacă există la client.
 
 ### Mijloacele de stingere și instalațiile
 
@@ -97,7 +97,7 @@ Păstrată, sugestia preia sediul fără date SU, punct de adunare ori mijloace 
 
 ### Programul de instruire
 
-Secțiunea **Instruire** arată doar categoriile de personal cu cel puțin un post inclus. Când documentele nu dau intervalul, aplicația propune valorile din [Instruire SSM](/clienti/instruire/#instruire-ssm) și [Instruire SU](/clienti/instruire/#instruire-su): 6 și 12 luni la SSM, respectiv 3 și 6 luni la SU. Pentru un program SU nou propune și durata de 2 ore și calendarul SSM.
+Secțiunea **Instruire** arată doar categoriile de personal cu cel puțin un post inclus. Fără interval în documente, aplicația propune 6 și 12 luni la [Instruire SSM](/clienti/instruire/#instruire-ssm) și 3 și 6 luni la [Instruire SU](/clienti/instruire/#instruire-su). Pentru un program SU nou propune și durata de 2 ore și calendarul SSM.
 
 Confirmarea cere să aprobi fiecare interval propus sau să alegi **Alt interval**. O durată care nu este în listă apare ca **Nu e în listă** și trebuie aleasă din opțiunile acceptate. Un interval SSM propriu unui post rămâne la acel post. La un client existent, diferența față de programul din aplicație nu blochează confirmarea.
 
@@ -105,4 +105,4 @@ Confirmarea cere să aprobi fiecare interval propus sau să alegi **Alt interval
 
 Dacă pachetul are instrucțiuni proprii sau evaluări de risc, le confirmi separat, în cel mult **14 zile** de la crearea sau completarea clientului (vezi [Instrucțiuni proprii și evaluări de risc](/clienti/import/instructiuni-si-evaluari/)).
 
-Importul de client nu aduce lucrătorii, nu completează clasificarea și cantitatea substanțelor periculoase, nu leagă automat **Risc acoperit** din echipament de factorii de risc și nu generează documentele. După confirmare, importă lucrătorii din [fișele lor de instruire](/clienti/import/angajati/) și completează datele rămase pe pagina clientului.
+Importul de client nu aduce lucrătorii și nu generează documentele. Nu completează clasificarea ori cantitatea substanțelor periculoase și nu leagă automat **Risc acoperit** de factorii de risc. După confirmare, importă lucrătorii din [fișele lor de instruire](/clienti/import/angajati/) și completează datele rămase pe pagina clientului.
