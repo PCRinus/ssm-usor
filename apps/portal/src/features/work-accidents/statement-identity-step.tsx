@@ -15,14 +15,12 @@ export function StatementIdentityStep({
   values,
   change,
   problems,
-  photoKept,
   beforeRead,
   onRead,
   onLimitReached,
   onContinue,
 }: StatementStepProps & {
   participantId: string;
-  photoKept: boolean;
   beforeRead: () => Promise<boolean>;
   onRead: (fields: StatementIdReadFields) => void;
   onLimitReached: () => void;
@@ -125,7 +123,7 @@ export function StatementIdentityStep({
       ) : (
         fields
       )}
-      {photoKept && (
+      {statement.idPhotoUploaded && (
         <p data-testid="statement-id-photo-kept" className="flex items-center gap-2 text-sm">
           <IdCard aria-hidden="true" className="size-5 shrink-0 text-primary" />
           <span data-replay-copy>

@@ -4,11 +4,10 @@ import { Notice } from '@ssm-usor/ui/components/notice';
 import { cn } from '@ssm-usor/ui/lib/utils';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import {
   createPortalSigningSession,
-  getGetPortalStatementQueryKey,
   getListPortalStatementsQueryKey,
   type SigningSessionResponse,
   useGetPortalStatement,
@@ -49,7 +48,7 @@ import {
   stepOf,
   stepsOf,
 } from './statement-values';
-import { type StatementUpdate, useStatementDraft } from './use-statement-draft';
+import { useStatementDraft } from './use-statement-draft';
 
 type Screen =
   | { kind: 'notice' }
@@ -128,7 +127,6 @@ function StatementSteps({
         ? { kind: 'notice' }
         : { kind: 'form', step: 'data' }
   );
-  const latest = useRef(initial);
   const [confirmedData, setConfirmedData] = useState<string | null>(null);
   const confirmed = confirmedData === shownDataOf(statement);
   const [problems, setProblems] = useState<StatementProblem[]>([]);
@@ -136,7 +134,7 @@ function StatementSteps({
   const [hasRead, setHasRead] = useState(false);
   const [starting, setStarting] = useState(false);
   const [startFailure, setStartFailure] = useState<SessionFailure | null>(null);
-  const draft = useStatementDraft(participantId, statement, keep);
+  const draft = useStatementDraft(participantId, statement, setStatement);
 
   const steps = stepsOf(statement);
   const blocked = statement.signing.blocked;
@@ -149,16 +147,6 @@ function StatementSteps({
       document.querySelector<HTMLElement>('main [aria-invalid="true"]')?.focus();
   }, [problems]);
 
-  function keep(update: StatementUpdate) {
-    const next = typeof update === 'function' ? update(latest.current) : update;
-    latest.current = next;
-    setStatement(next);
-    queryClient.setQueryData<{ statement: PortalStatement }>(
-      getGetPortalStatementQueryKey(participantId, statement.id),
-      { statement: next }
-    );
-  }
-
   function open(next: StatementStep) {
     if (next === 'read') setHasRead(true);
     setProblems([]);
@@ -166,10 +154,10 @@ function StatementSteps({
     setScreen({ kind: 'form', step: next });
   }
 
-  function leaveStep(from: StatementStep, nowConfirmed = confirmed) {
-    // The confirmation is asked for on its own step, but signing is what needs it.
-    const found = problemsOf(statement, draft.values, nowConfirmed).filter(
-      (problem) => stepOf[problem] === from && problem !== 'confirm'
+  function leaveStep(from: StatementStep) {
+    // Signing needs the confirmation, writing the rest does not.
+    const found = problemsOf(statement, draft.values, true).filter(
+      (problem) => stepOf[problem] === from
     );
     if (found.length > 0) {
       void draft.persist();
@@ -191,9 +179,10 @@ function StatementSteps({
     setStarting(true);
     setStartFailure(null);
     try {
-      if (!(await draft.saveMarked(() => true, true))) return;
+      const saved = await draft.saveMarked(() => true, true);
+      if (!saved) return;
       // The specialist may have changed the record since the worker confirmed it.
-      if (shownDataOf(latest.current) !== confirmedData) {
+      if (shownDataOf(saved) !== confirmedData) {
         setScreen({ kind: 'form', step: 'data' });
         setProblems(['confirm']);
         return;
@@ -211,13 +200,10 @@ function StatementSteps({
     }
   }
 
-  async function signed() {
-    await Promise.all([
-      queryClient.invalidateQueries({
-        queryKey: getGetPortalStatementQueryKey(participantId, statement.id),
-      }),
-      queryClient.invalidateQueries({ queryKey: getListPortalStatementsQueryKey(participantId) }),
-    ]);
+  function signed() {
+    void queryClient.invalidateQueries({
+      queryKey: getListPortalStatementsQueryKey(participantId),
+    });
     setStatement((current) => ({
       ...current,
       state: 'signed',
@@ -268,12 +254,12 @@ function StatementSteps({
               organizationName={organizationName}
               onConfirm={() => {
                 setConfirmedData(shownDataOf(statement));
-                leaveStep('data', true);
+                leaveStep('data');
               }}
               onContinue={() => leaveStep('data')}
               onReported={(reported) => {
                 setConfirmedData(null);
-                keep(reported);
+                setStatement(reported);
               }}
             />
           )}
@@ -281,10 +267,11 @@ function StatementSteps({
             <StatementIdentityStep
               {...stepProps}
               participantId={participantId}
-              photoKept={draft.photoKept}
-              beforeRead={draft.persist}
+              beforeRead={async () => (await draft.persist()) !== null}
               onRead={draft.fillFromPhoto}
-              onLimitReached={() => keep((current) => ({ ...current, idReadsRemaining: 0 }))}
+              onLimitReached={() =>
+                setStatement((current) => ({ ...current, idReadsRemaining: 0 }))
+              }
               onContinue={() => leaveStep('identity')}
             />
           )}
@@ -337,7 +324,7 @@ function StatementSteps({
             onSigned={(result) => {
               const answer = result.statements.find((each) => each.statementId === statement.id);
               if (answer?.signed) {
-                void signed();
+                signed();
                 return null;
               }
               return answer?.reason

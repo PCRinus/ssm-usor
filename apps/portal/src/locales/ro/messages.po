@@ -100,10 +100,6 @@ msgstr "{day}, de pe fișa pe hârtie"
 msgid "{day}, promovat"
 msgstr "{day}, promovat"
 
-#: src/features/work-accidents/statement-read-step.tsx
-msgid "{father} și {mother}"
-msgstr "{father} și {mother}"
-
 #: src/features/documents/training-sheet-rows.tsx
 msgid "{files, plural, =2 {în două fișiere} few {în # fișiere} other {în # de fișiere}}"
 msgstr "{files, plural, =2 {în două fișiere} few {în # fișiere} other {în # de fișiere}}"

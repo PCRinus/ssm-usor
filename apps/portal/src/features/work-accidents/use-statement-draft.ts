@@ -1,5 +1,5 @@
 import type { StatementDeclaredField } from '@ssm-usor/contracts';
-import { useEffect, useRef, useState } from 'react';
+import { type SetStateAction, useEffect, useEffectEvent, useRef, useState } from 'react';
 
 import { savePortalStatementDraft } from '@/api/generated/api';
 import { isClientOutdatedError } from '@/api/http';
@@ -18,8 +18,6 @@ const saveDelayMs = 1200;
 
 export type SaveState = 'idle' | 'saving' | 'saved' | 'failed';
 
-export type StatementUpdate = PortalStatement | ((current: PortalStatement) => PortalStatement);
-
 export type StatementChange = (
   update: Partial<StatementValues> | ((current: StatementValues) => Partial<StatementValues>)
 ) => void;
@@ -27,23 +25,23 @@ export type StatementChange = (
 export function useStatementDraft(
   participantId: string,
   statement: PortalStatement,
-  onStatement: (update: StatementUpdate) => void
+  onStatement: (update: SetStateAction<PortalStatement>) => void
 ) {
   const apiRequest = useApiRequest();
   const [values, setValues] = useState(() => valuesOf(statement));
   const [saveState, setSaveState] = useState<SaveState>('idle');
-  const [photoKept, setPhotoKept] = useState(statement.idPhotoUploaded);
   const pending = useRef<StatementValues | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const inFlight = useRef<Promise<boolean> | null>(null);
+  const inFlight = useRef<Promise<PortalStatement | null> | null>(null);
   const [opened] = useState(() => JSON.stringify(draftOf(values)));
-  const kept = useRef(opened);
+  const kept = useRef({ draft: opened, statement });
 
-  async function persist(): Promise<boolean> {
+  /** The statement as last kept, or null when the save failed. */
+  async function persist(): Promise<PortalStatement | null> {
     // Several can wait for one save, and the first to go on starts the next.
     while (inFlight.current) await inFlight.current;
     const next = pending.current;
-    if (!next) return true;
+    if (!next) return kept.current.statement;
     pending.current = null;
     setSaveState('saving');
     inFlight.current = savePortalStatementDraft(
@@ -54,14 +52,14 @@ export function useStatementDraft(
     )
       .then(({ statement: saved }) => {
         onStatement(saved);
-        kept.current = JSON.stringify(draftOf(next));
+        kept.current = { draft: JSON.stringify(draftOf(next)), statement: saved };
         setSaveState(pending.current ? 'saving' : 'saved');
-        return true;
+        return saved;
       })
       .catch((cause: unknown) => {
         if (!isClientOutdatedError(cause)) setSaveState('failed');
         if (pending.current === null) pending.current = next;
-        return false;
+        return null;
       })
       .finally(() => {
         inFlight.current = null;
@@ -69,15 +67,12 @@ export function useStatementDraft(
     return inFlight.current;
   }
 
-  const persistLatest = useRef(persist);
-  useEffect(() => {
-    persistLatest.current = persist;
-  });
+  const persistNow = useEffectEvent(() => void persist());
   useEffect(() => {
     // A phone that switches to another app may never come back to this page; a computer asks
     // before it closes one with something unsaved.
     const saveHidden = () => {
-      if (document.visibilityState === 'hidden') void persistLatest.current();
+      if (document.visibilityState === 'hidden') persistNow();
     };
     const warn = (event: BeforeUnloadEvent) => {
       if (pending.current || inFlight.current) event.preventDefault();
@@ -88,7 +83,7 @@ export function useStatementDraft(
       document.removeEventListener('visibilitychange', saveHidden);
       window.removeEventListener('beforeunload', warn);
       if (timer.current) clearTimeout(timer.current);
-      void persistLatest.current();
+      persistNow();
     };
   }, []);
 
@@ -117,7 +112,7 @@ export function useStatementDraft(
     const next = withEmptyMarked(values, statement, alsoMark);
     setValues(next);
     // Saving an untouched draft could write an old one over what another tab saved since.
-    if (always || pending.current || JSON.stringify(draftOf(next)) !== kept.current)
+    if (always || pending.current || JSON.stringify(draftOf(next)) !== kept.current.draft)
       pending.current = next;
     if (timer.current) clearTimeout(timer.current);
     return persist();
@@ -139,7 +134,6 @@ export function useStatementDraft(
         idIssuedOn: fill(current.idIssuedOn, values.idIssuedOn, fields.issuedOn),
       };
     });
-    setPhotoKept(true);
     onStatement((current) => ({
       ...current,
       idPhotoUploaded: true,
@@ -147,5 +141,5 @@ export function useStatementDraft(
     }));
   }
 
-  return { values, change, saveState, photoKept, persist, saveMarked, fillFromPhoto };
+  return { values, change, saveState, persist, saveMarked, fillFromPhoto };
 }

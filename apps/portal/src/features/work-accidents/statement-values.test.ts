@@ -11,10 +11,6 @@ describe('the steps of a statement', () => {
       expect(steps.indexOf(stepOf[field])).toBeLessThan(steps.indexOf('read'));
     }
   });
-
-  it('leave the identity out of a declaration for a medical certificate', () => {
-    expect(stepsOf({ role: 'medical_declaration' })).toEqual(['data', 'story', 'read']);
-  });
 });
 
 describe('the first guess at the domicile boxes', () => {

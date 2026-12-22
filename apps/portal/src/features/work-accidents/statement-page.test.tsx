@@ -672,9 +672,8 @@ describe('Declarația', { timeout: 20_000 }, () => {
       agreements: [],
       statements: [{ statementId, signed: false, reason: 'statement_not_awaiting' }],
     });
-    mountPortal(signedIn(), path);
-    await user.click(await screen.findByTestId('statement-notice-continue'));
-    await fillIn(user);
+    await openDraft();
+    await readThrough(user);
     await user.click(screen.getByTestId('statement-sign'));
     await user.type(await screen.findByTestId('signing-code'), '123456');
     await user.click(screen.getByTestId('signing-sign'));
@@ -765,6 +764,23 @@ describe('Declarația', { timeout: 20_000 }, () => {
     await user.clear(screen.getByTestId('statement-id-number'));
     await user.type(screen.getByTestId('statement-id-number'), '000322');
     expect(screen.getByTestId<HTMLInputElement>('statement-id-number').value).toBe('000322');
+  });
+
+  it('reads no photo, which costs a credit, while the draft cannot be saved', async () => {
+    const user = userEvent.setup();
+    await openDraft();
+    await user.click(screen.getByTestId('statement-confirm'));
+    await atStep('identity');
+    vi.mocked(savePortalStatementDraft).mockRejectedValue(new Error('offline'));
+    await user.type(screen.getByTestId('statement-id-issuer'), 'A');
+    await user.upload(
+      await screen.findByLabelText('Fotografia buletinului'),
+      new File([new Uint8Array([0xff, 0xd8, 0xff])], 'buletin.jpg', { type: 'image/jpeg' })
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId('statement-save-status').dataset.state).toBe('failed')
+    );
+    expect(readPortalStatementId).not.toHaveBeenCalled();
   });
 
   it('fills the electronic card number and keeps the CI series required for signing', async () => {

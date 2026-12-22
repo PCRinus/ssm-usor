@@ -9,7 +9,7 @@ import { FactRows } from '@/components/facts';
 import { StepHeading } from '@/components/focus-page';
 import { cardClass } from '@/components/page';
 import { rowClass, RowContent, Rows, Section } from '@/components/rows';
-import { useFormatDate } from '@/lib/format';
+import { useFormatConjunction, useFormatDate } from '@/lib/format';
 
 import {
   cnpPattern,
@@ -146,6 +146,7 @@ function useFactsOf(
 ): { label: string; value: ReactNode }[] {
   const { t } = useLingui();
   const formatDate = useFormatDate();
+  const conjunction = useFormatConjunction();
   const { declarant } = statement;
   const { domicile, missing } = values;
   const birthDate = birthDateOf(declarant.cnp, missing);
@@ -220,7 +221,7 @@ function useFactsOf(
     { label: t`Eliberat de`, value: values.idIssuer.trim() || none },
     { label: t`Eliberat la`, value: values.idIssuedOn ? formatDate(values.idIssuedOn) : none },
     ...(father && mother
-      ? [{ label: t`Părinții`, value: t`${father} și ${mother}` }]
+      ? [{ label: t`Părinții`, value: conjunction([father, mother]) }]
       : father || mother
         ? [
             { label: t`Prenumele tatălui`, value: father || none },

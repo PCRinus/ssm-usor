@@ -12,7 +12,7 @@ import type { PortalStatementDraft, PortalStatementResponseStatement } from '@/a
 export type PortalStatement = PortalStatementResponseStatement;
 export type IdDocumentType = 'ci' | 'passport' | 'residence_permit';
 
-export const domicileParts = [
+const domicileParts = [
   'county',
   'locality',
   'sector',
@@ -24,7 +24,7 @@ export const domicileParts = [
   'apartment',
 ] as const;
 export type DomicilePart = (typeof domicileParts)[number];
-export type DomicileValues = Record<DomicilePart, string>;
+type DomicileValues = Record<DomicilePart, string>;
 
 export type StatementValues = {
   statementText: string;
@@ -42,14 +42,9 @@ export type StatementValues = {
 };
 
 // The domicile is asked box by box, as annex 14 prints it, so the one-line address is no field.
-export const workerFields: StatementWorkerField[] = [
-  'cnp',
-  'birthDate',
-  'birthPlace',
-  'profession',
-];
+const workerFields: StatementWorkerField[] = ['cnp', 'birthDate', 'birthPlace', 'profession'];
 
-export const missingFieldsOf = (statement: PortalStatement) =>
+const missingFieldsOf = (statement: PortalStatement) =>
   workerFields.filter((field) => statement.declarant[field] === null);
 
 const emptyDomicile = Object.fromEntries(domicileParts.map((part) => [part, ''])) as DomicileValues;
@@ -233,7 +228,7 @@ export const stepsOf = (statement: Pick<PortalStatement, 'role'>): StatementStep
     ? ['data', 'story', 'read']
     : ['data', 'identity', 'home', 'story', 'read'];
 
-export function declaredValuesOf(
+function declaredValuesOf(
   values: StatementValues,
   declarant: PortalStatement['declarant']
 ): Record<StatementDeclaredField, string> {
