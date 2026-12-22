@@ -1,6 +1,8 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath, URL } from 'node:url';
 
+import { optimize } from 'svgo';
+
 import { day, scene } from './art.mjs';
 
 const desktop = (c, id) =>
@@ -38,7 +40,6 @@ const desktop = (c, id) =>
         [905, 690, 5],
       ]),
     after: (c, k) =>
-      k.tree &&
       k.g(
         662,
         762,
@@ -53,11 +54,11 @@ const desktop = (c, id) =>
             flip: -1,
           })
       ) +
-        k.g(812, 772, 1, k.tree(0, 0, c, 0.86, 14) + k.bush(1.2, -0.5, c, 0.8, 6)) +
-        k.tufts(c, [
-          [846, 786, 5],
-          [330, 868, 5],
-        ]),
+      k.g(812, 772, 1, k.tree(0, 0, c, 0.86, 14) + k.bush(1.2, -0.5, c, 0.8, 6)) +
+      k.tufts(c, [
+        [846, 786, 5],
+        [330, 868, 5],
+      ]),
   });
 const phone = (c, id) =>
   scene({
@@ -96,11 +97,35 @@ const motion = `<style>
 #still:target~*,#still:target~* *{animation:none}
 </style><g id="still"/>`;
 
+// The styles and the groups they move stay as written, whatever svgo would merge. Above all, the
+// scale around a moving group must not go down into its drawing, or the group moves too far.
+const kept = [
+  'cleanupIds',
+  'collapseGroups',
+  'inlineStyles',
+  'minifyStyles',
+  'moveGroupAttrsToElems',
+  'removeEmptyContainers',
+  'removeHiddenElems',
+];
+const compact = (svg) =>
+  optimize(svg, {
+    multipass: true,
+    floatPrecision: 1,
+    plugins: [
+      {
+        name: 'preset-default',
+        params: { overrides: Object.fromEntries(kept.map((plugin) => [plugin, false])) },
+      },
+    ],
+  }).data;
+
 const target = fileURLToPath(new URL('../../apps/portal/src/assets/entry-scene/', import.meta.url));
 mkdirSync(target, { recursive: true });
 for (const [name, svg] of [
   ['desktop-day', desktop(day, 'a')],
   ['phone-day', phone(day, 'a')],
 ]) {
-  writeFileSync(`${target}${name}.svg`, `${svg.replace(/<svg[^>]*>/, (tag) => tag + motion)}\n`);
+  const moving = svg.replace(/<svg[^>]*>/, (tag) => tag + motion);
+  writeFileSync(`${target}${name}.svg`, `${compact(moving)}\n`);
 }

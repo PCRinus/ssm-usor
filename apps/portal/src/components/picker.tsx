@@ -69,7 +69,7 @@ export function Picker<Value extends string>({
             setOpen(false);
             if (option.value !== value) onChoose(option.value);
           }}
-          className="flex h-14 w-full items-center gap-3 rounded-[0.625rem] px-4 text-left text-[1.0625rem] font-medium transition-colors hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none aria-pressed:bg-secondary aria-pressed:font-semibold"
+          className="flex h-14 w-full items-center gap-3 rounded-md px-4 text-left text-[1.0625rem] font-medium transition-colors hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none aria-pressed:bg-secondary aria-pressed:font-semibold"
         >
           <span className="flex-1">{option.label}</span>
           {option.value === value && <Check aria-hidden="true" className="size-5" />}

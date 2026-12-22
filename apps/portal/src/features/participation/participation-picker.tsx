@@ -14,7 +14,7 @@ export function ParticipationPicker() {
   const navigate = useNavigate();
   // A firm that changed its provider appears twice, and only the provider tells the two apart.
   const sameName = (item: Participation) =>
-    participations.filter(({ clientName }) => clientName === item.clientName).length > 1;
+    participations.some((other) => other !== item && other.clientName === item.clientName);
 
   return (
     <PublicFrame
@@ -30,7 +30,7 @@ export function ParticipationPicker() {
               type="button"
               data-testid="participation-option"
               aria-current={item.participantId === current?.participantId ? 'true' : undefined}
-              className="flex w-full items-center gap-3 rounded-[0.625rem] border border-input bg-card px-4 py-3.5 text-left transition-colors hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none aria-[current=true]:border-primary"
+              className="flex w-full items-center gap-3 rounded-md border border-input bg-card px-4 py-3.5 text-left transition-colors hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none aria-[current=true]:border-primary"
               onClick={() => {
                 choose(item.participantId);
                 void navigate({ to: '/', replace: true });

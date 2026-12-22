@@ -5,7 +5,7 @@ import { DeviceLanguagePicker } from '@/features/language/language-picker';
 
 import { EntryScene } from './entry-scene';
 
-const cardWidths = { form: 'max-w-[26.25rem]', questions: 'max-w-130', text: 'max-w-160' };
+const cardWidths = { form: 'max-w-105', questions: 'max-w-130', text: 'max-w-160' };
 
 export function PublicFrame({
   testId,
