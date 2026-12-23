@@ -58,7 +58,7 @@ Aplicația nu îți amintește de termen și nu verifică valabilitatea certific
 
 ## Cadrul tehnic PSI
 
-Scrie numele persoanei cu certificat de cadru tehnic, apoi seria și numărul certificatului ei. Fără ele, contractul de prestări servicii nu se generează, nici dacă oferi doar servicii SSM, pentru că șablonul cuprinde și servicii SU. Dacă nu le oferi, șterge clauzele despre ele din ciornă înainte să emiți contractul.
+Scrie numele persoanei cu certificat de cadru tehnic, apoi seria și numărul certificatului ei. Fără ele, contractul de prestări servicii nu se generează.
 
 Numele apare în contract și în cele mai multe documente SU. Certificatul apare în contract, în decizia privind cadrul tehnic PSI (1.5), în fișa obiectivului (7.1) și în raportul de evaluare (7.2).
 
