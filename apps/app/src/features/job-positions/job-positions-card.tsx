@@ -19,6 +19,7 @@ import { keepOpener, openedHere } from '@/app/opener';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { DataTable } from '@/components/data-table/data-table';
 import { EmptyState, ListEmpty } from '@/components/empty-state';
+import { HelpLink } from '@/components/help-link';
 import { ListCardHeader, ListCount } from '@/components/list-card-header';
 import { AppliedFilters } from '@/components/list-filters/applied-filters';
 import { ListFilters } from '@/components/list-filters/list-filters';
@@ -198,14 +199,18 @@ export function JobPositionsCard({
                     )}
                   </ListCount>
                   {undecided > 0 && (
-                    <span
-                      className="text-sm whitespace-nowrap"
-                      data-testid="job-positions-undecided"
-                    >
-                      <span className="text-muted-foreground">De stabilit: </span>
-                      <span className="font-medium text-warning-foreground">
-                        {positionNoun(undecided)}
+                    <span className="text-sm whitespace-nowrap">
+                      <span data-testid="job-positions-undecided">
+                        <span className="text-muted-foreground">De stabilit: </span>
+                        <span className="font-medium text-warning-foreground">
+                          {positionNoun(undecided)}
+                        </span>
                       </span>
+                      <HelpLink
+                        topic="posturi.de-stabilit"
+                        label="Ajutor: De stabilit"
+                        className="ml-1"
+                      />
                     </span>
                   )}
                 </div>
@@ -315,7 +320,7 @@ export function JobPositionsCard({
           <span className="font-medium text-foreground">{removing.name}</span>
           {removing.employeeCount > 0
             ? ` este ocupat acum: ${employeeCountLabel(removing.employeeCount).toLowerCase()}. Un post se poate șterge doar după ce oamenii de pe el trec pe alt post sau pleacă.`
-            : ' nu va mai apărea în listă și nu va mai putea fi ales pentru un lucrător. Dacă l-au ocupat oameni care au plecat, istoricul lor îl păstrează.'}
+            : ' nu va mai apărea în listă și nu va mai putea fi ales pentru un lucrător. Dacă un fost lucrător îl are în evidență, postul se arhivează și nu îl mai poți deschide. Altfel, se șterg definitiv și fișa lui de evaluare, echipamentul și răspunsurile pentru medicina muncii. Instrucțiunile rămân în bibliotecă.'}
         </ConfirmDialog>
       )}
     </div>

@@ -239,7 +239,7 @@ describe("a job position's equipment", () => {
       ])
     );
     expect((await screen.findByTestId('equipment-none')).textContent).toContain(
-      'nu necesită echipament'
+      'nu necesită echipament individual de protecție. Lista internă de dotare îl trece la'
     );
     expect(screen.queryByTestId('equipment-add')).toBeNull();
 
