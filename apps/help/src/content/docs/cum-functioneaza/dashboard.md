@@ -104,7 +104,7 @@ Documentele pot cere și alte date, de exemplu evaluările de risc. Le vezi cân
 - **Documente de emis**: rândul deschide toți clienții, ordonați după **Documentație SSM**. Un client cu documentația [**Emisă**](/clienti/#documentația-ssm-și-su) poate avea și o ciornă nouă.
 - **Documente de actualizat**: dacă sunt și SSM, și SU, rândul deschide lista SSM. Celelalte sunt în **Legislație**, la **SU de actualizat**.
 - **Așteptăm de la lucrători**: un lucrător poate avea mai multe semnături. Se numără și ale foștilor lucrători: în **Lucrători** › **Foști**, alege **Necesită atenție** › **Semnături în așteptare**.
-- **Teste de susținut**: se numără lucrătorii, nu testele, și doar pentru testul la angajare. [Cine are instruirea transcrisă de pe hârtie](/clienti/angajati/teste/#după-o-instruire-de-pe-fișa-pe-hârtie) nu se numără. Pentru testul anual SU, filtrează **Lucrători** după **Testare** › **Anual scadent**.
+- **Teste de susținut**: se numără lucrătorii, nu testele, și doar pentru testul la angajare. [Cine are instruirea la angajare transcrisă de pe hârtie](/clienti/angajati/teste/#după-o-instruire-de-pe-fișa-pe-hârtie) nu se numără. Pentru testul anual SU, filtrează **Lucrători** după **Testare** › **Anual scadent**.
 - **Exemplare semnate de confirmat**: rândul deschide **Clienți**, dar exemplarul poate fi al unei oferte. Pe **Oferte**, alege **Primit** la filtrul **Contract**.
 
 ## Graficul din Portofoliu
