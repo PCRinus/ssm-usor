@@ -62,7 +62,7 @@ Salvează întâi **Detaliile contractului**, chiar dacă păstrezi valorile pro
 - în **Organizație** › **Date firmă**: denumirea juridică, CUI-ul, numărul din Registrul Comerțului, adresa sediului, telefonul, reprezentantul legal cu funcția lui și contul bancar cu banca;
 - în **Organizație** › **Abilitări**: certificatul de abilitare SSM, cu număr, dată și emitent, și cadrul tehnic PSI, cu certificatul lui.
 
-Cadrul tehnic PSI este cerut mereu, pentru că șablonul cuprinde și servicii SU.
+Cadrul tehnic PSI este cerut mereu, pentru că șablonul cuprinde și servicii SU. Dacă nu ai unul, pregătește [contractul în afara aplicației](#un-contract-făcut-în-afara-aplicației).
 
 Datele cerute la client sunt în [Când documentele cer date de aici](/clienti/detalii/#când-documentele-cer-date-de-aici). La o ofertă sunt aceleași și le completezi pe pagina ei.
 
@@ -96,12 +96,12 @@ Schimbă ce nu se potrivește cu ce ai negociat. Șablonul prevede:
 - denunțarea de către oricare dintre părți, cu un preaviz scris de 30 de zile;
 - interdicția ca firma să încheie cu alt prestator un contract cu același obiect.
 
-Dacă nu oferi servicii SU, șterge clauzele despre ele.
+Dacă firma nu primește de la tine servicii SU, șterge clauzele despre ele.
 
-Păstrează activitățile de prevenire și clauza privind litigiile, cerute de lege. Completează ce nu acoperă șablonul:
+Păstrează activitățile de prevenire și clauza privind litigiile, cerute de HG 1425/2006, art. 33 alin. (1). Completează ce cere legea, dar nu acoperă șablonul:
 
-- **colaborarea**: dacă firma are lucrători desemnați, serviciu intern sau alt serviciu extern, scrie cum colaborați și ce face fiecare serviciu extern (HG 1425/2006, art. 33 alin. (1)) și adaptează interdicția de mai sus;
-- **accidentele de muncă**: scrie cine le înregistrează. Contractul dintre doi angajatori trebuie să spună cine răspunde de comunicarea, cercetarea și înregistrarea lor (HG 1425/2006, art. 175).
+- **colaborarea**: dacă firma are lucrători desemnați, serviciu intern sau alt serviciu extern, scrie cum colaborați (art. 33 alin. (1) lit. b)) și adaptează interdicția de mai sus;
+- **accidentele de muncă**: scrie cine răspunde de comunicarea, cercetarea și înregistrarea lor (HG 1425/2006, art. 175).
 
 Anexele contractului sunt copii ale certificatelor de abilitare și de cadru tehnic PSI. Trimite-le separat: emailul conține doar contractul.
 
@@ -110,11 +110,11 @@ Anexele contractului sunt copii ale certificatelor de abilitare și de cadru teh
 Semnarea se face în afara aplicației, după ce ai emis contractul. Exemplarul semnat ajunge în aplicație în două feluri:
 
 - **Prin linkul din email.** Clientul încarcă PDF-ul semnat, fără să aibă cont, iar adminul care a trimis contractul primește un email. Deschide exemplarul și apasă **Confirmă exemplarul**.
-- **Pe altă cale**, de exemplu pe hârtie sau ca răspuns la email. Apasă **Atașează exemplarul semnat** și alege PDF-ul. Dacă a venit deja unul prin link, butonul este **Înlocuiește**. Contractul trece direct la **Semnat**, chiar dacă nu l-ai trimis din aplicație.
+- **Pe altă cale**, de exemplu pe hârtie sau ca răspuns la email. Apasă **Atașează exemplarul semnat** și alege PDF-ul. Dacă există deja un exemplar, alege **Înlocuiește** din meniul lui. Contractul trece direct la **Semnat**, chiar dacă nu l-ai trimis din aplicație.
 
 Aplicația nu verifică semnătura și nici dacă fișierul este contractul trimis de tine. Verifică-le înainte să confirmi.
 
-Dacă firma ta este autorizată de ISU să îndeplinească atribuții de cadru tehnic PSI și contractul le cuprinde, înregistrează clientul pe platforma IGSU în cel mult 10 zile de la încheierea contractului (Legea 307/2006, art. 27¹ alin. (1)). Aplicația nu face această înregistrare.
+Dacă firma ta are autorizația ISU, iar contractul cuprinde atribuții de cadru tehnic PSI, înregistrează clientul pe platforma IGSU. Termenul este de 10 zile de la încheierea contractului (Legea 307/2006, art. 27¹ alin. (1)). Aplicația nu face această înregistrare.
 
 ### Cât timp funcționează linkul
 
@@ -164,9 +164,9 @@ Dacă nu mai lucrați împreună, [arhivează clientul](/clienti/#arhivarea-unui
 
 ## Un contract făcut în afara aplicației
 
-Dacă ai deja un contract semnat cu firma, nu îl genera din nou:
+Dacă ai un contract făcut fără aplicație, nu îl genera din nou:
 
-1. Completează și salvează **Detaliile contractului**. **Se prelungește automat, pe aceeași durată** este bifată de la început. Las-o bifată la un contract pe durată nedeterminată.
-2. Încarcă contractul în **Alte documente**, marcat **Doar pentru admini**.
+1. Completează și salvează **Detaliile contractului**. **Se prelungește automat, pe aceeași durată** este bifată de la început. La un contract pe durată nedeterminată, las-o bifată și păstrează o durată, de exemplu 12 luni: câmpul este obligatoriu.
+2. Încarcă în **Alte documente** contractul semnat, marcat **Doar pentru admini**.
 
 Datele salvate contează pentru [sfârșitul contractului](#sfârșitul-contractului) și pentru raportul ITM. Starea nu devine **Semnat**, pentru că ea arată doar contractul generat în aplicație.

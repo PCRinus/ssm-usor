@@ -109,7 +109,7 @@ describe('the return page', () => {
   it.each([
     ['confirmed', 'a fost confirmat'],
     ['superseded', 'a fost modificat între timp'],
-    ['expired', 'nu mai este valabil'],
+    ['expired', 'Cereți un link nou'],
   ] as const)('closes when the link is %s, and says whom to write to', async (status, text) => {
     mockApi({ lookup: () => Response.json({ ...contract, status }) });
     mountApp(authFixture().client, '/contract?token=tok-123');

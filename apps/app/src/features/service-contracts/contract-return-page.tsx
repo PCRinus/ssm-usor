@@ -120,7 +120,8 @@ export function ContractReturnPage() {
         description={
           <>
             Linkul pentru {contractLine(contract)} nu mai primește exemplare. Un link este valabil
-            cel mult 60 de zile de la trimitere.
+            cel mult 60 de zile de la trimitere. Cereți un link nou persoanei care v-a trimis
+            contractul.
             <WriteTo contract={contract} />
           </>
         }
