@@ -254,7 +254,7 @@ The vocabulary of SSM Ușor. One product, one vocabulary: code, documentation, i
 
 **Received copy** (_exemplar primit_): a signed copy that came through the return link and that no owner has confirmed yet. Until an owner confirms it, the contract counts as not signed. Avoid: pending, unverified.
 
-**Template**: the Word file a document is merged from. Built-in templates live in the repository and are registered in versions. A version carries a **note** for members and a **kind**: **legal**, a quoted or referred legal text changed; **correction**, the template's own content was fixed; **layout**, no words changed. Legal and correction versions prompt regeneration; layout versions do not. ADR 017.
+**Template**: the Word file a document is merged from. Built-in templates live in the repository and are registered in versions. A version carries a **note** for members and a **kind**: **legal**, a quoted or referred legal text changed; **correction**, the template's own content was fixed; **layout**, no words changed, or only words that leave the issued documents as valid as before. Legal and correction versions prompt regeneration; layout versions do not. ADR 017.
 
 **Uploaded document type**: a document of the pack the app could not write yet, which came to exist by uploading a `.docx` written elsewhere. None is left since the risk assessment and the prevention plan are generated (ADR 015), and uploading a Word file as a document draft was removed on 2026-12-11 (ADR 005); existing uploaded revisions stay downloadable and issuable.
 

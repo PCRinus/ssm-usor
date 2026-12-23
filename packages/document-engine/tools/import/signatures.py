@@ -2,11 +2,11 @@
 
 Each signer gets the line saying who signs, then 25 mm of free space for a signature, and a
 stamp for whoever still uses one, labelled small and grey at its foot, then the name in bold.
-The label asks for the signature alone: no law obliges an employer to stamp (O.G. 17/2015,
-art. V). The decisions' block is a run of paragraphs (the client, the role, the name); a hand-over block is a table of two columns
-without lines, one for each side, which this lays out in rows: what the side confirms, the
-role, the space and the name, the date. Each row starts at the same height on both sides, so
-the two spaces line up when one side's role wraps. Safe to run again.
+The label asks for the signature alone: no law obliges an employer to stamp (O.G. 17/2015, art.
+V). The decisions' block is a run of paragraphs (the client, the role, the name); a hand-over
+block is a table of two columns without lines, one for each side, which this lays out in rows:
+what the side confirms, the role, the space and the name, the date. Each row starts at the same
+height on both sides, so the two spaces line up when one side's role wraps. Safe to run again.
 """
 
 import re
