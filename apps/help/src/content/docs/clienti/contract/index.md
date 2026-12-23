@@ -89,7 +89,7 @@ Dacă în **Organizație** › **Date firmă** este bifat **Plătitor de TVA**, 
 
 ### Clauzele și anexele
 
-Schimbă clauzele care nu se potrivesc cu ce ai negociat. Șablonul prevede:
+Schimbă ce nu se potrivește cu ce ai negociat. Șablonul prevede:
 
 - plata în 7 zile calendaristice de la data emiterii facturii;
 - o penalitate de 0,1% din suma neachitată pentru fiecare zi de întârziere, cel mult cât suma datorată;
@@ -98,12 +98,12 @@ Schimbă clauzele care nu se potrivesc cu ce ai negociat. Șablonul prevede:
 
 Dacă nu oferi servicii SU, șterge clauzele despre ele.
 
-Păstrează activitățile de prevenire și protecție și clauza privind litigiile, cerute de lege. Completează ce nu acoperă șablonul:
+Păstrează activitățile de prevenire și clauza privind litigiile, cerute de lege. Completează ce nu acoperă șablonul:
 
-- **colaborarea**: dacă firma are lucrători desemnați, serviciu intern sau alt serviciu extern, scrie cum colaborați și ce face fiecare serviciu extern (HG 1425/2006, art. 33 alin. (1)). Adaptează atunci și interdicția de mai sus;
+- **colaborarea**: dacă firma are lucrători desemnați, serviciu intern sau alt serviciu extern, scrie cum colaborați și ce face fiecare serviciu extern (HG 1425/2006, art. 33 alin. (1)) și adaptează interdicția de mai sus;
 - **accidentele de muncă**: scrie cine le înregistrează. Contractul dintre doi angajatori trebuie să spună cine răspunde de comunicarea, cercetarea și înregistrarea lor (HG 1425/2006, art. 175).
 
-Contractul are ca anexe copii ale certificatului de abilitare și ale certificatului de cadru tehnic PSI. Trimite-le separat, pentru că emailul conține doar contractul.
+Anexele contractului sunt copii ale certificatelor de abilitare și de cadru tehnic PSI. Trimite-le separat: emailul conține doar contractul.
 
 ## Exemplarul semnat
 
