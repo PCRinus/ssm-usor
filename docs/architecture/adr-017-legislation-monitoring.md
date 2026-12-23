@@ -121,6 +121,8 @@ The Action needs no portal access: the Worker stored the law's text of both form
 
 A template version gains a **note** for users, a **kind** and, when it answers one, the legal change it resolves. The kinds are **legal**, a change in a quoted or referred text; **correction**, a fix of the template's own content, such as the audit's pictogram captions and diacritics; and **layout**, which changes no words. `register_built_in_template_version` takes the three, and `templates:register` reads them from the manifest or its arguments. A legal or correction version prompts regeneration; a layout version is silent. Without the three, the page below could tell a specialist to regenerate and could not say what changed.
 
+(Amended 2026-12-23.) A layout version may also change words, when the documents already issued stay as valid as before and nobody needs to generate them again, such as the caption under a signing space.
+
 ### The Legislație page and in-app notice only
 
 Each organization has a **Legislație** page. It lists the watched acts with their status, the consolidated form last seen and the date last checked, and the legal changes: open ones as "în verificare", those resolved with no impact as such, and those answered by a template version with the version's note, the text that differs between the two versions, and the documents **behind** it: for each document type, the clients whose newest revision was generated from an older version of a kind that prompts, with their count and a way to regenerate for all of them. A document is behind by its revision's template version alone, so a hand edit changes nothing about whether it is behind.

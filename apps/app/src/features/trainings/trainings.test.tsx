@@ -1417,6 +1417,16 @@ describe("an employee's knowledge tests", () => {
     expect(screen.getAllByTestId('training-record').length).toBeGreaterThan(0);
   });
 
+  it('cites the fire-safety rule when the missing hiring test is the SU one', async () => {
+    mockApi({
+      [`GET ${testsPath}`]: () =>
+        Response.json(employeeTests(undefined, testStatus('pending', 'hiring'))),
+    });
+    mountApp(authFixture(makeSession()).client, `${employeePage}/instruire/su`);
+    const card = within(await screen.findByTestId('employee-tests'));
+    expect((await card.findByTestId('tests-gap')).textContent).toContain('OMAI 712/2005, art. 20');
+  });
+
   it('says when a hiring test from paper could not be verified, and takes its result on paper', async () => {
     mockApi({
       [`GET ${testsPath}`]: () => Response.json(employeeTests(undefined, testStatus('unverified'))),

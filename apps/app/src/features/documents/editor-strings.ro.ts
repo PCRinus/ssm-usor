@@ -1061,7 +1061,7 @@ export const editorStrings: NonNullable<DocxEditorProps['i18n']> = {
     refusedBookmarkName:
       'Acest nume de marcaj nu poate fi folosit. Scrieți numele marcajului după semnul #.',
     refusedAddress:
-      'Această adresă nu poate fi folosită. Folosiți o adresă web, de e-mail, de telefon sau FTP.',
+      'Această adresă nu poate fi folosită. Folosiți o adresă web, de email, de telefon sau FTP.',
   },
   equationPopup: {
     title: 'Editează ecuația',
