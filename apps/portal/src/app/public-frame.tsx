@@ -28,6 +28,7 @@ export function PublicFrame({
     // overflow-clip, not overflow-hidden: <main> must not become a scroll container for the scene.
     <main
       data-testid={testId}
+      data-entry-page
       className="relative isolate flex min-h-svh flex-col overflow-clip bg-(--entry-sky)"
     >
       <EntryScene />
