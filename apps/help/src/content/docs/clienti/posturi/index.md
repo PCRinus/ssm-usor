@@ -95,9 +95,9 @@ Categoria decide intervalul instruirii și cine apare ca instructor în document
 
 - **Intervalul SSM** este cel al categoriei, dacă postul nu are unul propriu. **Intervalul SU** este întotdeauna cel al categoriei. Le stabilești în [programul de instruire](/clienti/instruire/).
 - **În tematica SSM (4.1)**, la **Personal de execuție** instruiesc conducătorii locurilor de muncă. La **Tehnico-administrativ și conducători de locuri de muncă** instruiește specialistul care generează documentul.
-- **În documentele SU**, posturile apar grupate pe categorii în decizia 1.2, tematica 3.1, graficul 3.2 și raportul 7.2. Personalul de execuție este instruit de conducătorii locurilor de muncă, iar conducătorii și personalul tehnico-administrativ, de cadrul tehnic PSI.
+- **În documentele SU**, posturile apar grupate pe categorii în 1.2, 3.1, 3.2 și 7.2. În tematica 3.1, cadrul tehnic PSI instruiește în locul specialistului.
 
-Un conducător al locului de muncă nu se instruiește singur. Dacă este singurul lucrător de pe un post de execuție, în 4.1 apar ceilalți conducători. Dacă nu există alții, apare reprezentantul legal, iar dacă este aceeași persoană, specialistul.
+Un conducător al locului de muncă nu se instruiește singur. Dacă este singurul lucrător de pe un post de execuție, în 4.1 apar ceilalți conducători. Dacă nu există alții, apare reprezentantul legal, apoi specialistul.
 
 Când schimbi categoria, verifică și **Interval de instruire**. Dacă noua categorie nu permite intervalul propriu al postului, postul îl preia pe cel al categoriei.
 
