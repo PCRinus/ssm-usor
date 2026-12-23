@@ -12,7 +12,7 @@ import type { Context } from 'hono';
 
 import { readAnalyticsChoices, saveAnalyticsChoice } from '../../lib/analytics-choices';
 import { contentDisposition } from '../../lib/content-disposition';
-import { createDataClient, type DataClient, fromDatabaseError } from '../../lib/db';
+import { createDataClient, type DataClient, everyRow, fromDatabaseError } from '../../lib/db';
 import type { ApiEnv } from '../../lib/env';
 import { ApiError } from '../../lib/errors';
 import { createAdminFileStore } from '../../lib/files';
@@ -323,20 +323,24 @@ export const listPortalClientEmployees: RouteHandler<
 > = async (c) => {
   const { participantId } = c.req.valid('param');
   const { clientId } = administrator(c, participantId);
-  const { data, error } = await createPortalReadClient(c)
-    .from('employees')
-    .select(employeeListColumns)
-    .eq('client_id', clientId)
-    .neq('status', 'terminated')
-    .is('archived_at', null)
-    .order('last_name')
-    .order('first_name')
-    .order('id')
-    .limit(2000);
-  if (error) throw fromDatabaseError(error, 'portal client employees');
+  const db = createPortalReadClient(c);
+  const rows = await everyRow(
+    (from, to) =>
+      db
+        .from('employees')
+        .select(employeeListColumns)
+        .eq('client_id', clientId)
+        .neq('status', 'terminated')
+        .is('archived_at', null)
+        .order('last_name')
+        .order('first_name')
+        .order('id')
+        .range(from, to),
+    'portal client employees'
+  );
   return c.json(
     {
-      items: data.map((row): PortalClientEmployee => ({
+      items: rows.map((row): PortalClientEmployee => ({
         id: row.id,
         lastName: row.last_name,
         firstName: row.first_name,

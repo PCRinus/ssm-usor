@@ -81,7 +81,12 @@ export function PassedResult({
         ) : (
           <Button asChild className="h-12 text-base">
             {toSign ? (
-              <Link to="/semneaza" replace data-testid="test-result-sign">
+              <Link
+                to="/semneaza"
+                search={{ test: result.id }}
+                replace
+                data-testid="test-result-sign"
+              >
                 <PenLine aria-hidden="true" className="size-4.5" />
                 <Trans>Semnează fișa de test</Trans>
               </Link>

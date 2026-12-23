@@ -3,7 +3,6 @@ import { Trans, useLingui } from '@lingui/react/macro';
 import type { TrainingDomain } from '@ssm-usor/contracts';
 import { ExternalLink, FileText } from 'lucide-react';
 
-import type { PortalTrainingSheetsResponse } from '@/api/generated/api';
 import { DocumentRow, OpeningFailure, OpeningTrigger } from '@/components/document-opening';
 import { Rows } from '@/components/rows';
 import type { DocumentOpening } from '@/components/use-preview';
@@ -11,21 +10,20 @@ import { useMissingSheetDataSentence } from '@/features/training/missing-sheet-d
 import { signedSheet } from '@/features/training/signed-sheet';
 import {
   type SheetAccess,
-  storedSequenceOf,
-  useSheetActions,
+  useSheetOpening,
   useStoredSheetLink,
-} from '@/features/training/use-sheet-actions';
+} from '@/features/training/use-sheet-opening';
 import { trainingDomainMessages } from '@/lib/labels';
 
 // Null trainings: their list could not be loaded, and the sheet goes by its readiness alone.
-export type SheetOfDomain = { domain: TrainingDomain; trainings: number | null };
+type SheetOfDomain = { domain: TrainingDomain; trainings: number | null };
 
 export function TrainingSheetRows({
   sheets,
   access,
 }: {
   sheets: SheetOfDomain[];
-  access: SheetAccess & { sheets: PortalTrainingSheetsResponse };
+  access: SheetAccess;
 }) {
   return (
     <Rows>
@@ -36,26 +34,16 @@ export function TrainingSheetRows({
   );
 }
 
-function TrainingSheetRow({
-  domain,
-  trainings,
-  access,
-}: SheetOfDomain & { access: SheetAccess & { sheets: PortalTrainingSheetsResponse } }) {
+function TrainingSheetRow({ domain, trainings, access }: SheetOfDomain & { access: SheetAccess }) {
   const { t, i18n } = useLingui();
   const missingSentence = useMissingSheetDataSentence();
   const sheet = access.sheets[domain];
-  const storedSequence = sheet.ready ? storedSequenceOf(sheet) : null;
-  const link = useStoredSheetLink(domain, storedSequence, sheet, access, 'inline');
-  const { busy, failure, open } = useSheetActions(domain, access.loadSheet, access.onStale);
+  const sheetOpening = useSheetOpening(domain, access);
   const label = i18n._(trainingDomainMessages[domain]);
   const files = sheet.sequences.length;
-  const originals = sheet.ready && files > 1 ? sheet.sequences : [];
-
-  const opening: DocumentOpening | null = !sheet.ready
-    ? null
-    : storedSequence !== null
-      ? { kind: 'link', link }
-      : { kind: 'drawn', open: () => void open(), busy: busy === 'open', failure };
+  const untrained = trainings === 0;
+  const opening = sheet.ready && !untrained ? sheetOpening : null;
+  const originals = opening && files > 1 ? sheet.sequences : [];
   const count =
     trainings !== null &&
     t({
@@ -75,6 +63,14 @@ function TrainingSheetRow({
           }),
         })
       : signedSheet(sheet) && t`semnată electronic`;
+  const description = opening
+    ? [count, kept].filter(Boolean).join(', ')
+    : [
+        untrained && t`Se întocmește după prima instruire ${label}.`,
+        !sheet.ready && missingSentence(sheet.missing),
+      ]
+        .filter(Boolean)
+        .join(' ');
 
   return (
     <DocumentRow
@@ -82,9 +78,7 @@ function TrainingSheetRow({
       testId={`documents-sheet-${domain}`}
       icon={FileText}
       title={t`Fișa ${label}`}
-      description={
-        sheet.ready ? [count, kept].filter(Boolean).join(', ') : missingSentence(sheet.missing)
-      }
+      description={description}
     >
       {originals.length > 0 && (
         <div className="grid gap-1 px-4 pb-2 pl-12 text-sm">
@@ -116,7 +110,7 @@ function OriginalLink({
   access: SheetAccess;
 }) {
   const { t } = useLingui();
-  const link = useStoredSheetLink(domain, sequence, access.sheets?.[domain], access, 'inline');
+  const link = useStoredSheetLink(domain, sequence, access);
   const opening: DocumentOpening = { kind: 'link', link };
   return (
     <>

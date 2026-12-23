@@ -14,12 +14,13 @@ import { useApiRequest } from '@/lib/request';
 
 import {
   awaitsTrainee,
-  type DatedItem,
+  byYear,
   pageOf,
   sheetToOpen,
   type TrainingItem,
   trainingItemKey,
   trainingItemsOf,
+  useRecordDay,
   useTrainingTitle,
 } from './training-items';
 import { TrainingTable } from './training-table';
@@ -99,6 +100,7 @@ function useRowText() {
   const { t, i18n } = useLingui();
   const formatDate = useFormatDate();
   const trainingTitle = useTrainingTitle();
+  const recordDay = useRecordDay();
   const toSign = { text: t`De semnat`, tone: 'warning' as Tone };
 
   function rowText(item: TrainingItem) {
@@ -121,21 +123,12 @@ function useRowText() {
     }
     return {
       title: trainingTitle(item.record),
-      description: item.record.source === 'paper' ? t`${day}, de pe fișa pe hârtie` : day,
+      description: recordDay(item.record, day),
       ...(waits && { state: toSign }),
     };
   }
 
   return rowText;
-}
-
-function byYear(items: DatedItem[]) {
-  const years = new Map<string, DatedItem[]>();
-  for (const item of items) {
-    const year = item.day.slice(0, 4);
-    years.set(year, [...(years.get(year) ?? []), item]);
-  }
-  return [...years];
 }
 
 type RowText = Omit<Parameters<typeof RowContent>[0], 'busy' | 'trailing'>;

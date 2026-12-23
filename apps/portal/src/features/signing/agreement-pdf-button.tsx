@@ -66,7 +66,7 @@ export function AgreementPdfButton({
         variant="outline"
         data-replay-copy
         data-testid="agreement-pdf"
-        className="h-10 w-fit"
+        className="h-11 w-fit"
         disabled={busy}
         onClick={() => void open()}
       >

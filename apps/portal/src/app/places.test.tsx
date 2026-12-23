@@ -6,13 +6,11 @@ import { record } from 'posthog-js/rrweb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
-  getPortalEmployeeTrainingSheetLink,
   useGetPortalEmployeeData,
-  useGetPortalEmployeeTrainingSheets,
   useGetPortalMe,
   useGetPortalSigningAgreementState,
   useListPortalClientEmployees,
-  useListPortalEmployeeTrainingRecords,
+  useListPortalClientSignatureRequests,
   useListPortalResponsiblePersons,
 } from '@/api/generated/api';
 import { portalReplay } from '@/app/observability/posthog';
@@ -28,10 +26,8 @@ import {
   mountPortal,
   participation,
   portalMe,
-  readySheets,
   stubEmployeePortal,
   testStatus,
-  trainingRecords,
   trainingStatus,
 } from '@/test/portal';
 
@@ -87,7 +83,7 @@ describe('Acasă', () => {
     mountPortal(signedIn(), '/');
 
     const su = await screen.findByTestId('home-training-su');
-    expect(within(su).getByTestId('training-state-su').textContent).toBe('Neinstruit');
+    expect(within(su).getByTestId('training-state-su').textContent).toBe('Fără instruire');
     expect(su.textContent).toContain('Instruirea la angajare nu e înregistrată încă.');
   });
 
@@ -156,11 +152,26 @@ describe('Acasă', () => {
     expect(overdue.textContent).toContain('2 lucrători cu instruirea depășită');
     expect(overdue.textContent).toContain('Pop c');
     expect(overdue.getAttribute('href')).toBe('/angajati');
+    const signatures = screen.getByTestId('home-client-signatures');
+    expect(signatures.textContent).toBe('SemnăturiActele adiționale ale lucrătorilor');
+    expect(signatures.getAttribute('href')).toBe('/angajati/semnaturi');
     expect(screen.queryByTestId('home-training')).toBeNull();
     expect(useGetPortalEmployeeData).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({ query: { enabled: false } })
     );
+  });
+
+  it('keeps the way to the signatures when it cannot read who has to sign', async () => {
+    mockQuery(
+      useGetPortalMe,
+      portalMe(participation({ kind: 'client_administrator', employeeId: null }))
+    );
+    mockFailure(useListPortalClientSignatureRequests, 500);
+    mountPortal(signedIn(), '/');
+    const signatures = await screen.findByTestId('home-client-signatures');
+    expect(signatures.getAttribute('href')).toBe('/angajati/semnaturi');
+    expect(screen.queryByTestId('home-workers-all')).toBeNull();
   });
 
   it('shows an administrator who is also a worker their own training', async () => {
@@ -482,127 +493,5 @@ describe('Contul meu', () => {
       'Mobilă Bună S.A. este angajatorul tău'
     );
     expect(screen.queryByTestId('privacy-notice-accept')).toBeNull();
-  });
-});
-
-describe('Lucrători', () => {
-  beforeEach(() => {
-    mockQuery(
-      useGetPortalMe,
-      portalMe(participation({ kind: 'client_administrator', employeeId: null }))
-    );
-    mockQuery(useListPortalClientEmployees, {
-      items: [
-        {
-          id: '6f0c3e43-0c1b-4f4b-8a1e-0000000000e2',
-          lastName: 'Ionescu',
-          firstName: 'Dan',
-          position: 'Șofer',
-          workplace: 'Depozit',
-          training: {
-            ssm: trainingStatus({ state: 'due', dueOn: '2026-11-01' }),
-            su: trainingStatus({ state: 'untrained', dueOn: null }),
-          },
-          tests: {
-            ssm: testStatus({ state: 'pending', awaitingTest: 'hiring' }),
-            su: testStatus(),
-          },
-        },
-      ],
-    });
-  });
-
-  it('lists the client employees with their two training states and their two test states', async () => {
-    mountPortal(signedIn(), '/angajati');
-
-    const row = await screen.findByTestId('employee-row');
-    expect(row.textContent).toContain('Ionescu Dan');
-    expect(row.textContent).toContain('Șofer, Depozit');
-    expect(within(row).getByTestId('employee-state-ssm').textContent).toBe('Scadentă');
-    expect(row.textContent).toContain('până la 1 noiembrie 2026');
-    expect(within(row).getByTestId('employee-state-su').textContent).toBe('Neinstruit');
-    expect(within(row).getByTestId('employee-test-state-ssm').textContent).toBe('De susținut');
-    expect(within(row).getByTestId('employee-test-state-su').textContent).toBe('Fără test');
-    expect(row.getAttribute('href')).toBe('/angajati/6f0c3e43-0c1b-4f4b-8a1e-0000000000e2');
-  });
-
-  it('finds an employee by name, without diacritics', async () => {
-    mockQuery(useListPortalClientEmployees, {
-      items: ['Ionescu Dan', 'Țăran Ștefan', 'Popa Ana'].map((name, index) => ({
-        id: `6f0c3e43-0c1b-4f4b-8a1e-0000000000f${index}`,
-        lastName: name.split(' ')[0]!,
-        firstName: name.split(' ')[1]!,
-        position: 'Șofer',
-        workplace: null,
-        training: { ssm: trainingStatus(), su: trainingStatus() },
-        tests: { ssm: testStatus(), su: testStatus() },
-      })),
-    });
-    mountPortal(signedIn(), '/angajati');
-
-    await userEvent.type(await screen.findByTestId('employees-search'), 'stefan tar');
-    const rows = screen.getAllByTestId('employee-row');
-    expect(rows).toHaveLength(1);
-    expect(rows[0]!.textContent).toContain('Țăran Ștefan');
-
-    await userEvent.clear(screen.getByTestId('employees-search'));
-    await userEvent.type(screen.getByTestId('employees-search'), 'Zamfir');
-    expect(screen.getByTestId('employees-no-match').textContent).toBe(
-      'Niciun lucrător cu acest nume.'
-    );
-  });
-
-  it("opens an employee's records and sheets", async () => {
-    mockQuery(useListPortalEmployeeTrainingRecords, trainingRecords());
-    mockQuery(useGetPortalEmployeeTrainingSheets, readySheets());
-    mountPortal(signedIn(), '/angajati/6f0c3e43-0c1b-4f4b-8a1e-0000000000e2');
-
-    expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe('Ionescu Dan');
-    expect(screen.getAllByTestId('training-record')).toHaveLength(2);
-    expect(screen.getByTestId('training-sheet-ssm-open')).toBeTruthy();
-    expect(useListPortalEmployeeTrainingRecords).toHaveBeenCalledWith(
-      participation().participantId,
-      '6f0c3e43-0c1b-4f4b-8a1e-0000000000e2',
-      expect.anything()
-    );
-  });
-
-  it("gives each employee's stored sheet its own link", async () => {
-    const stored = { ready: true, missing: [], stored: true, sequences: [1], versions: {} };
-    mockQuery(useListPortalEmployeeTrainingRecords, trainingRecords());
-    mockQuery(useGetPortalEmployeeTrainingSheets, { ssm: stored, su: stored });
-    vi.mocked(getPortalEmployeeTrainingSheetLink).mockImplementation(
-      async (_participant, employeeId, domain, params) =>
-        Promise.resolve({
-          url: `https://files.example.test/signed/${employeeId}-${domain}-${params?.sequence}`,
-          fileName: `Fisa-${domain.toUpperCase()}.pdf`,
-          expiresInSeconds: 600,
-        })
-    );
-    const first = '6f0c3e43-0c1b-4f4b-8a1e-0000000000e2';
-    const second = '6f0c3e43-0c1b-4f4b-8a1e-0000000000e3';
-    const sourceOf = (link: HTMLElement) =>
-      new URL(link.getAttribute('href')!).searchParams.get('source');
-    const runtime = mountPortal(signedIn(), `/angajati/${first}`);
-
-    await vi.waitFor(() =>
-      expect(sourceOf(screen.getByTestId('training-sheet-ssm-open'))).toBe(
-        `https://files.example.test/signed/${first}-ssm-1`
-      )
-    );
-
-    await runtime.router.navigate({ to: '/angajati/$employeeId', params: { employeeId: second } });
-    await vi.waitFor(() =>
-      expect(sourceOf(screen.getByTestId('training-sheet-ssm-open'))).toBe(
-        `https://files.example.test/signed/${second}-ssm-1`
-      )
-    );
-  });
-
-  it('keeps an employee out of the administrator pages', async () => {
-    mockQuery(useGetPortalMe, portalMe(participation()));
-    const runtime = mountPortal(signedIn(), '/angajati');
-    expect(await screen.findByTestId('portal-home')).toBeTruthy();
-    expect(runtime.router.state.location.pathname).toBe('/');
   });
 });

@@ -52,7 +52,7 @@ test('an invited employee signs in with an emailed code and finds their places',
   // The act adițional awaits the employee from the first sign-in; no training is requested yet.
   await expect(page.getByTestId('home-todo-item')).toHaveCount(1);
   await expect(page.getByTestId('home-todo-item')).toHaveAttribute('data-kind', 'sign');
-  await expect(page.getByTestId('training-state-ssm')).toHaveText('Neinstruit');
+  await expect(page.getByTestId('training-state-ssm')).toHaveText('Fără instruire');
   await expect(page.getByTestId('home-training-ssm')).toContainText(
     'Instruirea la angajare nu e înregistrată încă.'
   );

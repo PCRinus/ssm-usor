@@ -79,8 +79,7 @@ test('an invited client administrator signs in and finds the employees, their re
   await expect(rows.nth(0)).toContainText('Pop Ana');
   await expect(rows.nth(1)).toContainText('Stan Radu');
   for (const row of [rows.nth(0), rows.nth(1)]) {
-    await expect(row.getByTestId('employee-state-ssm')).toHaveText('Neinstruit');
-    await expect(row.getByTestId('employee-state-su')).toHaveText('Neinstruit');
+    await expect(row.getByTestId('employee-attention')).toHaveText('Fără instruire SSM și SU');
   }
 
   await page.getByTestId('employees-search').fill('stan');
@@ -89,12 +88,12 @@ test('an invited client administrator signs in and finds the employees, their re
 
   const employee = page.getByTestId('employee-page');
   await expect(employee.getByRole('heading', { level: 1 })).toHaveText('Stan Radu');
-  await expect(page.getByTestId('training-records-empty')).toHaveText(
+  await expect(page.getByTestId('training-state-ssm')).toHaveText('Fără instruire');
+  await expect(page.getByTestId('employee-trainings-empty')).toHaveText(
     'Nicio instruire înregistrată încă.'
   );
-  await expect(page.getByTestId('training-sheet-ssm')).toBeVisible();
-  await expect(page.getByTestId('training-sheet-su')).toBeVisible();
-  await expect(page.getByTestId('training-sheet-ssm-missing')).toHaveText(
+  await expect(page.getByTestId('documents-sheet-su')).toBeVisible();
+  await expect(page.getByTestId('documents-sheet-ssm')).toContainText(
     'Fișa nu poate fi întocmită încă: lipsește traseul de deplasare; spune-i specialistului.'
   );
 

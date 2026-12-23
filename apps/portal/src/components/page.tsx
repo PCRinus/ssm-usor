@@ -39,21 +39,16 @@ export function PageGrid({ className, children }: { className?: string; children
 }
 
 export function PageHeader({
-  eyebrow,
   replayCopy,
   title,
   description,
-  children,
 }: {
-  eyebrow?: ReactNode;
   replayCopy?: boolean;
   title: ReactNode;
   description?: ReactNode;
-  children?: ReactNode;
 }) {
   return (
     <header className="grid gap-1">
-      {eyebrow && <p className="text-sm text-muted-foreground">{eyebrow}</p>}
       <h1
         data-replay-copy={replayCopy || undefined}
         className="text-[1.625rem] leading-tight font-semibold tracking-tight break-words sm:text-3xl"
@@ -68,13 +63,13 @@ export function PageHeader({
           {description}
         </p>
       )}
-      {children}
     </header>
   );
 }
 
 export function BackHeader({
   to,
+  params,
   backLabel,
   replayCopy,
   title,
@@ -82,6 +77,7 @@ export function BackHeader({
   action,
 }: {
   to: LinkProps['to'];
+  params?: LinkProps['params'];
   backLabel: string;
   replayCopy?: boolean;
   title: string;
@@ -92,6 +88,7 @@ export function BackHeader({
     <header className="flex items-center gap-3">
       <Link
         to={to}
+        params={params}
         activeOptions={{ exact: true }}
         aria-label={backLabel}
         className="grid size-11 shrink-0 place-items-center self-start rounded-md bg-secondary transition-colors hover:bg-secondary/70 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
@@ -111,26 +108,6 @@ export function BackHeader({
       </div>
       {action}
     </header>
-  );
-}
-
-export function SectionLabel({
-  id,
-  children,
-  replayCopy,
-}: {
-  id?: string;
-  children: ReactNode;
-  replayCopy?: boolean;
-}) {
-  return (
-    <h2
-      data-replay-copy={replayCopy || undefined}
-      id={id}
-      className="text-[0.8125rem] font-semibold text-muted-foreground"
-    >
-      {children}
-    </h2>
   );
 }
 

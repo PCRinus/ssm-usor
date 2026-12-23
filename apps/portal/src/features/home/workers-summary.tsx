@@ -35,16 +35,51 @@ export function WorkersSummary({
       {workers.data && requests.data ? (
         <WorkerRows all={workers.data.items} waiting={requests.data.items} />
       ) : workers.isError || requests.isError ? (
-        <PageFailed
-          onRetry={() => {
-            if (workers.isError) void workers.refetch();
-            if (requests.isError) void requests.refetch();
-          }}
-        />
+        <>
+          <PageFailed
+            onRetry={() => {
+              if (workers.isError) void workers.refetch();
+              if (requests.isError) void requests.refetch();
+            }}
+          />
+          <Rows>
+            <SignaturesRow waiting={requests.data?.items ?? []} />
+          </Rows>
+        </>
       ) : (
         <PageLoading />
       )}
     </Section>
+  );
+}
+
+// Nothing else in the portal leads to that page, so it stays when the lists cannot be read.
+function SignaturesRow({ waiting }: { waiting: PortalSignatureRequestsResponseItemsItem[] }) {
+  const { t } = useLingui();
+  const names = useFormatNames();
+  return (
+    <li>
+      <Link to="/angajati/semnaturi" data-testid="home-client-signatures" className={rowClass}>
+        {waiting.length > 0 ? (
+          <RowContent
+            title={t({
+              message: plural(waiting.length, {
+                one: 'Așteptăm o semnătură',
+                few: 'Așteptăm # semnături',
+                other: 'Așteptăm # de semnături',
+              }),
+            })}
+            description={names([...new Set(waiting.map(({ signerName }) => signerName))])}
+          />
+        ) : (
+          <RowContent
+            replayCopy
+            title={t`Semnături`}
+            description={t`Actele adiționale ale lucrătorilor`}
+          />
+        )}
+      </Link>
+    </li>
   );
 }
 
@@ -94,22 +129,7 @@ function WorkerRows({
           </WorkersLink>
         </li>
       )}
-      {waiting.length > 0 && (
-        <li>
-          <Link to="/angajati/semnaturi" data-testid="home-client-signatures" className={rowClass}>
-            <RowContent
-              title={t({
-                message: plural(waiting.length, {
-                  one: 'Așteptăm o semnătură',
-                  few: 'Așteptăm # semnături',
-                  other: 'Așteptăm # de semnături',
-                }),
-              })}
-              description={names([...new Set(waiting.map(({ signerName }) => signerName))])}
-            />
-          </Link>
-        </li>
-      )}
+      <SignaturesRow waiting={waiting} />
       <li>
         <Link to="/angajati" data-testid="home-workers-all" className={rowClass}>
           <RowContent

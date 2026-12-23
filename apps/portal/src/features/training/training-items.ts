@@ -16,6 +16,12 @@ export type TrainingItem = ({ kind: 'awaiting' } & AwaitingTest) | DatedItem;
 export const traineeStateOf = ({ slots }: TrainingRecord) =>
   slots.find(({ slot }) => slot === 'trainee')?.state;
 
+// A signature still awaited names nobody, but the record says whose it is.
+export const slotNameOf = (
+  { trainer, verifier, admission }: TrainingRecord,
+  slot: Exclude<TrainingRecord['slots'][number]['slot'], 'trainee'>
+) => ({ trainer, verifier, admitter: admission })[slot]?.name;
+
 export const awaitsTrainee = (item: DatedItem) =>
   item.kind === 'record'
     ? traineeStateOf(item.record) === 'pending'
@@ -38,6 +44,15 @@ export function trainingItemsOf(records: TrainingRecord[], tests: PortalTestsRes
   };
 }
 
+export function byYear<T extends { day: string }>(items: T[]) {
+  const years = new Map<string, T[]>();
+  for (const item of items) {
+    const year = item.day.slice(0, 4);
+    years.set(year, [...(years.get(year) ?? []), item]);
+  }
+  return [...years];
+}
+
 export const trainingItemKey = (item: TrainingItem) =>
   item.kind === 'awaiting'
     ? `${item.domain}-${item.test}`
@@ -56,7 +71,9 @@ export function pageOf(item: TrainingItem) {
   if (item.kind === 'record') {
     return linkOptions({ to: '/instruiri/$recordId', params: { recordId: item.record.id } });
   }
-  if (item.kind === 'result' && awaitsTrainee(item)) return linkOptions({ to: '/semneaza' });
+  if (item.kind === 'result' && awaitsTrainee(item)) {
+    return linkOptions({ to: '/semneaza', search: { test: item.result.id } });
+  }
   const { domain, test } = item.kind === 'result' ? item.result : item;
   return linkOptions({ to: '/instruiri/test/$domain/$test', params: { domain, test } });
 }
@@ -65,4 +82,10 @@ export function useTrainingTitle() {
   const { i18n } = useLingui();
   return ({ phase, domain }: TrainingRecord) =>
     `${i18n._(trainingPhaseMessages[phase])} ${i18n._(trainingDomainMessages[domain])}`;
+}
+
+export function useRecordDay() {
+  const { t } = useLingui();
+  return (record: TrainingRecord, day: string) =>
+    record.source === 'paper' ? t`${day}, de pe fișa pe hârtie` : day;
 }
