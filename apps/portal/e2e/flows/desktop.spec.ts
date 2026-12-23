@@ -17,10 +17,14 @@ import {
 test.afterAll(cleanUp);
 
 async function expectNothingOffScreen(page: Page) {
-  const sideways = await page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth
+  await expect(page.getByTestId('page-loading')).toHaveCount(0);
+  // A table too wide for the page scrolls in its own container, not in the document.
+  const tooWide = await page.evaluate(() =>
+    [document.documentElement, ...document.querySelectorAll('[data-slot="table-container"]')]
+      .filter((element) => element.scrollWidth > element.clientWidth)
+      .map((element) => element.tagName)
   );
-  expect(sideways, `${page.url()} scrolls sideways`).toBeLessThanOrEqual(0);
+  expect(tooWide, `${page.url()} scrolls sideways`).toEqual([]);
 }
 
 test('an administrator who also works there uses the portal with a mouse and a keyboard', async ({
@@ -77,7 +81,6 @@ test('an administrator who also works there uses the portal with a mouse and a k
     await expectNothingOffScreen(page);
   }
 
-  // Anywhere in a row opens it, not only the name.
   await page
     .getByRole('row')
     .filter({ hasText: '2 iulie 2026' })
