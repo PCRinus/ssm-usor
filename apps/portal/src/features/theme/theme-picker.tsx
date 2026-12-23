@@ -5,7 +5,7 @@ import { Picker, type PickerOption } from '@/components/picker';
 
 import { chooseTheme, type Theme, useTheme } from './theme';
 
-export function ThemePicker() {
+export function ThemePicker({ row }: { row?: boolean }) {
   const { t } = useLingui();
   const theme = useTheme();
   const options: PickerOption<Theme>[] = [
@@ -16,6 +16,7 @@ export function ThemePicker() {
   const name = options.find(({ value }) => value === theme)!.label;
   return (
     <Picker
+      {...(row && { rowTitle: t`Aspectul` })}
       testId="theme"
       label={t`Aspect: ${name}`}
       title={t`Alege aspectul`}

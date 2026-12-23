@@ -69,14 +69,15 @@ test('an invited employee signs in with an emailed code and finds their places',
     'Fișa nu poate fi întocmită încă: lipsește traseul de deplasare; spune-i specialistului.'
   );
 
-  await openPlace(page, 'datele-mele');
-  await expect(page.getByTestId('my-data')).toContainText('Pop Ana');
+  await openPlace(page, 'account');
+  await expect(page.getByTestId('account-address')).toHaveText(email);
   await expect(page.getByTestId('my-data-correction')).toContainText(
     'Spune-i specialistului SSM: Prevenție Vest E2E'
   );
-
-  await openPlace(page, 'account');
-  await expect(page.getByTestId('account-address')).toHaveText(email);
+  await expect(page.getByTestId('my-data-commute')).toContainText('Lipsesc ruta și durata');
+  await page.getByTestId('my-data-work').click();
+  await expect(page.getByTestId('my-data')).toContainText('Pop Ana');
+  await page.getByRole('link', { name: 'Înapoi la Contul meu' }).click();
   await page.reload();
   await expect(page.getByTestId('account-page')).toBeVisible();
   await expect(page.getByTestId('privacy-notice')).toHaveCount(0);
@@ -124,19 +125,20 @@ test('a participant reads the portal in English and goes back to Romanian on Con
 
   await openPlace(page, 'account');
   const account = page.getByTestId('account-page');
-  await expect(account.getByRole('heading', { level: 1 })).toHaveText('My account');
+  const settings = account.getByRole('heading', { level: 2 }).nth(1);
+  await expect(settings).toHaveText('Settings');
   await page.getByTestId('account-language').getByTestId('language').click();
   await page.getByTestId('language-ro').click();
-  await expect(account.getByRole('heading', { level: 1 })).toHaveText('Contul meu');
+  await expect(settings).toHaveText('Setări');
   await expect(page.locator('html')).toHaveAttribute('lang', 'ro');
 
   await expect
     .poll(async () => {
       await page.evaluate(() => localStorage.setItem('ssm-usor.portal.language', 'en'));
       await page.reload();
-      return page.getByTestId('account-page').getByRole('heading', { level: 1 }).textContent();
+      return settings.textContent();
     })
-    .toBe('Contul meu');
+    .toBe('Setări');
 });
 
 test('an address nobody invited is told the same as an invited one', async ({ page }) => {

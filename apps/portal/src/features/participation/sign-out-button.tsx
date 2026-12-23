@@ -23,7 +23,7 @@ export function SignOutButton({ className }: { className?: string }) {
         variant="outline"
         data-replay-copy
         data-testid="sign-out"
-        className="h-12 w-full"
+        className="h-12 w-full bg-secondary text-base"
         disabled={busy}
         onClick={() => void signOut()}
       >

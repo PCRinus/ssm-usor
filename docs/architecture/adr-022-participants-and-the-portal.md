@@ -6,6 +6,7 @@
 - Amended 2026-11-01: a participant's token reads none of a client's tables; the portal reads through the API with the secret key. See the amendment below.
 - Amended 2026-12-20 by [ADR 029](adr-029-billing-plans-and-trials.md#the-employees-download-in-the-portal): an employee downloads their own documents and data from Datele mele in one zip.
 - Amended 2026-12-22: the places of the portal open from a menu instead of a bar at the bottom; see the amendment below.
+- Amended 2026-12-22: _Datele mele_ is a part of _Contul meu_, not a place of its own; see the amendment below.
 
 ## Context
 
@@ -134,3 +135,7 @@ Default 4 kept CAPTCHA off because it would also gate the app's password sign-in
 The decision above put the portal's places in a bar of at most four entries at the bottom of a phone. Safari on an iPhone keeps its own bar there, so two bars were stacked and the lower one moved while scrolling. Mircea chose the app's own answer on 2026-12-22: below 1024 px the places open from a menu button at the top left, and from 1024 px they stand in a row in the header. A hidden menu is opened less often than a visible bar, so _Acasă_ has to lead to everything a person comes for, and the menu button carries the number of things that wait there.
 
 The limit of four entries went with the bar. A client administrator who is also an employee has the employee's places beside their own. The rest of the decision stands: one column on a phone, no sidebar, no breadcrumbs.
+
+## Amendment (2026-12-22): Datele mele inside Contul meu
+
+A person looks at their data a few times a year, mostly to check it, so it does not need a place in the menu. _Contul meu_ opens with it: three rows, each with a page of its own, that say what is inside or what is not filled in, and a row that calls the provider about a mistake. The pages show what the sheets print, read-only, as decided above, and the employee's download of [ADR 029](adr-029-billing-plans-and-trials.md#the-employees-download-in-the-portal) moved with them. Everyone who is employed has them, an administrator too. The old address is not redirected: the portal has no users yet.

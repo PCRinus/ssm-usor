@@ -461,7 +461,7 @@ export function StatementForm({
             <h2 id={`${ids}-event`} className="text-base font-semibold">
               <Trans>Evenimentul</Trans>
             </h2>
-            <Facts layout="rows" testId="statement-event">
+            <Facts testId="statement-event">
               <Fact label={t`Data și ora`}>
                 {day}, {eventTimeOf(statement.occurredAt, i18n.locale)}
               </Fact>
@@ -480,7 +480,7 @@ export function StatementForm({
             <h2 id={`${ids}-you`} className="text-base font-semibold">
               <Trans>Datele tale</Trans>
             </h2>
-            <Facts layout="rows">
+            <Facts>
               <Fact label={t`Nume`}>
                 {declarant.firstName} {declarant.lastName}
               </Fact>

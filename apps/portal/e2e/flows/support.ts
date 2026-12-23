@@ -265,7 +265,7 @@ export async function signIn(page: Page, email: string) {
   await expect(page.getByTestId('portal-home')).toBeVisible();
 }
 
-type Place = 'home' | 'instruiri' | 'datele-mele' | 'angajati' | 'account';
+type Place = 'home' | 'instruiri' | 'angajati' | 'account';
 
 export async function openPlace(page: Page, place: Place) {
   await page.getByTestId('menu').click();

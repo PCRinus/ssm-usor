@@ -21,13 +21,14 @@ const options: PickerOption<Locale>[] = [
   { value: 'en', label: 'English', lang: 'en' },
 ];
 
-function LanguagePicker({ onChoose }: { onChoose: (locale: Locale) => void }) {
+function LanguagePicker({ row, onChoose }: { row?: boolean; onChoose: (locale: Locale) => void }) {
   const { t, i18n } = useLingui();
   const requested = useRequestedLocale() ?? i18n.locale;
   const selected = options.find(({ value }) => value === requested) ?? options[0]!;
   const name = selected.label;
   return (
     <Picker
+      {...(row && { rowTitle: t`Limba` })}
       testId="language"
       label={t`Limba: ${name}`}
       title={t`Alege limba`}
@@ -52,7 +53,13 @@ export function DeviceLanguagePicker() {
   return <LanguagePicker onChoose={chooseDeviceLocale} />;
 }
 
-export function ParticipantLanguagePicker({ participation }: { participation: Participation }) {
+export function ParticipantLanguagePicker({
+  participation,
+  row,
+}: {
+  participation: Participation;
+  row?: boolean;
+}) {
   const apiRequest = useApiRequest();
   const queryClient = useQueryClient();
   const save = useSetPortalLanguage({ request: apiRequest });
@@ -85,5 +92,5 @@ export function ParticipantLanguagePicker({ participation }: { participation: Pa
     );
   }
 
-  return <LanguagePicker onChoose={choose} />;
+  return <LanguagePicker {...(row && { row })} onChoose={choose} />;
 }

@@ -12,7 +12,9 @@ import { useIsPhone } from '@ssm-usor/ui/hooks/use-mobile';
 import { Check, ChevronDown, type LucideIcon, X } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 
-const triggerClass =
+import { rowClass, RowContent } from './rows';
+
+const pillClass =
   'inline-flex h-11 shrink-0 items-center gap-2 rounded-full border bg-card px-3 text-[0.9375rem] font-medium transition-colors hover:bg-secondary focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none data-[state=open]:bg-secondary';
 
 export interface PickerOption<Value extends string> {
@@ -24,6 +26,7 @@ export interface PickerOption<Value extends string> {
 }
 
 export function Picker<Value extends string>({
+  rowTitle,
   testId,
   label,
   title,
@@ -33,6 +36,8 @@ export function Picker<Value extends string>({
   onChoose,
   children,
 }: {
+  // Makes the button a row with this title and the chosen option, in place of the children.
+  rowTitle?: string;
   testId: string;
   label: string;
   title: string;
@@ -51,10 +56,22 @@ export function Picker<Value extends string>({
       data-replay-copy
       data-testid={testId}
       aria-label={label}
-      className={triggerClass}
+      className={rowTitle ? rowClass : pillClass}
     >
-      {children}
-      <ChevronDown aria-hidden="true" className="size-4 text-muted-foreground" />
+      {rowTitle ? (
+        <RowContent
+          replayCopy
+          title={rowTitle}
+          value={
+            <span data-replay-copy>{options.find((option) => option.value === value)?.label}</span>
+          }
+        />
+      ) : (
+        <>
+          {children}
+          <ChevronDown aria-hidden="true" className="size-4 text-muted-foreground" />
+        </>
+      )}
     </button>
   );
   const list = (

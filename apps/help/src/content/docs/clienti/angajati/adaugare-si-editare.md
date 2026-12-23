@@ -153,7 +153,7 @@ CNP-urile care încep cu 7, 8 sau 9, atribuite străinilor, nu arată secolul na
 
 Scrie la **Domiciliu** adresa completă din actul de identitate. Adresa se tipărește pe fișe.
 
-Scrie la **Adresa unde locuiește** doar când lucrătorul locuiește în altă parte, de exemplu cu chirie în orașul unde lucrează. Nu se tipărește pe fișe, pentru că modelul fișei SSM are doar rubrica „Domiciliul” (HG 1425/2006, anexa 11). Lucrătorul vede această adresă în portal, la **Datele mele**.
+Scrie la **Adresa unde locuiește** doar când lucrătorul locuiește în altă parte, de exemplu cu chirie în orașul unde lucrează. Nu se tipărește pe fișe, pentru că modelul fișei SSM are doar rubrica „Domiciliul” (HG 1425/2006, anexa 11). Lucrătorul vede această adresă în portal, în **Contul meu**, la **Date personale**.
 
 ### Traseul de deplasare
 

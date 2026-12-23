@@ -23,7 +23,7 @@ sources:
   - apps/api/src/modules/work-accidents/documents.ts
   - apps/api/src/modules/work-accidents/fiam.ts
   - apps/api/src/modules/billing/store.ts
-  - apps/portal/src/features/my-data/provider-box.tsx
+  - apps/portal/src/components/ask-provider.tsx
 ---
 
 În **Organizație** › **Date firmă** scrii datele firmei tale de servicii SSM, nu pe ale clienților. Le văd toți membrii, dar le modifică doar adminii (vezi [Rolurile](/organizatie/echipa/#rolurile)).

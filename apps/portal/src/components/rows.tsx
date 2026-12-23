@@ -37,9 +37,10 @@ export function Rows({ testId, children }: { testId?: string; children: ReactNod
   );
 }
 
+export const rowLayout = 'flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left';
+
 // For the link or the button around a RowContent.
-export const rowClass =
-  'flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/50 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none focus-visible:ring-inset';
+export const rowClass = `${rowLayout} transition-colors hover:bg-muted/50 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none focus-visible:ring-inset`;
 
 export type Tone = 'muted' | 'warning' | 'danger';
 
@@ -51,23 +52,43 @@ const toneClasses: Record<Tone, string> = {
 
 export function RowContent({
   icon: Icon,
+  replayCopy,
   title,
   description,
+  value,
   state,
   trailing: Trailing = ChevronRight,
 }: {
   icon?: LucideIcon;
+  // Shows the title in session recordings, so never on a name or a personal value.
+  replayCopy?: boolean;
   title: string;
   description?: ReactNode;
+  value?: ReactNode;
   state?: { text: string; tone: Tone; testId?: string };
   trailing?: LucideIcon | null;
 }) {
+  const valueWraps = Boolean(value) && !description;
   return (
     <>
       {Icon && <Icon aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />}
-      <span className="grid min-w-0 flex-1 gap-0.5 wrap-anywhere">
-        <span className="font-medium">{title}</span>
-        {description && <span className="text-sm text-muted-foreground">{description}</span>}
+      <span
+        className={cn(
+          'flex min-w-0 flex-1 items-center gap-x-3 wrap-anywhere',
+          valueWraps && 'flex-wrap'
+        )}
+      >
+        <span className={cn('grid min-w-0 gap-0.5', !valueWraps && 'flex-1')}>
+          <span data-replay-copy={replayCopy || undefined} className="font-medium">
+            {title}
+          </span>
+          {description && <span className="text-sm text-muted-foreground">{description}</span>}
+        </span>
+        {value && (
+          <span className={cn('text-[0.9375rem]', valueWraps ? 'grow text-right' : 'shrink-0')}>
+            {value}
+          </span>
+        )}
       </span>
       {state && (
         <span

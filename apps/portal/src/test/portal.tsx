@@ -116,9 +116,9 @@ export function queryPending() {
   };
 }
 
-function queryFailure(status: number) {
+function queryFailure(status: number, data?: unknown) {
   return {
-    data: undefined,
+    data,
     error: new ApiHttpError(status, { error: 'forbidden', message: 'Forbidden.' }),
     isPending: false,
     isError: true,
@@ -149,8 +149,9 @@ export function mockPending(hook: QueryHook) {
   vi.mocked(hook).mockReturnValue(queryPending() as never);
 }
 
-export function mockFailure(hook: QueryHook, status: number) {
-  vi.mocked(hook).mockReturnValue(queryFailure(status) as never);
+// With data, a refresh that failed after an earlier read.
+export function mockFailure(hook: QueryHook, status: number, data?: unknown) {
+  vi.mocked(hook).mockReturnValue(queryFailure(status, data) as never);
 }
 
 type ReadySheet = PortalTrainingSheetsResponse['ssm'];

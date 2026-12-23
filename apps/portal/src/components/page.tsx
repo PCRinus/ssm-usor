@@ -1,6 +1,8 @@
 import { Trans } from '@lingui/react/macro';
 import { Button } from '@ssm-usor/ui/components/button';
 import { cn } from '@ssm-usor/ui/lib/utils';
+import { Link, type LinkProps } from '@tanstack/react-router';
+import { ArrowLeft } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 // viewport-fit=cover lets a landscape phone draw under its notch, so the gutters keep clear of it.
@@ -67,6 +69,47 @@ export function PageHeader({
         </p>
       )}
       {children}
+    </header>
+  );
+}
+
+export function BackHeader({
+  to,
+  backLabel,
+  replayCopy,
+  title,
+  description,
+  action,
+}: {
+  to: LinkProps['to'];
+  backLabel: string;
+  replayCopy?: boolean;
+  title: string;
+  description?: string;
+  action?: ReactNode;
+}) {
+  return (
+    <header className="flex items-center gap-3">
+      <Link
+        to={to}
+        activeOptions={{ exact: true }}
+        aria-label={backLabel}
+        className="grid size-11 shrink-0 place-items-center self-start rounded-md bg-secondary transition-colors hover:bg-secondary/70 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+      >
+        <ArrowLeft aria-hidden="true" className="size-5" />
+      </Link>
+      <div className="grid min-w-0 flex-1 gap-px wrap-anywhere">
+        <h1
+          data-replay-copy={replayCopy || undefined}
+          className="text-[1.3125rem] leading-tight font-semibold tracking-tight sm:text-3xl"
+        >
+          {title}
+        </h1>
+        {description && (
+          <p className="text-[0.9375rem] text-muted-foreground sm:text-base">{description}</p>
+        )}
+      </div>
+      {action}
     </header>
   );
 }
