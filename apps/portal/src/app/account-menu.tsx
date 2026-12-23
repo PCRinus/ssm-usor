@@ -38,17 +38,15 @@ export function AccountMenu({ participation }: { participation: Participation })
           aria-label={t`Contul tău: ${participation.fullName}, ${participation.clientName}`}
           className="flex min-w-0 items-center gap-2.5 rounded-full py-1 pr-2.5 pl-1 transition-colors hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none data-[state=open]:bg-muted"
         >
-          {/* A name that does not fit beside the places wraps to a second line, out of sight. */}
-          <span className="flex h-9 min-w-9 flex-wrap justify-end gap-x-2.5 overflow-hidden">
-            <span
-              aria-hidden="true"
-              className="grid size-9 shrink-0 place-items-center rounded-full bg-secondary text-[0.8125rem] font-semibold"
-            >
-              {initialsOf(participation.fullName)}
-            </span>
-            <span className="flex h-9 items-center text-[0.9375rem] font-semibold whitespace-nowrap">
-              {participation.fullName}
-            </span>
+          <span
+            aria-hidden="true"
+            className="grid size-9 shrink-0 place-items-center rounded-full bg-secondary text-[0.8125rem] font-semibold"
+          >
+            {initialsOf(participation.fullName)}
+          </span>
+          {/* Beside four places too little of a name fits to be worth reading. */}
+          <span className="hidden truncate text-[0.9375rem] font-semibold @min-[26rem]/header-end:block">
+            {participation.fullName}
           </span>
           <ChevronDown aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
         </DropdownMenuTrigger>

@@ -24,9 +24,13 @@ export function PrivacyNoticeText({ participation }: { participation: Participat
     <div data-testid="privacy-notice-text" className="grid gap-4 leading-relaxed">
       <p>
         {administrator ? (
-          <Trans>
-            Ai acces la portal pentru <strong>{clientName}</strong>.
-          </Trans>
+          <>
+            <Trans>
+              Ai acces la portal pentru <strong>{clientName}</strong>
+            </Trans>
+            {/* "S.R.L." already ends the sentence. */}
+            {clientName.endsWith('.') ? '' : '.'}
+          </>
         ) : (
           <Trans>
             <strong>{clientName}</strong> este angajatorul tău.

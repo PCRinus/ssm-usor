@@ -54,7 +54,7 @@ export function PortalHeader({ participation }: { participation: Participation }
             ))}
           </ul>
         </nav>
-        <div className="ml-auto flex min-w-0 items-center gap-3">
+        <div className="@container/header-end flex min-w-0 flex-1 items-center justify-end gap-3">
           <ThemePicker />
           <div className="hidden min-w-0 items-center gap-3 lg:flex">
             <ParticipantLanguagePicker participation={participation} />

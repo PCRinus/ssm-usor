@@ -869,6 +869,9 @@ describe('Declarația', { timeout: 20_000 }, () => {
       idDocumentIssuedOn: null,
     });
     await user.click(screen.getByTestId('statement-confirm'));
+    await atStep('identity');
+    await next(user);
+    expect(screen.getByText('Scrie seria cărții de identitate.')).toBeTruthy();
     const photo = new File([new Uint8Array([0xff, 0xd8, 0xff])], 'buletin.jpg', {
       type: 'image/jpeg',
     });
@@ -881,6 +884,7 @@ describe('Declarația', { timeout: 20_000 }, () => {
       'SPCLEP Cluj-Napoca'
     );
     expect(screen.getByTestId<HTMLInputElement>('statement-id-issued-on').value).toBe('2021-08-07');
+    expect(document.querySelector('[aria-invalid="true"]')).toBeNull();
     await user.clear(screen.getByTestId('statement-id-number'));
     await user.type(screen.getByTestId('statement-id-number'), '000322');
     expect(screen.getByTestId<HTMLInputElement>('statement-id-number').value).toBe('000322');
