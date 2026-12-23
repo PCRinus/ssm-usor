@@ -5,7 +5,6 @@ import type {
   MissingSheetData,
   ResponsiblePersonRole,
   SupplementaryTrainingReason,
-  TestGrade,
   TestState,
   TrainingDomain,
   TrainingPhase,
@@ -37,8 +36,9 @@ export const testStateMessages: Record<PortalTestState, MessageDescriptor> = {
   annual_due: msg`Anual scadent`,
 };
 
-export const testGradeMessages: Record<TestGrade, MessageDescriptor> = {
-  admis: msg`Admis`,
+export const testNameMessages: Record<KnowledgeTest, MessageDescriptor> = {
+  hiring: msg`Testul la angajare`,
+  annual: msg`Testul anual`,
 };
 
 // Whole titles rather than the test and the domain joined, which reads wrong in English.
@@ -46,12 +46,6 @@ const testTitleMessages = {
   'ssm.hiring': msg`Testul la angajare SSM`,
   'su.hiring': msg`Testul la angajare SU`,
   'su.annual': msg`Testul anual SU`,
-};
-
-const testAwaitingMessages = {
-  'ssm.hiring': msg`Testul la angajare SSM te așteaptă`,
-  'su.hiring': msg`Testul la angajare SU te așteaptă`,
-  'su.annual': msg`Testul anual SU este scadent`,
 };
 
 const testTodoMessages = {
@@ -66,9 +60,6 @@ const testKeyOf = (domain: TrainingDomain, test: KnowledgeTest) =>
 
 export const testTitleMessage = (domain: TrainingDomain, test: KnowledgeTest) =>
   testTitleMessages[testKeyOf(domain, test)];
-
-export const testAwaitingMessage = (domain: TrainingDomain, test: KnowledgeTest) =>
-  testAwaitingMessages[testKeyOf(domain, test)];
 
 export const testTodoMessage = (domain: TrainingDomain, test: KnowledgeTest) =>
   testTodoMessages[testKeyOf(domain, test)];

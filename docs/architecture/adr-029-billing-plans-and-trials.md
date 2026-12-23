@@ -645,7 +645,7 @@ Their button opens the tab, never the file. The archive holds workers' health da
 
 ### The employee's download in the portal
 
-**The card.** The portal's Datele mele page gains a card, „Documentele și datele tale”, in its side column, with a dark „Descarcă tot” button. On a phone it comes after the data cards.
+**The card.** The portal's Datele mele page gains a card, „Documentele și datele tale”, in its side column, with a dark „Descarcă tot” button. On a phone it comes after the data cards. Since 2026-12-22 it is a button on the Documente page ([ADR 022](adr-022-participants-and-the-portal.md#amendment-2026-12-22-a-place-for-the-documents)), with the worker's other files.
 
 Two other places were drawn and turned down:
 

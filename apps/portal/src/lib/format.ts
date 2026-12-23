@@ -5,13 +5,13 @@ const intlLocales: Record<string, string> = { ro: 'ro-RO', en: 'en-GB' };
 
 export const intlLocaleOf = (locale: string) => intlLocales[locale] ?? locale;
 
-export type DateStyle = 'long' | 'short';
+export type DateStyle = 'long' | 'short' | 'yearless';
 
 export function formatDate(isoDate: string, locale: string, style: DateStyle = 'long') {
   return new Intl.DateTimeFormat(intlLocaleOf(locale), {
     day: 'numeric',
-    month: style,
-    year: 'numeric',
+    month: style === 'short' ? 'short' : 'long',
+    ...(style !== 'yearless' && { year: 'numeric' }),
     timeZone: 'UTC',
   }).format(new Date(`${isoDate}T00:00:00Z`));
 }

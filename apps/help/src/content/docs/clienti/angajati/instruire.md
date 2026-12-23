@@ -37,7 +37,8 @@ sources:
   - apps/app/src/features/trainings/delete-training-dialog.tsx
   - apps/app/src/features/signatures/use-record-signatures.ts
   - apps/app/src/features/signatures/record-signatures.tsx
-  - apps/portal/src/features/training/training-records-list.tsx
+  - apps/portal/src/features/training/training-items.ts
+  - apps/portal/src/features/training/record-signatures.tsx
   - supabase/migrations/20261016210000_training_records.sql
   - supabase/migrations/20261017100000_training_interval_source.sql
   - supabase/migrations/20261112160000_paper_trainings_as_written.sql

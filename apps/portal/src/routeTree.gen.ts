@@ -14,6 +14,7 @@ import { Route as SignInRouteImport } from './routes/sign-in';
 import { Route as ParticipantPortalRouteImport } from './routes/_participant/_portal';
 import { Route as ParticipantAlegeRouteImport } from './routes/_participant/alege';
 import { Route as ParticipantPortalIndexRouteImport } from './routes/_participant/_portal/index';
+import { Route as ParticipantPortalDocumenteRouteImport } from './routes/_participant/_portal/documente';
 import { Route as ParticipantPortalInformareRouteImport } from './routes/_participant/_portal/informare';
 import { Route as ParticipantPortalSemneazaRouteImport } from './routes/_participant/_portal/semneaza';
 import { Route as ParticipantPortalAngajatiIndexRouteImport } from './routes/_participant/_portal/angajati/index';
@@ -26,6 +27,7 @@ import { Route as ParticipantPortalContulMeuLaLoculDeMuncaRouteImport } from './
 import { Route as ParticipantPortalContulMeuTraseulDeDeplasareRouteImport } from './routes/_participant/_portal/contul-meu/traseul-de-deplasare';
 import { Route as ParticipantPortalDeclaratiiStatementIdRouteImport } from './routes/_participant/_portal/declaratii.$statementId';
 import { Route as ParticipantPortalInstruiriIndexRouteImport } from './routes/_participant/_portal/instruiri/index';
+import { Route as ParticipantPortalInstruiriRecordIdRouteImport } from './routes/_participant/_portal/instruiri/$recordId';
 import { Route as ParticipantPortalInstruiriTestDomainTestRouteImport } from './routes/_participant/_portal/instruiri/test.$domain.$test';
 
 const ParticipantRoute = ParticipantRouteImport.update({
@@ -51,6 +53,12 @@ const ParticipantPortalIndexRoute = ParticipantPortalIndexRouteImport.update({
   path: '/',
   getParentRoute: () => ParticipantPortalRoute,
 } as any);
+const ParticipantPortalDocumenteRoute =
+  ParticipantPortalDocumenteRouteImport.update({
+    id: '/documente',
+    path: '/documente',
+    getParentRoute: () => ParticipantPortalRoute,
+  } as any);
 const ParticipantPortalInformareRoute =
   ParticipantPortalInformareRouteImport.update({
     id: '/informare',
@@ -123,6 +131,12 @@ const ParticipantPortalInstruiriIndexRoute =
     path: '/instruiri/',
     getParentRoute: () => ParticipantPortalRoute,
   } as any);
+const ParticipantPortalInstruiriRecordIdRoute =
+  ParticipantPortalInstruiriRecordIdRouteImport.update({
+    id: '/instruiri/$recordId',
+    path: '/instruiri/$recordId',
+    getParentRoute: () => ParticipantPortalRoute,
+  } as any);
 const ParticipantPortalInstruiriTestDomainTestRoute =
   ParticipantPortalInstruiriTestDomainTestRouteImport.update({
     id: '/instruiri/test/$domain/$test',
@@ -134,6 +148,7 @@ export interface FileRoutesByFullPath {
   '/': typeof ParticipantPortalIndexRoute;
   '/sign-in': typeof SignInRoute;
   '/alege': typeof ParticipantAlegeRoute;
+  '/documente': typeof ParticipantPortalDocumenteRoute;
   '/informare': typeof ParticipantPortalInformareRoute;
   '/semneaza': typeof ParticipantPortalSemneazaRoute;
   '/angajati/$employeeId': typeof ParticipantPortalAngajatiEmployeeIdRoute;
@@ -143,6 +158,7 @@ export interface FileRoutesByFullPath {
   '/contul-meu/la-locul-de-munca': typeof ParticipantPortalContulMeuLaLoculDeMuncaRoute;
   '/contul-meu/traseul-de-deplasare': typeof ParticipantPortalContulMeuTraseulDeDeplasareRoute;
   '/declaratii/$statementId': typeof ParticipantPortalDeclaratiiStatementIdRoute;
+  '/instruiri/$recordId': typeof ParticipantPortalInstruiriRecordIdRoute;
   '/angajati/': typeof ParticipantPortalAngajatiIndexRoute;
   '/contul-meu/': typeof ParticipantPortalContulMeuIndexRoute;
   '/instruiri/': typeof ParticipantPortalInstruiriIndexRoute;
@@ -152,6 +168,7 @@ export interface FileRoutesByTo {
   '/': typeof ParticipantPortalIndexRoute;
   '/sign-in': typeof SignInRoute;
   '/alege': typeof ParticipantAlegeRoute;
+  '/documente': typeof ParticipantPortalDocumenteRoute;
   '/informare': typeof ParticipantPortalInformareRoute;
   '/semneaza': typeof ParticipantPortalSemneazaRoute;
   '/angajati/$employeeId': typeof ParticipantPortalAngajatiEmployeeIdRoute;
@@ -161,6 +178,7 @@ export interface FileRoutesByTo {
   '/contul-meu/la-locul-de-munca': typeof ParticipantPortalContulMeuLaLoculDeMuncaRoute;
   '/contul-meu/traseul-de-deplasare': typeof ParticipantPortalContulMeuTraseulDeDeplasareRoute;
   '/declaratii/$statementId': typeof ParticipantPortalDeclaratiiStatementIdRoute;
+  '/instruiri/$recordId': typeof ParticipantPortalInstruiriRecordIdRoute;
   '/angajati': typeof ParticipantPortalAngajatiIndexRoute;
   '/contul-meu': typeof ParticipantPortalContulMeuIndexRoute;
   '/instruiri': typeof ParticipantPortalInstruiriIndexRoute;
@@ -172,6 +190,7 @@ export interface FileRoutesById {
   '/sign-in': typeof SignInRoute;
   '/_participant/_portal': typeof ParticipantPortalRouteWithChildren;
   '/_participant/alege': typeof ParticipantAlegeRoute;
+  '/_participant/_portal/documente': typeof ParticipantPortalDocumenteRoute;
   '/_participant/_portal/informare': typeof ParticipantPortalInformareRoute;
   '/_participant/_portal/semneaza': typeof ParticipantPortalSemneazaRoute;
   '/_participant/_portal/': typeof ParticipantPortalIndexRoute;
@@ -182,6 +201,7 @@ export interface FileRoutesById {
   '/_participant/_portal/contul-meu/la-locul-de-munca': typeof ParticipantPortalContulMeuLaLoculDeMuncaRoute;
   '/_participant/_portal/contul-meu/traseul-de-deplasare': typeof ParticipantPortalContulMeuTraseulDeDeplasareRoute;
   '/_participant/_portal/declaratii/$statementId': typeof ParticipantPortalDeclaratiiStatementIdRoute;
+  '/_participant/_portal/instruiri/$recordId': typeof ParticipantPortalInstruiriRecordIdRoute;
   '/_participant/_portal/angajati/': typeof ParticipantPortalAngajatiIndexRoute;
   '/_participant/_portal/contul-meu/': typeof ParticipantPortalContulMeuIndexRoute;
   '/_participant/_portal/instruiri/': typeof ParticipantPortalInstruiriIndexRoute;
@@ -193,6 +213,7 @@ export interface FileRouteTypes {
     | '/'
     | '/sign-in'
     | '/alege'
+    | '/documente'
     | '/informare'
     | '/semneaza'
     | '/angajati/$employeeId'
@@ -202,6 +223,7 @@ export interface FileRouteTypes {
     | '/contul-meu/la-locul-de-munca'
     | '/contul-meu/traseul-de-deplasare'
     | '/declaratii/$statementId'
+    | '/instruiri/$recordId'
     | '/angajati/'
     | '/contul-meu/'
     | '/instruiri/'
@@ -211,6 +233,7 @@ export interface FileRouteTypes {
     | '/'
     | '/sign-in'
     | '/alege'
+    | '/documente'
     | '/informare'
     | '/semneaza'
     | '/angajati/$employeeId'
@@ -220,6 +243,7 @@ export interface FileRouteTypes {
     | '/contul-meu/la-locul-de-munca'
     | '/contul-meu/traseul-de-deplasare'
     | '/declaratii/$statementId'
+    | '/instruiri/$recordId'
     | '/angajati'
     | '/contul-meu'
     | '/instruiri'
@@ -230,6 +254,7 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/_participant/_portal'
     | '/_participant/alege'
+    | '/_participant/_portal/documente'
     | '/_participant/_portal/informare'
     | '/_participant/_portal/semneaza'
     | '/_participant/_portal/'
@@ -240,6 +265,7 @@ export interface FileRouteTypes {
     | '/_participant/_portal/contul-meu/la-locul-de-munca'
     | '/_participant/_portal/contul-meu/traseul-de-deplasare'
     | '/_participant/_portal/declaratii/$statementId'
+    | '/_participant/_portal/instruiri/$recordId'
     | '/_participant/_portal/angajati/'
     | '/_participant/_portal/contul-meu/'
     | '/_participant/_portal/instruiri/'
@@ -286,6 +312,13 @@ declare module '@tanstack/react-router' {
       path: '/';
       fullPath: '/';
       preLoaderRoute: typeof ParticipantPortalIndexRouteImport;
+      parentRoute: typeof ParticipantPortalRoute;
+    };
+    '/_participant/_portal/documente': {
+      id: '/_participant/_portal/documente';
+      path: '/documente';
+      fullPath: '/documente';
+      preLoaderRoute: typeof ParticipantPortalDocumenteRouteImport;
       parentRoute: typeof ParticipantPortalRoute;
     };
     '/_participant/_portal/informare': {
@@ -372,6 +405,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ParticipantPortalInstruiriIndexRouteImport;
       parentRoute: typeof ParticipantPortalRoute;
     };
+    '/_participant/_portal/instruiri/$recordId': {
+      id: '/_participant/_portal/instruiri/$recordId';
+      path: '/instruiri/$recordId';
+      fullPath: '/instruiri/$recordId';
+      preLoaderRoute: typeof ParticipantPortalInstruiriRecordIdRouteImport;
+      parentRoute: typeof ParticipantPortalRoute;
+    };
     '/_participant/_portal/instruiri/test/$domain/$test': {
       id: '/_participant/_portal/instruiri/test/$domain/$test';
       path: '/instruiri/test/$domain/$test';
@@ -383,6 +423,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface ParticipantPortalRouteChildren {
+  ParticipantPortalDocumenteRoute: typeof ParticipantPortalDocumenteRoute;
   ParticipantPortalInformareRoute: typeof ParticipantPortalInformareRoute;
   ParticipantPortalSemneazaRoute: typeof ParticipantPortalSemneazaRoute;
   ParticipantPortalIndexRoute: typeof ParticipantPortalIndexRoute;
@@ -393,6 +434,7 @@ interface ParticipantPortalRouteChildren {
   ParticipantPortalContulMeuLaLoculDeMuncaRoute: typeof ParticipantPortalContulMeuLaLoculDeMuncaRoute;
   ParticipantPortalContulMeuTraseulDeDeplasareRoute: typeof ParticipantPortalContulMeuTraseulDeDeplasareRoute;
   ParticipantPortalDeclaratiiStatementIdRoute: typeof ParticipantPortalDeclaratiiStatementIdRoute;
+  ParticipantPortalInstruiriRecordIdRoute: typeof ParticipantPortalInstruiriRecordIdRoute;
   ParticipantPortalAngajatiIndexRoute: typeof ParticipantPortalAngajatiIndexRoute;
   ParticipantPortalContulMeuIndexRoute: typeof ParticipantPortalContulMeuIndexRoute;
   ParticipantPortalInstruiriIndexRoute: typeof ParticipantPortalInstruiriIndexRoute;
@@ -400,6 +442,7 @@ interface ParticipantPortalRouteChildren {
 }
 
 const ParticipantPortalRouteChildren: ParticipantPortalRouteChildren = {
+  ParticipantPortalDocumenteRoute: ParticipantPortalDocumenteRoute,
   ParticipantPortalInformareRoute: ParticipantPortalInformareRoute,
   ParticipantPortalSemneazaRoute: ParticipantPortalSemneazaRoute,
   ParticipantPortalIndexRoute: ParticipantPortalIndexRoute,
@@ -417,6 +460,8 @@ const ParticipantPortalRouteChildren: ParticipantPortalRouteChildren = {
     ParticipantPortalContulMeuTraseulDeDeplasareRoute,
   ParticipantPortalDeclaratiiStatementIdRoute:
     ParticipantPortalDeclaratiiStatementIdRoute,
+  ParticipantPortalInstruiriRecordIdRoute:
+    ParticipantPortalInstruiriRecordIdRoute,
   ParticipantPortalAngajatiIndexRoute: ParticipantPortalAngajatiIndexRoute,
   ParticipantPortalContulMeuIndexRoute: ParticipantPortalContulMeuIndexRoute,
   ParticipantPortalInstruiriIndexRoute: ParticipantPortalInstruiriIndexRoute,

@@ -101,13 +101,12 @@ test('an employee with an awaiting hiring test reads the study card, answers ten
   );
 
   await page.getByTestId('test-result-trainings').click();
-  await expect(page.getByTestId('training-test-state-ssm')).toHaveText('Promovat');
-  await expect(page.getByTestId('training-test-result')).toContainText('Testul la angajare SSM');
-  await expect(page.getByTestId('training-test-result')).toContainText('Admis');
-  await expect(page.getByTestId('training-test-open-ssm')).toHaveCount(0);
-  const sheet = page.getByTestId('training-test-sheet');
-  await expect(sheet).toContainText('Fișa de test');
-  await expect(sheet.getByTestId('training-test-sheet-open')).toBeVisible();
+  const row = page.getByTestId('training-item').filter({ hasText: 'test' });
+  await expect(row).toHaveCount(1);
+  await expect(row).toContainText(
+    sheets ? 'Fișa de test la angajare SSM' : 'Testul la angajare SSM'
+  );
+  await expect(row).toContainText(sheets ? 'De semnat' : 'promovat');
 
   await openPlace(page, 'home');
   await expect(page.getByTestId('home-todo')).toBeVisible();
@@ -116,16 +115,13 @@ test('an employee with an awaiting hiring test reads the study card, answers ten
 
   await expect(page.getByTestId('home-sign')).toContainText('o fișă de test');
 
-  await openPlace(page, 'instruiri');
-  await expect(page.getByTestId('training-test-sheet-slots')).toHaveAttribute(
-    'data-trainee',
-    'pending'
-  );
-  await expect(page.getByTestId('training-test-sheet-sign-hint')).toContainText(
-    'Fișa de test așteaptă semnătura ta, la Semnături.'
-  );
-  await page.getByTestId('training-test-sheet-sign').click();
-  await expect(page).toHaveURL(/\/semneaza$/);
+  await openPlace(page, 'documente');
+  const sheet = page.getByTestId('documents-test-sheet');
+  await expect(sheet).toContainText('De semnat');
+  await expect(sheet).toHaveAttribute('href', /\/files\/download\?/);
+
+  await openPlace(page, 'home');
+  await page.getByTestId('home-sign').click();
   await expect(
     page.getByTestId('signing-item').filter({ hasText: 'Fișa de test la angajare SSM' })
   ).toHaveCount(1);

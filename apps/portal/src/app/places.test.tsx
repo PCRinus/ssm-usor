@@ -7,16 +7,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   getPortalEmployeeTrainingSheetLink,
-  getPortalTrainingSheet,
   useGetPortalEmployeeData,
   useGetPortalEmployeeTrainingSheets,
   useGetPortalMe,
   useGetPortalSigningAgreementState,
-  useGetPortalTrainingSheets,
   useListPortalClientEmployees,
   useListPortalEmployeeTrainingRecords,
   useListPortalResponsiblePersons,
-  useListPortalTrainingRecords,
 } from '@/api/generated/api';
 import { portalReplay } from '@/app/observability/posthog';
 import { chooseTheme } from '@/features/theme/theme';
@@ -32,7 +29,6 @@ import {
   participation,
   portalMe,
   readySheets,
-  recordSlot,
   stubEmployeePortal,
   testStatus,
   trainingRecords,
@@ -222,225 +218,6 @@ describe('Acasă', () => {
     expect(await screen.findByTestId('portal-home')).toBeTruthy();
     expect(screen.queryByTestId('responsible-persons')).toBeNull();
     expect(useListPortalResponsiblePersons).not.toHaveBeenCalled();
-  });
-});
-
-describe('Instruiri', () => {
-  it('lists the records newest first by year, with phase, material, trainer and duration', async () => {
-    mockQuery(
-      useListPortalTrainingRecords,
-      trainingRecords({
-        items: [
-          ...trainingRecords().items,
-          {
-            ...trainingRecords().items[0]!,
-            id: '6f0c3e43-0c1b-4f4b-8a1e-0000000000a3',
-            phase: 'workplace',
-            heldOn: '2025-07-01',
-            durationMinutes: 61,
-            admission: { admittedOn: '2025-07-01', name: 'Radu Stan', jobTitle: 'Șef' },
-          },
-        ],
-      })
-    );
-    mountPortal(signedIn(), '/instruiri');
-
-    const records = await screen.findAllByTestId('training-record');
-    expect(records).toHaveLength(3);
-    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
-      'Fișele tale',
-      'Testele tale',
-      '2026',
-      '2025',
-    ]);
-    expect(records[0]!.textContent).toContain('12 sept. 2026');
-    expect(records[0]!.textContent).toContain('Instruire periodică');
-    expect(records[0]!.textContent).toContain(
-      'Instructor Radu Stan, Șef de atelier. 1 oră și 30 de minute.'
-    );
-    expect(within(records[1]!).getByTestId('training-record-domain').textContent).toBe('SU');
-    expect(records[1]!.textContent).toContain('8 ore.');
-    expect(records[2]!.textContent).toContain('Instruire la locul de muncă, admis la lucru');
-    expect(records[2]!.textContent).toContain('1 oră și 1 minut.');
-  });
-
-  it('says which slots are signed, electronically by the day in Romania or on paper', async () => {
-    const [first, second] = trainingRecords().items;
-    mockQuery(
-      useListPortalTrainingRecords,
-      trainingRecords({
-        items: [
-          {
-            ...first!,
-            verifier: { name: 'Maria Ionescu', jobTitle: 'Inspector SSM' },
-            admission: { admittedOn: '2026-09-12', name: 'Radu Stan', jobTitle: 'Șef' },
-            slots: [
-              recordSlot('trainee', {
-                state: 'signed',
-                signedAt: '2026-10-17T22:30:00.000Z',
-                signerName: 'Pop Ana',
-              }),
-              recordSlot('trainer', {
-                state: 'signed',
-                signedAt: '2026-10-18T07:00:00.000Z',
-                signerName: 'Radu Stan',
-                signerJobTitle: 'Șef de atelier',
-              }),
-              recordSlot('verifier', {
-                state: 'paper',
-                signedAt: '2026-10-16T09:00:00.000Z',
-                signerName: 'Maria Ionescu',
-                signerJobTitle: 'Inspector SSM',
-              }),
-              recordSlot('admitter', { state: 'void' }),
-            ],
-          },
-          second!,
-        ],
-      })
-    );
-    mountPortal(signedIn(), '/instruiri');
-
-    const records = await screen.findAllByTestId('training-record');
-    expect(
-      within(records[0]!)
-        .getAllByTestId('training-record-signed')
-        .map((line) => line.textContent)
-    ).toEqual([
-      'Semnat electronic pe 18 oct. 2026 (instruit, instructor).',
-      'Semnat pe hârtie (verificator).',
-    ]);
-    expect(within(records[1]!).queryByTestId('training-record-signed')).toBeNull();
-  });
-
-  it('says in words what a training from the paper sheet does not write', async () => {
-    const [first] = trainingRecords().items;
-    mockQuery(
-      useListPortalTrainingRecords,
-      trainingRecords({
-        items: [
-          {
-            ...first!,
-            source: 'paper',
-            slots: [],
-            durationMinutes: null,
-            material: null,
-            trainer: { name: null, jobTitle: null },
-          },
-        ],
-      })
-    );
-    mountPortal(signedIn(), '/instruiri');
-
-    const [record] = await screen.findAllByTestId('training-record');
-    expect(within(record!).getByTestId('training-material-text').textContent).toBe(
-      'Material necompletat pe fișă'
-    );
-    expect(record!.textContent).toContain(
-      'Instructor: nume neînscris pe fișă. Durata necompletată pe fișă.'
-    );
-  });
-
-  it('says a training from the paper sheet was transcribed and signed there', async () => {
-    const [first, second] = trainingRecords().items;
-    mockQuery(
-      useListPortalTrainingRecords,
-      trainingRecords({ items: [{ ...first!, source: 'paper', slots: [] }, second!] })
-    );
-    mountPortal(signedIn(), '/instruiri');
-
-    const records = await screen.findAllByTestId('training-record');
-    expect(within(records[0]!).getByTestId('training-record-paper').textContent).toBe(
-      'Transcrisă de pe fișă. Semnată pe hârtie.'
-    );
-    expect(within(records[0]!).queryByTestId('training-record-signed')).toBeNull();
-    expect(within(records[1]!).queryByTestId('training-record-paper')).toBeNull();
-  });
-
-  it('counts the records of a ready sheet and says when it was last updated', async () => {
-    mountPortal(signedIn(), '/instruiri');
-    expect((await screen.findByTestId('training-sheet-ssm')).textContent).toContain(
-      '1 instruire, actualizată 12\u00a0sept.\u00a02026'
-    );
-  });
-
-  it('says a sheet without a training of its domain comes with the first one', async () => {
-    mockQuery(
-      useListPortalTrainingRecords,
-      trainingRecords({ items: [trainingRecords().items[0]!] })
-    );
-    mountPortal(signedIn(), '/instruiri');
-
-    expect((await screen.findByTestId('training-sheet-su-untrained')).textContent).toBe(
-      'Se întocmește după prima instruire SU.'
-    );
-    expect(screen.queryByTestId('training-sheet-su-open')).toBeNull();
-    expect(screen.getByTestId('training-sheet-ssm-open')).toBeTruthy();
-  });
-
-  it('says when no training is recorded yet', async () => {
-    mockQuery(useListPortalTrainingRecords, trainingRecords({ items: [] }));
-    mountPortal(signedIn(), '/instruiri');
-    expect((await screen.findByTestId('training-records-empty')).textContent).toBe(
-      'Nicio instruire înregistrată încă.'
-    );
-  });
-
-  it('says what a sheet that is not ready lacks, for the specialist to fill', async () => {
-    mockQuery(useGetPortalTrainingSheets, {
-      ssm: {
-        ready: false,
-        missing: ['employee.commute_route', 'employee.workplace'],
-        stored: false,
-        sequences: [],
-        versions: {},
-      },
-      su: {
-        ready: false,
-        missing: ['employee.workplace'],
-        stored: false,
-        sequences: [],
-        versions: {},
-      },
-    });
-    mountPortal(signedIn(), '/instruiri');
-
-    expect((await screen.findByTestId('training-sheet-ssm-missing')).textContent).toBe(
-      'Fișa nu poate fi întocmită încă: lipsesc traseul de deplasare și punctul de lucru; spune-i specialistului.'
-    );
-    expect(screen.getByTestId('training-sheet-su-missing').textContent).toBe(
-      'Fișa nu poate fi întocmită încă: lipsește punctul de lucru; spune-i specialistului.'
-    );
-    expect(screen.queryByTestId('training-sheet-ssm-open')).toBeNull();
-  });
-
-  it('opens a ready sheet as a PDF in a tab opened before the request', async () => {
-    const tab = {
-      document: { write: vi.fn(), close: vi.fn(), title: '' },
-      location: { replace: vi.fn() },
-      close: vi.fn(),
-    };
-    const open = vi.spyOn(window, 'open').mockReturnValue(tab as never);
-    URL.createObjectURL = vi.fn(() => 'blob:sheet');
-    URL.revokeObjectURL = vi.fn();
-    vi.mocked(getPortalTrainingSheet).mockResolvedValue(new Blob(['%PDF']));
-    mountPortal(signedIn(), '/instruiri');
-
-    await userEvent.click(await screen.findByTestId('training-sheet-su-open'));
-
-    expect(open).toHaveBeenCalledWith('', '_blank');
-    expect(getPortalTrainingSheet).toHaveBeenCalledWith(
-      participation().participantId,
-      'su',
-      undefined,
-      expect.objectContaining({ baseUrl: 'http://localhost:8787' })
-    );
-    expect(tab.document.title).toBe('Fișa individuală SU');
-    expect(tab.document.write).toHaveBeenCalledWith(
-      expect.stringContaining('>Se pregătește fișa…</p>')
-    );
-    expect(tab.location.replace).toHaveBeenCalledWith('blob:sheet');
-    open.mockRestore();
   });
 });
 

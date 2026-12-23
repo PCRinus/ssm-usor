@@ -39,6 +39,7 @@ import {
   invalidateSigningQueries,
   type SigningItem,
   signingLimit,
+  unsettledAgreement,
   useSigningItems,
 } from './signing-items';
 import { itemFailureMessages } from './signing-messages';
@@ -70,9 +71,11 @@ const signedAnything = (result: SignSessionResponse) =>
 
 export function SigningPage({
   agreementOnly,
+  recordOnly,
   agreementsOnly,
 }: {
   agreementOnly?: string;
+  recordOnly?: string;
   agreementsOnly?: boolean;
 }) {
   const participation = useParticipation();
@@ -87,6 +90,7 @@ export function SigningPage({
         <ChooseStep
           participation={participation}
           agreementOnly={agreementOnly}
+          recordOnly={recordOnly}
           agreementsOnly={agreementsOnly}
           initialChoice={step.choice}
           onSent={(session, items) =>
@@ -146,9 +150,21 @@ function StepHeader({ step }: { step: Step['kind'] }) {
 function startingChoice(
   items: SigningItem[],
   agreementOnly: string | undefined,
+  recordOnly: string | undefined,
   agreementsOnly: boolean | undefined
 ) {
-  if (agreementOnly) return defaultChoice(items, new Set([agreementKey(agreementOnly)]));
+  if (agreementOnly !== undefined)
+    return defaultChoice(items, new Set([agreementKey(agreementOnly)]));
+  if (recordOnly !== undefined) {
+    return defaultChoice(
+      items.filter(
+        (item) =>
+          item.kind === 'request' &&
+          item.request.slot === 'trainee' &&
+          item.request.record?.id === recordOnly
+      )
+    );
+  }
   if (agreementsOnly) {
     return defaultChoice(items.filter((item) => item.kind === 'agreement'));
   }
@@ -158,12 +174,14 @@ function startingChoice(
 function ChooseStep({
   participation,
   agreementOnly,
+  recordOnly,
   agreementsOnly,
   initialChoice,
   onSent,
 }: {
   participation: Participation;
   agreementOnly?: string;
+  recordOnly?: string;
   agreementsOnly?: boolean;
   // What the signer chose before, kept when they come back; items no longer listed fall out.
   initialChoice: ReadonlySet<string> | null;
@@ -196,7 +214,7 @@ function ChooseStep({
     );
   }
 
-  const chosen = choice ?? startingChoice(items, agreementOnly, agreementsOnly);
+  const chosen = choice ?? startingChoice(items, agreementOnly, recordOnly, agreementsOnly);
   const selected = items.filter((item) => chosen.has(item.key));
   const overLimit = selected.length > signingLimit;
   const toggle = (key: string) => {
@@ -220,7 +238,8 @@ function ChooseStep({
       (item) =>
         item.kind === 'request' &&
         item.request.record !== null &&
-        item.request.employee.id === participation.employeeId
+        item.request.employee.id === participation.employeeId &&
+        unsettledAgreement(item.request)
     );
 
   async function send(event: FormEvent<HTMLFormElement>) {

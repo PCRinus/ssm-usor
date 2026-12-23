@@ -35,7 +35,7 @@ export function useOwnSheetAccess(participantId: string) {
         queryKey: getGetPortalTrainingSheetsQueryKey(participantId),
       }),
   };
-  return { access, failed: sheets.isError };
+  return { access, isPending: sheets.isPending, refetch: () => void sheets.refetch() };
 }
 
 export function useEmployeeSheetAccess(participantId: string, employeeId: string) {

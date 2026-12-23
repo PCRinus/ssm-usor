@@ -8,7 +8,7 @@ export function FileLinkButton(
   const { t } = useLingui();
   return (
     <SharedFileLinkButton
-      retryTitle={t`Linkul nu s-a putut pregăti. Apasă ca să încerci din nou.`}
+      retryTitle={t`Nu am putut pregăti documentul. Apasă ca să încerci din nou.`}
       {...props}
     />
   );
