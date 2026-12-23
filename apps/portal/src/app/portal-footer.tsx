@@ -17,7 +17,7 @@ export function PortalFooter({ participation }: { participation: Participation }
       <div
         className={cn(
           pageColumn,
-          'flex flex-col gap-3 py-5 text-[0.8125rem] text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:gap-6'
+          'flex flex-col gap-3 py-5 text-[0.8125rem] text-muted-foreground sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-6'
         )}
       >
         <p>

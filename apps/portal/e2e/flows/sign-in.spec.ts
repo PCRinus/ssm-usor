@@ -7,6 +7,7 @@ import {
   createProvider,
   expectOpenPlace,
   inviteByEmail,
+  isDesktop,
   lastSignInCode,
   openPlace,
   refuseAnalytics,
@@ -124,7 +125,8 @@ test('a participant reads the portal in English and goes back to Romanian on Con
   const account = page.getByTestId('account-page');
   const settings = account.getByRole('heading', { level: 2 }).nth(1);
   await expect(settings).toHaveText('Settings');
-  await page.getByTestId('account-language').getByTestId('language').click();
+  const picker = isDesktop(page) ? page.getByRole('banner') : page.getByTestId('account-language');
+  await picker.getByTestId('language').click();
   await page.getByTestId('language-ro').click();
   await expect(settings).toHaveText('Setări');
   await expect(page.locator('html')).toHaveAttribute('lang', 'ro');

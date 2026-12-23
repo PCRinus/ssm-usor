@@ -270,14 +270,33 @@ export async function signIn(page: Page, email: string) {
 
 type Place = 'home' | 'instruiri' | 'documente' | 'angajati' | 'account';
 
+export const isDesktop = (page: Page) => page.viewportSize()!.width >= 1024;
+
 export async function openPlace(page: Page, place: Place) {
-  await page.getByTestId('menu').click();
-  await page.getByTestId(`menu-${place}`).click();
-  // A tap while the panel still slides out counts as one outside it, and closes it again.
-  await expect(page.getByTestId('menu-panel')).toHaveCount(0);
+  if (!isDesktop(page)) {
+    await page.getByTestId('menu').click();
+    await page.getByTestId(`menu-${place}`).click();
+    // A tap while the panel still slides out counts as one outside it, and closes it again.
+    await expect(page.getByTestId('menu-panel')).toHaveCount(0);
+  } else if (place === 'account') {
+    await chooseInAccountMenu(page, 'account');
+  } else {
+    await page.getByTestId(`place-${place}`).click();
+  }
 }
 
-export async function expectOpenPlace(page: Page, place: Place) {
+export async function chooseInAccountMenu(page: Page, item: 'account' | 'switch' | 'sign-out') {
+  await page.getByTestId('account-menu').click();
+  await page.getByTestId(`account-menu-${item}`).click();
+  // A click while the menu still closes only closes it.
+  await expect(page.getByTestId(`account-menu-${item}`)).toHaveCount(0);
+}
+
+export async function expectOpenPlace(page: Page, place: Exclude<Place, 'account'>) {
+  if (isDesktop(page)) {
+    await expect(page.getByTestId(`place-${place}`)).toHaveAttribute('aria-current', 'page');
+    return;
+  }
   await page.getByTestId('menu').click();
   await expect(page.getByTestId(`menu-${place}`)).toHaveAttribute('aria-current', 'page');
   await page.keyboard.press('Escape');

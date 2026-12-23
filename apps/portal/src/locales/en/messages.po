@@ -2567,11 +2567,11 @@ msgid "semnezi ca verificator"
 msgstr "you sign as the verifier"
 
 #: src/features/work-accidents/statement-privacy-notice.tsx
-msgid "Semnezi declarația cu un cod primit pe e-mail sau prin SMS. După semnare declarația nu se mai schimbă: dacă trebuie corectată, specialistul o anulează și îți cere una nouă. Angajatorul păstrează declarația semnată în arhiva lui."
+msgid "Semnezi declarația cu un cod primit pe email sau prin SMS. După semnare declarația nu se mai schimbă: dacă trebuie corectată, specialistul o anulează și îți cere una nouă. Angajatorul păstrează declarația semnată în arhiva lui."
 msgstr "You sign the statement with a code sent by email or text message. Once signed, the statement no longer changes: if it needs correcting, the specialist voids it and asks you for a new one. Your employer keeps the signed statement in its archive."
 
 #: src/features/work-accidents/statement-privacy-notice.tsx
-msgid "Semnezi declarația cu un cod primit pe e-mail sau prin SMS. După semnare declarația nu se mai schimbă: dacă trebuie corectată, specialistul o anulează și îți cere una nouă. Declarația semnată intră în dosarul cercetării, pe care angajatorul îl păstrează în arhiva lui."
+msgid "Semnezi declarația cu un cod primit pe email sau prin SMS. După semnare declarația nu se mai schimbă: dacă trebuie corectată, specialistul o anulează și îți cere una nouă. Declarația semnată intră în dosarul cercetării, pe care angajatorul îl păstrează în arhiva lui."
 msgstr "You sign the statement with a code sent by email or SMS. Once signed, the statement no longer changes: if it needs correcting, the specialist voids it and asks you for a new one. The signed statement goes into the investigation file, which the employer keeps in its archive."
 
 #: src/features/signing/signing-page.tsx

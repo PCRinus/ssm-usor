@@ -63,7 +63,7 @@ export function AgreementPdfButton({
     <div className="grid gap-1.5">
       <Button
         type="button"
-        variant="outline"
+        variant="ghost"
         data-replay-copy
         data-testid="agreement-pdf"
         className="h-11 w-fit"

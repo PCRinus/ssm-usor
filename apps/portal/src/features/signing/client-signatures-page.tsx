@@ -162,10 +162,6 @@ function AgreementRow({
         </span>
       </span>
       <span className="flex flex-wrap gap-2">
-        <AgreementPdfButton
-          participantId={participation.participantId}
-          employeeId={item.employee.id}
-        />
         {item.awaitingEmployer && (
           <Button asChild variant={signVariant} className="h-11 px-4">
             <Link
@@ -178,6 +174,10 @@ function AgreementRow({
             </Link>
           </Button>
         )}
+        <AgreementPdfButton
+          participantId={participation.participantId}
+          employeeId={item.employee.id}
+        />
       </span>
     </li>
   );

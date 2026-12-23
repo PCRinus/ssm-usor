@@ -392,6 +392,10 @@ read from the mailbox. `sign-in.spec.ts` follows an employee through their place
 responsible persons), _Lucrători_ and one worker's trainings and sheets. It shares port 8797
 with the app's flows, so run the two one after the other.
 
+Every flow runs twice: as `phone` (390 × 844, touch) and as `desktop` (1440 × 900), and
+`desktop.spec.ts` runs only at the second, for what a mouse, a keyboard and the wide layout do.
+Add `--project=phone` or `--project=desktop` to run one of them.
+
 `signing.spec.ts` has an employee sign their agreement and a training with one code, read from
 the mailbox, and the client administrator countersign the agreement. Signing needs
 `GOTENBERG_URL`, `SIGNER_URL` and the three `SIGNING_*` values exported in the shell, as the

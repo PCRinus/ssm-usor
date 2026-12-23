@@ -48,7 +48,8 @@ export function useFormatNames() {
     const others = t({
       message: plural(more, { one: 'încă unul', few: 'încă #', other: 'încă #' }),
     });
-    return conjunction([...names.slice(0, namesShown), others]);
+    // A narrow line would otherwise leave the number alone on the next one.
+    return conjunction([...names.slice(0, namesShown), others.replaceAll(' ', '\u00a0')]);
   };
 }
 
