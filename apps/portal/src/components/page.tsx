@@ -11,31 +11,19 @@ export const pageColumn =
 
 export const cardClass = 'rounded-xl border bg-card';
 
-export function Page({
-  testId,
-  className,
-  children,
-}: {
-  testId: string;
-  className?: string;
-  children: ReactNode;
-}) {
+export function Page({ testId, children }: { testId: string; children: ReactNode }) {
   return (
     <main
       data-testid={testId}
-      className={cn(
-        pageColumn,
-        'flex flex-col gap-6 pt-6 pb-8 sm:gap-8 sm:pt-10 sm:pb-14',
-        className
-      )}
+      className={cn(pageColumn, 'flex flex-col gap-6 pt-6 pb-8 sm:gap-8 sm:pt-10 sm:pb-14')}
     >
       {children}
     </main>
   );
 }
 
-export function PageGrid({ className, children }: { className?: string; children: ReactNode }) {
-  return <div className={cn('grid items-start gap-6 lg:grid-cols-12', className)}>{children}</div>;
+export function PageGrid({ children }: { children: ReactNode }) {
+  return <div className="grid items-start gap-6 lg:grid-cols-12">{children}</div>;
 }
 
 export function PageHeader({

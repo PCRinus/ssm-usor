@@ -7,7 +7,6 @@ import { DocumentRow, OpeningFailure, OpeningTrigger } from '@/components/docume
 import { Rows } from '@/components/rows';
 import type { DocumentOpening } from '@/components/use-preview';
 import { useMissingSheetDataSentence } from '@/features/training/missing-sheet-data';
-import { signedSheet } from '@/features/training/signed-sheet';
 import {
   type SheetAccess,
   useSheetOpening,
@@ -53,6 +52,8 @@ function TrainingSheetRow({ domain, trainings, access }: SheetOfDomain & { acces
         other: '# de instruiri',
       }),
     });
+  // A sheet is stored at its first electronic signature, so a stored one holds one.
+  const signed = sheet.stored && files > 0;
   const kept =
     files > 1
       ? t({
@@ -62,7 +63,7 @@ function TrainingSheetRow({ domain, trainings, access }: SheetOfDomain & { acces
             other: 'în # de fișiere',
           }),
         })
-      : signedSheet(sheet) && t`semnată electronic`;
+      : signed && t`semnată electronic`;
   const description = opening
     ? [count, kept].filter(Boolean).join(', ')
     : [

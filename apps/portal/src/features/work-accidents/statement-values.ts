@@ -8,6 +8,7 @@ import {
 } from '@ssm-usor/contracts';
 
 import type { PortalStatementDraft, PortalStatementResponseStatement } from '@/api/generated/api';
+import { intlLocaleOf } from '@/lib/format';
 
 export type PortalStatement = PortalStatementResponseStatement;
 export type IdDocumentType = 'ci' | 'passport' | 'residence_permit';
@@ -315,7 +316,7 @@ export const isEmptyDraft = (statement: PortalStatement) => {
 };
 
 export const eventDayOf = (instant: string, locale: string) =>
-  new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : 'ro-RO', {
+  new Intl.DateTimeFormat(intlLocaleOf(locale), {
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',
@@ -323,7 +324,7 @@ export const eventDayOf = (instant: string, locale: string) =>
   }).format(new Date(instant));
 
 export const eventTimeOf = (instant: string, locale: string) =>
-  new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : 'ro-RO', {
+  new Intl.DateTimeFormat(intlLocaleOf(locale), {
     hour: '2-digit',
     minute: '2-digit',
     timeZone: 'Europe/Bucharest',

@@ -1,7 +1,8 @@
 import { useLingui } from '@lingui/react/macro';
 
+import { useTrainingTitle } from '@/features/training/training-items';
 import { romanianDayOf } from '@/lib/format';
-import { testSheetTitleMessage, trainingDomainMessages, trainingPhaseMessages } from '@/lib/labels';
+import { testSheetTitleMessage } from '@/lib/labels';
 
 import type { PortalSignatureRequest, SigningItem } from './signing-items';
 
@@ -15,14 +16,11 @@ export const documentCountOf = (items: SigningItem[]) =>
 
 // The API's `label` is Romanian; it names the document only when neither payload came.
 export function useRequestDocument() {
-  const { t, i18n } = useLingui();
+  const { i18n } = useLingui();
+  const trainingTitle = useTrainingTitle();
   return (request: PortalSignatureRequest): { title: string; day: string } => {
     const { record, testSheet } = request;
-    if (record) {
-      const phase = i18n._(trainingPhaseMessages[record.phase]);
-      const domain = i18n._(trainingDomainMessages[record.domain]);
-      return { title: t`${phase} ${domain}`, day: record.heldOn };
-    }
+    if (record) return { title: trainingTitle(record), day: record.heldOn };
     if (testSheet) {
       return {
         title: i18n._(testSheetTitleMessage(testSheet.domain, testSheet.test)),

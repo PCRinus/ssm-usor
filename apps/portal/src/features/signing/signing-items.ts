@@ -18,7 +18,7 @@ import { useApiRequest } from '@/lib/request';
 
 export type PortalSignatureRequest = PortalSignatureRequestsResponse['items'][number];
 type AwaitedAgreement = PortalSigningAgreementsResponse['items'][number];
-export type OwnAgreement = SigningAgreementResponse['agreement'];
+type OwnAgreement = SigningAgreementResponse['agreement'];
 
 export type AgreementItem = { kind: 'agreement'; key: string; employeeId: string } & (
   | { party: 'employee' }

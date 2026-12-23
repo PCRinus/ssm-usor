@@ -147,7 +147,7 @@ msgstr "{other}: {title}"
 msgid "{others, plural, one {{first} și încă un rol} few {{first} și încă # roluri} other {{first} și încă # de roluri}}"
 msgstr "{others, plural, one {{first} and one more role} other {{first} and # more roles}}"
 
-#: src/features/signing/request-document.ts
+#: src/features/training/training-items.ts
 msgid "{phase} {domain}"
 msgstr "{phase}, {domain}"
 
@@ -864,7 +864,7 @@ msgstr "The code comes by SMS, and SMS go only to Romanian numbers (+40)."
 
 #: src/features/auth/sign-in-address.ts
 msgid "Codurile prin SMS pleacă doar spre numere din România (+40). Intră cu adresa de email la care ai primit invitația sau spune-i specialistului SSM să-ți adauge una."
-msgstr "Codes by SMS go only to Romanian numbers (+40). Sign in with the email address your invitation came to, or ask your SSM specialist to add one."
+msgstr "Codes by SMS go only to Romanian numbers (+40). Sign in with the email address your invitation came to, or ask your work safety specialist to add one."
 
 #: src/features/work-accidents/statement-fields.tsx
 msgid "Completează această rubrică."
@@ -1266,15 +1266,15 @@ msgstr "Test sheet"
 
 #: src/lib/labels.ts
 msgid "Fișa de test anual SU"
-msgstr "Annual SU test sheet"
+msgstr "Annual emergency (SU) test sheet"
 
 #: src/lib/labels.ts
 msgid "Fișa de test la angajare SSM"
-msgstr "SSM hiring test sheet"
+msgstr "Work safety (SSM) test sheet, at hiring"
 
 #: src/lib/labels.ts
 msgid "Fișa de test la angajare SU"
-msgstr "SU hiring test sheet"
+msgstr "Emergency (SU) test sheet, at hiring"
 
 #: src/features/tests/test-result.tsx
 msgid "Fișa de test nu e gata încă. O găsești la Documente."
@@ -1458,7 +1458,7 @@ msgstr "Only the SSM Ușor team sees the recordings. We never use them to evalua
 
 #: src/features/tests/study-card.tsx
 msgid "Instrucțiunile proprii SU nu sunt emise încă; le găsești aici după ce le emite specialistul."
-msgstr "The company's own SU instructions are not issued yet; you will find them here once the specialist issues them."
+msgstr "The company's own emergency (SU) instructions are not issued yet; you will find them here once the specialist issues them."
 
 #: src/features/signing/signing-messages.ts
 msgid "instructor"
@@ -1469,7 +1469,7 @@ msgstr "trainer"
 #: src/features/training/record-signatures.tsx
 #: src/features/training/training-table.tsx
 msgid "Instructor"
-msgstr "Instructor"
+msgstr "Trainer"
 
 #: src/lib/labels.ts
 msgid "Instruire introductiv-generală"
@@ -1961,7 +1961,7 @@ msgstr "Do not allow"
 
 #: src/features/auth/sign-in-page.tsx
 msgid "Nu primești nimic? Cere-i specialistului SSM invitația pe email."
-msgstr "Nothing arrives? Ask the safety specialist for an invitation by email."
+msgstr "Nothing arrives? Ask your work safety specialist for an invitation by email."
 
 #: src/features/signing/leave-signing-dialog.tsx
 msgid "Nu s-a semnat încă nimic cu acest cod. Când te întorci, ceri un cod nou."
@@ -2186,7 +2186,7 @@ msgstr "Father's first name"
 #: src/app/portal-footer.tsx
 #: src/features/participation/participation-picker.tsx
 msgid "Prestator SSM: {0}"
-msgstr "SSM provider: {0}"
+msgstr "Work safety provider: {0}"
 
 #: src/lib/labels.ts
 msgid "Prim ajutor"
@@ -2194,7 +2194,7 @@ msgstr "First aid"
 
 #: src/features/signing/signing-page.tsx
 msgid "Prin ele, lucrătorii acceptă să semneze în portal. Tu semnezi ca angajator."
-msgstr "With them, workers agree to sign in the portal. You sign as the employer."
+msgstr "With them, employees agree to sign in the portal. You sign as the employer."
 
 #: src/features/documents/accident-rows.tsx
 msgid "Procesul-verbal de cercetare"
@@ -2620,15 +2620,15 @@ msgstr "The specialist must first add an email or a phone for you, where you rec
 
 #: src/features/signing/sms-refusal-notice.tsx
 msgid "Spune-i specialistului SSM de la {organizationName}"
-msgstr "Tell your SSM specialist at {organizationName}"
+msgstr "Tell your work safety specialist at {organizationName}"
 
 #: src/features/my-data/my-data-section.tsx
 msgid "Spune-i specialistului SSM: {name}"
-msgstr "Tell the SSM specialist: {name}"
+msgstr "Tell your work safety specialist: {name}"
 
 #: src/features/signing/sms-refusal-notice.tsx
 msgid "Spune-i specialistului SSM."
-msgstr "Tell your SSM specialist."
+msgstr "Tell your work safety specialist."
 
 #: src/features/employees/employees-table.tsx
 #: src/lib/labels.ts
@@ -2678,15 +2678,15 @@ msgstr "Are your details correct?"
 
 #: src/lib/labels.ts
 msgid "Susține testul anual SU"
-msgstr "Take the annual SU test"
+msgstr "Take the annual emergency (SU) test"
 
 #: src/lib/labels.ts
 msgid "Susține testul la angajare SSM"
-msgstr "Take the SSM hiring test"
+msgstr "Take the work safety (SSM) test at hiring"
 
 #: src/lib/labels.ts
 msgid "Susține testul la angajare SU"
-msgstr "Take the SU hiring test"
+msgstr "Take the emergency (SU) test at hiring"
 
 #: src/features/training/use-training-status-row.ts
 msgid "Termen: {day}"
@@ -2722,7 +2722,7 @@ msgstr "Annual test"
 
 #: src/lib/labels.ts
 msgid "Testul anual SU"
-msgstr "Annual SU test"
+msgstr "Annual emergency (SU) test"
 
 #: src/lib/labels.ts
 msgid "Testul la angajare"
@@ -2730,11 +2730,11 @@ msgstr "Hiring test"
 
 #: src/lib/labels.ts
 msgid "Testul la angajare SSM"
-msgstr "SSM hiring test"
+msgstr "Work safety (SSM) test at hiring"
 
 #: src/lib/labels.ts
 msgid "Testul la angajare SU"
-msgstr "SU hiring test"
+msgstr "Emergency (SU) test at hiring"
 
 #: src/features/tests/study-card.tsx
 msgid "Testul nu are explicații pe scurt."

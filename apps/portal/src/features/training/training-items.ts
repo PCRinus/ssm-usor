@@ -79,9 +79,12 @@ export function pageOf(item: TrainingItem) {
 }
 
 export function useTrainingTitle() {
-  const { i18n } = useLingui();
-  return ({ phase, domain }: TrainingRecord) =>
-    `${i18n._(trainingPhaseMessages[phase])} ${i18n._(trainingDomainMessages[domain])}`;
+  const { t, i18n } = useLingui();
+  return (record: Pick<TrainingRecord, 'phase' | 'domain'>) => {
+    const phase = i18n._(trainingPhaseMessages[record.phase]);
+    const domain = i18n._(trainingDomainMessages[record.domain]);
+    return t`${phase} ${domain}`;
+  };
 }
 
 export function useRecordDay() {

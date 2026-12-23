@@ -423,26 +423,32 @@ export const createPortalSigningSession: RouteHandler<
   );
 };
 
-const databaseReasons: Record<string, SigningItemFailureReason> = {
-  request_not_pending: 'request_not_pending',
-  signer_not_addressed: 'request_not_pending',
-  signer_not_of_client: 'signer_not_of_client',
-  signer_not_of_organization: 'signer_not_of_client',
-  agreement_not_awaiting: 'agreement_not_awaiting',
-  agreement_signer_not_party: 'agreement_not_awaiting',
-  client_archived: 'client_archived',
-};
+const databaseReasons = new Map<string, SigningItemFailureReason>([
+  ['request_not_pending', 'request_not_pending'],
+  ['signer_not_addressed', 'request_not_pending'],
+  ['signer_not_of_client', 'signer_not_of_client'],
+  ['signer_not_of_organization', 'signer_not_of_client'],
+  ['agreement_not_awaiting', 'agreement_not_awaiting'],
+  ['agreement_signer_not_party', 'agreement_not_awaiting'],
+  ['client_archived', 'client_archived'],
+]);
 
 const failureReasonOf = (error: unknown): SigningItemFailureReason => {
   // The document engine's refusal to draw an agreement up without the representative.
-  if (error instanceof Error && error.name === 'SigningAgreementDataError') {
-    return 'missing_document_data';
-  }
-  const reason = error instanceof ApiError ? error.reason : undefined;
+  const dataMissing = error instanceof Error && error.name === 'SigningAgreementDataError';
+  const reason = dataMissing
+    ? 'missing_document_data'
+    : error instanceof ApiError
+      ? error.reason
+      : undefined;
   const known =
-    (reason && databaseReasons[reason]) ??
+    (reason && databaseReasons.get(reason)) ??
     signingItemFailureReasons.find((each) => each === reason);
-  if (known) return known;
+  if (known) {
+    // The portal tells the signer only what they can act on, and several refusals share one answer.
+    console.warn({ event: 'signing_item_failed', reason });
+    return known;
+  }
   console.error(
     `A signing session item failed: ${error instanceof Error ? `${error.name} ${error.message}` : 'unknown'}`
   );

@@ -147,7 +147,7 @@ msgstr "{other}: {title}"
 msgid "{others, plural, one {{first} și încă un rol} few {{first} și încă # roluri} other {{first} și încă # de roluri}}"
 msgstr "{others, plural, one {{first} și încă un rol} few {{first} și încă # roluri} other {{first} și încă # de roluri}}"
 
-#: src/features/signing/request-document.ts
+#: src/features/training/training-items.ts
 msgid "{phase} {domain}"
 msgstr "{phase} {domain}"
 
