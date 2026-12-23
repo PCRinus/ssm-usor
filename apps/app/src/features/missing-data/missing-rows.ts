@@ -473,7 +473,7 @@ export const documentMissingData: Record<
   'fire.instructions': {
     place: 'jobPositions',
     label: 'Instrucțiunile specifice SU ale posturilor',
-    detail: 'Fiecare post aplică instrucțiuni specifice SU sau nu are nevoie de ele.',
+    detail: 'Fiecare post are nevoie de cel puțin o instrucțiune specifică SU.',
     target: ({ clientId }) => to.positions(clientId),
   },
   'documents.fire_own_instructions': {
@@ -509,13 +509,13 @@ const decisionRows: Record<
   instructions: {
     code: 'positions.instructions',
     section: 'instrucțiuni',
-    detail: 'Instrucțiunile specifice ale postului, sau că nu are nevoie de ele.',
+    detail: 'Cel puțin o instrucțiune specifică SSM.',
     hash: positionSections.instructions,
   },
   fire_instructions: {
     code: 'fire.instructions',
     section: 'instrucțiuni SU',
-    detail: 'Instrucțiunile specifice SU ale postului, sau că nu are nevoie de ele.',
+    detail: 'Cel puțin o instrucțiune specifică SU.',
     hash: positionSections.fireInstructions,
   },
 };
