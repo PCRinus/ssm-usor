@@ -73,7 +73,7 @@ Opțiunea **Se prelungește automat, pe aceeași durată** decide ce scrie în c
 - **Bifată**: contractul se prelungește pe perioade egale. Oricare dintre părți poate opri prelungirea în scris, cu cel puțin 30 de zile înainte de expirare. Aplicația nu îți amintește de acest termen.
 - **Debifată**: la expirare, contractul poate fi prelungit numai prin act adițional semnat de ambele părți. Aplicația îți arată când [se apropie sfârșitul](#sfârșitul-contractului).
 
-Aplicația ține cont de datele din **Detaliile contractului**, nu de textul lui. Dacă schimbi în editor numărul, data sau durata, schimbă-le și acolo.
+Aplicația ține cont de datele din **Detaliile contractului**, nu de textul lui. Dacă schimbi în editor numărul, datele, durata sau prelungirea, schimbă-le și acolo.
 
 ## Ce verifici în ciornă
 
@@ -96,10 +96,12 @@ Schimbă clauzele care nu se potrivesc cu ce ai negociat. Șablonul prevede:
 - denunțarea de către oricare dintre părți, cu un preaviz scris de 30 de zile;
 - interdicția ca firma să încheie cu alt prestator un contract cu același obiect.
 
+Dacă nu oferi servicii SU, șterge clauzele despre ele.
+
 Păstrează activitățile de prevenire și protecție și clauza privind litigiile, cerute de lege. Completează ce nu acoperă șablonul:
 
-- **colaborarea**: dacă firma are lucrători desemnați, serviciu intern sau alt serviciu extern, scrie cum colaborați și ce face fiecare serviciu extern (HG 1425/2006, art. 33 alin. (1));
-- **accidentele de muncă**: scrie cine le înregistrează. Contractul de servicii dintre doi angajatori trebuie să spună cine răspunde de comunicarea, cercetarea și înregistrarea lor (HG 1425/2006, art. 175).
+- **colaborarea**: dacă firma are lucrători desemnați, serviciu intern sau alt serviciu extern, scrie cum colaborați și ce face fiecare serviciu extern (HG 1425/2006, art. 33 alin. (1)). Adaptează atunci și interdicția de mai sus;
+- **accidentele de muncă**: scrie cine le înregistrează. Contractul dintre doi angajatori trebuie să spună cine răspunde de comunicarea, cercetarea și înregistrarea lor (HG 1425/2006, art. 175).
 
 Contractul are ca anexe copii ale certificatului de abilitare și ale certificatului de cadru tehnic PSI. Trimite-le separat, pentru că emailul conține doar contractul.
 
@@ -118,14 +120,13 @@ Dacă firma ta este autorizată de ISU să îndeplinească atribuții de cadru t
 
 Fiecare link este valabil 60 de zile de la trimiterea emailului. Dacă trimiți din nou aceeași revizie, funcționează și linkul vechi, și cel nou. Până când confirmi exemplarul, clientul îl poate înlocui prin link.
 
-Linkul nu mai primește fișiere mai devreme dacă:
+Linkul se închide mai devreme dacă:
 
 - există un exemplar confirmat sau atașat de un admin;
 - ai emis o revizie nouă a contractului;
-- clientul sau oferta este în arhivă;
-- clientul a încercat de 20 de ori să încarce un fișier.
+- clientul sau oferta este în arhivă.
 
-Dacă linkul a expirat sau s-au terminat încercările, apasă **Trimite din nou…**. Clientul primește un link nou.
+Un link primește cel mult 20 de încărcări. Dacă le-a atins sau a expirat, apasă **Trimite din nou…**. Clientul primește un link nou.
 
 ## Schimbarea unui contract emis
 
@@ -144,7 +145,7 @@ După emitere, contractul revine la starea **Emis**. Trimite-l din nou, pentru c
 
 Șablonul prevede că un contract semnat se modifică numai prin act adițional semnat de ambele părți. Aplicația nu generează actul: scrie-l separat și păstrează-l în [Alte documente](/clienti/fisiere/#alte-documente). La un client, bifează **Doar pentru admini**, altfel îl vede toată echipa.
 
-În aplicație, o firmă are un singur contract. Dacă închei altul, salvează exemplarul semnat vechi înainte de emitere și încarcă-l în **Alte documente**, tot **Doar pentru admini**. După emitere nu îl mai poți deschide.
+În aplicație, o firmă are un singur contract. Dacă închei altul, salvează exemplarul semnat vechi înainte de emitere și încarcă-l în **Alte documente**, tot **Doar pentru admini**. După emitere nu îl mai poți deschide din aplicație.
 
 ## Sfârșitul contractului
 
@@ -154,7 +155,7 @@ Dacă părțile vor să continue:
 
 1. Semnează cu clientul un act adițional, făcut în afara aplicației.
 2. Încarcă-l în **Alte documente**, marcat **Doar pentru admini**.
-3. În **Detaliile contractului**, păstrează data de la **Începe la** și scrie la **Durata, în luni** durata totală. De exemplu, un contract de 12 luni prelungit cu 6 are 18.
+3. În **Detaliile contractului**, păstrează data de la **Începe la** și scrie la **Durata, în luni** durata totală. De exemplu, un contract de 12 luni prelungit cu 6 are 18. Durata maximă este de 120.
 4. Verifică dacă data de sfârșit este cea din actul adițional.
 
 Raportul ITM ține cont de aceleași date (vezi [Clienții din raport](/organizatie/raport-itm/#clienții-din-raport)).
@@ -165,7 +166,7 @@ Dacă nu mai lucrați împreună, [arhivează clientul](/clienti/#arhivarea-unui
 
 Dacă ai deja un contract semnat cu firma, nu îl genera din nou:
 
-1. Completează și salvează **Detaliile contractului**. **Se prelungește automat, pe aceeași durată** este bifată de la început: debifeaz-o dacă nu se potrivește.
+1. Completează și salvează **Detaliile contractului**. **Se prelungește automat, pe aceeași durată** este bifată de la început. Las-o bifată la un contract pe durată nedeterminată.
 2. Încarcă contractul în **Alte documente**, marcat **Doar pentru admini**.
 
 Datele salvate contează pentru [sfârșitul contractului](#sfârșitul-contractului) și pentru raportul ITM. Starea nu devine **Semnat**, pentru că ea arată doar contractul generat în aplicație.
