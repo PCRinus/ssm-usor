@@ -1,6 +1,6 @@
 ---
 title: 'Temperaturi extreme la locul de muncă: măsuri și program'
-description: 'Caniculă sau temperaturi scăzute (ger): pragurile de +37 °C și -20 °C, apă, ceai, pauze, program redus, plata timpului nelucrat și amenda.'
+description: 'Măsuri O.U.G. nr. 99/2000 pe caniculă și temperaturi scăzute extreme: pragurile de +37 °C și -20 °C, apă, ceai, pauze, program redus și amendă.'
 lede: Afli ce le ceri clienților tăi la caniculă și la ger, cine stabilește măsurile și ce urmează când ele nu pot fi asigurate.
 topics: [ssm]
 published: 2026-12-08
@@ -34,7 +34,7 @@ Contează temperatura aerului de afară. Ea este extremă în două situații (a
 - **depășește +37 °C** sau poate fi echivalată cu acest nivel din cauza umidității mari;
 - **scade sub -20 °C** sau poate fi echivalată cu acest nivel din cauza vântului intens.
 
-Regulile se pot aplica deci și sub 37 de grade, dacă umiditatea e mare. Iarna, un vânt puternic poate avea același efect chiar dacă termometrul nu a coborât sub -20 °C.
+Regulile se pot aplica deci și sub 37 de grade, dacă umiditatea e mare. Iarna, vântul puternic are același efect chiar peste -20 °C.
 
 Te bazezi pe datele oficiale: ordonanța spune că temperaturile sunt monitorizate și certificate de Institutul Național de Meteorologie și Hidrologie și transmise de centrele lui regionale (art. 1 alin. 3). Institutul anunță prin mass-media locală zonele afectate, valorile și prognoza. Cât timp limitele sunt depășite, repetă anunțul **din 6 în 6 ore** (art. 2).
 
@@ -48,7 +48,7 @@ Angajatorul trebuie să ia măsuri ca microclimatul de la locul de muncă să r�
 - dacă nu funcționează un CSSM, le stabilește angajatorul împreună cu reprezentanții sindicatelor sau, după caz, cu reprezentanții aleși ai salariaților;
 - în instituțiile și unitățile finanțate din fonduri bugetare și extrabugetare, le stabilesc ordonatorii de credite, respectiv conducătorii instituțiilor.
 
-Personalul cu atribuții în domeniul protecției muncii poate propune măsuri de protecție. Angajatorul le discută și le adoptă de comun acord cu reprezentanții sindicatelor sau, după caz, cu reprezentanții aleși ai salariaților (art. 7 alin. 2 din norme). Vino cu o propunere scrisă, care pornește de la munca de acolo: ce activități cer efort fizic, unde se pot odihni oamenii, ce are deja clientul.
+Personalul cu atribuții în domeniul protecției muncii poate propune măsuri de protecție. Angajatorul le discută și le adoptă de comun acord cu reprezentanții sindicatelor sau, după caz, cu reprezentanții aleși ai salariaților (art. 7 alin. 2 din norme). Vino cu o propunere scrisă, pornită din munca lor: ce activități cer efort fizic, unde se odihnesc oamenii, ce are deja clientul.
 
 ## Ce trebuie să asigure angajatorul pe caniculă
 
@@ -67,7 +67,7 @@ Pentru sănătatea angajaților, mai trebuie cel puțin (art. 4 lit. B):
 
 Calculează cu clientul câtă apă îi trebuie înainte să vină căldura. Pentru o echipă de 10 oameni înseamnă 20–40 de litri pe schimb. Vedeți și cum ajunge apa la fiecare punct de lucru și unde se face pauza.
 
-## Temperaturi scăzute: ce primesc pe ger cei care lucrează afară
+## Ce primesc la temperaturi scăzute extreme cei care lucrează afară
 
 Pe ger, adică la temperaturi scăzute extreme, măsurile minime îi privesc pe salariații **care lucrează în aer liber**. Angajatorul trebuie să le asigure cel puțin (art. 5):
 
@@ -118,7 +118,7 @@ Salariații cu afecțiuni care contraindică munca la temperaturi extreme sunt t
 
 Încălcarea art. 8, cel cu măsurile medicale, se sancționează cu amendă **de la 1.500 lei la 2.500 lei**, dacă fapta nu este infracțiune. Organele de control ale Inspecției Muncii constată contravenția și aplică amenda (art. 10).
 
-Verifică întâi controalele medicale, primul ajutor, transportul și ce s-a făcut pentru salariații care au cerut alt loc de muncă sau program redus.
+Verifică întâi dacă sunt la zi controalele medicale, cum merg primul ajutor și transportul și ce s-a făcut pentru salariații care au cerut alt loc de muncă ori program redus.
 
 ## Ce pregătești înainte de următoarea alertă
 

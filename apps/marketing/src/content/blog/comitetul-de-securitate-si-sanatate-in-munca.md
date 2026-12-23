@@ -1,6 +1,6 @@
 ---
 title: 'Comitetul de securitate și sănătate în muncă: ghid CSSM'
-description: 'Comitet SSM: legislația îl cere de la 50 de lucrători. Vezi componența, ședința trimestrială, ce ajunge la ITM în 10 zile și ce amendă se aplică.'
+description: 'Comitet SSM: legislația îl cere de la 50 de lucrători. Afli componența, cum decurge ședința trimestrială, termenul de 10 zile la ITM și amenda.'
 lede: Vezi cine intră în comitet, cum pregătești o ședință, de la convocare la procesul-verbal, și ce documente se trimit la inspectorat.
 topics: [ssm]
 published: 2026-11-20
@@ -23,9 +23,9 @@ image:
   sourceUrl: https://pixabay.com/photos/job-office-team-business-internet-5382501/
 ---
 
-Clientul tău a ajuns la 50 de lucrători, așa că legislația SSM îi cere un comitet de securitate și sănătate în muncă (comitet SSM sau CSSM). Începe cu membrii și secretarul, apoi pregătește decizia de numire, regulamentul și calendarul ședințelor.
+Clientul tău a ajuns la 50 de lucrători, așa că legislația îi cere un comitet de securitate și sănătate în muncă (CSSM). Începe cu membrii și secretarul, apoi pregătește decizia de numire, regulamentul și calendarul ședințelor.
 
-## De la câți lucrători este obligatoriu comitetul SSM (CSSM)?
+## De la câți lucrători cere legislația un comitet SSM (CSSM)?
 
 Normele metodologice aprobate prin H.G. nr. 1425/2006 cer un comitet în unitățile cu **cel puțin 50 de lucrători**, inclusiv în cele cu capital străin care lucrează pe teritoriul României (art. 57 alin. 1).
 
@@ -91,7 +91,7 @@ La ședință:
 
 - Trebuie să fie prezenți cel puțin **jumătate plus unu** dintre membri (art. 66 alin. 5).
 - Comitetul hotărăște cu votul a cel puțin **două treimi din membrii prezenți** (art. 66 alin. 6). Cu șase membri în sală, ai nevoie de patru voturi.
-- Secretarul încheie procesul-verbal, pe care îl semnează toți membrii (art. 66 alin. 4). Roagă-l să strângă semnăturile celor prezenți la final și pe ale absenților înainte să trimită copia la ITM.
+- Secretarul încheie procesul-verbal, pe care îl semnează toți membrii (art. 66 alin. 4). Roagă-l să strângă la final semnăturile celor prezenți și pe ale absenților, înainte să trimită copia la ITM.
 
 După ședință, secretarul afișează copii ale procesului-verbal la loc vizibil și trimite una la ITM în **10 zile de la data întrunirii** (art. 66 alin. 7–8).
 
