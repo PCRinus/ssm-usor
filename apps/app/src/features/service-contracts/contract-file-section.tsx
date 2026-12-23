@@ -139,6 +139,7 @@ export function ContractFileSection({
       <SectionCard
         data-testid="contract-document-card"
         title="Contractul"
+        help="contract.ciorna"
         description={
           <span data-testid={document ? 'contract-state' : 'contract-none'}>
             {!document
@@ -509,6 +510,10 @@ export function ContractFileSection({
           onClose={() => setConfirming(null)}
         >
           {confirmations[confirming].text}
+          {(confirming === 'issue' || confirming === 'issueUnfilled') &&
+            document?.issued &&
+            (document.issued.hasSignedCopy || document.issued.receivedCopy) &&
+            ` După emitere nu mai poți deschide exemplarul semnat al reviziei ${document.issued.revision}. Ca să îl păstrezi, salvează-l înainte.`}
         </ConfirmDialog>
       )}
     </>

@@ -218,6 +218,11 @@ describe('the service contract of a lead', () => {
       '52'
     );
     expect(within(form).getByText(/^Propus după ultimul contract/)).toBeTruthy();
+    expect(
+      screen
+        .getByTestId('contract-document-card')
+        .querySelector('[data-help-topic="contract.ciorna"]')
+    ).toBeTruthy();
     expect(screen.getByTestId('contract-generate')).toHaveProperty('disabled', true);
     expect(screen.queryByTestId('contract-missing')).toBeNull();
 
@@ -727,6 +732,39 @@ describe('the signed copy', () => {
     expect(await screen.findByText('Exemplarul semnat a fost eliminat.')).toBeTruthy();
     expect(requestsTo(`/documents/${documentId}/signed-copy`, 'DELETE')).toHaveLength(1);
   });
+
+  it.each([
+    ['confirmed', { hasSignedCopy: true }, true],
+    ['received', { receivedCopy: { uploadedAt: '2026-09-22T09:00:00+00:00' } }, true],
+    ['absent', {}, false],
+  ] as const)(
+    'warns before a new revision that hides a signed copy: %s',
+    async (_, copy, warns) => {
+      mockApi({
+        get: () =>
+          Response.json(
+            state({
+              document: contractDocument({
+                draft: revision({ revision: 2 }),
+                issued: revision({
+                  status: 'issued',
+                  issuedAt: '2026-09-21T11:00:00+00:00',
+                  hasPdf: true,
+                  ...copy,
+                }),
+              }),
+            })
+          ),
+      });
+      mount();
+      await userEvent.setup().click(await screen.findByTestId('contract-issue'));
+      expect(
+        (await screen.findByTestId('contract-action-dialog')).textContent?.includes(
+          'nu mai poți deschide exemplarul semnat al reviziei 1'
+        )
+      ).toBe(warns);
+    }
+  );
 
   it('is not offered before the contract is issued', async () => {
     mockApi({ get: () => Response.json(state({ document: contractDocument() })) });

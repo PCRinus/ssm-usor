@@ -31,7 +31,7 @@ O invitație expirată nu mai ține un loc. Dacă o retrimiți, ocupă din nou u
 ## Rolurile
 
 - **Specialist**: lucrează cu clienții și cu lucrătorii lor.
-- **Admin**: are acces la tot ce face un specialist. În plus, gestionează echipa, datele firmei, abilitările, abonamentul, raportul ITM și exportul de date.
+- **Admin**: are acces la tot ce face un specialist. În plus, gestionează ofertele, contractele de prestări servicii, echipa, datele firmei, abilitările, abonamentul, raportul ITM și exportul de date.
 
 Adminul schimbă oricând rolul unui coleg din meniul rândului, cu **Schimbă rolul în admin** sau **Schimbă rolul în specialist**. **Elimină din organizație** îi retrage colegului accesul la organizație, dar contul lui și datele introduse rămân.
 

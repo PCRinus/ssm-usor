@@ -66,6 +66,7 @@ const clientAreas = [
   { label: 'Documentație SSM', directory: 'documente-ssm' },
   { label: 'Documentație SU', directory: 'documente-su' },
   { label: 'Planuri de evacuare', directory: 'planuri-de-evacuare' },
+  { label: 'Contract', directory: 'contract' },
   { label: 'Fișiere', directory: 'fisiere' },
 ];
 
