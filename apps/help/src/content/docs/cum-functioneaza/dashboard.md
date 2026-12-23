@@ -100,11 +100,11 @@ Documentele pot cere și alte date, de exemplu evaluările de risc. Le vezi cân
 
 ## Cifre care diferă de alte pagini
 
-- **Instruiri depășite**: un lucrător cu instruirea depășită și la SSM, și la SU se numără de două ori în fraza de sub titlu. Pe **Clienți**, coloana [**Instruire**](/clienti/#lista-clienților) îl numără o singură dată și îi adaugă pe cei neinstruiți.
-- **Documente de emis**: rândul deschide toți clienții, ordonați după **Documentație SSM**. Un client cu documentația **Emisă** poate avea și o ciornă nouă, pentru că acolo contează [versiunea emisă](/clienti/#documentația-ssm-și-su).
-- **Documente de actualizat**: cifra adună documentele SSM și SU. Dacă sunt din ambele, rândul deschide lista SSM. Pe celelalte le găsești în **Legislație**, la **SU de actualizat**.
-- **Așteptăm de la lucrători**: se numără fiecare semnătură, pe instruiri și pe teste, iar lista deschisă arată lucrătorii. Se numără și semnăturile foștilor lucrători: în **Lucrători**, deschide **Foști**, apoi alege **Necesită atenție** › **Semnături în așteptare**.
-- **Teste de susținut**: se numără lucrătorii cu testul la angajare de dat, o singură dată și când au de dat și testul SSM, și testul SU. Pentru testul anual SU, filtrează **Lucrători** după **Testare** › **Anual scadent**.
+- **Instruiri depășite**: un lucrător depășit și la SSM, și la SU se numără de două ori în fraza de sub titlu. Pe **Clienți**, coloana [**Instruire**](/clienti/#lista-clienților) îl numără o singură dată și îi adaugă pe cei neinstruiți.
+- **Documente de emis**: rândul deschide toți clienții, ordonați după **Documentație SSM**. Un client cu documentația [**Emisă**](/clienti/#documentația-ssm-și-su) poate avea și o ciornă nouă.
+- **Documente de actualizat**: dacă sunt și SSM, și SU, rândul deschide lista SSM. Celelalte sunt în **Legislație**, la **SU de actualizat**.
+- **Așteptăm de la lucrători**: un lucrător poate avea mai multe semnături. Se numără și ale foștilor lucrători: în **Lucrători** › **Foști**, alege **Necesită atenție** › **Semnături în așteptare**.
+- **Teste de susținut**: se numără lucrătorii, nu testele, și doar pentru testul la angajare. Pentru testul anual SU, filtrează **Lucrători** după **Testare** › **Anual scadent**.
 - **Exemplare semnate de confirmat**: rândul deschide **Clienți**, dar exemplarul poate fi al unei oferte. Pe **Oferte**, alege **Primit** la filtrul **Contract**.
 
 ## Graficul din Portofoliu
