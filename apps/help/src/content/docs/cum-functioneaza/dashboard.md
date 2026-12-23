@@ -61,7 +61,7 @@ Dashboardul adună ce este de rezolvat la toți clienții activi ai organizație
 - **Clienți cu date lipsă**: vezi [ce date contează](#clienții-cu-date-lipsă).
 - **Documente de emis**: documentele SSM și SU a căror ultimă versiune este o ciornă, chiar dacă o versiune mai veche este emisă.
 - **Documente de actualizat**: [documentele rămase în urmă](/legislatie/#documentele-de-actualizat) după schimbarea șablonului sau a instrucțiunilor.
-- **Raportul pentru ITM**: ultimul semestru încheiat (vezi [Termenul](/organizatie/raport-itm/#termenul)).
+- **Raportul semestrial pentru ITM**: ultimul semestru încheiat (vezi [Termenul](/organizatie/raport-itm/#termenul)).
 - [Dosarele de accident](#dosarele-de-accident) cu un termen azi sau depășit.
 
 O ciornă rămasă în urmă se numără de două ori: la documente de emis și la documente de actualizat. Actualizează întâi documentele, apoi emite-le.
@@ -70,7 +70,7 @@ La documentele făcute pe perioade, cum este raportul SU 7.2, contează doar per
 
 ### Dosarele de accident
 
-Un dosar neîncheiat apare când cel mai apropiat [termen](/clienti/accidente-de-munca/termenele/#termenele-angajatorului) al lui este azi sau a trecut.
+Un dosar neîncheiat apare când are un [termen](/clienti/accidente-de-munca/termenele/#termenele-angajatorului) azi sau depășit.
 
 Primele trei dosare au câte un rând, cu pasul de făcut și clientul. Celelalte sunt adunate la **alte dosare de accident**. Rândul acesta deschide lista clienților, fără să arate la care dintre ei sunt dosarele. Le găsești pe pagina **Accidente de muncă** a fiecărui client.
 
@@ -94,9 +94,9 @@ Documentele pot cere și alte date, de exemplu evaluările de risc. Le vezi cân
 
 - **Clienți arhivați și oferte**: nu se numără. Excepție fac exemplarele semnate primite pentru contractele din oferte.
 - **Un document cu starea Date modificate**: starea nu îl aduce la documente de actualizat, unde contează doar șablonul și instrucțiunile. Îl vezi în [documentația clientului](/clienti/documente-ssm/#când-documentul-trebuie-actualizat).
-- **Verificarea depășită a unui stingător sau un import de verificat**: apar pe pagina clientului, la [**Ce e de făcut**](/clienti/#pagina-unui-client).
+- **Verificarea depășită a unui stingător sau a unei instalații și importul de verificat**: apar pe pagina clientului, la [**Ce e de făcut**](/clienti/#pagina-unui-client).
 - **Semnătura unui lucrător**: apare doar dacă i-a fost cerută în portal (vezi [Semnăturile unei instruiri](/clienti/angajati/instruire/#semnăturile-unei-instruiri)).
-- **Un contract care expiră**: apare cu cel mult 60 de zile înainte, dacă nu se prelungește automat. Dispare a doua zi după ce a expirat.
+- **Un contract care expiră**: apare cu cel mult 60 de zile înainte, dacă nu se prelungește automat. Dispare a doua zi după ultima zi a contractului.
 
 ## Cifre care diferă de alte pagini
 
@@ -104,7 +104,7 @@ Documentele pot cere și alte date, de exemplu evaluările de risc. Le vezi cân
 - **Documente de emis**: rândul deschide toți clienții, ordonați după **Documentație SSM**. Un client cu documentația [**Emisă**](/clienti/#documentația-ssm-și-su) poate avea și o ciornă nouă.
 - **Documente de actualizat**: dacă sunt și SSM, și SU, rândul deschide lista SSM. Celelalte sunt în **Legislație**, la **SU de actualizat**.
 - **Așteptăm de la lucrători**: un lucrător poate avea mai multe semnături. Se numără și ale foștilor lucrători: în **Lucrători** › **Foști**, alege **Necesită atenție** › **Semnături în așteptare**.
-- **Teste de susținut**: se numără lucrătorii, nu testele, și doar pentru testul la angajare. Pentru testul anual SU, filtrează **Lucrători** după **Testare** › **Anual scadent**.
+- **Teste de susținut**: se numără lucrătorii, nu testele, și doar pentru testul la angajare. [Cine are instruirea transcrisă de pe hârtie](/clienti/angajati/teste/#după-o-instruire-de-pe-fișa-pe-hârtie) nu se numără. Pentru testul anual SU, filtrează **Lucrători** după **Testare** › **Anual scadent**.
 - **Exemplare semnate de confirmat**: rândul deschide **Clienți**, dar exemplarul poate fi al unei oferte. Pe **Oferte**, alege **Primit** la filtrul **Contract**.
 
 ## Graficul din Portofoliu
@@ -113,13 +113,13 @@ Graficul numără, la sfârșitul fiecărei luni, lucrătorii pe care îi aveau 
 
 ## Ghidul de configurare
 
-Un pas se bifează când adaugi tu ce cere, din formular sau printr-un import. Dacă modifici doar ce a adăugat un coleg, pasul poate rămâne nebifat. Două lucruri diferă:
+Un pas se bifează când adaugi tu ce cere, din formular sau printr-un import. Dacă modifici doar ce a adăugat un coleg, pasul poate rămâne nebifat. Trei pași diferă:
 
-- **Datele firmei și abilitările** se bifează pentru toți colegii, după ce le completează un admin.
-- **Prima semnătură electronică** se bifează când cineva semnează la cererea ta.
+- **Completează datele firmei** și **Adaugă abilitările și cadrul tehnic PSI** se bifează pentru toți colegii, după ce le completează un admin.
+- Pasul pentru prima semnătură electronică se bifează când cineva semnează la cererea ta.
 
 O instruire transcrisă de pe fișa pe hârtie nu bifează pasul de instruire.
 
 Dacă un coleg a făcut pasul în locul tău, apasă **Știu deja** când pasul ajunge la rând.
 
-Dacă ai ascuns ghidul, îl redeschizi cu butonul **Ghid de configurare** din partea de sus a paginii. Pe telefon, butonul este cercul de progres. După ce l-ai terminat, deschide **Setări** › **Ghiduri** și apasă **Arată ghidul**.
+Dacă ai ascuns ghidul, îl redeschizi cu butonul **Ghid de configurare** din partea de sus a paginii. După ce l-ai terminat, deschide **Setări** › **Ghiduri** și apasă **Arată ghidul**.

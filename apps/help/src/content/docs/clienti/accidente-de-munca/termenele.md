@@ -20,7 +20,7 @@ sources:
   - packages/contracts/src/work-accident-deadlines.ts
 ---
 
-Aplicația calculează termenele angajatorului din datele consemnate în dosarul accidentului. La clienții activi, un dosar neîncheiat al cărui cel mai apropiat termen este azi sau a trecut apare și pe **Dashboard**, la [**Ce ai de făcut**](/cum-functioneaza/dashboard/#ce-ai-de-făcut).
+Aplicația calculează termenele angajatorului din datele consemnate în dosarul accidentului. La clienții activi, un dosar neîncheiat cu un termen azi sau depășit apare și pe **Dashboard**, la [**Ce ai de făcut**](/cum-functioneaza/dashboard/#ce-ai-de-făcut).
 
 ## Termenele angajatorului
 
