@@ -8,6 +8,7 @@ import {
   cleanUp,
   createProvider,
   inviteByEmail,
+  isDesktop,
   openPlace,
   signIn,
 } from './support';
@@ -73,6 +74,7 @@ test('an employee with an awaiting hiring test reads the study card, answers ten
 
   await expect(page).toHaveURL(/\/instruiri\/test\/ssm\/hiring$/);
   await expect(page.getByTestId('menu')).toHaveCount(0);
+  await expect(page.getByTestId('places')).toHaveCount(0);
   await expect(page.getByRole('banner')).toContainText('Testul la angajare SSM');
   await expect(page.getByTestId('study-card-explanation').first()).toBeVisible();
   await expect(page.getByTestId('test-material-missing')).toContainText(
@@ -108,10 +110,20 @@ test('an employee with an awaiting hiring test reads the study card, answers ten
   await openPlace(page, 'instruiri');
   const row = page.getByTestId('training-item').filter({ hasText: 'test' });
   await expect(row).toHaveCount(1);
-  await expect(row).toContainText(
-    sheets ? 'Fișa de test la angajare SSM' : 'Testul la angajare SSM'
-  );
-  await expect(row).toContainText(sheets ? 'De semnat' : 'promovat');
+  if (isDesktop(page)) {
+    await expect(row.getByRole('cell')).toContainText([
+      /\d{4}$/,
+      'Testul la angajare',
+      'SSM',
+      '',
+      sheets ? 'De semnat' : 'Promovat',
+    ]);
+  } else {
+    await expect(row).toContainText(
+      sheets ? 'Fișa de test la angajare SSM' : 'Testul la angajare SSM'
+    );
+    await expect(row).toContainText(sheets ? 'De semnat' : 'promovat');
+  }
 
   await openPlace(page, 'home');
   await expect(page.getByTestId('home-todo')).toBeVisible();

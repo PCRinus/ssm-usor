@@ -7,6 +7,7 @@ import {
   cleanUp,
   createProvider,
   inviteAdministratorByEmail,
+  isDesktop,
   lastSignInCode,
   openPlace,
   refuseAnalytics,
@@ -79,7 +80,11 @@ test('an invited client administrator signs in and finds the employees, their re
   await expect(rows.nth(0)).toContainText('Pop Ana');
   await expect(rows.nth(1)).toContainText('Stan Radu');
   for (const row of [rows.nth(0), rows.nth(1)]) {
-    await expect(row.getByTestId('employee-attention')).toHaveText('Fără instruire SSM și SU');
+    if (isDesktop(page)) {
+      await expect(row.getByText('Fără instruire', { exact: true })).toHaveCount(2);
+    } else {
+      await expect(row.getByTestId('employee-attention')).toHaveText('Fără instruire SSM și SU');
+    }
   }
 
   await page.getByTestId('employees-search').fill('stan');

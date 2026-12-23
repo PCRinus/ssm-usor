@@ -59,13 +59,19 @@ export default defineConfig({
     baseURL: portalUrl,
     browserName: 'chromium',
     locale: 'ro-RO',
-    viewport: { width: 390, height: 844 },
-    hasTouch: true,
     actionTimeout: 10_000,
     // Test accounts only, all local and deleted afterwards, so traces are safe to keep.
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
+  projects: [
+    {
+      name: 'phone',
+      testIgnore: 'desktop.spec.ts',
+      use: { viewport: { width: 390, height: 844 }, hasTouch: true },
+    },
+    { name: 'desktop', use: { viewport: { width: 1440, height: 900 } } },
+  ],
   webServer: [
     {
       command: 'pnpm --filter @ssm-usor/api e2e:server',

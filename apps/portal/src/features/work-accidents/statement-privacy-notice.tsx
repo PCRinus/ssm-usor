@@ -52,7 +52,7 @@ export function StatementPrivacyNoticeText({
       </p>
       <p>
         <Trans>
-          Semnezi declarația cu un cod primit pe e-mail sau prin SMS. După semnare declarația nu se
+          Semnezi declarația cu un cod primit pe email sau prin SMS. După semnare declarația nu se
           mai schimbă: dacă trebuie corectată, specialistul o anulează și îți cere una nouă.
           Declarația semnată intră în dosarul cercetării, pe care angajatorul îl păstrează în arhiva
           lui.
@@ -104,7 +104,7 @@ export function DeclarationPrivacyNoticeText({
       </p>
       <p>
         <Trans>
-          Semnezi declarația cu un cod primit pe e-mail sau prin SMS. După semnare declarația nu se
+          Semnezi declarația cu un cod primit pe email sau prin SMS. După semnare declarația nu se
           mai schimbă: dacă trebuie corectată, specialistul o anulează și îți cere una nouă.
           Angajatorul păstrează declarația semnată în arhiva lui.
         </Trans>

@@ -296,7 +296,7 @@ describe('Datele mele', () => {
       'Lipsește punctul de lucru'
     );
     expect(screen.getByTestId('my-data-personal').textContent).toContain(
-      'Lipsesc data și locul nașterii, domiciliul, grupa sanguină și încă 2'
+      'Lipsesc data și locul nașterii, domiciliul, grupa sanguină și încă\u00a02'
     );
     expect(screen.getByTestId('my-data-commute').textContent).toContain('Lipsesc ruta și durata');
   });

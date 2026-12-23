@@ -131,7 +131,7 @@ export function SignInPage() {
           <Input
             id="sign-in-address"
             data-testid="sign-in-address"
-            className="h-12 text-base"
+            className="h-12 text-base placeholder:text-[min(1rem,3.75vw)]"
             value={input}
             onChange={(event) => setInput(event.target.value)}
             type="text"
