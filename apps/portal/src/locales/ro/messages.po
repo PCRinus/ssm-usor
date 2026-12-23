@@ -358,8 +358,8 @@ msgid "Ai acces la mai multe firme. Alege una; o poți schimba oricând din meni
 msgstr "Ai acces la mai multe firme. Alege una; o poți schimba oricând din meniu."
 
 #: src/features/participation/privacy-notice.tsx
-msgid "Ai acces la portal pentru <0>{clientName}</0>."
-msgstr "Ai acces la portal pentru <0>{clientName}</0>."
+msgid "Ai acces la portal pentru <0>{clientName}</0>"
+msgstr "Ai acces la portal pentru <0>{clientName}</0>"
 
 #: src/features/work-accidents/statement-privacy-notice.tsx
 msgid "Ai adus un certificat medical cu codul de accident de muncă. De aceea <0>{clientName}</0> îți cere o declarație scrisă despre data, locul, modul și împrejurările evenimentului din {eventDay}, cum cere art. 134 din HG nr. 1425/2006. <1>{organizationName}</1>, prestatorul de servicii SSM al companiei, o ține în numele angajatorului."

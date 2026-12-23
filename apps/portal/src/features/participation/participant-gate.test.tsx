@@ -123,7 +123,7 @@ describe('the participant shell', () => {
     mountPortal(signedIn(), '/');
 
     const notice = await screen.findByTestId('privacy-notice');
-    expect(notice.textContent).toContain('Ai acces la portal pentru Mobilă Bună S.A.');
+    expect(notice.textContent).toContain('Ai acces la portal pentru Mobilă Bună S.A. Evidența');
     expect(notice.textContent).not.toContain('angajatorul tău');
     expect(screen.getByTestId('privacy-notice-administrator').textContent).toContain(
       'în numele angajatorului'

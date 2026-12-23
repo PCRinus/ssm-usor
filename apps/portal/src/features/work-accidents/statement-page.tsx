@@ -283,7 +283,10 @@ function StatementSteps({
               {...stepProps}
               participantId={participantId}
               beforeRead={async () => (await draft.persist()) !== null}
-              onRead={draft.fillFromPhoto}
+              onRead={(fields) => {
+                setProblems([]);
+                draft.fillFromPhoto(fields);
+              }}
               onLimitReached={() =>
                 setStatement((current) => ({ ...current, idReadsRemaining: 0 }))
               }

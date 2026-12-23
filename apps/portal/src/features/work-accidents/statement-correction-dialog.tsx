@@ -65,13 +65,16 @@ export function StatementCorrectionDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent data-testid="statement-correction-dialog">
-        <form onSubmit={(event) => void send(event)} className="contents">
-          <DialogHeader>
+      <DialogContent
+        data-testid="statement-correction-dialog"
+        className="bg-card [&_[data-slot=dialog-header]>[data-slot=dialog-title]]:pl-0"
+      >
+        <form onSubmit={(event) => void send(event)} className="gap-4">
+          <DialogHeader className="text-left">
             <DialogTitle>
               <Trans>Ce nu e corect?</Trans>
             </DialogTitle>
-            <DialogDescription>
+            <DialogDescription className="text-[0.9375rem] leading-relaxed">
               <Trans>
                 Îi spunem specialistului {organizationName}, care corectează datele. Până atunci
                 poți scrie declarația; o semnezi după ce datele sunt corecte.
@@ -101,7 +104,7 @@ export function StatementCorrectionDialog({
             <Button
               type="submit"
               data-testid="statement-correction-send"
-              className="h-11"
+              className="h-12"
               disabled={busy || note.trim() === ''}
             >
               {busy && <LoaderCircle aria-hidden="true" className="animate-spin" />}
