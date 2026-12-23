@@ -98,9 +98,9 @@ Schimbă ce nu se potrivește cu ce ai negociat. Șablonul prevede:
 
 Dacă firma nu primește de la tine servicii SU, șterge clauzele despre ele.
 
-Păstrează activitățile de prevenire și clauza privind litigiile, cerute de HG 1425/2006, art. 33 alin. (1). Completează ce cere legea, dar nu acoperă șablonul:
+Păstrează activitățile de prevenire și clauza privind litigiile, cerute de lege (HG 1425/2006, art. 33 alin. (1)). Completează ce cere legea, dar nu acoperă șablonul:
 
-- **colaborarea**: dacă firma are lucrători desemnați, serviciu intern sau alt serviciu extern, scrie cum colaborați (art. 33 alin. (1) lit. b)) și adaptează interdicția de mai sus;
+- **colaborarea**: dacă firma are lucrători desemnați, serviciu intern sau alt serviciu extern, scrie cum colaborați (HG 1425/2006, art. 33 alin. (1) lit. b)) și adaptează interdicția de mai sus;
 - **accidentele de muncă**: scrie cine răspunde de comunicarea, cercetarea și înregistrarea lor (HG 1425/2006, art. 175).
 
 Anexele contractului sunt copii ale certificatelor de abilitare și de cadru tehnic PSI. Trimite-le separat: emailul conține doar contractul.
@@ -164,9 +164,9 @@ Dacă nu mai lucrați împreună, [arhivează clientul](/clienti/#arhivarea-unui
 
 ## Un contract făcut în afara aplicației
 
-Dacă ai un contract făcut fără aplicație, nu îl genera din nou:
+Dacă ai un contract făcut fără aplicație, nu genera altul:
 
 1. Completează și salvează **Detaliile contractului**. **Se prelungește automat, pe aceeași durată** este bifată de la început. La un contract pe durată nedeterminată, las-o bifată și păstrează o durată, de exemplu 12 luni: câmpul este obligatoriu.
-2. Încarcă în **Alte documente** contractul semnat, marcat **Doar pentru admini**.
+2. Încarcă în **Alte documente** contractul semnat. La un client, bifează **Doar pentru admini**.
 
 Datele salvate contează pentru [sfârșitul contractului](#sfârșitul-contractului) și pentru raportul ITM. Starea nu devine **Semnat**, pentru că ea arată doar contractul generat în aplicație.
