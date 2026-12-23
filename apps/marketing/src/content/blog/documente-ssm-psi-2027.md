@@ -1,7 +1,7 @@
 ---
 title: 'Documente SSM și PSI 2027: ce refaci la început de an'
 description: 'Raport anual SSM, tematică, grafic și test PSI: ce pregătești pentru 2027, ce depinde de numărul de salariați și ce documente rămân valabile.'
-lede: Afli ce documente pregătești pentru 2027, care depind de numărul de salariați și ce poți lăsa neschimbat în dosar.
+lede: Refaci mai puțin decât pare. Tematica, graficul și testul PSI sunt pentru toți, iar rapoartele anuale depind de câți oameni ai.
 topic: ssm
 published: 2026-12-23
 sources:
@@ -61,9 +61,9 @@ image:
 - **testul anual PSI** al salariaților;
 - **raportul anual PSI**, dacă ai cel puțin 10 salariați.
 
-Separat, cel puțin de două ori pe an, primești un raport de la cadrul tehnic PSI.
+Separat, cel puțin de două ori pe an, primești un raport de la cadrul tehnic PSI sau persoana autorizată.
 
-Normele citate mai jos nu fixează o zi anume pentru cele patru. Ianuarie e potrivit: raportul SSM descrie anul abia încheiat, iar în grafic treci zilele de instructaj din anul care începe.
+Normele nu fixează o zi anume pentru cele patru. Ianuarie e potrivit: raportul SSM descrie anul abia încheiat, iar în grafic treci zilele de instructaj din anul care începe.
 
 ## Raportul anual SSM: ce scrii și unde îl trimiți
 
@@ -79,7 +79,7 @@ Membrii comitetului îl avizează, adică își dau părerea oficială, iar tu �
 
 Pune raportul pe ordinea de zi a primei ședințe din 2027. Comitetul se întâlnește oricum **cel puțin o dată pe trimestru**, iar ordinea de zi trebuie trimisă membrilor și la ITM cu **cel puțin 5 zile înainte** (art. 66 alin. 1–2).
 
-Dacă ai sub 50 de lucrători și niciun comitet, atribuțiile lui le au reprezentanții lucrătorilor cu răspunderi în domeniul SSM (art. 57 alin. 5). Una dintre ele este să dezbată raportul anual (art. 67 lit. l). Art. 69 vorbește doar despre comitet, dar e mai sigur să pregătești raportul și să li-l prezinți.
+Dacă ai sub 50 de lucrători și nu ai comitet, atribuțiile lui le au reprezentanții lucrătorilor cu răspunderi în domeniul SSM (art. 57 alin. 5). Una dintre ele este să dezbată raportul anual (art. 67 lit. l). Art. 69 vorbește doar despre comitet, dar e mai sigur să pregătești raportul și să li-l prezinți.
 
 ## Tematica și graficul anual de instruire PSI
 
@@ -95,7 +95,7 @@ Instructajul periodic PSI se face după o tematică anuală și un grafic de ins
 
 În **graficul anual** scrii cât de des se fac instructajele și în ce zile, pe locuri de muncă și categorii de salariați (art. 25). Intervalul îl alege conducerea, în limitele din art. 26. De exemplu, cei care lucrează direct cu utilaje și instalații tehnologice fac instructajul la **1–3 luni**, personalul auxiliar de la întreținere, reparații și transporturi la **3–6 luni**, iar conducerea firmei la **1–6 luni**. Fiecare instructaj periodic durează cel puțin două ore (art. 21).
 
-Când alegi zilele, ține cont de sărbătorile legale. În ianuarie 2027 nu se lucrează pe 1, 2, 6, 7 și 24 (art. 139 din Codul muncii).
+Când alegi zilele, uită-te și la sărbătorile legale: în ianuarie 2027 nu se lucrează pe 1, 2, 6, 7 și 24 (art. 139 din Codul muncii).
 
 Într-o firmă cu **cel mult 9 salariați**, instructajul periodic îl face chiar patronul (art. 31 alin. 2 din O.M.A.I. nr. 712/2005).
 
@@ -103,13 +103,13 @@ Când alegi zilele, ține cont de sărbătorile legale. În ianuarie 2027 nu se 
 
 O dată pe an, salariații dau un test tip chestionar din ce au învățat la instructajele periodice. Rezultatul se trece în fișa individuală de instructaj (art. 30 din O.M.A.I. nr. 712/2005).
 
-Trece testul în grafic, lângă unul dintre instructaje. Dacă în fișe lipsește rezultatul din 2026, programează testul cât mai repede.
+Pune data testului în grafic, lângă unul dintre instructaje. Dacă în fișe lipsește rezultatul din 2026, programează testul cât mai repede.
 
 ## Raportul anual PSI și raportul semestrial
 
 De la **10 salariați** în sus, ai în dosar și un raport anual de evaluare a nivelului de apărare împotriva incendiilor. Îl cer art. 18 lit. c și art. 20 alin. 1 din Normele generale aprobate prin O.M.A.I. nr. 163/2007 firmelor care ajung la numărul de salariați al unei întreprinderi mici. Cifra de 10 vine din art. 4 din Legea nr. 346/2004, care ia în calcul numărul mediu anual de salariați.
 
-Tot normele cer ca apărarea împotriva incendiilor să fie analizată semestrial sau anual, dar și la încheierea controalelor și după incendii. Analiza pornește de la un raport sau o informare pregătită de cei care se ocupă de PSI în firmă (art. 151). Art. 18 nu spune ce scrii în raportul anual. Ca punct de plecare, poți folosi cuprinsul raportului de analiză (art. 152 alin. 1):
+Tot normele cer ca apărarea împotriva incendiilor să fie analizată semestrial sau anual, dar și la încheierea controalelor și după incendii. Analiza pornește de la un raport sau o informare pregătită de cei care se ocupă de PSI în firmă (art. 151). Art. 18 nu spune ce scrii în raportul anual. Poți porni de la cuprinsul raportului de analiză (art. 152 alin. 1):
 
 1. cum ai aplicat noile prevederi legale;
 2. stadiul măsurilor stabilite;
@@ -120,7 +120,7 @@ Tot normele cer ca apărarea împotriva incendiilor să fie analizată semestria
 7. cât de eficientă a fost munca celor care se ocupă de PSI;
 8. propunerile de îmbunătățire.
 
-La analiză participă și administratorul (art. 153). Discuțiile se trec într-un proces-verbal, iar deciziile se aprobă printr-o hotărâre (art. 152 alin. 2).
+Administratorul participă obligatoriu la analiză (art. 153). Discuțiile se trec într-un proces-verbal, iar deciziile se aprobă printr-o hotărâre (art. 152 alin. 2).
 
 Raportul **semestrial** evaluează capacitatea de apărare împotriva incendiilor. Ți-l prezintă cadrul tehnic PSI sau persoana autorizată (art. 27 alin. 1 lit. j din Legea nr. 307/2006). Dacă ultimul e mai vechi de șase luni, cere unul nou.
 
@@ -128,7 +128,7 @@ Raportul **semestrial** evaluează capacitatea de apărare împotriva incendiilo
 
 Nu neapărat. Instruirea periodică SSM se face după tematici aprobate de tine, dar articolul care le cere nu spune că trebuie una nouă în fiecare an (art. 97 din H.G. nr. 1425/2006).
 
-Are însă termen instruirea: între două instruiri periodice trec **cel mult 6 luni**, iar pentru personalul tehnico-administrativ **cel mult 12 luni** (art. 96 alin. 2¹–3).
+Instruirea în sine are însă termen: între două instruiri periodice trec **cel mult 6 luni**, iar pentru personalul tehnico-administrativ **cel mult 12 luni** (art. 96 alin. 2¹–3).
 
 ## Ce documente rămân valabile în 2027
 
@@ -146,22 +146,22 @@ Articolele despre documentele de mai jos nu cer să le refaci doar pentru că a 
 
 **Fișele individuale de instruire SSM** se păstrează de la angajare până la încetarea raporturilor de muncă (art. 81 alin. 5). Nu le arunca la sfârșitul anului.
 
-**Documentele PSI** se actualizează când s-a modificat legislația pe care se bazează, s-a schimbat personalul cu atribuții ori s-au schimbat clădirile, instalațiile sau specificul activității (art. 19 din O.M.A.I. nr. 163/2007).
+**Celelalte documente PSI** se actualizează când s-a modificat legislația pe care se bazează, s-a schimbat personalul cu atribuții ori s-au schimbat clădirile, instalațiile sau specificul activității (art. 19 din O.M.A.I. nr. 163/2007).
 
 Uită-te și în planul de prevenire și protecție la coloana cu termenul de realizare al fiecărei măsuri (anexa nr. 7 la H.G. nr. 1425/2006) și notează ce are scadența în 2027.
 
 ## Ce faci în ianuarie 2027
 
-1. Notează ce s-a schimbat în firmă în 2026: utilaje, substanțe, spații, posturi, oameni cu atribuții PSI. Adaugă accidentele. Pornește de aici când verifici ce trebuie revizuit.
+1. Notează ce s-a schimbat în firmă în 2026: utilaje, substanțe, spații, posturi, oameni cu atribuții PSI. Adaugă accidentele. De aici afli ce trebuie revizuit.
 2. Aprobă tematica și graficul de instruire PSI pentru 2027, cu zile concrete.
 3. Caută în fișe data ultimei instruiri SSM și rezultatul ultimului test PSI.
 4. Dacă ai CSSM, stabilește data primei ședințe și scrie raportul anual.
-5. Cere raportul PSI semestrial și, dacă ai cel puțin 10 salariați, pregătește-l și pe cel anual.
+5. Cere raportul PSI semestrial și, dacă ai cel puțin 10 salariați, cere-l și pe cel anual.
 
 Dacă ai un serviciu extern, trimite-i lista de la primul punct înainte să accepți o ofertă de refacere a dosarului.
 
 ## Dacă lucrezi într-un serviciu extern
 
-Raportul tău semestrial de activitate ajunge la ITM în **15 zile de la încheierea semestrului** (art. 34 din H.G. nr. 1425/2006), adică până pe **15 ianuarie 2027**. Pe 6 și 7 ianuarie sunt sărbători legale, iar pe 8 ianuarie personalul bugetar are liber (art. 1 din H.G. nr. 1060/2026). Trimite-l pe 4 sau 5 ianuarie, ca să nu rămână pentru săptămâna termenului.
+Trimiți raportul semestrial de activitate la ITM în **15 zile de la încheierea semestrului** (art. 34 din H.G. nr. 1425/2006), adică până pe **15 ianuarie 2027**. Pe 6 și 7 ianuarie sunt sărbători legale, iar pe 8 personalul bugetar are liber (art. 1 din H.G. nr. 1060/2026). Trimite-l pe 4 sau 5 ianuarie, ca să nu rămână pentru săptămâna termenului.
 
 Tot atunci, cere-le clienților lista schimbărilor din 2026, ca să știi ce dosare revizuiești întâi.
