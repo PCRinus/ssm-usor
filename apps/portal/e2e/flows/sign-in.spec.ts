@@ -5,8 +5,10 @@ import {
   addressOf,
   cleanUp,
   createProvider,
+  expectOpenPlace,
   inviteByEmail,
   lastSignInCode,
+  openPlace,
   refuseAnalytics,
 } from './support';
 
@@ -56,8 +58,8 @@ test('an invited employee signs in with an emailed code and finds their places',
     'Prima instruire SSM nu a fost încă înregistrată.'
   );
 
-  await page.getByTestId('portal-bar-instruiri').click();
-  await expect(page.getByTestId('portal-bar-instruiri')).toHaveAttribute('aria-current', 'page');
+  await openPlace(page, 'instruiri');
+  await expectOpenPlace(page, 'instruiri');
   await expect(page.getByTestId('training-sheet-ssm-untrained')).toHaveText(
     'Se întocmește după prima instruire SSM.'
   );
@@ -68,13 +70,13 @@ test('an invited employee signs in with an emailed code and finds their places',
     'Fișa nu poate fi întocmită încă: lipsește traseul de deplasare; spune-i specialistului.'
   );
 
-  await page.getByTestId('portal-bar-datele-mele').click();
+  await openPlace(page, 'datele-mele');
   await expect(page.getByTestId('my-data')).toContainText('Pop Ana');
   await expect(page.getByTestId('my-data-correction')).toContainText(
     'Spune-i specialistului SSM: Prevenție Vest E2E'
   );
 
-  await page.getByTestId('portal-bar-contul-meu').click();
+  await openPlace(page, 'account');
   await expect(page.getByTestId('account-address')).toHaveText(email);
   await page.reload();
   await expect(page.getByTestId('account-page')).toBeVisible();
@@ -121,7 +123,7 @@ test('a participant reads the portal in English and goes back to Romanian on Con
   await refuseAnalytics(page);
   await expect(page.getByTestId('training-state-ssm')).toHaveText('Not trained');
 
-  await page.getByTestId('portal-bar-contul-meu').click();
+  await openPlace(page, 'account');
   const account = page.getByTestId('account-page');
   await expect(account.getByRole('heading', { level: 1 })).toHaveText('My account');
   await page.getByTestId('account-language').getByTestId('language').click();

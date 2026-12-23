@@ -43,8 +43,7 @@ export function ReloadPrompts({ running = runningCommit }: { running?: string })
         position="bottom-right"
         closeButton
         theme={dark ? 'dark' : 'light'}
-        offset={{ bottom: 'var(--portal-toast-bottom)' }}
-        mobileOffset={{ bottom: 'var(--portal-toast-bottom)' }}
+        mobileOffset={{ bottom: 'calc(env(safe-area-inset-bottom) + 1rem)' }}
       />
       <ReloadDialog />
     </>

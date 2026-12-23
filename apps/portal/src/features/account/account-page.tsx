@@ -45,7 +45,7 @@ export function AccountPage() {
                     data-testid="account-switch"
                     className="inline-flex min-h-11 items-center px-2 text-sm font-medium underline underline-offset-4"
                   >
-                    <Trans>Schimbă clientul</Trans>
+                    <Trans>Schimbă firma</Trans>
                   </Link>
                 )
               }

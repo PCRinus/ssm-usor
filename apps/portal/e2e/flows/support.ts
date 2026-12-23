@@ -265,6 +265,22 @@ export async function signIn(page: Page, email: string) {
   await expect(page.getByTestId('portal-home')).toBeVisible();
 }
 
+type Place = 'home' | 'instruiri' | 'datele-mele' | 'angajati' | 'account';
+
+export async function openPlace(page: Page, place: Place) {
+  await page.getByTestId('menu').click();
+  await page.getByTestId(`menu-${place}`).click();
+  // A tap while the panel still slides out counts as one outside it, and closes it again.
+  await expect(page.getByTestId('menu-panel')).toHaveCount(0);
+}
+
+export async function expectOpenPlace(page: Page, place: Place) {
+  await page.getByTestId('menu').click();
+  await expect(page.getByTestId(`menu-${place}`)).toHaveAttribute('aria-current', 'page');
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('menu-panel')).toHaveCount(0);
+}
+
 export async function cleanUp() {
   const failures = await removeTestRun(admin, {
     organizations: created.organizations,

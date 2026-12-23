@@ -3,7 +3,6 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@ssm-usor/ui/components/dropdown-menu';
 import { Link } from '@tanstack/react-router';
@@ -22,7 +21,7 @@ export function AccountMenu({ participation }: { participation: Participation })
   const { signOut, busy, failed } = useSignOut();
 
   return (
-    <div className="flex items-center gap-3">
+    <div className="flex min-w-0 items-center gap-3">
       {failed && (
         <p
           data-replay-copy
@@ -37,45 +36,48 @@ export function AccountMenu({ participation }: { participation: Participation })
         <DropdownMenuTrigger
           data-testid="account-menu"
           aria-label={t`Contul tău: ${participation.fullName}, ${participation.clientName}`}
-          className="flex max-w-72 items-center gap-3 rounded-full py-1.5 pr-2.5 pl-1.5 text-left transition-colors hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none data-[state=open]:bg-muted"
+          className="flex min-w-0 items-center gap-2.5 rounded-full py-1 pr-2.5 pl-1 transition-colors hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none data-[state=open]:bg-muted"
         >
-          <span
-            aria-hidden="true"
-            className="grid size-9 shrink-0 place-items-center rounded-full bg-secondary text-[0.8125rem] font-semibold"
-          >
-            {initialsOf(participation.fullName)}
-          </span>
-          <span className="hidden min-w-0 flex-col leading-tight lg:flex">
-            <span className="truncate text-sm font-semibold">{participation.fullName}</span>
-            <span className="truncate text-xs text-muted-foreground">
-              {participation.clientName}
+          {/* A name that does not fit beside the places wraps to a second line, out of sight. */}
+          <span className="flex h-9 min-w-9 flex-wrap justify-end gap-x-2.5 overflow-hidden">
+            <span
+              aria-hidden="true"
+              className="grid size-9 shrink-0 place-items-center rounded-full bg-secondary text-[0.8125rem] font-semibold"
+            >
+              {initialsOf(participation.fullName)}
+            </span>
+            <span className="flex h-9 items-center text-[0.9375rem] font-semibold whitespace-nowrap">
+              {participation.fullName}
             </span>
           </span>
           <ChevronDown aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" sideOffset={8} className="w-64">
+        <DropdownMenuContent
+          align="end"
+          sideOffset={8}
+          className="w-64 rounded-[0.875rem] p-1.5 *:h-12 *:gap-3 *:rounded-md *:px-4 *:text-base *:font-medium"
+        >
           {participations.length > 1 && (
             <DropdownMenuItem asChild data-testid="account-menu-switch">
               <Link data-replay-copy to="/alege">
-                <ArrowLeftRight aria-hidden="true" />
-                <Trans>Schimbă clientul</Trans>
+                <ArrowLeftRight aria-hidden="true" className="size-5 text-foreground" />
+                <Trans>Schimbă firma</Trans>
               </Link>
             </DropdownMenuItem>
           )}
           <DropdownMenuItem asChild data-testid="account-menu-account">
             <Link data-replay-copy to="/contul-meu">
-              <CircleUserRound aria-hidden="true" />
+              <CircleUserRound aria-hidden="true" className="size-5 text-foreground" />
               <Trans>Contul meu</Trans>
             </Link>
           </DropdownMenuItem>
-          <DropdownMenuSeparator />
           <DropdownMenuItem
             data-replay-copy
             data-testid="account-menu-sign-out"
             disabled={busy}
             onSelect={() => void signOut()}
           >
-            <LogOut aria-hidden="true" />
+            <LogOut aria-hidden="true" className="size-5 text-foreground" />
             <Trans>Ieși din cont</Trans>
           </DropdownMenuItem>
         </DropdownMenuContent>

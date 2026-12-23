@@ -4,63 +4,60 @@ import { Link } from '@tanstack/react-router';
 
 import { Logo } from '@/components/logo';
 import { pageColumn } from '@/components/page';
+import { useTodos } from '@/features/home/todo';
 import { ParticipantLanguagePicker } from '@/features/language/language-picker';
 import type { Participation } from '@/features/participation/participation-context';
 import { ThemePicker } from '@/features/theme/theme-picker';
 
 import { AccountMenu } from './account-menu';
-import type { Place } from './places';
+import { placesOf } from './places';
+import { PortalMenu } from './portal-menu';
+import { TodoCount } from './todo-count';
 
-export function PortalHeader({
-  participation,
-  places,
-}: {
-  participation: Participation;
-  places: Place[];
-}) {
+export function PortalHeader({ participation }: { participation: Participation }) {
   const { t, i18n } = useLingui();
+  const places = placesOf(participation);
+  const { todos, isPending, isError } = useTodos(participation);
+  const todoCount = isPending || isError ? 0 : todos.length;
   return (
-    <header className="z-30 border-b bg-card sm:sticky sm:top-0">
-      <div className={cn(pageColumn, 'flex h-14 items-center gap-6 sm:h-16 lg:gap-10')}>
+    // A phone on its side is too short to give a strip of it to the header.
+    <header className="sticky top-0 z-30 border-b bg-card [@media(max-height:30rem)]:static">
+      <div className={cn(pageColumn, 'flex h-15 items-center gap-2 lg:h-16 lg:gap-8')}>
+        <PortalMenu participation={participation} places={places} todoCount={todoCount} />
         <Link
           to="/"
           aria-label={t`SSM Ușor, acasă`}
-          className="-ml-1 flex shrink-0 items-center rounded-md focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+          className="flex h-11 shrink-0 items-center rounded-md focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
         >
-          <Logo alt="" className="h-9 w-auto sm:h-10" />
+          <Logo alt="" className="h-9 w-auto" />
         </Link>
-        {/* Padded by env(safe-area-inset-bottom) to clear the iOS home indicator; the root stays
-            min-h-svh, since dvh resizes as Safari's toolbar collapses and vh overflows under it. */}
         <nav
           aria-label={t`Locurile portalului`}
-          data-testid="portal-bar"
-          className="fixed inset-x-0 bottom-0 z-30 border-t bg-card pb-[env(safe-area-inset-bottom)] sm:static sm:self-stretch sm:border-t-0 sm:bg-transparent sm:pb-0"
+          data-testid="places"
+          className="hidden self-stretch lg:block"
         >
-          <ul className="grid h-(--portal-bar-height) auto-cols-fr grid-flow-col px-2 sm:flex sm:h-full sm:gap-1 sm:px-0">
-            {places.map(({ to, testId, label, icon: Icon, inAccountMenu }) => (
-              <li key={to} className={cn(inAccountMenu && 'sm:hidden')}>
+          <ul className="flex h-full gap-6">
+            {places.map(({ to, testId, label, icon: Icon }) => (
+              <li key={to}>
                 <Link
                   to={to}
                   activeOptions={{ exact: to === '/' }}
                   data-replay-copy
-                  data-testid={`portal-bar-${testId}`}
-                  className="group flex h-full flex-col items-center justify-center gap-1 px-1 text-[0.6875rem] text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none focus-visible:ring-inset data-[status=active]:font-semibold data-[status=active]:text-foreground sm:px-3.5 sm:text-[0.9375rem] sm:data-[status=active]:shadow-[inset_0_-3px_0_var(--brand-lime)]"
+                  data-testid={`place-${testId}`}
+                  className="flex h-full items-center gap-2 text-[0.9375rem] font-medium whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none focus-visible:ring-inset data-[status=active]:text-foreground data-[status=active]:shadow-[inset_0_-2px_0_var(--primary)]"
                 >
-                  <span className="grid h-7 w-12 place-items-center rounded-full group-data-[status=active]:bg-accent group-data-[status=active]:text-accent-foreground sm:hidden">
-                    <Icon aria-hidden="true" className="size-5" />
-                  </span>
+                  <Icon aria-hidden="true" className="size-4.5" />
                   {i18n._(label)}
+                  {to === '/' && <TodoCount count={todoCount} />}
                 </Link>
               </li>
             ))}
           </ul>
         </nav>
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex min-w-0 items-center gap-3">
           <ThemePicker />
-          <div className="hidden items-center gap-4 sm:flex">
-            <div className="hidden lg:block">
-              <ParticipantLanguagePicker participation={participation} />
-            </div>
+          <div className="hidden min-w-0 items-center gap-3 lg:flex">
+            <ParticipantLanguagePicker participation={participation} />
             <AccountMenu participation={participation} />
           </div>
         </div>

@@ -10,6 +10,7 @@ import {
   inviteAdministratorByEmail,
   inviteByEmail,
   lastSigningCode,
+  openPlace,
   signIn,
 } from './support';
 
@@ -118,14 +119,14 @@ test('an employee signs the agreement and a training with one code, and the clie
       /disposition=attachment/
     );
 
-    await page.getByTestId('portal-bar-home').click();
+    await openPlace(page, 'home');
     await expect(page.getByTestId('home-todo')).toContainText('Nimic de semnat deocamdată');
-    await page.getByTestId('portal-bar-contul-meu').click();
+    await openPlace(page, 'account');
     await expect(page.getByTestId('account-agreement-state')).toContainText(
       'Așteaptă semnătura angajatorului.'
     );
   } else {
-    await page.getByTestId('portal-bar-contul-meu').click();
+    await openPlace(page, 'account');
     await expect(page.getByTestId('account-agreement-state')).toHaveText('Așteaptă semnătura ta.');
   }
   await page.getByTestId('sign-out').click();

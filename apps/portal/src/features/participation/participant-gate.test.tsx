@@ -1,7 +1,7 @@
 import '@/test/api-mock';
 
 import { currentPrivacyNoticeVersion } from '@ssm-usor/contracts';
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -10,9 +10,11 @@ import {
   type PortalMeResponse,
   useGetPortalMe,
   useGetPortalSigningAgreementState,
+  useGetPortalTests,
   useListPortalClientSignatureRequests,
   useListPortalSignatureRequests,
   useListPortalSigningAgreements,
+  useListPortalStatements,
   useRecordPortalNotice,
 } from '@/api/generated/api';
 import {
@@ -24,6 +26,8 @@ import {
   mountPortal,
   participation,
   portalMe,
+  portalTests,
+  testStatus,
 } from '@/test/portal';
 
 const recordNotice = vi.fn();
@@ -48,8 +52,8 @@ afterEach(() => {
 
 const signedIn = () => fakeAuthClient(fakeSession());
 
-const barEntries = async () =>
-  within(await screen.findByTestId('portal-bar'))
+const placeNames = async () =>
+  within(await screen.findByTestId('places'))
     .getAllByRole('link')
     .map((link) => link.textContent);
 
@@ -76,7 +80,7 @@ describe('the participant shell', () => {
     mountPortal(client, '/');
 
     expect(await screen.findByTestId('portal-no-access')).toBeTruthy();
-    expect(screen.queryByTestId('portal-bar')).toBeNull();
+    expect(screen.queryByTestId('places')).toBeNull();
     await userEvent.click(screen.getByTestId('sign-out'));
     expect(client.signOut).toHaveBeenCalledWith({ scope: 'local' });
     expect(await screen.findByTestId('sign-in-page')).toBeTruthy();
@@ -100,7 +104,7 @@ describe('the participant shell', () => {
       within(notice).getByRole('link', { name: 'politica de confidențialitate' })
     ).toHaveProperty('href', 'https://ssmusor.ro/confidentialitate');
     expect(within(notice).queryByRole('checkbox')).toBeNull();
-    expect(screen.queryByTestId('portal-bar')).toBeNull();
+    expect(screen.queryByTestId('places')).toBeNull();
 
     await userEvent.click(screen.getByTestId('privacy-notice-accept'));
     expect(recordNotice).toHaveBeenCalledWith(
@@ -151,30 +155,88 @@ describe('the participant shell', () => {
     expect(await screen.findByTestId('privacy-notice')).toBeTruthy();
   });
 
-  it('gives an employee the four places and marks the current one', async () => {
+  it('gives an employee their places and marks the current one', async () => {
     mountPortal(signedIn(), '/instruiri');
-    expect(await barEntries()).toEqual(['Acasă', 'Instruiri', 'Datele mele', 'Contul meu']);
-    expect(screen.getByTestId('portal-bar-instruiri').getAttribute('aria-current')).toBe('page');
-    expect(screen.getByTestId('portal-bar-home').getAttribute('aria-current')).toBeNull();
+    expect(await placeNames()).toEqual(['Acasă', 'Instruiri', 'Datele mele']);
+    expect(screen.getByTestId('place-instruiri').getAttribute('aria-current')).toBe('page');
+    expect(screen.getByTestId('place-home').getAttribute('aria-current')).toBeNull();
   });
 
-  it('leaves Contul meu to the account menu from 640 px, where the header holds the places', async () => {
+  it('opens the places and the account from the menu, and closes it on the way', async () => {
+    const other = participation({ participantId: '6f0c3e43-0c1b-4f4b-8a1e-000000000002' });
+    localStorage.setItem('ssm-usor.portal.participant.user-1', participation().participantId);
+    mockQuery(useGetPortalMe, portalMe(participation(), other));
     mountPortal(signedIn(), '/');
-    const account = (await screen.findByTestId('portal-bar-contul-meu')).closest('li');
-    expect(account?.className).toContain('sm:hidden');
-    expect(screen.getByTestId('portal-bar-home').closest('li')?.className ?? '').not.toContain(
-      'sm:hidden'
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Meniu' }));
+    const panel = await screen.findByRole('dialog', { name: 'Meniu' });
+    expect(
+      within(panel)
+        .getAllByRole('link')
+        .map((link) => link.textContent)
+    ).toEqual(['Acasă', 'Instruiri', 'Datele mele', 'Contul meu', 'Schimbă firma']);
+    expect(panel.textContent).toContain('Pop Ana');
+    expect(panel.textContent).toContain('Mobilă Bună S.A.');
+
+    await userEvent.click(within(panel).getByTestId('menu-instruiri'));
+    expect(await screen.findByTestId('training-page')).toBeTruthy();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('leaves the menu closed when Back and Forward return to the page it was open on', async () => {
+    const runtime = mountPortal(signedIn(), '/');
+    await screen.findByTestId('portal-home');
+    await act(() => runtime.router.navigate({ to: '/instruiri' }));
+    await userEvent.click(await screen.findByTestId('menu'));
+    expect(await screen.findByRole('dialog')).toBeTruthy();
+
+    act(() => runtime.router.history.back());
+    await screen.findByTestId('portal-home');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    act(() => runtime.router.history.forward());
+    await screen.findByTestId('training-page');
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('shows no number when one of the lists cannot be read', async () => {
+    mockFailure(useGetPortalTests, 500);
+    mockQuery(useListPortalStatements, { items: [] });
+    mountPortal(signedIn(), '/instruiri');
+
+    expect(await screen.findByRole('button', { name: 'Meniu' })).toBeTruthy();
+    expect(screen.queryByTestId('todo-count')).toBeNull();
+  });
+
+  it('counts what waits beside the menu, and on Acasă leaves the count to the list', async () => {
+    mockQuery(
+      useGetPortalTests,
+      portalTests({ ssm: { status: testStatus({ state: 'pending', awaitingTest: 'hiring' }) } })
+    );
+    mockQuery(useListPortalStatements, { items: [] });
+    const runtime = mountPortal(signedIn(), '/instruiri');
+
+    expect(
+      await screen.findByRole('button', { name: 'Meniu, ai 2 lucruri de făcut' })
+    ).toBeTruthy();
+    expect(within(screen.getByTestId('places')).getByTestId('todo-count').textContent).toContain(
+      '2'
+    );
+
+    await act(() => runtime.router.navigate({ to: '/' }));
+    expect(await screen.findByRole('button', { name: 'Meniu' })).toBeTruthy();
+    expect(within(screen.getByTestId('places')).getByTestId('todo-count').textContent).toContain(
+      '2'
     );
   });
 
-  it('opens the account menu with the name, the client, Contul meu and signing out', async () => {
+  it('opens the account menu with the name, Contul meu and signing out', async () => {
     const client = signedIn();
     mountPortal(client, '/');
 
     const trigger = await screen.findByTestId('account-menu');
     expect(trigger.textContent).toContain('PA');
     expect(trigger.textContent).toContain('Pop Ana');
-    expect(trigger.textContent).toContain('Mobilă Bună S.A.');
+    expect(trigger.getAttribute('aria-label')).toContain('Mobilă Bună S.A.');
     await userEvent.click(trigger);
     expect((await screen.findByTestId('account-menu-account')).getAttribute('href')).toBe(
       '/contul-meu'
@@ -186,7 +248,7 @@ describe('the participant shell', () => {
     expect(await screen.findByTestId('sign-in-page')).toBeTruthy();
   });
 
-  it('offers to switch the client from the account menu when there are several', async () => {
+  it('offers to switch the firm from the account menu when there are several', async () => {
     const other = participation({ participantId: '6f0c3e43-0c1b-4f4b-8a1e-000000000002' });
     localStorage.setItem('ssm-usor.portal.participant.user-1', participation().participantId);
     mockQuery(useGetPortalMe, portalMe(participation(), other));
@@ -209,20 +271,19 @@ describe('the participant shell', () => {
     expect(within(footer).getByTestId('commit-version').textContent).toMatch(/^Versiune \S+$/);
   });
 
-  it('gives a client administrator without an employee row three places', async () => {
+  it('gives a client administrator without an employee row two places', async () => {
     mockQuery(
       useGetPortalMe,
       portalMe(participation({ kind: 'client_administrator', employeeId: null }))
     );
     mountPortal(signedIn(), '/');
-    expect(await barEntries()).toEqual(['Acasă', 'Lucrători', 'Contul meu']);
+    expect(await placeNames()).toEqual(['Acasă', 'Lucrători']);
   });
 
-  it('gives a client administrator who is an employee their own trainings and data from Acasă', async () => {
+  it('gives a client administrator who is an employee their own places too', async () => {
     mockQuery(useGetPortalMe, portalMe(participation({ kind: 'client_administrator' })));
     mountPortal(signedIn(), '/');
-    expect(await barEntries()).toEqual(['Acasă', 'Lucrători', 'Instruiri', 'Contul meu']);
-    expect(screen.getByTestId('home-my-data')).toBeTruthy();
+    expect(await placeNames()).toEqual(['Acasă', 'Lucrători', 'Instruiri', 'Datele mele']);
   });
 
   it('asks an account with several participations which client to open and remembers it', async () => {
