@@ -383,3 +383,86 @@
     - act: omai-712-2005
       portalId: 63056
       articles: ['art. 53–54']
+
+# One post a year, with the year in the slug. The next January gets its own entry and post, and the old
+# post then points to it, so that the two do not compete for the same searches. Fines and the full
+# contents of the file belong to dosar-ssm-si-psi and documente-psi-obligatorii. O.M.A.I. 163/2007
+# art. 20 (1) gives no headcount; Legea 346/2004 art. 4 does (10 employees, as a yearly average).
+- slug: documente-ssm-psi-2027
+  topic: ssm
+  phrase: documente SSM și PSI 2027
+  related:
+    - raport anual SSM
+    - raport anual CSSM
+    - tematica anuală de instruire SSM
+    - grafic anual de instruire PSI
+    - raport anual PSI
+    - raport semestrial de evaluare a capacității de apărare împotriva incendiilor
+  reader: An employer who wants to know in January what has to be redone for the new year. Secondary, a specialist in an external service, for the semi-annual report and the clients to start with.
+  outcome: Which documents are done every year (the written report to the CSSM, the PSI training themes and schedule, the yearly PSI test, the yearly fire-defence report), for whom and where each goes, which ones stay valid until something changes, and what to do in January.
+  outline:
+    - the yearly documents, in one list
+    - the report to the CSSM and its 10 days to the ITM
+    - the PSI training themes, schedule and yearly test
+    - the yearly and semi-annual PSI reports
+    - why the SSM training themes are not a yearly document
+    - what stays valid (risk assessment, prevention plan, training sheets) and what makes it due
+    - January, step by step
+    - for an external service, the semi-annual report by 15 January
+  sources:
+    - act: hg-1425-2006
+      portalId: 76337
+      articles:
+        [
+          'art. 15',
+          'art. 34',
+          'art. 46',
+          'art. 57',
+          'art. 66–67',
+          'art. 69',
+          'art. 81',
+          'art. 96–97',
+          'anexa nr. 7',
+        ]
+    - act: omai-712-2005
+      portalId: 63056
+      articles: ['art. 21–26', 'art. 30–31']
+    - act: omai-163-2007
+      portalId: 80730
+      articles: ['art. 18–20', 'art. 151–153']
+    - act: lege-307-2006
+      portalId: 73657
+      articles: ['art. 27']
+    - act: lege-346-2004
+      portalId: 53946
+      articles: ['art. 4–5']
+    - act: lege-53-2003
+      portalId: 41625
+      articles: ['art. 139']
+    - act: hg-1060-2026
+      portalId: 317368
+      articles: ['art. 1']
+
+# O.U.G. 17/2026 art. XII (portal id 308251) has these applications sent by e-mail until 31 December
+# 2026 and on the dedicated electronic platform after that. The chain cannot read an article
+# numbered in Roman numerals, so check it by hand. Before drafting, find out from ISU whether the
+# platform is open and whether the date was moved; as of 23 December 2026 neither was known.
+- slug: aviz-autorizatie-securitate-la-incendiu-online
+  topic: su-psi
+  phrase: autorizație de securitate la incendiu online
+  related:
+    - aviz de securitate la incendiu
+    - cerere autorizație de securitate la incendiu
+    - platformă electronică ISU
+    - depunere documentație ISU
+  reader: An employer or building owner who has to ask ISU for a fire-safety avis or authorisation in 2027.
+  outcome: How the application and its documents reach ISU from 1 January 2027, what changes from sending them by e-mail, and what to have ready before filing.
+  outline:
+    - what changes on 1 January 2027 and for which applications
+    - how the avis differs from the authorisation
+    - how to file, step by step
+    - what to do with an application already sent by e-mail
+  sources:
+    - act: lege-307-2006
+      portalId: 73657
+      articles: ['art. 30–30³']
