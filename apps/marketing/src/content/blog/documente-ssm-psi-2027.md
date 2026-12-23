@@ -2,7 +2,7 @@
 title: 'Documente SSM și PSI 2027: ce refaci la început de an'
 description: 'Raport anual SSM, tematică, grafic și test PSI: ce pregătești pentru 2027, ce depinde de numărul de salariați și ce documente rămân valabile.'
 lede: Afli ce documente PSI pregătești indiferent de mărimea firmei, ce rapoarte depind de numărul de salariați și ce rămâne valabil în dosar.
-topic: ssm
+topics: [ssm, su-psi]
 published: 2026-12-23
 sources:
   - act: hg-1425-2006

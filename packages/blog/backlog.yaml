@@ -389,7 +389,7 @@
 # contents of the file belong to dosar-ssm-si-psi and documente-psi-obligatorii. O.M.A.I. 163/2007
 # art. 20 (1) gives no headcount; Legea 346/2004 art. 4 does (10 employees, as a yearly average).
 - slug: documente-ssm-psi-2027
-  topic: ssm
+  topics: [ssm, su-psi]
   phrase: documente SSM și PSI 2027
   related:
     - raport anual SSM
@@ -448,7 +448,7 @@
 # out from ISU whether the platform is open and whether the date was moved; as of 23 December 2026
 # neither was known.
 # - slug: aviz-autorizatie-securitate-la-incendiu-online
-#   topic: su-psi
+#   topics: [su-psi]
 #   phrase: autorizație de securitate la incendiu online
 #   related:
 #     - aviz de securitate la incendiu
