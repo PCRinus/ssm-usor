@@ -71,7 +71,7 @@ O instituție publică sau un operator economic care nu este obligat să angajez
 - desemnează un angajat propriu, care are și atribuții de apărare împotriva incendiilor;
 - încheie contract cu o persoană fizică sau juridică autorizată de inspectoratul pentru situații de urgență.
 
-Dacă la 13 martie 2026 aveai deja contracte prin care îndeplinești atribuții de cadru tehnic, trebuie să te autorizezi în cel mult 12 luni de la intrarea în vigoare a metodologiei de autorizare (OUG 17/2026, art. VIII alin. (2)).
+Dacă la 13 martie 2026 aveai deja contracte prin care îndeplinești atribuții de cadru tehnic, trebuie să te autorizezi în cel mult 12 luni de la intrarea în vigoare a metodologiei de autorizare (OUG 17/2026, art. VIII alin. (2)). După autorizare, [înregistrezi clienții pe platforma IGSU](/clienti/contract/#exemplarul-semnat).
 
 ## Evaluatorul de riscuri
 

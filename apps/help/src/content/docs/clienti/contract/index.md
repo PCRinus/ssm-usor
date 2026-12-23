@@ -114,7 +114,7 @@ Semnarea se face în afara aplicației, după ce ai emis contractul. Exemplarul 
 
 Aplicația nu verifică semnătura și nici dacă fișierul este contractul trimis de tine. Verifică-le înainte să confirmi.
 
-Dacă firma ta are autorizația ISU, iar contractul cuprinde atribuții de cadru tehnic PSI, înregistrează clientul pe platforma IGSU. Termenul este de 10 zile de la încheierea contractului (Legea 307/2006, art. 27¹ alin. (1)). Aplicația nu face această înregistrare.
+Dacă firma ta are [autorizația ISU](/organizatie/abilitari/#autorizația-isu), iar contractul cuprinde atribuții de cadru tehnic PSI, înregistrează clientul pe platforma IGSU. Termenul este de 10 zile de la încheierea contractului (Legea 307/2006, art. 27¹ alin. (1)). Aplicația nu face această înregistrare.
 
 ### Cât timp funcționează linkul
 
