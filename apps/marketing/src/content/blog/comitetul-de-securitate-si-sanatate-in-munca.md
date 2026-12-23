@@ -1,10 +1,10 @@
 ---
 title: 'Comitetul de securitate și sănătate în muncă: ghid CSSM'
-description: 'CSSM este obligatoriu de la 50 de lucrători. Vezi componența, cum decurge ședința trimestrială, ce ajunge la ITM în 10 zile și ce amendă se aplică.'
+description: 'Comitet SSM: legislația îl cere de la 50 de lucrători. Afli componența, cum decurge ședința trimestrială, termenul de 10 zile la ITM și amenda.'
 lede: Vezi cine intră în comitet, cum pregătești o ședință, de la convocare la procesul-verbal, și ce documente se trimit la inspectorat.
 topics: [ssm]
 published: 2026-11-20
-updated: 2026-12-22
+updated: 2026-12-24
 sources:
   - act: hg-1425-2006
     portalId: 76337
@@ -23,9 +23,9 @@ image:
   sourceUrl: https://pixabay.com/photos/job-office-team-business-internet-5382501/
 ---
 
-Clientul tău a ajuns la 50 de lucrători, așa că îi trebuie un comitet de securitate și sănătate în muncă. Stabilește întâi cine sunt membrii și cine este secretarul. Apoi pregătești decizia de numire, regulamentul de funcționare și calendarul ședințelor.
+Clientul tău a ajuns la 50 de lucrători, așa că legislația îi cere un comitet de securitate și sănătate în muncă (CSSM). Începe cu membrii și secretarul, apoi pregătește decizia de numire, regulamentul și calendarul ședințelor.
 
-## De la câți lucrători este obligatoriu CSSM?
+## De la câți lucrători cere legislația un comitet SSM (CSSM)?
 
 Normele metodologice aprobate prin H.G. nr. 1425/2006 cer un comitet în unitățile cu **cel puțin 50 de lucrători**, inclusiv în cele cu capital străin care lucrează pe teritoriul României (art. 57 alin. 1).
 
@@ -45,7 +45,7 @@ Din comitet fac parte (art. 58 alin. 1):
 - reprezentanții lucrătorilor cu răspunderi specifice în domeniul SSM;
 - medicul de medicina muncii.
 
-Președinte este angajatorul sau reprezentantul său legal (art. 62). Secretar este lucrătorul desemnat sau reprezentantul serviciului intern de prevenire și protecție (art. 58 alin. 3). Reprezentantul serviciului extern nu apare printre ei, așa că, dacă lucrezi într-un astfel de serviciu, stabilește cu clientul cine este secretarul înainte să redactezi decizia.
+Președinte este angajatorul sau reprezentantul său legal (art. 62). Secretar este lucrătorul desemnat sau reprezentantul serviciului intern de prevenire și protecție (art. 58 alin. 3). Reprezentantul serviciului extern nu apare printre ei, așa că stabilește cu clientul cine este secretarul înainte să redactezi decizia.
 
 Numărul minim de reprezentanți ai lucrătorilor depinde de mărimea unității (art. 60 alin. 3):
 
@@ -59,7 +59,7 @@ Numărul minim de reprezentanți ai lucrătorilor depinde de mărimea unității
 
 Reprezentanții lucrătorilor trebuie să fie la fel de mulți ca membrii din partea firmei: angajatorul (sau reprezentantul său legal) și reprezentanții lui cu atribuții de SSM. Medicul nu intră în acest calcul (art. 58 alin. 2). De exemplu, dacă din partea firmei sunt trei membri, lucrătorii au tot trei, iar cu medicul comitetul are șapte.
 
-Președintele numește membrii prin decizie scrisă, iar toți lucrătorii trebuie să afle cine face parte din comitet (art. 63). Comitetul lucrează după un regulament propriu de funcționare (art. 65), pe care îl poți pregăti odată cu decizia.
+Președintele numește membrii prin decizie scrisă, iar toți lucrătorii trebuie să afle cine face parte din comitet (art. 63). Comitetul lucrează după un regulament propriu de funcționare (art. 65).
 
 ## Cum se aleg reprezentanții lucrătorilor și câte ore primesc
 
@@ -67,7 +67,7 @@ Lucrătorii aleg cine îi reprezintă în comitet dintre reprezentanții lor cu 
 
 Mandatul este de **2 ani**. Cine se retrage este înlocuit imediat cu alt reprezentant ales (art. 59).
 
-Angajatorul îi dă fiecărui reprezentant timpul necesar pentru activitatea din comitet. Orele acestea sunt timp de muncă, iar minimul pe lună este (art. 61 alin. 1–2):
+Angajatorul îi dă fiecărui reprezentant timpul necesar pentru activitatea din comitet. Orele sunt timp de muncă, iar minimul pe lună este (art. 61 alin. 1–2):
 
 - până la 99 de lucrători: **2 ore**;
 - 100–299: **5 ore**;
@@ -89,9 +89,9 @@ Angajatorul trebuie să se asigure că membrii comitetului se întrunesc **cel p
 
 La ședință:
 
-- Trebuie să fie prezenți cel puțin **jumătate plus unu** dintre membri (art. 66 alin. 5). Numără-i înainte să înceapă discuțiile.
+- Trebuie să fie prezenți cel puțin **jumătate plus unu** dintre membri (art. 66 alin. 5).
 - Comitetul hotărăște cu votul a cel puțin **două treimi din membrii prezenți** (art. 66 alin. 6). Cu șase membri în sală, ai nevoie de patru voturi.
-- Secretarul încheie procesul-verbal, pe care îl semnează toți membrii comitetului (art. 66 alin. 4). Roagă-l să strângă semnăturile celor prezenți la sfârșitul ședinței și pe ale celor absenți înainte să trimită copia la ITM.
+- Secretarul încheie procesul-verbal, pe care îl semnează toți membrii (art. 66 alin. 4). Roagă-l să strângă la final semnăturile celor prezenți și pe ale absenților, înainte să trimită copia la ITM.
 
 După ședință, secretarul afișează copii ale procesului-verbal la loc vizibil și trimite una la ITM în **10 zile de la data întrunirii** (art. 66 alin. 7–8).
 
@@ -111,13 +111,13 @@ Pornește de la atribuțiile comitetului (art. 67). Printre altele, comitetul:
 
 Angajatorul care nu ține seama de propunerile făcute de comitet în cadrul acestor atribuții trebuie să își motiveze decizia în fața membrilor. Motivația se trece în procesul-verbal (art. 73).
 
-Dacă reprezinți serviciul extern, vino la ședință cu o listă a lucrărilor făcute de la ultima întrunire.
+Dacă reprezinți serviciul extern, vino cu lista lucrărilor făcute de la ultima întrunire.
 
 ## Raportul anual al angajatorului
 
 **Cel puțin o dată pe an**, angajatorul îi prezintă comitetului un raport scris: care este situația SSM, ce s-a făcut în anul încheiat, cu ce rezultate și ce propune pentru planul de prevenire și protecție din anul următor (art. 69 alin. 1). Comitetul îl dezbate (art. 67 lit. l). Angajatorul trebuie să trimită raportul, avizat de membri, la ITM, în termen de **10 zile** (art. 69 alin. 2).
 
-Ca să îl scrii mai repede, notează pe parcursul anului ce măsuri din plan s-au pus în aplicare.
+Ca să îl scrii mai repede, notează pe parcurs ce măsuri din plan s-au aplicat.
 
 ## Ce amendă riscă angajatorul
 
@@ -127,7 +127,7 @@ Există și o amendă separată, de **2.000–4.000 lei**, dacă angajatorul nu 
 
 ## De unde începi
 
-Pune în calendar câte o ședință pentru fiecare trimestru. În dreptul fiecăreia, notează până când trebuie trimise ordinea de zi, convocarea și procesul-verbal. Ține într-un singur dosar decizia, regulamentul, convocările, procesele-verbale, raportul anual și dovezile că ordinea de zi, procesele-verbale și raportul au ajuns la ITM.
+Pune în calendar câte o ședință pe trimestru și notează până când trebuie trimise ordinea de zi, convocarea și procesul-verbal. Ține într-un singur dosar decizia, regulamentul, convocările, procesele-verbale, raportul anual și dovezile că ordinea de zi, procesele-verbale și raportul au ajuns la ITM.
 
 ## Dacă ești angajator și tocmai ai ajuns la 50 de lucrători
 

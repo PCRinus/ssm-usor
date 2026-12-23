@@ -1,10 +1,10 @@
 ---
 title: 'Raportul semestrial al serviciului extern SSM: termen și amendă'
-description: 'Raportul semestrial la ITM: modelul din anexa 10, termenul de 15 zile, amenda și când ți se retrage certificatul de abilitare.'
-lede: Afli până când trimiți raportul, la ce inspectorat și ce ai de făcut ca să nu îți pierzi certificatul de abilitare.
+description: 'Raportul de activitate semestrial la ITM (anexa 10, H.G. 1425/2006): termenele 15 ianuarie și 15 iulie, amenda și când pierzi certificatul.'
+lede: Afli ce ai de trimis până pe 15 ianuarie și 15 iulie, la ce inspectorat și cum să nu îți pierzi certificatul de abilitare.
 topics: [servicii-externe]
 published: 2026-10-28
-updated: 2026-12-22
+updated: 2026-12-24
 sources:
   - act: hg-1425-2006
     portalId: 76337
@@ -28,7 +28,7 @@ Când se încheie semestrul, ai **15 zile** să trimiți raportul de activitate 
 
 Din ziua în care primești înștiințarea de retragere, nu mai ai dreptul să prestezi servicii. Ca să nu ajungi aici, notează-ți termenul în calendar încă de la începutul semestrului, alături de lucrările pentru clienți.
 
-## Ce este raportul semestrial și cine îl face
+## Ce este raportul de activitate semestrial și cine îl face
 
 Orice serviciu extern de prevenire și protecție trebuie să facă un raport de activitate pentru fiecare semestru. Modelul este în **anexa nr. 10** la Normele metodologice de aplicare a Legii nr. 319/2006, aprobate prin H.G. nr. 1425/2006 (art. 34 alin. 1).
 
@@ -36,7 +36,7 @@ Dacă tu conduci serviciul și sunteți mai mulți în echipă, stabilește din 
 
 Pornește de fiecare dată de la modelul din anexă. Dacă folosești raportul de semestrul trecut, compară-l întâi cu anexa, ca să nu duci mai departe o greșeală veche. Verifică și dacă au rămas în el date din perioada anterioară.
 
-## Când și unde trimiți raportul
+## Când trimiți raportul (15 ianuarie și 15 iulie) și la ce ITM
 
 Trimiți raportul în **15 zile de la încheierea semestrului** (art. 34 alin. 2). Numărate de la 30 iunie și de la 31 decembrie, cele 15 zile se termină pe **15 iulie** și pe **15 ianuarie**.
 
