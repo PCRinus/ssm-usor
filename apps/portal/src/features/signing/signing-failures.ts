@@ -7,6 +7,7 @@ import { unreachableMessage } from '@/lib/messages';
 
 import type { SigningItem } from './signing-items';
 import {
+  agreementFailureMessages,
   itemFailureMessages,
   sessionFailureMessages,
   signInAgainMessage,
@@ -86,7 +87,7 @@ export function outcomesOf(items: SigningItem[], result: SignSessionResponse): O
       return {
         item,
         signed: answer?.signed === true,
-        reason: answer?.reason ? itemFailureMessages[answer.reason] : null,
+        reason: answer?.reason ? agreementFailureMessages[answer.reason] : null,
       };
     }
     const failed = result.failed.find((each) => each.requestId === item.request.id);

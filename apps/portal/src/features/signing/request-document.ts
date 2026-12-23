@@ -3,10 +3,15 @@ import { useLingui } from '@lingui/react/macro';
 import { romanianDayOf } from '@/lib/format';
 import { testSheetTitleMessage, trainingDomainMessages, trainingPhaseMessages } from '@/lib/labels';
 
-import type { PortalSignatureRequest } from './signing-items';
+import type { PortalSignatureRequest, SigningItem } from './signing-items';
 
 export const documentKeyOf = (request: PortalSignatureRequest) =>
   request.record?.id ?? request.testSheet?.id ?? request.id;
+
+// A person who signs one document in two roles has a request for each.
+export const documentCountOf = (items: SigningItem[]) =>
+  new Set(items.map((item) => (item.kind === 'request' ? documentKeyOf(item.request) : item.key)))
+    .size;
 
 // The API's `label` is Romanian; it names the document only when neither payload came.
 export function useRequestDocument() {

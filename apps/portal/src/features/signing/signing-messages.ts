@@ -6,8 +6,8 @@ import type {
   SigningItemFailureReason,
 } from '@ssm-usor/contracts';
 
-export const signAsMessages: Record<SignatureRequestSlot, MessageDescriptor> = {
-  trainee: msg`semnezi ca instruit`,
+// Whoever was trained signs for themselves and is not told so.
+export const signAsMessages: Record<Exclude<SignatureRequestSlot, 'trainee'>, MessageDescriptor> = {
   trainer: msg`semnezi ca instructor`,
   verifier: msg`semnezi ca verificator`,
   admitter: msg`semnezi la „Admite la lucru”`,
@@ -22,11 +22,22 @@ export const slotRoleMessages: Record<SignatureRequestSlot, MessageDescriptor> =
   examiner: msg`examinator`,
 };
 
+// Reasons only the specialist can do something about, so the signer is told no more than that.
+const refusedWith = (message: MessageDescriptor) => ({
+  slot_not_on_sheet: message,
+  row_locked: message,
+  locked_field: message,
+  unknown_fields: message,
+  cannot_certify: message,
+  signer_refused: message,
+});
+const statementNotSigned = msg`Declarația nu a putut fi semnată. Spune-i specialistului.`;
+
 export const itemFailureMessages: Record<SigningItemFailureReason, MessageDescriptor> = {
+  ...refusedWith(msg`Fișa nu a putut fi semnată. Spune-i specialistului.`),
   request_not_pending: msg`Nu mai așteaptă semnătura ta: a fost semnat, anulat sau modificat între timp.`,
   agreement_not_awaiting: msg`Actul adițional nu mai așteaptă semnătura ta: a fost semnat sau schimbat între timp.`,
   sheet_busy: msg`Fișa era folosită chiar atunci de altă semnătură. Încearcă din nou peste un minut.`,
-  slot_not_on_sheet: msg`Fișa nu are loc pentru această semnătură. Spune-i specialistului.`,
   missing_sheet_data: msg`Fișa nu poate fi întocmită încă: lipsesc date pe care le completează specialistul.`,
   signer_unavailable: msg`Serviciul de semnare nu a răspuns. Încearcă din nou peste câteva minute.`,
   pdf_unavailable: msg`Documentul nu a putut fi pregătit. Încearcă din nou peste câteva minute.`,
@@ -36,30 +47,26 @@ export const itemFailureMessages: Record<SigningItemFailureReason, MessageDescri
   statement_agreement_required: msg`Ai nevoie de actul adițional care acoperă declarațiile, semnat și de angajator.`,
   agreement_withdrawn: msg`Ai retras acordul de semnare electronică. Dă declarația pe hârtie.`,
   statement_not_awaiting: msg`Declarația nu mai așteaptă semnătura ta: a fost semnată sau anulată între timp.`,
-  statement_form_outdated: msg`Declarația a fost semnată pe formularul celuilalt traseu. Spune-i specialistului.`,
+  statement_form_outdated: statementNotSigned,
   statement_changed: msg`Declarația s-a schimbat de când ai cerut codul. Cere un cod nou și semnează din nou.`,
   missing_document_data: msg`Actul adițional nu poate fi întocmit încă: lipsesc date ale firmei pe care le completează specialistul.`,
   client_archived: msg`Firma nu mai este activă în aplicație, așa că nu se mai semnează nimic pentru ea.`,
   signer_not_of_client: msg`Nu mai poți semna pentru această firmă. Spune-i specialistului.`,
-  row_locked: msg`Fișa nu poate primi semnătura acum. Spune-i specialistului.`,
   already_signed: msg`Rubrica era deja semnată.`,
-  locked_field: msg`Fișa nu mai poate primi această semnătură. Spune-i specialistului.`,
-  unknown_fields: msg`Fișa nu are rubricile așteptate. Spune-i specialistului.`,
-  cannot_certify: msg`Fișa nu a putut fi certificată. Spune-i specialistului.`,
-  signer_refused: msg`Serviciul de semnare a refuzat documentul. Spune-i specialistului.`,
+};
+
+export const agreementFailureMessages: Record<SigningItemFailureReason, MessageDescriptor> = {
+  ...itemFailureMessages,
+  ...refusedWith(msg`Actul adițional nu a putut fi semnat. Spune-i specialistului.`),
 };
 
 export const statementFailureMessages: Record<SigningItemFailureReason, MessageDescriptor> = {
   ...itemFailureMessages,
+  ...refusedWith(statementNotSigned),
   sheet_busy: msg`Declarația primea chiar atunci altă semnătură. Încearcă din nou peste un minut.`,
-  slot_not_on_sheet: msg`Declarația nu are loc pentru această semnătură. Spune-i specialistului.`,
   missing_sheet_data: msg`Declarația nu poate fi întocmită încă: lipsesc date pe care le completează specialistul.`,
   missing_document_data: msg`Declarația nu poate fi întocmită încă: lipsesc date pe care le completează specialistul.`,
-  row_locked: msg`Declarația nu poate primi semnătura acum. Spune-i specialistului.`,
   already_signed: msg`Declarația era deja semnată.`,
-  locked_field: msg`Declarația nu mai poate primi această semnătură. Spune-i specialistului.`,
-  unknown_fields: msg`Declarația nu are rubricile așteptate. Spune-i specialistului.`,
-  cannot_certify: msg`Declarația nu a putut fi certificată. Spune-i specialistului.`,
 };
 
 type SessionReason = Extract<

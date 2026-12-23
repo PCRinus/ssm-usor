@@ -1,14 +1,13 @@
-import { msg } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react/macro';
-import { useFileLink } from '@ssm-usor/api-http/file-link';
 import { FileText } from 'lucide-react';
 
-import { getPortalSigningAgreement, getPortalSigningAgreementLink } from '@/api/generated/api';
 import { DocumentRow } from '@/components/document-opening';
-import { usePreview } from '@/components/use-preview';
-import { ownAgreementReading, useOwnAgreementText } from '@/features/signing/own-agreement';
+import {
+  ownAgreementReading,
+  useOwnAgreementOpening,
+  useOwnAgreementText,
+} from '@/features/signing/own-agreement';
 import type { OwnAgreementState } from '@/features/signing/signing-items';
-import { useApiRequest } from '@/lib/request';
 
 export function AgreementRow({
   participantId,
@@ -18,25 +17,12 @@ export function AgreementRow({
   state: OwnAgreementState;
 }) {
   const { t } = useLingui();
-  const apiRequest = useApiRequest();
   const agreementText = useOwnAgreementText(state);
-  const { canSign, first, readable, signedAt } = ownAgreementReading(state);
-  const link = useFileLink({
-    queryKey: ['signing-agreement-link', participantId, 'own', signedAt],
-    load: (signal) => getPortalSigningAgreementLink(participantId, { ...apiRequest, signal }),
-    enabled: signedAt !== null,
-    apiRequest,
-    disposition: 'inline',
-  });
-  const preview = usePreview({
-    load: () => getPortalSigningAgreement(participantId, apiRequest),
-    title: t`Actul adițional privind semnarea electronică`,
-    pending: t`Se pregătește documentul…`,
-    failureOf: () => msg`Nu am putut deschide documentul. Încearcă din nou.`,
-  });
+  const opening = useOwnAgreementOpening(participantId, state);
+  const { canSign, first } = ownAgreementReading(state);
   return (
     <DocumentRow
-      opening={!readable ? null : signedAt === null ? preview : { kind: 'link', link }}
+      opening={opening}
       testId="documents-agreement"
       icon={FileText}
       title={t`Actul adițional`}

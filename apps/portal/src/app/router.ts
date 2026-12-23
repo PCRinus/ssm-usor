@@ -19,4 +19,8 @@ declare module '@tanstack/react-router' {
   interface Register {
     router: ReturnType<typeof createPortalRouter>;
   }
+  interface StaticDataRouteOption {
+    /** The page is a FocusPage: PortalShell leaves out its header, menu and footer. */
+    focusPage?: true;
+  }
 }

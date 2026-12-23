@@ -1,16 +1,16 @@
 import { Trans } from '@lingui/react/macro';
-import { Button } from '@ssm-usor/ui/components/button';
+import { Button, buttonVariants } from '@ssm-usor/ui/components/button';
 import { cn } from '@ssm-usor/ui/lib/utils';
 import { Link } from '@tanstack/react-router';
-import { PenLine } from 'lucide-react';
+import { FileText, LoaderCircle, PenLine } from 'lucide-react';
 
 import { useGetPortalSigningAgreementState } from '@/api/generated/api';
+import { OpeningFailure, OpeningTrigger } from '@/components/document-opening';
 import { cardClass } from '@/components/page';
 import type { Participation } from '@/features/participation/participation-context';
 import { useApiRequest } from '@/lib/request';
 
-import { AgreementPdfButton } from './agreement-pdf-button';
-import { ownAgreementReading, useOwnAgreementText } from './own-agreement';
+import { ownAgreementReading, useOwnAgreementOpening, useOwnAgreementText } from './own-agreement';
 import type { OwnAgreementState } from './signing-items';
 
 export function AgreementSection({ participation }: { participation: Participation }) {
@@ -22,7 +22,7 @@ export function AgreementSection({ participation }: { participation: Participati
   });
   if (employeeId === null || !state.data) return null;
   const { agreement, unavailable } = state.data;
-  const { canSign, readable, signedAt } = ownAgreementReading(state.data);
+  const { canSign, readable } = ownAgreementReading(state.data);
 
   return (
     <section
@@ -58,14 +58,39 @@ export function AgreementSection({ participation }: { participation: Participati
               </Link>
             </Button>
           )}
-          <AgreementPdfButton
-            participation={participation}
-            employeeId={employeeId}
-            signedAt={signedAt}
-          />
+          <AgreementPdf participantId={participation.participantId} state={state.data} />
         </div>
       )}
     </section>
+  );
+}
+
+function AgreementPdf({
+  participantId,
+  state,
+}: {
+  participantId: string;
+  state: OwnAgreementState;
+}) {
+  const opening = useOwnAgreementOpening(participantId, state);
+  if (!opening) return null;
+  const busy = opening.kind === 'drawn' && opening.busy;
+  return (
+    <>
+      <OpeningTrigger
+        opening={opening}
+        testId="agreement-pdf"
+        className={cn(buttonVariants({ variant: 'outline' }), 'h-10')}
+      >
+        {busy ? (
+          <LoaderCircle aria-hidden="true" className="animate-spin" />
+        ) : (
+          <FileText aria-hidden="true" />
+        )}
+        <Trans>Deschide PDF</Trans>
+      </OpeningTrigger>
+      <OpeningFailure opening={opening} className="w-full" />
+    </>
   );
 }
 

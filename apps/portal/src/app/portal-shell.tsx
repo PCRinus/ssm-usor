@@ -1,4 +1,4 @@
-import { Navigate, Outlet } from '@tanstack/react-router';
+import { Navigate, Outlet, useMatches } from '@tanstack/react-router';
 import { lazy, Suspense } from 'react';
 
 import {
@@ -19,6 +19,9 @@ const AnalyticsConsentPage = lazy(() =>
 
 export function PortalShell() {
   const { participation, unansweredPurposes, enter } = useParticipations();
+  const focused = useMatches({
+    select: (matches) => matches.some((match) => match.staticData.focusPage),
+  });
   if (!participation) return <Navigate to="/alege" replace />;
   if (needsPrivacyNotice(participation)) return <PrivacyNoticeGate participation={participation} />;
   if (unansweredPurposes.length > 0) {
@@ -30,6 +33,14 @@ export function PortalShell() {
           onEnter={enter}
         />
       </Suspense>
+    );
+  }
+
+  if (focused) {
+    return (
+      <div className="min-h-svh pb-[env(safe-area-inset-bottom)]">
+        <Outlet />
+      </div>
     );
   }
 

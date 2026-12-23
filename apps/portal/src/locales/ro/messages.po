@@ -22,6 +22,11 @@ msgstr "{0, plural, one {Codul nu este corect. Mai ai o încercare.} few {Codul 
 msgid "{0, plural, one {o persoană} few {# persoane} other {# de persoane}}"
 msgstr "{0, plural, one {o persoană} few {# persoane} other {# de persoane}}"
 
+#. placeholder {0}: documentCountOf(items)
+#: src/features/signing/signing-page.tsx
+msgid "{0, plural, one {Semnează documentul} few {Semnează # documente} other {Semnează # de documente}}"
+msgstr "{0, plural, one {Semnează documentul} few {Semnează # documente} other {Semnează # de documente}}"
+
 #. placeholder {0}: employees.length
 #: src/features/home/todo-panel.tsx
 msgid "{0, plural, one {Semnează un act adițional} few {Semnează # acte adiționale} other {Semnează # de acte adiționale}}"
@@ -42,6 +47,12 @@ msgstr "{0, plural, one {Un lucrător cu instruirea depășită} few {# lucrăto
 msgid "{0, plural, one {Un lucrător cu instruirea scadentă} few {# lucrători cu instruirea scadentă} other {# de lucrători cu instruirea scadentă}}"
 msgstr "{0, plural, one {Un lucrător cu instruirea scadentă} few {# lucrători cu instruirea scadentă} other {# de lucrători cu instruirea scadentă}}"
 
+#. placeholder {0}: testSheet.score
+#. placeholder {1}: testSheet.total
+#: src/features/signing/signing-item-view.tsx
+msgid "{0} din {1} răspunsuri corecte."
+msgstr "{0} din {1} răspunsuri corecte."
+
 #. placeholder {0}: employee.position
 #: src/features/home/home-page.tsx
 msgid "{0} la {firm}"
@@ -54,39 +65,9 @@ msgid "{0}, din {1}"
 msgstr "{0}, din {1}"
 
 #. placeholder {0}: item.employeeName
-#. placeholder {1}: formatDate(romanianDayOf(item.employeeSignedAt), 'short')
 #: src/features/signing/signing-item-text.tsx
-msgid "{0}, semnat de lucrător pe {1}; ai semnat ca angajator."
-msgstr "{0}, semnat de lucrător pe {1}; ai semnat ca angajator."
-
-#. placeholder {0}: item.employeeName
-#. placeholder {1}: formatDate(romanianDayOf(item.employeeSignedAt), 'short')
-#: src/features/signing/signing-item-text.tsx
-msgid "{0}, semnat de lucrător pe {1}; semnezi ca angajator."
-msgstr "{0}, semnat de lucrător pe {1}; semnezi ca angajator."
-
-#. placeholder {0}: item.employeeName
-#: src/features/signing/signing-item-text.tsx
-msgid "{0}; ai semnat ca angajator."
-msgstr "{0}; ai semnat ca angajator."
-
-#. placeholder {0}: item.employeeName
-#: src/features/signing/signing-item-text.tsx
-msgid "{0}; semnezi ca angajator."
-msgstr "{0}; semnezi ca angajator."
-
-#. placeholder {0}: formatDuration(record.durationMinutes)
-#. placeholder {1}: record.trainer.name
-#. placeholder {2}: record.trainer.jobTitle
-#: src/features/signing/signing-page.tsx
-msgid "{0}. Instructor {1}, {2}."
-msgstr "{0}. Instructor {1}, {2}."
-
-#. placeholder {0}: formatDuration(record.durationMinutes)
-#. placeholder {1}: record.trainer.name
-#: src/features/signing/signing-page.tsx
-msgid "{0}. Instructor {1}."
-msgstr "{0}. Instructor {1}."
+msgid "{0}: actul adițional"
+msgstr "{0}: actul adițional"
 
 #: src/features/home/todo-panel.tsx
 msgid "{agreements, plural, one {un act adițional} few {# acte adiționale} other {# de acte adiționale}}"
@@ -105,8 +86,8 @@ msgid "{count, plural, one {# instruire, actualizată {updated}} few {# instruir
 msgstr "{count, plural, one {# instruire, actualizată {updated}} few {# instruiri, actualizată {updated}} other {# de instruiri, actualizată {updated}}}"
 
 #: src/features/signing/signing-page.tsx
-msgid "{count, plural, one {Codul e valabil 10 minute și semnează documentul ales.} few {Codul e valabil 10 minute și semnează cele # documente alese.} other {Codul e valabil 10 minute și semnează cele # de documente alese.}}"
-msgstr "{count, plural, one {Codul e valabil 10 minute și semnează documentul ales.} few {Codul e valabil 10 minute și semnează cele # documente alese.} other {Codul e valabil 10 minute și semnează cele # de documente alese.}}"
+msgid "{count, plural, one {Ai semnat # document} few {Ai semnat # documente} other {Ai semnat # de documente}}"
+msgstr "{count, plural, one {Ai semnat # document} few {Ai semnat # documente} other {Ai semnat # de documente}}"
 
 #: src/features/training/missing-sheet-data.ts
 msgid "{count, plural, one {Fișa nu poate fi întocmită încă: lipsește {items}; spune-i specialistului.} few {Fișa nu poate fi întocmită încă: lipsesc {items}; spune-i specialistului.} other {Fișa nu poate fi întocmită încă: lipsesc {items}; spune-i specialistului.}}"
@@ -192,9 +173,20 @@ msgstr "{role}, semnat electronic pe {day}"
 msgid "{role}, semnat pe hârtie"
 msgstr "{role}, semnat pe hârtie"
 
-#: src/features/signing/signing-page.tsx
-msgid "{signed, plural, one {Ai semnat documentul.} few {Ai semnat cele # documente.} other {Ai semnat cele # de documente.}}"
-msgstr "{signed, plural, one {Ai semnat documentul.} few {Ai semnat cele # documente.} other {Ai semnat cele # de documente.}}"
+#. placeholder {0}: person.name
+#. placeholder {1}: person.jobTitle
+#: src/features/signing/signing-item-view.tsx
+msgid "{role}: {0}, {1}."
+msgstr "{role}: {0}, {1}."
+
+#. placeholder {0}: person.name
+#: src/features/signing/signing-item-view.tsx
+msgid "{role}: {0}."
+msgstr "{role}: {0}."
+
+#: src/features/signing/signing-code-step.tsx
+msgid "{secondsLeft, plural, one {Poți cere alt cod într-o secundă.} few {Poți cere alt cod în # secunde.} other {Poți cere alt cod în # de secunde.}}"
+msgstr "{secondsLeft, plural, one {Poți cere alt cod într-o secundă.} few {Poți cere alt cod în # secunde.} other {Poți cere alt cod în # de secunde.}}"
 
 #: src/features/home/todo-panel.tsx
 msgid "{tests, plural, one {o fișă de test} few {# fișe de test} other {# de fișe de test}}"
@@ -224,6 +216,11 @@ msgstr "<0>{clientName}</0> este angajatorul tău."
 msgid "A apărut o versiune nouă a portalului."
 msgstr "A apărut o versiune nouă a portalului."
 
+#. placeholder {0}: formatDate(romanianDayOf(item.employeeSignedAt))
+#: src/features/signing/signing-item-text.tsx
+msgid "A semnat pe {0}"
+msgstr "A semnat pe {0}"
+
 #: src/lib/labels.ts
 msgid "Absență de peste 30 de zile lucrătoare"
 msgstr "Absență de peste 30 de zile lucrătoare"
@@ -231,6 +228,10 @@ msgstr "Absență de peste 30 de zile lucrătoare"
 #: src/app/places.ts
 msgid "Acasă"
 msgstr "Acasă"
+
+#: src/features/signing/signing-item-text.tsx
+msgid "Accepți să semnezi în portal"
+msgstr "Accepți să semnezi în portal"
 
 #: src/app/App.tsx
 msgid "Accesul la portal nu este încă configurat. Revino puțin mai târziu."
@@ -260,6 +261,10 @@ msgstr "Acte adiționale de semnat de angajator"
 msgid "Acte adiționale de semnat și instruiri nesemnate"
 msgstr "Acte adiționale de semnat și instruiri nesemnate"
 
+#: src/features/signing/signing-page.tsx
+msgid "Actele adiționale"
+msgstr "Actele adiționale"
+
 #: src/features/signing/client-signatures-page.tsx
 msgid "Actele adiționale care așteaptă semnătura angajatorului și instruirile pe care lucrătorii nu le-au semnat încă."
 msgstr "Actele adiționale care așteaptă semnătura angajatorului și instruirile pe care lucrătorii nu le-au semnat încă."
@@ -269,12 +274,17 @@ msgid "Actualizarea nu s-a încheiat încă"
 msgstr "Actualizarea nu s-a încheiat încă"
 
 #: src/features/documents/agreement-row.tsx
+#: src/features/signing/signing-item-text.tsx
 msgid "Actul adițional"
 msgstr "Actul adițional"
 
 #: src/features/signing/agreement-section.tsx
 msgid "Actul adițional la contractul de muncă prin care accepți să semnezi în portal fișele de instruire și declarațiile date în cercetarea unui eveniment."
 msgstr "Actul adițional la contractul de muncă prin care accepți să semnezi în portal fișele de instruire și declarațiile date în cercetarea unui eveniment."
+
+#: src/features/signing/signing-messages.ts
+msgid "Actul adițional nu a putut fi semnat. Spune-i specialistului."
+msgstr "Actul adițional nu a putut fi semnat. Spune-i specialistului."
 
 #: src/features/signing/signing-messages.ts
 msgid "Actul adițional nu mai așteaptă semnătura ta: a fost semnat sau schimbat între timp."
@@ -284,14 +294,9 @@ msgstr "Actul adițional nu mai așteaptă semnătura ta: a fost semnat sau schi
 msgid "Actul adițional nu poate fi întocmit încă: lipsesc date ale firmei pe care le completează specialistul."
 msgstr "Actul adițional nu poate fi întocmit încă: lipsesc date ale firmei pe care le completează specialistul."
 
-#: src/features/signing/signing-item-text.tsx
-msgid "Actul adițional prin care accepți să semnezi în portal fișele de instruire și declarațiile."
-msgstr "Actul adițional prin care accepți să semnezi în portal fișele de instruire și declarațiile."
-
-#: src/features/documents/agreement-row.tsx
 #: src/features/signing/agreement-pdf-button.tsx
 #: src/features/signing/agreement-section.tsx
-#: src/features/signing/signing-item-text.tsx
+#: src/features/signing/own-agreement.ts
 msgid "Actul adițional privind semnarea electronică"
 msgstr "Actul adițional privind semnarea electronică"
 
@@ -386,12 +391,12 @@ msgid "Ai revenit la semnarea de mână: fișele tale se semnează pe hârtie."
 msgstr "Ai revenit la semnarea de mână: fișele tale se semnează pe hârtie."
 
 #: src/features/signing/signing-page.tsx
-msgid "Ai semnat actul adițional ca angajator."
-msgstr "Ai semnat actul adițional ca angajator."
+msgid "Ai semnat actul adițional"
+msgstr "Ai semnat actul adițional"
 
-#: src/features/signing/signing-page.tsx
-msgid "Ai semnat actul adițional. Specialistul îl vede semnat de tine."
-msgstr "Ai semnat actul adițional. Specialistul îl vede semnat de tine."
+#: src/features/signing/signing-item-text.tsx
+msgid "ai semnat ca angajator"
+msgstr "ai semnat ca angajator"
 
 #: src/features/work-accidents/statement-page.tsx
 msgid "Ai semnat declarația pe {signedDay}. Angajatorul o primește acum; nu mai ai nimic de făcut."
@@ -406,20 +411,12 @@ msgid "Ai semnat declarația. Nu mai ai nimic de făcut."
 msgstr "Ai semnat declarația. Nu mai ai nimic de făcut."
 
 #: src/features/signing/signing-page.tsx
-msgid "Ai semnat fișa de test a lucrătorului."
-msgstr "Ai semnat fișa de test a lucrătorului."
+msgid "Ai semnat fișa de test"
+msgstr "Ai semnat fișa de test"
 
 #: src/features/signing/signing-page.tsx
-msgid "Ai semnat fișa de test."
-msgstr "Ai semnat fișa de test."
-
-#: src/features/signing/signing-page.tsx
-msgid "Ai semnat instruirea. Semnătura e pe fișa lucrătorului."
-msgstr "Ai semnat instruirea. Semnătura e pe fișa lucrătorului."
-
-#: src/features/signing/signing-page.tsx
-msgid "Ai semnat instruirea. Semnătura e pe fișa ta."
-msgstr "Ai semnat instruirea. Semnătura e pe fișa ta."
+msgid "Ai semnat instruirea"
+msgstr "Ai semnat instruirea"
 
 #. placeholder {0}: day(agreement.renewal.employeeSignedAt)
 #: src/features/signing/own-agreement.ts
@@ -453,10 +450,6 @@ msgstr "Alege județul"
 #: src/features/language/language-picker.tsx
 msgid "Alege limba"
 msgstr "Alege limba"
-
-#: src/features/signing/signing-page.tsx
-msgid "Alegi"
-msgstr "Alegi"
 
 #: src/features/account/analytics-about-page.tsx
 msgid "Alegi ce poate vedea echipa SSM Ușor ca să îmbunătățească portalul. Ce vedem este legat de contul tău, ca să putem găsi și repara mai repede o problemă pe care o întâmpini. Poți opri oricând una sau pe amândouă, iar instruirile, testele și semnarea merg la fel."
@@ -499,16 +492,8 @@ msgid "Am înțeles, scriu declarația"
 msgstr "Am înțeles, scriu declarația"
 
 #: src/features/signing/signing-code-step.tsx
-msgid "Am trimis un cod la <0>{hint}</0>."
-msgstr "Am trimis un cod la <0>{hint}</0>."
-
-#: src/features/signing/signing-code-step.tsx
 msgid "Am trimis un cod nou. Folosește-l pe cel mai recent."
 msgstr "Am trimis un cod nou. Folosește-l pe cel mai recent."
-
-#: src/features/signing/signing-code-step.tsx
-msgid "Am trimis un cod prin SMS la <0>{hint}</0>."
-msgstr "Am trimis un cod prin SMS la <0>{hint}</0>."
 
 #: src/features/account/analytics-about-page.tsx
 #: src/features/account/analytics-choices-section.tsx
@@ -552,6 +537,14 @@ msgstr "Arhiva e prea mare pentru o singură descărcare. Cere documentele angaj
 msgid "Așa apar pe fișele tale"
 msgstr "Așa apar pe fișele tale"
 
+#: src/features/signing/signing-item-view.tsx
+msgid "Ascunde"
+msgstr "Ascunde"
+
+#: src/features/signing/signing-item-view.tsx
+msgid "Ascunde: {title}"
+msgstr "Ascunde: {title}"
+
 #: src/features/theme/theme-picker.tsx
 msgid "Aspect: {name}"
 msgstr "Aspect: {name}"
@@ -588,10 +581,6 @@ msgstr "Bicicletă sau trotinetă"
 #: src/features/work-accidents/statement-form.tsx
 msgid "Bifează că datele tale sunt corecte sau spune ce nu e corect."
 msgstr "Bifează că datele tale sunt corecte sau spune ce nu e corect."
-
-#: src/features/signing/signing-page.tsx
-msgid "Bifează ce vrei să semnezi. Îți trimitem un cod, iar codul semnează doar ce ai bifat."
-msgstr "Bifează ce vrei să semnezi. Îți trimitem un cod, iar codul semnează doar ce ai bifat."
 
 #: src/features/work-accidents/statement-form.tsx
 msgid "Bl."
@@ -758,7 +747,6 @@ msgstr "CNP"
 msgid "CNP-ul are 13 cifre."
 msgstr "CNP-ul are 13 cifre."
 
-#: src/features/signing/signing-page.tsx
 #: src/features/work-accidents/statement-page.tsx
 msgid "Codul"
 msgstr "Codul"
@@ -787,9 +775,9 @@ msgstr "Codul de semnare"
 msgid "Codul de semnare ți-ar veni prin SMS, dar {organizationName} nu trimite încă SMS-uri. Specialistul îți dă declarația pe hârtie, s-o completezi și s-o semnezi de mână."
 msgstr "Codul de semnare ți-ar veni prin SMS, dar {organizationName} nu trimite încă SMS-uri. Specialistul îți dă declarația pe hârtie, s-o completezi și s-o semnezi de mână."
 
-#: src/features/work-accidents/statement-page.tsx
-msgid "Codul e valabil 10 minute și semnează declarația."
-msgstr "Codul e valabil 10 minute și semnează declarația."
+#: src/features/signing/signing-code-step.tsx
+msgid "Codul e valabil 10 minute."
+msgstr "Codul e valabil 10 minute."
 
 #: src/features/auth/sign-in-page.tsx
 msgid "Codul nu este corect sau a expirat. Verifică-l sau cere un cod nou."
@@ -875,6 +863,10 @@ msgstr "Contul tău: {0}, {1}"
 #: src/lib/labels.ts
 msgid "Coordonator privind apărarea împotriva incendiilor"
 msgstr "Coordonator privind apărarea împotriva incendiilor"
+
+#: src/features/signing/signing-item-text.tsx
+msgid "cu răspunsurile tale"
+msgstr "cu răspunsurile tale"
 
 #. placeholder {0}: selected.length - signingLimit
 #: src/features/signing/signing-page.tsx
@@ -990,10 +982,6 @@ msgstr "De susținut"
 msgid "Declarația"
 msgstr "Declarația"
 
-#: src/features/signing/signing-messages.ts
-msgid "Declarația a fost semnată pe formularul celuilalt traseu. Spune-i specialistului."
-msgstr "Declarația a fost semnată pe formularul celuilalt traseu. Spune-i specialistului."
-
 #: src/features/work-accidents/statement-page.tsx
 msgid "Declarația despre evenimentul din {day}"
 msgstr "Declarația despre evenimentul din {day}"
@@ -1002,37 +990,21 @@ msgstr "Declarația despre evenimentul din {day}"
 msgid "Declarația era deja semnată."
 msgstr "Declarația era deja semnată."
 
-#: src/features/signing/signing-messages.ts
-msgid "Declarația nu a putut fi certificată. Spune-i specialistului."
-msgstr "Declarația nu a putut fi certificată. Spune-i specialistului."
-
 #: src/features/work-accidents/statement-page.tsx
 msgid "Declarația nu a putut fi semnată. Încearcă din nou; dacă se repetă, spune-i specialistului."
 msgstr "Declarația nu a putut fi semnată. Încearcă din nou; dacă se repetă, spune-i specialistului."
 
 #: src/features/signing/signing-messages.ts
-msgid "Declarația nu are loc pentru această semnătură. Spune-i specialistului."
-msgstr "Declarația nu are loc pentru această semnătură. Spune-i specialistului."
-
-#: src/features/signing/signing-messages.ts
-msgid "Declarația nu are rubricile așteptate. Spune-i specialistului."
-msgstr "Declarația nu are rubricile așteptate. Spune-i specialistului."
+msgid "Declarația nu a putut fi semnată. Spune-i specialistului."
+msgstr "Declarația nu a putut fi semnată. Spune-i specialistului."
 
 #: src/features/signing/signing-messages.ts
 msgid "Declarația nu mai așteaptă semnătura ta: a fost semnată sau anulată între timp."
 msgstr "Declarația nu mai așteaptă semnătura ta: a fost semnată sau anulată între timp."
 
 #: src/features/signing/signing-messages.ts
-msgid "Declarația nu mai poate primi această semnătură. Spune-i specialistului."
-msgstr "Declarația nu mai poate primi această semnătură. Spune-i specialistului."
-
-#: src/features/signing/signing-messages.ts
 msgid "Declarația nu poate fi întocmită încă: lipsesc date pe care le completează specialistul."
 msgstr "Declarația nu poate fi întocmită încă: lipsesc date pe care le completează specialistul."
-
-#: src/features/signing/signing-messages.ts
-msgid "Declarația nu poate primi semnătura acum. Spune-i specialistului."
-msgstr "Declarația nu poate primi semnătura acum. Spune-i specialistului."
 
 #: src/features/signing/signing-messages.ts
 msgid "Declarația primea chiar atunci altă semnătură. Încearcă din nou peste un minut."
@@ -1075,6 +1047,7 @@ msgid "Descarcă tot"
 msgstr "Descarcă tot"
 
 #: src/features/signing/agreement-pdf-button.tsx
+#: src/features/signing/agreement-section.tsx
 #: src/features/tests/study-card.tsx
 #: src/features/training/training-sheets.tsx
 msgid "Deschide PDF"
@@ -1086,6 +1059,7 @@ msgstr "din {due}"
 
 #: src/app/places.ts
 #: src/features/documents/documents-page.tsx
+#: src/features/signing/signing-page.tsx
 msgid "Documente"
 msgstr "Documente"
 
@@ -1142,6 +1116,10 @@ msgstr "Durata"
 msgid "Durata necompletată pe fișă"
 msgstr "Durata necompletată pe fișă"
 
+#: src/features/signing/leave-signing-dialog.tsx
+msgid "Durează câteva secunde. Dacă pleci acum, nu vezi dacă s-a semnat tot."
+msgstr "Durează câteva secunde. Dacă pleci acum, nu vezi dacă s-a semnat tot."
+
 #: src/lib/labels.ts
 msgid "Echipa de evaluare a riscurilor"
 msgstr "Echipa de evaluare a riscurilor"
@@ -1181,6 +1159,10 @@ msgstr "Evidența instruirilor de securitate și sănătate în muncă (SSM) și
 #: src/features/signing/signing-messages.ts
 msgid "examinator"
 msgstr "examinator"
+
+#: src/features/signing/signing-item-view.tsx
+msgid "Examinator"
+msgstr "Examinator"
 
 #: src/lib/labels.ts
 msgid "Executarea unor lucrări speciale"
@@ -1251,20 +1233,8 @@ msgid "Fișa individuală {label}"
 msgstr "Fișa individuală {label}"
 
 #: src/features/signing/signing-messages.ts
-msgid "Fișa nu a putut fi certificată. Spune-i specialistului."
-msgstr "Fișa nu a putut fi certificată. Spune-i specialistului."
-
-#: src/features/signing/signing-messages.ts
-msgid "Fișa nu are loc pentru această semnătură. Spune-i specialistului."
-msgstr "Fișa nu are loc pentru această semnătură. Spune-i specialistului."
-
-#: src/features/signing/signing-messages.ts
-msgid "Fișa nu are rubricile așteptate. Spune-i specialistului."
-msgstr "Fișa nu are rubricile așteptate. Spune-i specialistului."
-
-#: src/features/signing/signing-messages.ts
-msgid "Fișa nu mai poate primi această semnătură. Spune-i specialistului."
-msgstr "Fișa nu mai poate primi această semnătură. Spune-i specialistului."
+msgid "Fișa nu a putut fi semnată. Spune-i specialistului."
+msgstr "Fișa nu a putut fi semnată. Spune-i specialistului."
 
 #: src/features/signing/signing-messages.ts
 #: src/features/training/use-sheet-actions.ts
@@ -1274,10 +1244,6 @@ msgstr "Fișa nu poate fi întocmită încă: lipsesc date pe care le completeaz
 #: src/features/training/use-sheet-actions.ts
 msgid "Fișa nu poate fi pregătită acum. Încearcă din nou peste câteva minute."
 msgstr "Fișa nu poate fi pregătită acum. Încearcă din nou peste câteva minute."
-
-#: src/features/signing/signing-messages.ts
-msgid "Fișa nu poate primi semnătura acum. Spune-i specialistului."
-msgstr "Fișa nu poate primi semnătura acum. Spune-i specialistului."
 
 #: src/features/training/training-sheets.tsx
 msgid "Fișă semnată electronic"
@@ -1331,7 +1297,6 @@ msgstr "Funcția"
 msgid "Funcția din contract"
 msgstr "Funcția din contract"
 
-#: src/features/signing/signing-page.tsx
 #: src/features/work-accidents/statement-page.tsx
 msgid "Gata"
 msgstr "Gata"
@@ -1353,6 +1318,10 @@ msgstr "Ieși din cont"
 #: src/features/work-accidents/statement-correction-dialog.tsx
 msgid "Îi spunem specialistului {organizationName}, care corectează datele. Până atunci poți scrie declarația; o semnezi după ce datele sunt corecte."
 msgstr "Îi spunem specialistului {organizationName}, care corectează datele. Până atunci poți scrie declarația; o semnezi după ce datele sunt corecte."
+
+#: src/features/signing/signing-page.tsx
+msgid "Îl găsești oricând la {documents}."
+msgstr "Îl găsești oricând la {documents}."
 
 #: src/features/work-accidents/statement-form.tsx
 msgid "Implicat"
@@ -1408,6 +1377,7 @@ msgid "Începe testul"
 msgstr "Începe testul"
 
 #: src/app/App.tsx
+#: src/components/focus-page.tsx
 msgid "Închide"
 msgstr "Închide"
 
@@ -1429,6 +1399,7 @@ msgstr "Instrucțiunile proprii SU nu sunt emise încă; le găsești aici după
 msgid "instructor"
 msgstr "instructor"
 
+#: src/features/signing/signing-item-view.tsx
 #: src/features/training/record-signatures.tsx
 #: src/features/training/training-record-page.tsx
 #: src/features/training/training-table.tsx
@@ -1545,6 +1516,14 @@ msgstr "L-ai început; continui de unde ai rămas."
 msgid "L-ai semnat pe {0}. Așteaptă semnătura angajatorului."
 msgstr "L-ai semnat pe {0}. Așteaptă semnătura angajatorului."
 
+#: src/features/signing/signing-code-step.tsx
+msgid "L-am trimis pe email la {hint}."
+msgstr "L-am trimis pe email la {hint}."
+
+#: src/features/signing/signing-code-step.tsx
+msgid "L-am trimis prin SMS la {hint}."
+msgstr "L-am trimis prin SMS la {hint}."
+
 #: src/features/my-data/my-data-pages.tsx
 #: src/features/my-data/my-data-section.tsx
 msgid "La locul de muncă"
@@ -1553,6 +1532,10 @@ msgstr "La locul de muncă"
 #: src/lib/labels.ts
 msgid "La zi"
 msgstr "La zi"
+
+#: src/features/signing/signing-page.tsx
+msgid "Le găsești oricând la {documents}."
+msgstr "Le găsești oricând la {documents}."
 
 #: src/features/language/language-picker.tsx
 msgid "Limba"
@@ -1612,6 +1595,10 @@ msgstr "Lucrătorul nu a fost găsit"
 msgid "Luminos"
 msgstr "Luminos"
 
+#: src/features/signing/signing-page.tsx
+msgid "Mai ai de făcut"
+msgstr "Mai ai de făcut"
+
 #: src/features/work-accidents/statement-form.tsx
 msgid "Mai e ceva de completat înainte de semnare."
 msgstr "Mai e ceva de completat înainte de semnare."
@@ -1644,6 +1631,7 @@ msgstr "Marca"
 msgid "Mașina personală"
 msgstr "Mașina personală"
 
+#: src/features/signing/signing-item-view.tsx
 #: src/features/training/training-material.tsx
 #: src/features/training/training-record-page.tsx
 msgid "Material necompletat pe fișă"
@@ -1698,8 +1686,8 @@ msgid "Neinstruit"
 msgstr "Neinstruit"
 
 #: src/features/signing/signing-page.tsx
-msgid "Nesemnat"
-msgstr "Nesemnat"
+msgid "Nesemnate"
+msgstr "Nesemnate"
 
 #: src/features/training/training-page.tsx
 #: src/features/training/training-records-list.tsx
@@ -1727,8 +1715,8 @@ msgid "Nimic din ce ai trimis deja nu se pierde."
 msgstr "Nimic din ce ai trimis deja nu se pierde."
 
 #: src/features/signing/signing-page.tsx
-msgid "Nimic nu mai așteaptă semnătura ta."
-msgstr "Nimic nu mai așteaptă semnătura ta."
+msgid "Nimic nu mai așteaptă semnătura ta"
+msgstr "Nimic nu mai așteaptă semnătura ta"
 
 #: src/features/work-accidents/statement-form.tsx
 msgid "Nr."
@@ -1758,8 +1746,8 @@ msgstr "Nu am putut citi alegerile tale."
 msgid "Nu am putut citi buletinul. Completează datele de mână."
 msgstr "Nu am putut citi buletinul. Completează datele de mână."
 
-#: src/features/documents/agreement-row.tsx
 #: src/features/signing/agreement-pdf-button.tsx
+#: src/features/signing/own-agreement.ts
 msgid "Nu am putut deschide documentul. Încearcă din nou."
 msgstr "Nu am putut deschide documentul. Încearcă din nou."
 
@@ -1881,13 +1869,21 @@ msgstr "Nu permit"
 msgid "Nu primești nimic? Cere-i specialistului SSM invitația pe email."
 msgstr "Nu primești nimic? Cere-i specialistului SSM invitația pe email."
 
+#: src/features/signing/leave-signing-dialog.tsx
+msgid "Nu s-a semnat încă nimic cu acest cod. Când te întorci, ceri un cod nou."
+msgstr "Nu s-a semnat încă nimic cu acest cod. Când te întorci, ceri un cod nou."
+
 #: src/features/reload/reload-dialog.tsx
 msgid "Nu s-a semnat încă nimic. După reîncărcare poți semna."
 msgstr "Nu s-a semnat încă nimic. După reîncărcare poți semna."
 
 #: src/features/signing/signing-page.tsx
-msgid "Nu s-a semnat nimic. Vezi mai jos de ce."
-msgstr "Nu s-a semnat nimic. Vezi mai jos de ce."
+msgid "Nu s-a semnat nimic"
+msgstr "Nu s-a semnat nimic"
+
+#: src/features/signing/signing-page.tsx
+msgid "Nu s-a semnat tot"
+msgstr "Nu s-a semnat tot"
 
 #: src/features/work-accidents/statement-form.tsx
 msgid "Numărul"
@@ -1912,6 +1908,10 @@ msgstr "Nume și prenume"
 #: src/features/auth/sign-in-page.tsx
 msgid "nume@exemplu.ro sau 0721 234 567"
 msgstr "nume@exemplu.ro sau 0721 234 567"
+
+#: src/features/signing/signing-page.tsx
+msgid "O găsești oricând la {documents}."
+msgstr "O găsești oricând la {documents}."
 
 #: src/features/training/training-record-page.tsx
 msgid "Ocupația"
@@ -1944,6 +1944,12 @@ msgstr "Pașaport"
 #: src/features/signing/signing-code-step.tsx
 msgid "Pașii semnării"
 msgstr "Pașii semnării"
+
+#. placeholder {0}: progress.at
+#. placeholder {1}: progress.of
+#: src/components/focus-page.tsx
+msgid "Pasul {0} din {1}"
+msgstr "Pasul {0} din {1}"
 
 #: src/features/training/training-sheets.tsx
 msgid "PDF-ul de mai sus e o copie de citire. Semnăturile se verifică pe fișele originale:"
@@ -1980,6 +1986,14 @@ msgstr "Permit"
 #: src/features/home/responsible-persons.tsx
 msgid "Persoane responsabile"
 msgstr "Persoane responsabile"
+
+#: src/features/signing/leave-signing-dialog.tsx
+msgid "Plec"
+msgstr "Plec"
+
+#: src/features/signing/leave-signing-dialog.tsx
+msgid "Pleci fără să semnezi?"
+msgstr "Pleci fără să semnezi?"
 
 #: src/features/training/training-record-page.tsx
 msgid "Poate a fost scoasă din evidența firmei."
@@ -2062,6 +2076,10 @@ msgstr "Prestator SSM: {0}"
 msgid "Prim ajutor"
 msgstr "Prim ajutor"
 
+#: src/features/signing/signing-page.tsx
+msgid "Prin ele, lucrătorii acceptă să semneze în portal. Tu semnezi ca angajator."
+msgstr "Prin ele, lucrătorii acceptă să semneze în portal. Tu semnezi ca angajator."
+
 #: src/features/documents/accident-rows.tsx
 msgid "Procesul-verbal de cercetare"
 msgstr "Procesul-verbal de cercetare"
@@ -2091,6 +2109,10 @@ msgstr "Putem revedea ce s-a întâmplat pe ecranul tău, ca să aflăm unde se 
 #: src/features/analytics-consent/analytics-consent-page.tsx
 msgid "Putem revedea ce s-a întâmplat pe ecranul tău, ca să aflăm unde te-ai blocat. Numele, datele personale și ce scrii sunt ascunse."
 msgstr "Putem revedea ce s-a întâmplat pe ecranul tău, ca să aflăm unde te-ai blocat. Numele, datele personale și ce scrii sunt ascunse."
+
+#: src/features/signing/leave-signing-dialog.tsx
+msgid "Rămân aici"
+msgstr "Rămân aici"
 
 #: src/features/analytics-consent/analytics-consent-page.tsx
 msgid "Răspunde la ambele întrebări ca să continui."
@@ -2145,10 +2167,6 @@ msgstr "Reluarea activității după un accident de muncă"
 msgid "Reprezentantul lucrătorilor"
 msgstr "Reprezentantul lucrătorilor"
 
-#: src/features/signing/signing-page.tsx
-msgid "Rezultatul"
-msgstr "Rezultatul"
-
 #: src/features/tests/test-result.tsx
 msgid "Rezultatul este înregistrat și apare în fișa ta individuală."
 msgstr "Rezultatul este înregistrat și apare în fișa ta individuală."
@@ -2173,10 +2191,10 @@ msgstr "ruta"
 msgid "Ruta"
 msgstr "Ruta"
 
-#. placeholder {0}: outcomes.length
+#. placeholder {0}: signed.length
 #: src/features/signing/signing-page.tsx
-msgid "S-au semnat {signed} din {0}. Vezi mai jos ce a rămas nesemnat și de ce."
-msgstr "S-au semnat {signed} din {0}. Vezi mai jos ce a rămas nesemnat și de ce."
+msgid "S-au semnat {0} din {total}. Ce ai semnat rămâne semnat."
+msgstr "S-au semnat {0} din {total}. Ce ai semnat rămâne semnat."
 
 #: src/features/work-accidents/statement-form.tsx
 msgid "Salvat. Poți reveni oricând să continui."
@@ -2211,8 +2229,7 @@ msgstr "Scrie adresa de email sau numărul de telefon."
 msgid "Scrie ce s-a întâmplat."
 msgstr "Scrie ce s-a întâmplat."
 
-#: src/features/signing/signing-page.tsx
-#: src/features/work-accidents/statement-page.tsx
+#: src/features/signing/signing-code-step.tsx
 msgid "Scrie codul"
 msgstr "Scrie codul"
 
@@ -2270,8 +2287,8 @@ msgstr "Se încarcă…"
 msgid "Se întocmește după prima instruire {label}."
 msgstr "Se întocmește după prima instruire {label}."
 
-#: src/features/documents/agreement-row.tsx
 #: src/features/signing/agreement-pdf-button.tsx
+#: src/features/signing/own-agreement.ts
 msgid "Se pregătește documentul…"
 msgstr "Se pregătește documentul…"
 
@@ -2285,6 +2302,10 @@ msgstr "Se pregătește fișa…"
 #: src/features/work-accidents/statement-form.tsx
 msgid "Se salvează…"
 msgstr "Se salvează…"
+
+#: src/features/signing/leave-signing-dialog.tsx
+msgid "Se semnează chiar acum"
+msgstr "Se semnează chiar acum"
 
 #: src/features/signing/signing-code-step.tsx
 msgid "Se semnează…"
@@ -2319,10 +2340,6 @@ msgstr "Semnarea electronică"
 #: src/features/signing/signing-messages.ts
 msgid "Semnarea nu este disponibilă acum. Încearcă din nou mai târziu."
 msgstr "Semnarea nu este disponibilă acum. Încearcă din nou mai târziu."
-
-#: src/features/signing/signing-page.tsx
-msgid "Semnat"
-msgstr "Semnat"
 
 #. placeholder {0}: day(employeeSignedAt)
 #: src/features/signing/client-signatures-page.tsx
@@ -2372,6 +2389,10 @@ msgstr "semnată electronic"
 msgid "semnată pe hârtie"
 msgstr "semnată pe hârtie"
 
+#: src/features/signing/signing-page.tsx
+msgid "Semnate"
+msgstr "Semnate"
+
 #: src/features/documents/test-sheet-rows.tsx
 msgid "semnătura ta a fost anulată"
 msgstr "semnătura ta a fost anulată"
@@ -2392,7 +2413,6 @@ msgstr "Semnături în așteptare"
 
 #: src/features/signing/agreement-section.tsx
 #: src/features/signing/client-signatures-page.tsx
-#: src/features/signing/signing-code-step.tsx
 msgid "Semnează"
 msgstr "Semnează"
 
@@ -2404,6 +2424,10 @@ msgstr "Semnează cu cod"
 msgid "Semnează cu cod SMS"
 msgstr "Semnează cu cod SMS"
 
+#: src/features/work-accidents/statement-page.tsx
+msgid "Semnează declarația"
+msgstr "Semnează declarația"
+
 #: src/features/training/training-record-page.tsx
 msgid "Semnează instruirea"
 msgstr "Semnează instruirea"
@@ -2413,6 +2437,14 @@ msgstr "Semnează instruirea"
 msgid "Semnează toate ({0})"
 msgstr "Semnează toate ({0})"
 
+#: src/features/signing/signing-page.tsx
+msgid "Semnezi"
+msgstr "Semnezi"
+
+#: src/features/signing/signing-item-text.tsx
+msgid "semnezi ca angajator"
+msgstr "semnezi ca angajator"
+
 #: src/features/signing/signing-messages.ts
 msgid "semnezi ca examinator"
 msgstr "semnezi ca examinator"
@@ -2420,10 +2452,6 @@ msgstr "semnezi ca examinator"
 #: src/features/signing/signing-messages.ts
 msgid "semnezi ca instructor"
 msgstr "semnezi ca instructor"
-
-#: src/features/signing/signing-messages.ts
-msgid "semnezi ca instruit"
-msgstr "semnezi ca instruit"
 
 #: src/features/signing/signing-messages.ts
 msgid "semnezi ca verificator"
@@ -2437,6 +2465,10 @@ msgstr "Semnezi declarația cu un cod primit pe e-mail sau prin SMS. După semna
 msgid "Semnezi declarația cu un cod primit pe e-mail sau prin SMS. După semnare declarația nu se mai schimbă: dacă trebuie corectată, specialistul o anulează și îți cere una nouă. Declarația semnată intră în dosarul cercetării, pe care angajatorul îl păstrează în arhiva lui."
 msgstr "Semnezi declarația cu un cod primit pe e-mail sau prin SMS. După semnare declarația nu se mai schimbă: dacă trebuie corectată, specialistul o anulează și îți cere una nouă. Declarația semnată intră în dosarul cercetării, pe care angajatorul îl păstrează în arhiva lui."
 
+#: src/features/signing/signing-page.tsx
+msgid "Semnezi doar ce ai bifat."
+msgstr "Semnezi doar ce ai bifat."
+
 #: src/features/signing/signing-messages.ts
 msgid "semnezi la „Admite la lucru”"
 msgstr "semnezi la „Admite la lucru”"
@@ -2448,10 +2480,6 @@ msgstr "Separat de aceste evidențe, echipa SSM Ușor poate vedea cum folosești
 #: src/features/work-accidents/statement-form.tsx
 msgid "Seria"
 msgstr "Seria"
-
-#: src/features/signing/signing-messages.ts
-msgid "Serviciul de semnare a refuzat documentul. Spune-i specialistului."
-msgstr "Serviciul de semnare a refuzat documentul. Spune-i specialistului."
 
 #: src/features/signing/signing-messages.ts
 msgid "Serviciul de semnare nu a răspuns. Încearcă din nou peste câteva minute."
@@ -2717,9 +2745,25 @@ msgstr "Versiunea actualizată așteaptă semnătura ta."
 msgid "Versiunea portalului: {version}, commit {commitSha}"
 msgstr "Versiunea portalului: {version}, commit {commitSha}"
 
+#: src/features/signing/signing-item-view.tsx
+msgid "Vezi"
+msgstr "Vezi"
+
+#: src/features/signing/signing-item-view.tsx
+msgid "Vezi actul adițional"
+msgstr "Vezi actul adițional"
+
+#: src/features/signing/signing-item-view.tsx
+msgid "Vezi actul adițional: {employeeName}"
+msgstr "Vezi actul adițional: {employeeName}"
+
 #: src/features/signing/signing-page.tsx
-msgid "Vezi instruirile"
-msgstr "Vezi instruirile"
+msgid "Vezi mai jos de ce."
+msgstr "Vezi mai jos de ce."
+
+#: src/features/signing/signing-item-view.tsx
+msgid "Vezi: {title}"
+msgstr "Vezi: {title}"
 
 #: src/features/training/training-page.tsx
 msgid "Zece întrebări"
