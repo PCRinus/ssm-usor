@@ -3,7 +3,7 @@ import { fileURLToPath, URL } from 'node:url';
 
 import { optimize } from 'svgo';
 
-import { day, scene } from './art.mjs';
+import { day, night, scene } from './art.mjs';
 
 const desktop = (c, id) =>
   scene({
@@ -84,7 +84,13 @@ const phone = (c, id) =>
 
 // An SVG shown through <img> does not see the reader's reduced-motion setting, so the page asks
 // for the same file at #still instead.
-const motion = `<style>
+const lights = `@keyframes beacon{0%,100%{opacity:.25}50%{opacity:1}}
+@keyframes twinkle{50%{opacity:.15}}
+.beacon{animation:beacon 2.4s ease-in-out infinite}
+.s1{animation:twinkle 5s ease-in-out infinite}
+.s3{animation:twinkle 7s 2s ease-in-out infinite}
+`;
+const motion = (extra = '') => `<style>
 @keyframes hoist{0%,12%,100%{transform:translateY(0)}50%,62%{transform:translateY(-52px)}}
 @keyframes truck{0%{transform:translate(437px,-218.5px)}72%,100%{transform:translate(-459px,229.5px)}}
 @keyframes lift{0%,12%,100%{transform:translate(0,0)}46%,62%{transform:translate(-84px,42px)}}
@@ -93,7 +99,7 @@ const motion = `<style>
 .truck{animation:truck 24s linear infinite}
 .lift{animation:lift 15s ease-in-out infinite}
 .cloud{animation:drift 46s ease-in-out infinite alternate}
-.c1{animation-duration:60s;animation-direction:alternate-reverse}
+${extra}.c1{animation-duration:60s;animation-direction:alternate-reverse}
 #still:target~*,#still:target~* *{animation:none}
 </style><g id="still"/>`;
 
@@ -122,10 +128,12 @@ const compact = (svg) =>
 
 const target = fileURLToPath(new URL('../../apps/portal/src/assets/entry-scene/', import.meta.url));
 mkdirSync(target, { recursive: true });
-for (const [name, svg] of [
+for (const [name, svg, extra] of [
+  ['desktop-night', desktop(night, 'a'), lights],
+  ['phone-night', phone(night, 'a'), lights],
   ['desktop-day', desktop(day, 'a')],
   ['phone-day', phone(day, 'a')],
 ]) {
-  const moving = svg.replace(/<svg[^>]*>/, (tag) => tag + motion);
+  const moving = svg.replace(/<svg[^>]*>/, (tag) => tag + motion(extra));
   writeFileSync(`${target}${name}.svg`, `${compact(moving)}\n`);
 }

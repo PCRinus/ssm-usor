@@ -2,9 +2,11 @@ import { useLingui } from '@lingui/react/macro';
 import { cn } from '@ssm-usor/ui/lib/utils';
 import { Link } from '@tanstack/react-router';
 
+import { Logo } from '@/components/logo';
 import { pageColumn } from '@/components/page';
 import { ParticipantLanguagePicker } from '@/features/language/language-picker';
 import type { Participation } from '@/features/participation/participation-context';
+import { ThemePicker } from '@/features/theme/theme-picker';
 
 import { AccountMenu } from './account-menu';
 import type { Place } from './places';
@@ -25,13 +27,7 @@ export function PortalHeader({
           aria-label={t`SSM Ușor, acasă`}
           className="-ml-1 flex shrink-0 items-center rounded-md focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
         >
-          <img
-            src="/brand/logo.png"
-            alt=""
-            width={480}
-            height={160}
-            className="h-9 w-auto sm:h-10"
-          />
+          <Logo alt="" className="h-9 w-auto sm:h-10" />
         </Link>
         {/* Padded by env(safe-area-inset-bottom) to clear the iOS home indicator; the root stays
             min-h-svh, since dvh resizes as Safari's toolbar collapses and vh overflows under it. */}
@@ -50,7 +46,7 @@ export function PortalHeader({
                   data-testid={`portal-bar-${testId}`}
                   className="group flex h-full flex-col items-center justify-center gap-1 px-1 text-[0.6875rem] text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none focus-visible:ring-inset data-[status=active]:font-semibold data-[status=active]:text-foreground sm:px-3.5 sm:text-[0.9375rem] sm:data-[status=active]:shadow-[inset_0_-3px_0_var(--brand-lime)]"
                 >
-                  <span className="grid h-7 w-12 place-items-center rounded-full group-data-[status=active]:bg-accent sm:hidden">
+                  <span className="grid h-7 w-12 place-items-center rounded-full group-data-[status=active]:bg-accent group-data-[status=active]:text-accent-foreground sm:hidden">
                     <Icon aria-hidden="true" className="size-5" />
                   </span>
                   {i18n._(label)}
@@ -59,11 +55,14 @@ export function PortalHeader({
             ))}
           </ul>
         </nav>
-        <div className="ml-auto hidden items-center gap-4 sm:flex">
-          <div className="hidden lg:block">
-            <ParticipantLanguagePicker participation={participation} />
+        <div className="ml-auto flex items-center gap-2">
+          <ThemePicker />
+          <div className="hidden items-center gap-4 sm:flex">
+            <div className="hidden lg:block">
+              <ParticipantLanguagePicker participation={participation} />
+            </div>
+            <AccountMenu participation={participation} />
           </div>
-          <AccountMenu participation={participation} />
         </div>
       </div>
     </header>

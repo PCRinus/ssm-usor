@@ -41,7 +41,7 @@ export function AccountMenu({ participation }: { participation: Participation })
         >
           <span
             aria-hidden="true"
-            className="grid size-9 shrink-0 place-items-center rounded-full bg-primary text-[0.8125rem] font-bold text-brand-lime"
+            className="grid size-9 shrink-0 place-items-center rounded-full bg-secondary text-[0.8125rem] font-semibold"
           >
             {initialsOf(participation.fullName)}
           </span>

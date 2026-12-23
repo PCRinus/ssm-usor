@@ -3,6 +3,7 @@ import { Toaster } from '@ssm-usor/ui/components/sonner';
 import { useEffect } from 'react';
 
 import { isCatalogPreloadError } from '@/app/i18n';
+import { useIsDark } from '@/features/theme/theme';
 
 import { showNewVersionToast } from './new-version-toast';
 import { ReloadDialog } from './reload-dialog';
@@ -12,6 +13,10 @@ import { openOutdatedDialog } from './reload-store';
 const runningCommit = import.meta.env.DEV ? 'local' : (import.meta.env.VITE_COMMIT_SHA ?? 'local');
 
 export function ReloadPrompts({ running = runningCommit }: { running?: string }) {
+  // Mounted for as long as the portal is open, so the page also follows the device while a screen
+  // without the theme button is loading.
+  const dark = useIsDark();
+
   useEffect(
     () =>
       watchDeployedVersion({
@@ -37,6 +42,7 @@ export function ReloadPrompts({ running = runningCommit }: { running?: string })
       <Toaster
         position="bottom-right"
         closeButton
+        theme={dark ? 'dark' : 'light'}
         offset={{ bottom: 'var(--portal-toast-bottom)' }}
         mobileOffset={{ bottom: 'var(--portal-toast-bottom)' }}
       />

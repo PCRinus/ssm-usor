@@ -83,9 +83,17 @@ compact rows), _Datele mele_ 8 + 4. The footer names the provider and links the 
 privacy policy and the commit version. The public pages, sign-in, `/alege`, the first-sign-in
 privacy notice, no access and not found, render inside the portal's own `PublicFrame`
 (`src/app/public-frame.tsx`): the logo and the language button on top, a card, and behind it an
-animated building site (`src/app/entry-scene.tsx`). The scene is two SVG files, one drawn for a
-phone and one for wider screens, written by `node designs/portal-entry-scene/build.mjs`. It stands
-still for a reader who asks their device for reduced motion.
+animated building site (`src/app/entry-scene.tsx`). The scene is four SVG files, one for a phone
+and one for wider screens, each by day and by night, written by
+`node designs/portal-entry-scene/build.mjs`. It stands still for a reader who asks their device for
+reduced motion.
+
+The portal is light or dark (`src/features/theme/`). It follows the device until the reader picks
+_Luminos_ or _Întunecat_ from the sun or moon button beside the language one; the choice
+stays on the device, in `localStorage` under `ssm-usor.portal.theme`. The setting is the `dark` class
+on `<html>`, put there by a script in `index.html` before the first paint and kept by `theme.ts`
+after it. The dark colours are the `.dark` block of `src/styles.css`; they belong to the portal
+alone, since the shared tokens also serve the app, which is light only.
 
 A stored sheet, its originals, a signed agreement, a stored test sheet and the issued test
 material are real anchors to `GET /files/download`

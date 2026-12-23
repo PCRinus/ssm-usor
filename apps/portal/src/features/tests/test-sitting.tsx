@@ -259,7 +259,7 @@ export function TestSitting({
                   data-testid="test-option"
                   className={cn(
                     'relative flex min-h-14 cursor-pointer items-start gap-3.5 rounded-xl border bg-card px-4 py-3.5 transition-colors has-[:disabled]:cursor-default has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50 sm:px-5',
-                    'has-[:checked]:border-primary has-[:checked]:bg-accent/60 hover:not-has-[:checked]:bg-muted/50'
+                    'has-[:checked]:border-primary has-[:checked]:bg-(--panel) hover:not-has-[:checked]:bg-muted/50'
                   )}
                 >
                   {/* A click on even the border must hit the blocked input, or replay identifies the option. */}

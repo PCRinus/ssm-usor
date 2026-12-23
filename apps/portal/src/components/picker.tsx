@@ -9,16 +9,18 @@ import {
   SheetTrigger,
 } from '@ssm-usor/ui/components/sheet';
 import { useIsPhone } from '@ssm-usor/ui/hooks/use-mobile';
-import { Check, ChevronDown, X } from 'lucide-react';
+import { Check, ChevronDown, type LucideIcon, X } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 
 const triggerClass =
-  'inline-flex h-11 shrink-0 items-center gap-2 rounded-full border bg-card px-3.5 text-[0.9375rem] font-medium transition-colors hover:bg-secondary focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none data-[state=open]:bg-secondary';
+  'inline-flex h-11 shrink-0 items-center gap-2 rounded-full border bg-card px-3 text-[0.9375rem] font-medium transition-colors hover:bg-secondary focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none data-[state=open]:bg-secondary';
 
 export interface PickerOption<Value extends string> {
   value: Value;
   label: string;
   lang?: string;
+  description?: string;
+  icon?: LucideIcon;
 }
 
 export function Picker<Value extends string>({
@@ -34,7 +36,7 @@ export function Picker<Value extends string>({
   testId: string;
   label: string;
   title: string;
-  subtitle: ReactNode;
+  subtitle?: ReactNode;
   options: PickerOption<Value>[];
   value: Value;
   onChoose: (value: Value) => void;
@@ -69,9 +71,17 @@ export function Picker<Value extends string>({
             setOpen(false);
             if (option.value !== value) onChoose(option.value);
           }}
-          className="flex h-14 w-full items-center gap-3 rounded-md px-4 text-left text-[1.0625rem] font-medium transition-colors hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none aria-pressed:bg-secondary aria-pressed:font-semibold"
+          className="flex min-h-14 w-full items-center gap-3 rounded-md px-4 py-1.5 text-left text-[1.0625rem] font-medium transition-colors hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none aria-pressed:bg-secondary aria-pressed:font-semibold"
         >
-          <span className="flex-1">{option.label}</span>
+          {option.icon && <option.icon aria-hidden="true" className="size-5" />}
+          <span className="grid flex-1">
+            {option.label}
+            {option.description && (
+              <span className="text-sm font-normal text-muted-foreground">
+                {option.description}
+              </span>
+            )}
+          </span>
           {option.value === value && <Check aria-hidden="true" className="size-5" />}
         </button>
       ))}
@@ -86,7 +96,7 @@ export function Picker<Value extends string>({
           align="end"
           sideOffset={8}
           aria-label={title}
-          className="w-55 rounded-[0.875rem] p-1.5"
+          className="w-auto min-w-55 rounded-[0.875rem] p-1.5"
         >
           {list}
         </PopoverContent>
@@ -99,20 +109,23 @@ export function Picker<Value extends string>({
       <SheetContent
         side="bottom"
         showCloseButton={false}
-        className="gap-4 rounded-t-[1.25rem] bg-card px-3 pt-5 pb-[calc(env(safe-area-inset-bottom)+1.5rem)]"
+        {...(!subtitle && { 'aria-describedby': undefined })}
+        className="max-h-svh gap-4 overflow-y-auto rounded-t-[1.25rem] bg-card px-3 pt-5 pb-[calc(env(safe-area-inset-bottom)+1.5rem)]"
       >
         <div className="flex items-center pl-4">
           <div className="grid flex-1 gap-0.5">
             <SheetTitle data-replay-copy className="text-lg">
               {title}
             </SheetTitle>
-            <SheetDescription data-replay-copy className="text-[0.9375rem]">
-              {subtitle}
-            </SheetDescription>
+            {subtitle && (
+              <SheetDescription data-replay-copy className="text-[0.9375rem]">
+                {subtitle}
+              </SheetDescription>
+            )}
           </div>
           <SheetClose
             aria-label={close}
-            className="grid size-11 place-items-center rounded-lg transition-colors hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+            className="grid size-11 place-items-center rounded-lg transition-colors hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none"
           >
             <X aria-hidden="true" className="size-5" />
           </SheetClose>
