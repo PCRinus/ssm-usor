@@ -54,6 +54,12 @@ const testAwaitingMessages = {
   'su.annual': msg`Testul anual SU este scadent`,
 };
 
+const testTodoMessages = {
+  'ssm.hiring': msg`Susține testul la angajare SSM`,
+  'su.hiring': msg`Susține testul la angajare SU`,
+  'su.annual': msg`Susține testul anual SU`,
+};
+
 // There is no annual occupational safety test (ADR 024); its key falls back to the hiring one.
 const testKeyOf = (domain: TrainingDomain, test: KnowledgeTest) =>
   domain === 'su' && test === 'annual' ? 'su.annual' : (`${domain}.hiring` as const);
@@ -63,6 +69,9 @@ export const testTitleMessage = (domain: TrainingDomain, test: KnowledgeTest) =>
 
 export const testAwaitingMessage = (domain: TrainingDomain, test: KnowledgeTest) =>
   testAwaitingMessages[testKeyOf(domain, test)];
+
+export const testTodoMessage = (domain: TrainingDomain, test: KnowledgeTest) =>
+  testTodoMessages[testKeyOf(domain, test)];
 
 const testSheetTitleMessages = {
   'ssm.hiring': msg`Fișa de test la angajare SSM`,
@@ -76,6 +85,11 @@ export const testSheetTitleMessage = (domain: TrainingDomain, test: KnowledgeTes
 export const trainingDomainMessages: Record<TrainingDomain, MessageDescriptor> = {
   ssm: msg`SSM`,
   su: msg`SU`,
+};
+
+export const trainingDomainNames: Record<TrainingDomain, MessageDescriptor> = {
+  ssm: msg`Securitatea muncii (SSM)`,
+  su: msg`Situații de urgență (SU)`,
 };
 
 export const trainingPhaseMessages: Record<TrainingPhase, MessageDescriptor> = {

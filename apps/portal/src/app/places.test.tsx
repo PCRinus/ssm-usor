@@ -24,6 +24,7 @@ import {
   employeeData,
   fakeAuthClient,
   fakeSession,
+  mockFailure,
   mockQuery,
   mountPortal,
   participation,
@@ -61,85 +62,66 @@ afterEach(disposeRuntimes);
 const signedIn = (user?: { email?: string; phone?: string }) => fakeAuthClient(fakeSession(user));
 
 describe('Acasă', () => {
-  it('shows the employee, the client, the position, nothing to sign and the training per domain', async () => {
+  it('greets the employee and shows their training per domain', async () => {
     mountPortal(signedIn(), '/');
     const home = await screen.findByTestId('portal-home');
 
-    expect(within(home).getByRole('heading', { level: 1 }).textContent).toBe('Pop Ana');
-    expect(home.textContent).toContain('Mobilă Bună S.A.');
-    expect(screen.getByTestId('home-position').textContent).toBe('Tâmplar');
-    expect(screen.getByTestId('home-todo').textContent).toContain('Nimic de semnat deocamdată');
-    expect(screen.getByTestId('training-state-ssm').textContent).toBe('La zi');
-    expect(screen.getByTestId('training-state-ssm').className).toContain('bg-success');
+    expect(within(home).getByRole('heading', { level: 1 }).textContent).toBe('Bună, Ana');
+    expect(within(home).getByText('Tâmplar la Mobilă Bună S.A.')).toBeTruthy();
+    const ssm = screen.getByTestId('home-training-ssm');
+    expect(ssm.getAttribute('href')).toBe('/instruiri');
+    expect(ssm.textContent).toContain('Următoarea: 12 martie 2027');
+    expect(within(ssm).getByTestId('training-state-ssm').textContent).toBe('La zi');
+    expect(within(ssm).getByTestId('training-state-ssm').dataset.tone).toBe('muted');
+    expect(screen.getByTestId('home-training-su').textContent).toContain('Termen: ');
     expect(screen.getByTestId('training-state-su').textContent).toBe('Depășită');
-    expect(screen.getByTestId('training-due-ssm').textContent).toBe('12 mar. 2027');
-    expect(screen.getByTestId('training-last-su').textContent).toBe('3 feb. 2026');
-    expect(screen.getByTestId('training-summary-link').getAttribute('href')).toBe('/instruiri');
-    expect(screen.getByTestId('home-position').parentElement?.textContent).toBe(
-      'Tâmplar, marca M-17'
-    );
+    expect(screen.getByTestId('training-state-su').dataset.tone).toBe('danger');
   });
 
-  it('counts the trainings of a domain transcribed from the paper sheet', async () => {
-    const [ssm, su] = trainingRecords().items;
-    mockQuery(
-      useListPortalTrainingRecords,
-      trainingRecords({
-        items: [
-          { ...ssm!, source: 'paper', slots: [] },
-          { ...ssm!, id: '6f0c3e43-0c1b-4f4b-8a1e-0000000000a3', source: 'paper', slots: [] },
-          su!,
-        ],
-      })
-    );
+  it('says a domain without a training has none recorded yet', async () => {
+    mockQuery(useGetPortalEmployeeData, {
+      ...employeeData(),
+      training: {
+        ssm: trainingStatus(),
+        su: trainingStatus({ state: 'untrained', dueOn: null }),
+      },
+    });
     mountPortal(signedIn(), '/');
 
-    expect((await screen.findByTestId('training-summary-paper-ssm')).textContent).toBe(
-      '2 instruiri de pe fișa pe hârtie, semnate acolo.'
-    );
-    expect(screen.queryByTestId('training-summary-paper-su')).toBeNull();
-  });
-
-  it('says a domain without a training has none recorded yet, and nothing else', async () => {
-    mockQuery(
-      useListPortalTrainingRecords,
-      trainingRecords({
-        items: [trainingRecords().items[0]!],
-        training: {
-          ssm: trainingStatus(),
-          su: trainingStatus({ state: 'untrained', dueOn: null }),
-        },
-      })
-    );
-    mountPortal(signedIn(), '/');
-
-    const su = await screen.findByTestId('training-summary-su');
+    const su = await screen.findByTestId('home-training-su');
     expect(within(su).getByTestId('training-state-su').textContent).toBe('Neinstruit');
-    expect(within(su).getByTestId('training-untrained-su').textContent).toBe(
-      'Prima instruire SU nu a fost încă înregistrată.'
-    );
-    expect(within(su).queryByRole('term')).toBeNull();
-    expect(screen.getByTestId('training-summary-sheet-ssm').textContent).toBe(
-      'Fișa individuală SSM, PDF'
+    expect(su.textContent).toContain('Instruirea la angajare nu e înregistrată încă.');
+  });
+
+  it('names the provider to ask, with a button that calls them', async () => {
+    mountPortal(signedIn(), '/');
+    const ask = await screen.findByTestId('home-ask');
+    expect(ask.textContent).toContain(employeeData().provider.name);
+    expect(within(ask).getByRole('link', { name: 'Sună' }).getAttribute('href')).toBe(
+      'tel:0722000111'
     );
   });
 
-  it('sums up the employee data beside the training, with the provider to ask', async () => {
-    const data = employeeData();
-    data.employee.commuteRoute = null;
-    mockQuery(useGetPortalEmployeeData, data);
+  it('offers no call to a provider without a phone', async () => {
+    mockQuery(useGetPortalEmployeeData, {
+      ...employeeData(),
+      provider: { ...employeeData().provider, phone: null },
+    });
+    mountPortal(signedIn(), '/');
+    expect(within(await screen.findByTestId('home-ask')).queryByRole('link')).toBeNull();
+  });
+
+  it('keeps what there is to do in view when the employee data cannot be read', async () => {
+    mockFailure(useGetPortalEmployeeData, 500);
     mountPortal(signedIn(), '/');
 
-    const link = await screen.findByTestId('home-my-data');
-    expect(link.getAttribute('href')).toBe('/datele-mele');
-    const card = link.closest('section')!;
-    expect(within(card).getByText('Traseu de deplasare').nextElementSibling?.textContent).toBe(
-      'Necompletat'
-    );
-    expect(screen.getByRole('heading', { name: 'Ceva nu e corect?' })).toBeTruthy();
+    expect(await screen.findByTestId('home-todo')).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Pop Ana');
+    expect(within(screen.getByTestId('home-training')).getByRole('button')).toBeTruthy();
+    expect(screen.queryByTestId('home-ask')).toBeNull();
   });
 
-  it('shows a client administrator the employees with how many are due and overdue', async () => {
+  it('counts a worker once, overdue before due, and opens the one worker it names', async () => {
     mockQuery(
       useGetPortalMe,
       portalMe(participation({ kind: 'client_administrator', employeeId: null }))
@@ -161,15 +143,36 @@ describe('Acasă', () => {
         employee('a', 'current', 'current'),
         employee('b', 'due', 'current'),
         employee('c', 'due', 'overdue'),
+        employee('d', 'overdue', 'overdue'),
       ],
     });
     mountPortal(signedIn(), '/');
 
-    expect((await screen.findByTestId('home-employees')).getAttribute('href')).toBe('/angajati');
-    expect(screen.getByTestId('home-employees-count').textContent).toBe('3');
-    expect(screen.getByTestId('home-employees-due').textContent).toBe('1');
-    expect(screen.getByTestId('home-employees-overdue').textContent).toBe('1');
-    expect(screen.queryByTestId('training-summary-ssm')).toBeNull();
+    const all = await screen.findByTestId('home-workers-all');
+    expect(all.getAttribute('href')).toBe('/angajati');
+    expect(all.textContent).toContain('4 persoane');
+    const due = screen.getByTestId('home-workers-due');
+    expect(due.textContent).toContain('Un lucrător cu instruirea scadentă');
+    expect(due.getAttribute('href')).toBe('/angajati/b');
+    const overdue = screen.getByTestId('home-workers-overdue');
+    expect(overdue.textContent).toContain('2 lucrători cu instruirea depășită');
+    expect(overdue.textContent).toContain('Pop c');
+    expect(overdue.getAttribute('href')).toBe('/angajati');
+    expect(screen.queryByTestId('home-training')).toBeNull();
+    expect(useGetPortalEmployeeData).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ query: { enabled: false } })
+    );
+  });
+
+  it('shows an administrator who is also a worker their own training', async () => {
+    mockQuery(useGetPortalMe, portalMe(participation({ kind: 'client_administrator' })));
+    mockQuery(useListPortalClientEmployees, { items: [] });
+    mountPortal(signedIn(), '/');
+
+    expect(await screen.findByTestId('home-training')).toBeTruthy();
+    expect(screen.getByText('Tâmplar și administrator în portal la Mobilă Bună S.A.')).toBeTruthy();
+    expect(screen.getByTestId('home-workers')).toBeTruthy();
   });
 
   it("shows a client administrator the client's responsible persons with their roles", async () => {

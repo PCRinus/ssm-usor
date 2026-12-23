@@ -11,10 +11,6 @@ import {
   useGetPortalMe,
   useGetPortalSigningAgreementState,
   useGetPortalTests,
-  useListPortalClientSignatureRequests,
-  useListPortalSignatureRequests,
-  useListPortalSigningAgreements,
-  useListPortalStatements,
   useRecordPortalNotice,
 } from '@/api/generated/api';
 import {
@@ -27,17 +23,18 @@ import {
   participation,
   portalMe,
   portalTests,
+  stubEmployeePortal,
   testStatus,
 } from '@/test/portal';
 
 const recordNotice = vi.fn();
 
 beforeEach(() => {
-  mockQuery(useListPortalSignatureRequests, { items: [] });
-  mockQuery(useListPortalClientSignatureRequests, { items: [] });
-  mockQuery(useListPortalSigningAgreements, { items: [] });
-  mockQuery(useGetPortalSigningAgreementState, { agreement: null, unavailable: null });
-  mockQuery(useGetPortalMe, portalMe(participation()));
+  stubEmployeePortal();
+  mockQuery(useGetPortalSigningAgreementState, {
+    agreement: null,
+    unavailable: { reason: 'missing_document_data', missing: ['client.representativeRole'] },
+  });
   vi.mocked(useRecordPortalNotice).mockReturnValue({
     mutate: recordNotice,
     isPending: false,
@@ -199,8 +196,8 @@ describe('the participant shell', () => {
   });
 
   it('shows no number when one of the lists cannot be read', async () => {
+    mockQuery(useGetPortalSigningAgreementState, { agreement: null, unavailable: null });
     mockFailure(useGetPortalTests, 500);
-    mockQuery(useListPortalStatements, { items: [] });
     mountPortal(signedIn(), '/instruiri');
 
     expect(await screen.findByRole('button', { name: 'Meniu' })).toBeTruthy();
@@ -208,11 +205,11 @@ describe('the participant shell', () => {
   });
 
   it('counts what waits beside the menu, and on Acasă leaves the count to the list', async () => {
+    mockQuery(useGetPortalSigningAgreementState, { agreement: null, unavailable: null });
     mockQuery(
       useGetPortalTests,
       portalTests({ ssm: { status: testStatus({ state: 'pending', awaitingTest: 'hiring' }) } })
     );
-    mockQuery(useListPortalStatements, { items: [] });
     const runtime = mountPortal(signedIn(), '/instruiri');
 
     expect(
@@ -304,7 +301,7 @@ describe('the participant shell', () => {
     await userEvent.click(options[1]!);
 
     expect(await screen.findByTestId('portal-home')).toBeTruthy();
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Brutăria Veche S.R.L.');
+    expect(screen.getByText(/administrator în portal la Brutăria Veche S\.R\.L\.$/)).toBeTruthy();
     expect(localStorage.getItem('ssm-usor.portal.participant.user-1')).toBe(other.participantId);
     await waitFor(() => expect(runtime.router.state.location.pathname).toBe('/'));
   });
@@ -334,6 +331,6 @@ describe('the participant shell', () => {
     mountPortal(signedIn(), '/');
 
     const home = await screen.findByTestId('portal-home');
-    expect(within(home).getByText('Brutăria Veche S.R.L.')).toBeTruthy();
+    expect(within(home).getByText('Tâmplar la Brutăria Veche S.R.L.')).toBeTruthy();
   });
 });

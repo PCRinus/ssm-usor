@@ -8,7 +8,6 @@ import {
   getGetPortalMeQueryKey,
   type PortalMeResponse,
   useGetPortalMe,
-  useGetPortalTests,
   useSetPortalLanguage,
 } from '@/api/generated/api';
 import { chooseLanguage } from '@/test/language';
@@ -20,7 +19,6 @@ import {
   mountPortal,
   participation,
   portalMe,
-  portalTests,
   stubEmployeePortal,
 } from '@/test/portal';
 
@@ -30,7 +28,6 @@ const mutate = vi.fn();
 
 beforeEach(() => {
   stubEmployeePortal();
-  mockQuery(useGetPortalTests, portalTests());
   mutate.mockReset();
   vi.mocked(useSetPortalLanguage).mockReturnValue({ mutate } as never);
 });
@@ -74,8 +71,7 @@ describe('the browser rule', () => {
     mockQuery(useGetPortalMe, portalMe(participation({ language: 'en' })));
     mountPortal(signedIn(), '/');
 
-    const summary = await screen.findByTestId('training-summary-ssm');
-    expect(within(summary).getByRole('heading').textContent).toBe('SSM training');
+    expect(await screen.findByRole('heading', { name: 'Your training' })).toBeTruthy();
     expect(document.documentElement.lang).toBe('en');
   });
 });
@@ -85,7 +81,7 @@ describe('the picker', () => {
     const person = userEvent.setup();
     mountPortal(signedIn(), '/');
     await screen.findByTestId('portal-home');
-    expect(screen.getByTestId('training-due-ssm').textContent).toBe('12 mar. 2027');
+    expect(screen.getByTestId('home-training-ssm').textContent).toContain('12 martie 2027');
 
     const header = screen.getByTestId('places').closest('header')!;
     expect(within(header).getByRole('button', { name: 'Limba: Română' })).toBeTruthy();
@@ -96,7 +92,7 @@ describe('the picker', () => {
       expect.anything()
     );
     await waitFor(() =>
-      expect(screen.getByTestId('training-due-ssm').textContent).toBe('12 Mar 2027')
+      expect(screen.getByTestId('home-training-ssm').textContent).toContain('12 March 2027')
     );
     expect(screen.getByRole('heading', { name: 'Your training' })).toBeTruthy();
     expect(screen.getByTestId('training-state-su').textContent).toBe('Overdue');

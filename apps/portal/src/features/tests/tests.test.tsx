@@ -127,7 +127,7 @@ async function openSitting(path = '/instruiri/test/ssm/hiring') {
 const option = (text: string) => screen.getByRole('checkbox', { name: text });
 
 describe('Acasă', () => {
-  it('lists each awaiting test beside the signatures, leading to its page', async () => {
+  it('lists each awaiting test, leading to its page', async () => {
     mockQuery(
       useGetPortalTests,
       portalTests({
@@ -144,16 +144,15 @@ describe('Acasă', () => {
     );
     mountPortal(signedIn());
 
-    const items = within(await screen.findByTestId('home-tests')).getAllByTestId('home-test-item');
+    const items = within(await screen.findByTestId('home-todo')).getAllByTestId('home-test');
     expect(items.map((item) => item.textContent)).toEqual([
-      expect.stringContaining('Testul la angajare SSM te așteaptă'),
-      expect.stringContaining('Testul anual SU este scadent'),
+      expect.stringContaining('Susține testul la angajare SSM'),
+      expect.stringContaining('Susține testul anual SU'),
     ]);
     expect(items.map((item) => item.getAttribute('href'))).toEqual([
       '/instruiri/test/ssm/hiring',
       '/instruiri/test/su/annual',
     ]);
-    expect(screen.getByTestId('home-todo')).toBeTruthy();
   });
 
   it('says a started test continues where it stopped', async () => {
@@ -167,7 +166,7 @@ describe('Acasă', () => {
       })
     );
     mountPortal(signedIn());
-    expect((await screen.findByTestId('home-test-item')).textContent).toContain(
+    expect((await screen.findByTestId('home-test')).textContent).toContain(
       'continui de unde ai rămas'
     );
   });
@@ -176,7 +175,7 @@ describe('Acasă', () => {
     mockQuery(useGetPortalTests, portalTests());
     mountPortal(signedIn());
     await screen.findByTestId('home-todo');
-    expect(screen.queryByTestId('home-tests')).toBeNull();
+    expect(screen.queryByTestId('home-test')).toBeNull();
   });
 });
 

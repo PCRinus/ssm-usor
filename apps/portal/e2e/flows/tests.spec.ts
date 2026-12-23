@@ -67,10 +67,9 @@ test('an employee with an awaiting hiring test reads the study card, answers ten
   const key = await answerKey(provider.organizationId, 'ssm', 'hiring');
 
   await signIn(page, email);
-  const awaiting = page.getByTestId('home-test-item');
+  const awaiting = page.getByTestId('home-test');
   await expect(awaiting).toHaveCount(1);
-  await expect(awaiting).toHaveAttribute('data-domain', 'ssm');
-  await expect(awaiting).toContainText('Testul la angajare SSM te așteaptă');
+  await expect(awaiting).toContainText('Susține testul la angajare SSM');
   await awaiting.click();
 
   await expect(page).toHaveURL(/\/instruiri\/test\/ssm\/hiring$/);
@@ -111,15 +110,11 @@ test('an employee with an awaiting hiring test reads the study card, answers ten
   await expect(sheet.getByTestId('training-test-sheet-open')).toBeVisible();
 
   await openPlace(page, 'home');
-  await expect(page.getByTestId('portal-home')).toBeVisible();
-  await expect(page.getByTestId('home-tests')).toHaveCount(0);
+  await expect(page.getByTestId('home-todo')).toBeVisible();
+  await expect(page.getByTestId('home-test')).toHaveCount(0);
   if (!sheets) return;
 
-  const request = page
-    .getByTestId('home-todo-item')
-    .filter({ hasText: 'Fișa de test la angajare SSM' });
-  await expect(request).toHaveAttribute('data-kind', 'request');
-  await expect(request).toContainText('semnezi ca instruit');
+  await expect(page.getByTestId('home-sign')).toContainText('o fișă de test');
 
   await openPlace(page, 'instruiri');
   await expect(page.getByTestId('training-test-sheet-slots')).toHaveAttribute(

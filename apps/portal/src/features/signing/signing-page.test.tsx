@@ -14,6 +14,7 @@ import {
   useGetPortalMe,
   useGetPortalSigningAgreementState,
   useGetPortalTrainingSheets,
+  useListPortalClientEmployees,
   useListPortalClientSignatureRequests,
   useListPortalSignatureRequests,
   useListPortalSigningAgreements,
@@ -24,6 +25,7 @@ import {
   disposeRuntimes,
   fakeAuthClient,
   fakeSession,
+  mockFailure,
   mockQuery,
   mountPortal,
   participation,
@@ -174,38 +176,81 @@ async function askForCode() {
 }
 
 describe('Acasă', () => {
-  it('lists the agreement first, then the requests, with one action that signs them all', async () => {
+  it('sums up all there is to sign in one entry', async () => {
+    mockQuery(useListPortalSignatureRequests, { items: [requestA, requestB, testSheetRequest] });
     mountPortal(signedIn());
     const panel = await screen.findByTestId('home-todo');
-    const items = within(panel).getAllByTestId('home-todo-item');
-    expect(items.map((item) => item.dataset.kind)).toEqual(['agreement', 'request', 'request']);
-    expect(items[0]!.textContent).toContain('Actul adițional privind semnarea electronică');
-    expect(items[1]!.textContent).toContain('Instruire periodică SSM');
-    expect(items[1]!.textContent).toContain('semnezi ca instruit');
-    expect(within(panel).queryByTestId('signing-item-agreement-warning')).toBeNull();
-    expect(screen.getByTestId('home-sign').textContent).toBe('Semnează (3)');
+    expect(within(panel).getAllByTestId('home-todo-item')).toHaveLength(1);
+    const sign = within(panel).getByTestId('home-sign');
+    expect(sign.getAttribute('href')).toBe('/semneaza');
+    expect(sign.textContent).toBe(
+      'Semnează 4 documenteUn act adițional, 2 instruiri și o fișă de test'
+    );
   });
 
-  it('offers the agreement first, before any member recorded it', async () => {
-    mockQuery(useGetPortalSigningAgreementState, { unavailable: null, agreement: null });
+  it('counts a document signed in two roles once', async () => {
+    mockQuery(useGetPortalSigningAgreementState, {
+      unavailable: null,
+      agreement: agreementSignedOnPaper,
+    });
+    mockQuery(useListPortalSignatureRequests, {
+      items: [
+        requestA,
+        { ...requestA, id: '6f0c3e43-0c1b-4f4b-8a1e-0000000000r9', slot: 'verifier' },
+      ],
+    });
     mountPortal(signedIn());
-    const panel = await screen.findByTestId('home-todo');
-    const items = within(panel).getAllByTestId('home-todo-item');
-    expect(items.map((item) => item.dataset.kind)).toEqual(['agreement', 'request', 'request']);
-    expect(within(panel).queryByTestId('signing-item-agreement-warning')).toBeNull();
+    expect((await screen.findByTestId('home-sign')).textContent).toBe(
+      'Semnează un documentO instruire'
+    );
   });
 
-  it('keeps the empty text when nothing waits', async () => {
+  it('says everything is done when nothing waits', async () => {
     mockQuery(useListPortalSignatureRequests, { items: [] });
     mockQuery(useGetPortalSigningAgreementState, {
       unavailable: null,
       agreement: agreementSignedOnPaper,
     });
     mountPortal(signedIn());
-    expect((await screen.findByTestId('home-todo')).textContent).toContain(
-      'Nimic de semnat deocamdată'
-    );
+    expect((await screen.findByTestId('home-todo')).textContent).toContain('Ai terminat tot');
     expect(screen.queryByTestId('home-sign')).toBeNull();
+  });
+
+  it('never says everything is done when a list cannot be read', async () => {
+    mockFailure(useListPortalSignatureRequests, 500);
+    mockQuery(useGetPortalSigningAgreementState, {
+      unavailable: null,
+      agreement: agreementSignedOnPaper,
+    });
+    mountPortal(signedIn());
+    const panel = await screen.findByTestId('home-todo');
+    expect(within(panel).getByRole('alert').textContent).toContain(
+      'Nu am putut verifica tot ce ai de făcut.'
+    );
+    expect(panel.textContent).not.toContain('Ai terminat tot');
+  });
+});
+
+async function openItemsToSign() {
+  mountPortal(signedIn(), '/semneaza');
+  return within(await screen.findByTestId('signing-items')).getAllByTestId('signing-item');
+}
+
+describe('the list to sign', () => {
+  it('puts the agreement first, then the requests', async () => {
+    const items = await openItemsToSign();
+    expect(items.map((item) => item.dataset.kind)).toEqual(['agreement', 'request', 'request']);
+    expect(items[0]!.textContent).toContain('Actul adițional privind semnarea electronică');
+    expect(items[1]!.textContent).toContain('Instruire periodică SSM');
+    expect(items[1]!.textContent).toContain('semnezi ca instruit');
+    expect(screen.queryByTestId('signing-item-agreement-warning')).toBeNull();
+  });
+
+  it('offers the agreement first, before any member recorded it', async () => {
+    mockQuery(useGetPortalSigningAgreementState, { unavailable: null, agreement: null });
+    const items = await openItemsToSign();
+    expect(items.map((item) => item.dataset.kind)).toEqual(['agreement', 'request', 'request']);
+    expect(screen.queryByTestId('signing-item-agreement-warning')).toBeNull();
   });
 
   it('warns about the unsigned agreement on a record when the agreement cannot be signed yet', async () => {
@@ -213,10 +258,8 @@ describe('Acasă', () => {
       agreement: null,
       unavailable: missingRepresentative,
     });
-    mountPortal(signedIn());
-    const panel = await screen.findByTestId('home-todo');
-    expect(within(panel).getAllByTestId('home-todo-item')).toHaveLength(2);
-    expect(within(panel).getAllByTestId('signing-item-agreement-warning')).toHaveLength(2);
+    expect(await openItemsToSign()).toHaveLength(2);
+    expect(screen.getAllByTestId('signing-item-agreement-warning')).toHaveLength(2);
   });
 
   it('stops warning on the own records once the employee signed the agreement', async () => {
@@ -224,28 +267,15 @@ describe('Acasă', () => {
       unavailable: null,
       agreement: agreementAwaitingEmployer,
     });
-    mountPortal(signedIn());
-    const panel = await screen.findByTestId('home-todo');
-    expect(within(panel).getAllByTestId('home-todo-item')).toHaveLength(2);
-    expect(within(panel).queryByTestId('signing-item-agreement-warning')).toBeNull();
-  });
-
-  it('counts what is not shown as +N', async () => {
-    mockQuery(useListPortalSignatureRequests, {
-      items: Array.from({ length: 6 }, (_, index) =>
-        request(`6f0c3e43-0c1b-4f4b-8a1e-00000000010${index}`)
-      ),
-    });
-    mountPortal(signedIn());
-    expect((await screen.findByTestId('home-todo-more')).textContent).toBe('+3');
+    expect(await openItemsToSign()).toHaveLength(2);
+    expect(screen.queryByTestId('signing-item-agreement-warning')).toBeNull();
   });
 });
 
 describe('test-sheet requests', () => {
-  it('lists a test sheet beside the records, and signs it in the same session', async () => {
+  it('lists a test sheet beside the records', async () => {
     mockQuery(useListPortalSignatureRequests, { items: [requestA, testSheetRequest] });
-    mountPortal(signedIn());
-    const items = within(await screen.findByTestId('home-todo')).getAllByTestId('home-todo-item');
+    const items = await openItemsToSign();
     expect(items).toHaveLength(3);
     expect(items[2]!.textContent).toContain('Fișa de test la angajare SSM');
     expect(items[2]!.textContent).toContain('21 oct. 2026');
@@ -264,10 +294,7 @@ describe('test-sheet requests', () => {
         }),
       ],
     });
-    mountPortal(signedIn());
-    const item = (await screen.findAllByTestId('home-todo-item')).find(
-      (each) => each.dataset.kind === 'request'
-    )!;
+    const item = (await openItemsToSign()).find((each) => each.dataset.kind === 'request')!;
     expect(item.textContent).toContain('Fișa de test · Test la angajare SSM · 21.10.2026');
     expect(item.textContent).toContain('21 oct. 2026');
   });
@@ -333,10 +360,7 @@ describe('test-sheet requests', () => {
         }),
       ],
     });
-    mountPortal(signedIn());
-    const item = (await screen.findAllByTestId('home-todo-item')).find(
-      (each) => each.dataset.kind === 'request'
-    )!;
+    const item = (await openItemsToSign()).find((each) => each.dataset.kind === 'request')!;
     expect(item.textContent).toContain('Ionescu Dan: Fișa de test la angajare SSM');
     expect(item.textContent).toContain('semnezi ca examinator');
   });
@@ -728,14 +752,15 @@ describe('the client administrator', () => {
   });
 
   it('sees the agreements awaiting the employer and the client’s pending requests on Acasă', async () => {
+    mockQuery(useListPortalClientEmployees, { items: [] });
     mountPortal(signedIn());
-    const panel = await screen.findByTestId('home-todo');
-    expect(within(panel).getAllByTestId('home-todo-item')).toHaveLength(2);
-    expect(panel.textContent).toContain('Pop Ana, semnat de lucrător pe 17 oct. 2026');
-    expect(screen.getByTestId('home-sign').textContent).toBe('Semnează (2)');
-    expect(screen.getByTestId('home-client-signatures').textContent).toBe(
-      '2 semnături așteaptă la lucrători'
+    expect((await screen.findByTestId('home-sign')).textContent).toBe(
+      'Semnează 2 acte adiționalePop Ana și Stan Ana'
     );
+    const waiting = screen.getByTestId('home-client-signatures');
+    expect(waiting.getAttribute('href')).toBe('/angajati/semnaturi');
+    expect(waiting.textContent).toContain('Așteptăm 2 semnături');
+    expect(waiting.textContent).toContain('Ana Ionescu');
   });
 
   it('countersigns one agreement from the list with only that one checked', async () => {
@@ -1054,45 +1079,31 @@ describe('Instruiri and Contul meu', () => {
     expect(draft.getAttribute('href')).toBeNull();
   });
 
-  it('links the stored sheet from the home page too', async () => {
-    mountPortal(signedIn());
-    await waitFor(() =>
-      expect(screen.getByTestId('training-summary-sheet-ssm').getAttribute('href')).toContain(
-        'disposition=inline'
-      )
-    );
-    expect(screen.getByTestId('training-summary-sheet-ssm').textContent).toBe(
-      'Fișa individuală SSM, semnată electronic, PDF'
-    );
+  it('renews the cached sheet after a remote signature', async () => {
+    const sheets = {
+      ssm: { ready: true, missing: [], stored: true, sequences: [1], versions: { 1: 'sheet:1' } },
+      su: { ready: true, missing: [], stored: false, sequences: [], versions: {} },
+    };
+    mockQuery(useGetPortalTrainingSheets, sheets);
+    vi.mocked(getPortalTrainingSheetLink).mockImplementation(async () => ({
+      url: `https://files.example.test/${sheets.ssm.versions[1]}.pdf`,
+      fileName: 'sheet.pdf',
+      expiresInSeconds: 600,
+    }));
+    const runtime = mountPortal(signedIn(), '/instruiri');
+    const source = () =>
+      new URL(screen.getByTestId('training-sheet-ssm-open').getAttribute('href')!).searchParams.get(
+        'source'
+      );
+    await waitFor(() => expect(source()).toBe('https://files.example.test/sheet:1.pdf'));
+
+    await act(() => runtime.router.navigate({ to: '/contul-meu' }));
+    sheets.ssm.versions[1] = 'sheet:2';
+    await act(() => runtime.router.navigate({ to: '/instruiri' }));
+
+    await waitFor(() => expect(source()).toBe('https://files.example.test/sheet:2.pdf'));
+    expect(getPortalTrainingSheetLink).toHaveBeenCalledTimes(2);
   });
-
-  it.each(['/instruiri', '/'])(
-    'renews the cached sheet after a remote signature on %s',
-    async (path) => {
-      const sheets = {
-        ssm: { ready: true, missing: [], stored: true, sequences: [1], versions: { 1: 'sheet:1' } },
-        su: { ready: true, missing: [], stored: false, sequences: [], versions: {} },
-      };
-      mockQuery(useGetPortalTrainingSheets, sheets);
-      vi.mocked(getPortalTrainingSheetLink).mockImplementation(async () => ({
-        url: `https://files.example.test/${sheets.ssm.versions[1]}.pdf`,
-        fileName: 'sheet.pdf',
-        expiresInSeconds: 600,
-      }));
-      const runtime = mountPortal(signedIn(), path);
-      const testId = path === '/' ? 'training-summary-sheet-ssm' : 'training-sheet-ssm-open';
-      const source = () =>
-        new URL(screen.getByTestId(testId).getAttribute('href')!).searchParams.get('source');
-      await waitFor(() => expect(source()).toBe('https://files.example.test/sheet:1.pdf'));
-
-      await act(() => runtime.router.navigate({ to: '/contul-meu' }));
-      sheets.ssm.versions[1] = 'sheet:2';
-      await act(() => runtime.router.navigate({ to: path }));
-
-      await waitFor(() => expect(source()).toBe('https://files.example.test/sheet:2.pdf'));
-      expect(getPortalTrainingSheetLink).toHaveBeenCalledTimes(2);
-    }
-  );
 
   it('offers the originals of a sheet continued on a second one beside the reading copy', async () => {
     mockQuery(

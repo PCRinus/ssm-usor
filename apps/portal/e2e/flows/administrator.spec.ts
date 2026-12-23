@@ -59,18 +59,21 @@ test('an invited client administrator signs in and finds the employees, their re
   await refuseAnalytics(page);
 
   const home = page.getByTestId('portal-home');
-  await expect(home.getByRole('heading', { level: 1 })).toHaveText('Brutăria Veche E2E S.R.L.');
-  await expect(home).toContainText('Elena Dobre');
-  await expect(page.getByTestId('home-employees-count')).toHaveText('2');
+  await expect(home.getByRole('heading', { level: 1 })).toHaveText('Bună ziua');
+  await expect(home).toContainText(
+    'Elena Dobre, administrator în portal la Brutăria Veche E2E S.R.L.'
+  );
+  await expect(page.getByTestId('home-workers-all')).toContainText('2 persoane');
   const person = page.getByTestId('responsible-person');
   await expect(person).toHaveCount(1);
   await expect(person).toContainText('Radu Stan');
-  await expect(person).toContainText('Șef de tură');
+  await person.locator('summary').click();
+  await expect(person.getByText('Șef de tură')).toBeVisible();
   await expect(person.getByTestId('responsible-person-roles')).toHaveText(
     'Conducător al locului de muncă'
   );
 
-  await page.getByTestId('home-employees').click();
+  await page.getByTestId('home-workers-all').click();
   const rows = page.getByTestId('employee-row');
   await expect(rows).toHaveCount(2);
   await expect(rows.nth(0)).toContainText('Pop Ana');

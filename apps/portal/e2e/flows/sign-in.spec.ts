@@ -47,15 +47,14 @@ test('an invited employee signs in with an emailed code and finds their places',
   await refuseAnalytics(page);
 
   const home = page.getByTestId('portal-home');
-  await expect(home.getByRole('heading', { level: 1 })).toHaveText('Pop Ana');
-  await expect(home).toContainText('Mobilă Bună E2E S.A.');
-  await expect(page.getByTestId('home-position')).toHaveText('Tâmplar');
+  await expect(home.getByRole('heading', { level: 1 })).toHaveText('Bună, Ana');
+  await expect(home).toContainText('Tâmplar la Mobilă Bună E2E S.A.');
   // The act adițional awaits the employee from the first sign-in; no training is requested yet.
   await expect(page.getByTestId('home-todo-item')).toHaveCount(1);
-  await expect(page.getByTestId('home-todo-item')).toHaveAttribute('data-kind', 'agreement');
+  await expect(page.getByTestId('home-todo-item')).toHaveAttribute('data-kind', 'sign');
   await expect(page.getByTestId('training-state-ssm')).toHaveText('Neinstruit');
-  await expect(page.getByTestId('training-untrained-ssm')).toHaveText(
-    'Prima instruire SSM nu a fost încă înregistrată.'
+  await expect(page.getByTestId('home-training-ssm')).toContainText(
+    'Instruirea la angajare nu e înregistrată încă.'
   );
 
   await openPlace(page, 'instruiri');

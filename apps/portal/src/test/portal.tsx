@@ -18,10 +18,12 @@ import {
   useGetPortalEmployeeData,
   useGetPortalMe,
   useGetPortalSigningAgreementState,
+  useGetPortalTests,
   useGetPortalTrainingSheets,
   useListPortalClientSignatureRequests,
   useListPortalSignatureRequests,
   useListPortalSigningAgreements,
+  useListPortalStatements,
   useListPortalTrainingRecords,
 } from '@/api/generated/api';
 import { ApiHttpError } from '@/api/http';
@@ -189,6 +191,8 @@ export function stubEmployeePortal() {
   mockQuery(useListPortalTrainingRecords, trainingRecords());
   mockQuery(useGetPortalEmployeeData, employeeData());
   mockQuery(useGetPortalTrainingSheets, readySheets());
+  mockQuery(useGetPortalTests, portalTests());
+  mockQuery(useListPortalStatements, { items: [] });
 }
 
 export const trainingStatus = (
