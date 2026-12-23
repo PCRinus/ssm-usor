@@ -8,4 +8,9 @@ const siteKey =
   import.meta.env.VITE_TURNSTILE_SITE_KEY?.trim() ||
   (import.meta.env.DEV ? testSiteKey : undefined);
 
-export const useCaptcha = () => useTurnstile(siteKey);
+// Cloudflare would otherwise follow the device's theme and language, not the page's.
+export const useCaptcha = ({
+  theme = 'light',
+  language = 'ro',
+}: { theme?: 'light' | 'dark'; language?: string } = {}) =>
+  useTurnstile(siteKey, { theme, language });

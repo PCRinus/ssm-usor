@@ -3,7 +3,9 @@ import { useCallback, useRef } from 'react';
 export interface TurnstileOptions {
   sitekey: string;
   appearance: 'interaction-only';
-  size: 'flexible';
+  size: 'flexible' | 'compact';
+  theme: 'light' | 'dark';
+  language: string;
   callback(token: string): void;
   'expired-callback'(): void;
   'error-callback'(): void;
@@ -43,9 +45,15 @@ function loadTurnstile() {
   return loading;
 }
 
+// Cloudflare draws the flexible widget no narrower than this, wider than a form on a small phone.
+const flexibleMinWidth = 300;
+
 // Without a site key there is no widget and every token is undefined, which an auth server
 // with CAPTCHA off accepts.
-export function useTurnstile(siteKey: string | undefined) {
+export function useTurnstile(
+  siteKey: string | undefined,
+  { theme, language }: Pick<TurnstileOptions, 'theme' | 'language'>
+) {
   const widget = useRef<{ turnstile: Turnstile; id: string; element: HTMLElement } | null>(null);
   const token = useRef<string | undefined>(undefined);
   const failed = useRef(false);
@@ -54,6 +62,8 @@ export function useTurnstile(siteKey: string | undefined) {
   const ref = useCallback(
     (element: HTMLDivElement | null) => {
       if (!element) return;
+      element.style.position = '';
+      const size = element.clientWidth < flexibleMinWidth ? 'compact' : 'flexible';
       // Out of the flow until Turnstile asks for a click: an empty grid item still takes a gap.
       element.style.position = 'absolute';
       if (!siteKey) return;
@@ -69,7 +79,9 @@ export function useTurnstile(siteKey: string | undefined) {
           const id = turnstile.render(element, {
             sitekey: siteKey,
             appearance: 'interaction-only',
-            size: 'flexible',
+            size,
+            theme,
+            language,
             callback: settle,
             'expired-callback': () => {
               token.current = undefined;
@@ -93,7 +105,7 @@ export function useTurnstile(siteKey: string | undefined) {
         token.current = undefined;
       };
     },
-    [siteKey]
+    [siteKey, theme, language]
   );
 
   function nextToken() {

@@ -4,6 +4,8 @@ import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { chooseDeviceLocale } from '@/features/language/locale';
+import { chooseTheme } from '@/features/theme/theme';
 import { disposeRuntimes, fakeAuthClient, mountPortal } from '@/test/portal';
 
 beforeEach(() => {
@@ -12,6 +14,7 @@ beforeEach(() => {
 
 afterEach(() => {
   disposeRuntimes();
+  vi.restoreAllMocks();
   vi.useRealTimers();
 });
 
@@ -258,5 +261,42 @@ describe('signing in with a code', () => {
     await person.click(await screen.findByTestId('sign-in-change-address'));
 
     expect(screen.getByTestId('sign-in-address')).toHaveProperty('value', 'ana@example.ro');
+  });
+});
+
+describe('the security check', () => {
+  function drawn() {
+    return vi.mocked(window.turnstile!.render).mock.lastCall![1];
+  }
+
+  it.each([
+    [299, 'compact'],
+    [300, 'flexible'],
+  ])('fits a form %i px wide', async (width, size) => {
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(width);
+    mountPortal(fakeAuthClient(), '/sign-in');
+
+    await waitFor(() => expect(drawn().size).toBe(size));
+  });
+
+  it('follows the theme and the language chosen on the page, and still gives a token', async () => {
+    const client = fakeAuthClient();
+    const person = user();
+    mountPortal(client, '/sign-in');
+    await waitFor(() => expect(drawn()).toMatchObject({ theme: 'light', language: 'ro' }));
+
+    act(() => {
+      chooseTheme('dark');
+      chooseDeviceLocale('en');
+    });
+    await waitFor(() => expect(drawn()).toMatchObject({ theme: 'dark', language: 'en' }));
+
+    await person.type(screen.getByTestId('sign-in-address'), 'ana@example.ro');
+    await person.click(screen.getByTestId('sign-in-request'));
+    expect(await screen.findByTestId('sign-in-code-sent')).toBeTruthy();
+    act(() => {
+      chooseTheme('auto');
+      chooseDeviceLocale('ro');
+    });
   });
 });
