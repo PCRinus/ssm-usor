@@ -17,6 +17,7 @@ import { useState } from 'react';
 
 import { getGetDashboardSummaryQueryKey, useGetDashboardSummary } from '@/api/generated/api';
 import { useApi } from '@/api/use-api';
+import { HelpLink } from '@/components/help-link';
 import { LoadFailed } from '@/components/load-failed';
 import { Masked } from '@/components/replay';
 import { useMe } from '@/features/account/use-me';
@@ -59,7 +60,10 @@ export function DashboardPage() {
     <div data-testid="dashboard-page" className="flex flex-col gap-6 sm:gap-8">
       <header className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between sm:gap-3">
         <div className="flex min-w-0 flex-1 flex-col gap-2">
-          <h1 className="text-3xl font-semibold tracking-tight">Dashboard</h1>
+          <div className="flex items-center gap-1.5">
+            <h1 className="text-3xl font-semibold tracking-tight">Dashboard</h1>
+            <HelpLink topic="dashboard.ce-ai-de-facut" label="Ajutor: Dashboard" />
+          </div>
           {data ? (
             <p
               data-testid="dashboard-greeting"
@@ -126,7 +130,7 @@ function DashboardSections({ data, now }: { data: DashboardSummary; now: Date })
       icon: PenLine,
       count: todo.mySignatures,
       label: countNoun(todo.mySignatures, 'semnătură de dat', 'semnături de dat'),
-      detail: 'Ca instructor sau verificator, cu un singur cod',
+      detail: 'Le semnezi pe pagina Semnături',
       target: dashboardLinks.signatures(),
       testId: 'dashboard-todo-signatures',
     },
@@ -134,7 +138,7 @@ function DashboardSections({ data, now }: { data: DashboardSummary; now: Date })
       icon: FileCheck,
       count: todo.draftsToIssue,
       label: countNoun(todo.draftsToIssue, 'document de emis', 'documente de emis'),
-      detail: 'Ciorne complete, neemise',
+      detail: 'Ciorne de verificat și emis',
       target: dashboardLinks.draftsToIssue(),
       testId: 'dashboard-todo-drafts',
     },
@@ -144,14 +148,14 @@ function DashboardSections({ data, now }: { data: DashboardSummary; now: Date })
       label: countNoun(todo.clientsMissingData, 'client cu date lipsă', 'clienți cu date lipsă'),
       detail: 'Fără date de bază, documentele nu se pot genera',
       alert: true,
-      target: dashboardLinks.clients(),
+      target: dashboardLinks.clientsMissingData(),
       testId: 'dashboard-todo-missing-data',
     },
     {
       icon: RefreshCw,
       count: todo.documentsBehind,
       label: countNoun(todo.documentsBehind, 'document de actualizat', 'documente de actualizat'),
-      detail: 'Șablonul sau instrucțiunile s-au schimbat după emitere',
+      detail: 'Șablonul sau instrucțiunile s-au schimbat',
       target: dashboardLinks.documentsBehind(suOnly),
       testId: 'dashboard-documents-behind',
     },
@@ -194,7 +198,7 @@ function DashboardSections({ data, now }: { data: DashboardSummary; now: Date })
       count: contracts?.endingWithin60Days ?? 0,
       label: countNoun(contracts?.endingWithin60Days ?? 0, 'contract expiră', 'contracte expiră'),
       detail: 'În următoarele 60 de zile',
-      target: dashboardLinks.clients(),
+      target: dashboardLinks.contractsEnding(),
       testId: 'dashboard-contracts-ending',
     },
   ]);

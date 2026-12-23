@@ -58,7 +58,7 @@ Apasă pe această valoare ca să deschizi lista lucrătorilor filtrată pe cei 
 
 Pentru regulile de căutare, filtrare și ordonare, vezi [Căutarea, filtrele și ordinea](/cum-functioneaza/cautare/). Pe tabul **Arhivați** poți căuta, dar nu și filtra.
 
-- **Necesită atenție**: **Documente de actualizat**, când s-a schimbat șablonul ori instrucțiunile proprii, **Date de bază lipsă**, pentru reprezentant legal, persoane responsabile sau posturi, **Semnături în așteptare** și **Teste în așteptare**.
+- **Necesită atenție**: **Documente de actualizat**, când s-a schimbat șablonul ori instrucțiunile proprii, **Date de bază lipsă** (vezi [ce date se verifică](/cum-functioneaza/dashboard/#clienții-cu-date-lipsă)), **Semnături în așteptare** și **Teste în așteptare**.
 - **Contract**, doar pentru admini: **Se încheie în 60 de zile**, pentru contractele care nu se prelungesc automat (vezi [Sfârșitul contractului](/clienti/contract/#sfârșitul-contractului)).
 
 ## Documentația SSM și SU

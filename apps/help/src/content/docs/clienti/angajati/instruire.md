@@ -122,4 +122,6 @@ O instruire ținută în aplicație are rubricile **Instruit** și **Instructor*
 
 Deschide rândul instruirii ca să vezi starea fiecărei rubrici. Lucrătorul își semnează rubrica în portal, iar tu semnezi rubricile tale de pe pagina [Semnături](/semnaturi/). Pentru o rubrică semnată de mână, apasă **Marchează semnat pe hârtie**.
 
+Lucrătorului i se cere semnătura doar dacă, atunci când ai salvat instruirea, acceptase [invitația în portal](/clienti/angajati/portal/#accesul-la-portal), accesul nu îi fusese revocat și nu își retrăsese acordul de semnare. Dacă primește acces mai târziu, apasă **Modifică** și salvează din nou instruirea (vezi întâi [ce se întâmplă cu semnăturile date](#modificarea-și-ștergerea-unei-instruiri)).
+
 O instruire transcrisă de pe fișa pe hârtie nu cere semnături. În locul rubricilor apare „Semnat pe hârtie: instruit, instructor” și, când instruirea îi are, verificatorul și cel care a admis la lucru.

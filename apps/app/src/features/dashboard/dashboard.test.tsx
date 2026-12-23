@@ -70,6 +70,9 @@ describe('the dashboard', () => {
     mount();
     expect(await screen.findByTestId('dashboard-todo')).toBeTruthy();
     expect(screen.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeTruthy();
+    expect(
+      screen.getByRole('link', { name: 'Ajutor: Dashboard' }).getAttribute('data-help-topic')
+    ).toBe('dashboard.ce-ai-de-facut');
     expect(screen.getByTestId('dashboard-greeting').textContent).toBe(
       'Bună ziua, Mircea. Ai 29 de lucruri de făcut, iar la clienți sunt 51 de instruiri depășite.'
     );
@@ -91,7 +94,7 @@ describe('the dashboard', () => {
     expect(screen.getByTestId('dashboard-todo-missing-data-count').className).toContain(
       'text-destructive'
     );
-    expect(hrefOf('dashboard-todo-missing-data')).toBe('/clienti');
+    expect(hrefOf('dashboard-todo-missing-data')).toBe('/clienti?attention=missingBasicData');
 
     const ssm = screen.getByTestId('dashboard-trainings-ssm');
     expect(screen.getByTestId('dashboard-trainings-ssm-overdue').textContent).toBe(
@@ -146,6 +149,7 @@ describe('the dashboard', () => {
     expect(within(contracts).getByTestId('dashboard-contracts-ending').textContent).toContain(
       '2 contracte expiră'
     );
+    expect(hrefOf('dashboard-contracts-ending')).toBe('/clienti?contract=endingWithin60Days');
   });
 
   it('shows a member the same page without the contracts card', async () => {
