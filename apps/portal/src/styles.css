@@ -6,6 +6,7 @@
   :root {
     --portal-bar-height: 4rem;
     --portal-toast-bottom: calc(var(--portal-bar-height) + env(safe-area-inset-bottom) + 1rem);
+    --entry-sky: #edf2e8;
     font-synthesis: none;
     text-rendering: optimizeLegibility;
   }

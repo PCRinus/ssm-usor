@@ -11,7 +11,10 @@ type CodeInputProps = Omit<ComponentProps<typeof Input>, 'value' | 'onChange'> &
 export function CodeInput({ value, onValueChange, length, className, ...props }: CodeInputProps) {
   return (
     <Input
-      className={cn('h-14 text-center font-mono text-2xl tracking-[0.5em] tabular-nums', className)}
+      className={cn(
+        'h-14 text-center text-[1.625rem] font-semibold tracking-[0.25em] tabular-nums md:text-[1.625rem]',
+        className
+      )}
       value={value}
       onChange={(event) =>
         onValueChange(event.target.value.replace(/\D/g, '').slice(0, length.max))

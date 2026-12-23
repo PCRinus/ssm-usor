@@ -27,7 +27,7 @@ async function requestCode(client: ReturnType<typeof fakeAuthClient>, address: s
   return person;
 }
 
-const sameAnswer = /Dacă adresa este cunoscută, un cod este pe drum spre/;
+const sameAnswer = /Dacă adresa are cont în portal, primești codul pe email la/;
 
 describe('signing in with a code', () => {
   it('asks for an email code without creating an account', async () => {
@@ -49,7 +49,7 @@ describe('signing in with a code', () => {
     const client = fakeAuthClient();
     await requestCode(client, '0721 234 567');
 
-    expect((await screen.findByTestId('sign-in-code-target')).textContent).toBe('+40721234567');
+    expect((await screen.findByTestId('sign-in-code-target')).textContent).toBe('+40 721 234 567');
     expect(client.signInWithOtp).toHaveBeenCalledWith({
       phone: '+40721234567',
       options: { shouldCreateUser: false, captchaToken: 'turnstile-token-1' },
@@ -95,7 +95,7 @@ describe('signing in with a code', () => {
     await requestCode(client, '0721 234 567');
 
     expect((await screen.findByTestId('sign-in-code-sent')).textContent).toBe(
-      'Dacă numărul are cont în portal, codul vine prin SMS în câteva minute la +40721234567Dacă nu primești nimic, cere-i specialistului SSM să-ți trimită invitația pe email.'
+      'Dacă numărul are cont în portal, primești codul prin SMS la +40 721 234 567.'
     );
     expect(screen.getByTestId('sign-in-code')).toBeTruthy();
     expect(screen.queryByRole('alert')).toBeNull();
@@ -157,9 +157,9 @@ describe('signing in with a code', () => {
     const resend = await screen.findByTestId('sign-in-resend');
 
     expect(resend).toHaveProperty('disabled', true);
-    expect(resend.textContent).toBe('Trimite alt cod în 60 s');
+    expect(resend.textContent).toBe('Alt cod în 60 s');
     await act(() => vi.advanceTimersByTimeAsync(30_000));
-    expect(resend.textContent).toBe('Trimite alt cod în 30 s');
+    expect(resend.textContent).toBe('Alt cod în 30 s');
     await act(() => vi.advanceTimersByTimeAsync(30_000));
     expect(resend).toHaveProperty('disabled', false);
 
@@ -171,7 +171,7 @@ describe('signing in with a code', () => {
     expect(second).toMatch(/^turnstile-token-/);
     expect(second).not.toBe(first);
     expect(await screen.findByTestId('sign-in-code-resent')).toBeTruthy();
-    expect(screen.getByTestId('sign-in-resend').textContent).toBe('Trimite alt cod în 60 s');
+    expect(screen.getByTestId('sign-in-resend').textContent).toBe('Alt cod în 60 s');
   });
 
   it('waits for Intră before verifying the email code, then opens the portal', async () => {

@@ -112,5 +112,5 @@ export const missingSheetDataMessages: Record<MissingSheetData, MessageDescripto
 
 export const participationKindMessages: Record<Participation['kind'], MessageDescriptor> = {
   employee: msg`Lucrător`,
-  client_administrator: msg`Administratorul clientului`,
+  client_administrator: msg`Administrator în portal`,
 };

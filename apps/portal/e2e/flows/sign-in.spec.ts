@@ -30,7 +30,7 @@ test('an invited employee signs in with an emailed code and finds their places',
   await page.getByTestId('sign-in-address').fill(email.toUpperCase());
   await page.getByTestId('sign-in-request').click();
   await expect(page.getByTestId('sign-in-code-sent')).toContainText(
-    'Dacă adresa este cunoscută, un cod este pe drum'
+    'Dacă adresa are cont în portal'
   );
   await expect(page.getByTestId('sign-in-resend')).toBeDisabled();
 
@@ -100,13 +100,16 @@ test('a participant reads the portal in English and goes back to Romanian on Con
 
   await page.goto('/sign-in');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Intră în portal');
-  await page.getByRole('group', { name: 'Limba' }).getByRole('button', { name: 'English' }).click();
+  await page.getByTestId('language').click();
+  await page.getByTestId('language-en').click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sign in to the portal');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
 
   await page.getByTestId('sign-in-address').fill(email);
   await page.getByTestId('sign-in-request').click();
-  await expect(page.getByTestId('sign-in-code-sent')).toContainText('If the address is known');
+  await expect(page.getByTestId('sign-in-code-sent')).toContainText(
+    'If the address has a portal account'
+  );
   await expect.poll(() => lastSignInCode(email).catch(() => null)).not.toBeNull();
   await page.getByTestId('sign-in-code').fill(await lastSignInCode(email));
   await page.getByTestId('sign-in-code').press('Enter');
@@ -121,7 +124,8 @@ test('a participant reads the portal in English and goes back to Romanian on Con
   await page.getByTestId('portal-bar-contul-meu').click();
   const account = page.getByTestId('account-page');
   await expect(account.getByRole('heading', { level: 1 })).toHaveText('My account');
-  await page.getByTestId('account-language').getByRole('button', { name: 'Română' }).click();
+  await page.getByTestId('account-language').getByTestId('language').click();
+  await page.getByTestId('language-ro').click();
   await expect(account.getByRole('heading', { level: 1 })).toHaveText('Contul meu');
   await expect(page.locator('html')).toHaveAttribute('lang', 'ro');
 
@@ -139,6 +143,6 @@ test('an address nobody invited is told the same as an invited one', async ({ pa
   await page.getByTestId('sign-in-address').fill(addressOf('nimeni'));
   await page.getByTestId('sign-in-request').click();
   await expect(page.getByTestId('sign-in-code-sent')).toContainText(
-    'Dacă adresa este cunoscută, un cod este pe drum'
+    'Dacă adresa are cont în portal'
   );
 });

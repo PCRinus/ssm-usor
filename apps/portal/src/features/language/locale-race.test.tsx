@@ -5,6 +5,8 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { chooseLanguage } from '@/test/language';
+
 beforeEach(() => {
   localStorage.clear();
   vi.resetModules();
@@ -85,11 +87,11 @@ describe('locale race conditions', () => {
     expect(screen.getByRole('heading', { name: 'Intră în portal' })).toBeTruthy();
   });
 
-  it('cancels a pending English load when clicking RO in LanguageSwitch while EN is still loading', async () => {
+  it('cancels a pending English load when clicking RO in the picker while EN is still loading', async () => {
     const person = userEvent.setup();
     const english = await deferEnglishCatalog();
     const { activateLocale, i18n, sourceLocale } = await import('@/app/i18n');
-    const { DeviceLanguageSwitch } = await import('./language-switch');
+    const { DeviceLanguagePicker } = await import('./language-picker');
     await activateLocale(sourceLocale);
 
     render(
@@ -97,17 +99,16 @@ describe('locale race conditions', () => {
         <h1>
           <Trans>Intră în portal</Trans>
         </h1>
-        <DeviceLanguageSwitch />
+        <DeviceLanguagePicker />
       </I18nProvider>
     );
 
-    await person.click(screen.getByTestId('language-en'));
+    await chooseLanguage(person, 'en');
     await waitFor(() => expect(english.wasRequested()).toBe(true));
-    expect(screen.getByTestId('language-en').getAttribute('aria-pressed')).toBe('true');
-    expect(screen.getByTestId('language-ro').getAttribute('aria-pressed')).toBe('false');
+    expect(screen.getByTestId('language').textContent).toBe('English');
 
-    await person.click(screen.getByTestId('language-ro'));
-    expect(screen.getByTestId('language-ro').getAttribute('aria-pressed')).toBe('true');
+    await chooseLanguage(person, 'ro');
+    expect(screen.getByTestId('language').textContent).toBe('Română');
     expect(localStorage.getItem('ssm-usor.portal.language')).toBe('ro');
 
     english.resolve();
@@ -122,7 +123,7 @@ describe('locale race conditions', () => {
     const person = userEvent.setup();
     const english = await deferEnglishCatalog();
     const { activateLocale, i18n, sourceLocale } = await import('@/app/i18n');
-    const { DeviceLanguageSwitch } = await import('./language-switch');
+    const { DeviceLanguagePicker } = await import('./language-picker');
     const { ReloadPrompts } = await import('@/features/reload/reload-prompts');
     const { resetReloadStore } = await import('@/features/reload/reload-store');
     resetReloadStore();
@@ -130,15 +131,15 @@ describe('locale race conditions', () => {
 
     render(
       <I18nProvider i18n={i18n}>
-        <DeviceLanguageSwitch />
+        <DeviceLanguagePicker />
         <ReloadPrompts running="local" />
       </I18nProvider>
     );
 
-    await person.click(screen.getByTestId('language-en'));
+    await chooseLanguage(person, 'en');
     await waitFor(() => expect(english.wasRequested()).toBe(true));
 
-    await person.click(screen.getByTestId('language-ro'));
+    await chooseLanguage(person, 'ro');
 
     const preloadError = Object.assign(new Event('vite:preloadError', { cancelable: true }), {
       payload: new Error('Failed to fetch dynamically imported module: /assets/messages-abc.js'),
@@ -157,7 +158,7 @@ describe('locale race conditions', () => {
     await flushMicrotasks();
 
     expect(i18n.locale).toBe('ro');
-    expect(screen.getByTestId('language-ro').getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByTestId('language').textContent).toBe('Română');
     expect(screen.queryByTestId('reload-dialog')).toBeNull();
   });
 
@@ -172,7 +173,7 @@ describe('locale race conditions', () => {
           resolveUndefined = () => resolve(undefined);
         })
     );
-    const { DeviceLanguageSwitch } = await import('./language-switch');
+    const { DeviceLanguagePicker } = await import('./language-picker');
     const { ReloadPrompts } = await import('@/features/reload/reload-prompts');
     const { resetReloadStore } = await import('@/features/reload/reload-store');
     resetReloadStore();
@@ -180,12 +181,12 @@ describe('locale race conditions', () => {
 
     render(
       <I18nProvider i18n={i18n}>
-        <DeviceLanguageSwitch />
+        <DeviceLanguagePicker />
         <ReloadPrompts running="local" />
       </I18nProvider>
     );
 
-    await person.click(screen.getByTestId('language-en'));
+    await chooseLanguage(person, 'en');
     await waitFor(() => expect(loaderSpy).toHaveBeenCalledTimes(1));
 
     resolveUndefined();
@@ -193,7 +194,7 @@ describe('locale race conditions', () => {
 
     expect(i18n.locale).toBe('ro');
     expect(getRequestedLocale()).toBe('ro');
-    expect(screen.getByTestId('language-ro').getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByTestId('language').textContent).toBe('Română');
     expect(await screen.findByTestId('reload-dialog')).toBeTruthy();
   });
 });

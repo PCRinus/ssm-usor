@@ -1,6 +1,6 @@
 import { useLingui } from '@lingui/react/macro';
-import { cn } from '@ssm-usor/ui/lib/utils';
 import { useQueryClient } from '@tanstack/react-query';
+import { Globe } from 'lucide-react';
 
 import {
   getGetPortalMeQueryKey,
@@ -9,68 +9,50 @@ import {
   useSetPortalLanguage,
 } from '@/api/generated/api';
 import { type Locale, useRequestedLocale } from '@/app/i18n';
+import { Picker, type PickerOption } from '@/components/picker';
 import type { Participation } from '@/features/participation/participation-context';
 import { useApiRequest } from '@/lib/request';
 
 import { chooseDeviceLocale, deviceLocale, rememberDeviceLocale, switchLocale } from './locale';
 
 // Each language is named in itself, so a reader finds theirs whichever one is showing.
-const options: { locale: Locale; short: string; name: string }[] = [
-  { locale: 'ro', short: 'RO', name: 'Română' },
-  { locale: 'en', short: 'EN', name: 'English' },
+const options: PickerOption<Locale>[] = [
+  { value: 'ro', label: 'Română', lang: 'ro' },
+  { value: 'en', label: 'English', lang: 'en' },
 ];
 
-export function LanguageSwitch({
-  onChoose,
-  className,
-}: {
-  onChoose: (locale: Locale) => void;
-  className?: string;
-}) {
+function LanguagePicker({ onChoose }: { onChoose: (locale: Locale) => void }) {
   const { t, i18n } = useLingui();
-  const selected = useRequestedLocale() ?? i18n.locale;
+  const requested = useRequestedLocale() ?? i18n.locale;
+  const selected = options.find(({ value }) => value === requested) ?? options[0]!;
+  const name = selected.label;
   return (
-    <div
-      role="group"
-      aria-label={t`Limba`}
-      data-testid="language-switch"
-      className={cn('inline-flex shrink-0 rounded-full border bg-card p-0.5', className)}
+    <Picker
+      testId="language"
+      label={t`Limba: ${name}`}
+      title={t`Alege limba`}
+      subtitle={
+        i18n.locale === 'en' ? (
+          <span lang="ro">Alege limba</span>
+        ) : (
+          <span lang="en">Choose your language</span>
+        )
+      }
+      options={options}
+      value={selected.value}
+      onChoose={onChoose}
     >
-      {options.map(({ locale, short, name }) => {
-        const active = selected === locale;
-        return (
-          <button
-            key={locale}
-            type="button"
-            data-replay-copy
-            lang={locale}
-            aria-label={name}
-            aria-pressed={active}
-            data-testid={`language-${locale}`}
-            onClick={() => {
-              if (!active) onChoose(locale);
-            }}
-            className="h-11 min-w-12 rounded-full px-3 text-sm font-semibold tracking-wide text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none aria-pressed:bg-brand-forest aria-pressed:text-brand-cream"
-          >
-            {short}
-          </button>
-        );
-      })}
-    </div>
+      <Globe aria-hidden="true" className="size-4.5" />
+      {name}
+    </Picker>
   );
 }
 
-export function DeviceLanguageSwitch({ className }: { className?: string }) {
-  return <LanguageSwitch onChoose={chooseDeviceLocale} className={className} />;
+export function DeviceLanguagePicker() {
+  return <LanguagePicker onChoose={chooseDeviceLocale} />;
 }
 
-export function ParticipantLanguageSwitch({
-  participation,
-  className,
-}: {
-  participation: Participation;
-  className?: string;
-}) {
+export function ParticipantLanguagePicker({ participation }: { participation: Participation }) {
   const apiRequest = useApiRequest();
   const queryClient = useQueryClient();
   const save = useSetPortalLanguage({ request: apiRequest });
@@ -103,5 +85,5 @@ export function ParticipantLanguageSwitch({
     );
   }
 
-  return <LanguageSwitch onChoose={choose} className={className} />;
+  return <LanguagePicker onChoose={choose} />;
 }

@@ -10,7 +10,7 @@ import {
   useRecordPortalNotice,
 } from '@/api/generated/api';
 import { PublicFrame } from '@/app/public-frame';
-import { ParticipantLanguageSwitch } from '@/features/language/language-switch';
+import { ParticipantLanguagePicker } from '@/features/language/language-picker';
 import { useApiRequest } from '@/lib/request';
 
 import { isAdministrator, type Participation } from './participation-context';
@@ -134,11 +134,12 @@ export function PrivacyNoticeGate({ participation }: { participation: Participat
   return (
     <PublicFrame
       testId="privacy-notice"
-      languageSwitch={<ParticipantLanguageSwitch participation={participation} />}
+      width="text"
+      languagePicker={<ParticipantLanguagePicker participation={participation} />}
       title={t`Cum folosim datele tale`}
       description={t`Bun venit, ${participation.fullName}`}
     >
-      <div className="text-left text-[0.9375rem]">
+      <div className="text-[0.9375rem]">
         <PrivacyNoticeText participation={participation} />
       </div>
       {record.isError && (

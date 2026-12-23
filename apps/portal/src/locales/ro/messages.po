@@ -213,8 +213,8 @@ msgid "Actul de identitate"
 msgstr "Actul de identitate"
 
 #: src/lib/labels.ts
-msgid "Administratorul clientului"
-msgstr "Administratorul clientului"
+msgid "Administrator în portal"
+msgstr "Administrator în portal"
 
 #: src/lib/labels.ts
 msgid "Admis"
@@ -239,6 +239,10 @@ msgstr "Adresa nu duce nicăieri în portal."
 #: src/features/my-data/my-data-page.tsx
 msgid "Adresa unde locuiești"
 msgstr "Adresa unde locuiești"
+
+#: src/features/participation/participation-picker.tsx
+msgid "Ai acces la mai multe firme. Alege una; o poți schimba oricând din meniu."
+msgstr "Ai acces la mai multe firme. Alege una; o poți schimba oricând din meniu."
 
 #: src/features/participation/privacy-notice.tsx
 msgid "Ai acces la portal pentru <0>{clientName}</0>."
@@ -336,12 +340,16 @@ msgid "Aici vezi, în numele angajatorului, lucrătorii companiei cu stadiul ins
 msgstr "Aici vezi, în numele angajatorului, lucrătorii companiei cu stadiul instruirii lor, instruirile fiecăruia și fișele lor individuale de instruire, precum și persoanele responsabile desemnate de companie. Sunt date personale ale lucrătorilor, puse la dispoziția ta doar ca să urmărești aceste evidențe pentru companie. Despre tine păstrăm numele și adresa la care ai primit invitația, ca să te poți conecta."
 
 #: src/features/participation/participation-picker.tsx
-msgid "Alege clientul"
-msgstr "Alege clientul"
+msgid "Alege firma"
+msgstr "Alege firma"
 
 #: src/features/work-accidents/statement-form.tsx
 msgid "Alege județul"
 msgstr "Alege județul"
+
+#: src/features/language/language-picker.tsx
+msgid "Alege limba"
+msgstr "Alege limba"
 
 #: src/features/signing/signing-page.tsx
 msgid "Alegi"
@@ -350,6 +358,14 @@ msgstr "Alegi"
 #: src/features/account/analytics-choices-section.tsx
 msgid "Alegi ce poate vedea echipa SSM Ușor ca să îmbunătățească portalul. Ce vedem este legat de contul tău, ca să putem găsi și repara mai repede o problemă pe care o întâmpini. Poți opri oricând una sau pe amândouă, iar instruirile, testele și semnarea merg la fel."
 msgstr "Alegi ce poate vedea echipa SSM Ușor ca să îmbunătățească portalul. Ce vedem este legat de contul tău, ca să putem găsi și repara mai repede o problemă pe care o întâmpini. Poți opri oricând una sau pe amândouă, iar instruirile, testele și semnarea merg la fel."
+
+#: src/features/auth/sign-in-page.tsx
+msgid "Alt cod în {secondsLeft} s"
+msgstr "Alt cod în {secondsLeft} s"
+
+#: src/features/auth/sign-in-page.tsx
+msgid "Altă adresă"
+msgstr "Altă adresă"
 
 #: src/features/reload/reload-dialog.tsx
 msgid "Am actualizat portalul între timp. Reîncarcă pagina ca să continui testul."
@@ -731,10 +747,6 @@ msgstr "Contul acesta nu are acces la portal"
 msgid "Contul meu"
 msgstr "Contul meu"
 
-#: src/features/participation/participation-picker.tsx
-msgid "Contul tău are acces la mai mulți clienți ai prestatorului SSM. Alege-l pe cel pe care vrei să îl deschizi; îl poți schimba oricând din contul tău."
-msgstr "Contul tău are acces la mai mulți clienți ai prestatorului SSM. Alege-l pe cel pe care vrei să îl deschizi; îl poți schimba oricând din contul tău."
-
 #. placeholder {0}: participation.fullName
 #. placeholder {1}: participation.clientName
 #: src/app/account-menu.tsx
@@ -771,8 +783,8 @@ msgstr "Cum folosim datele tale"
 
 #. placeholder {0}: target.shown
 #: src/features/auth/sign-in-page.tsx
-msgid "Dacă adresa este cunoscută, un cod este pe drum spre <0>{0}</0>"
-msgstr "Dacă adresa este cunoscută, un cod este pe drum spre <0>{0}</0>"
+msgid "Dacă adresa are cont în portal, primești codul pe email la <0>{0}</0>."
+msgstr "Dacă adresa are cont în portal, primești codul pe email la <0>{0}</0>."
 
 #: src/features/work-accidents/statement-privacy-notice.tsx
 msgid "Dacă fotografiezi buletinul sau încarci un PDF cu el ca să se completeze singur, un model de inteligență artificială (Google Gemini) citește de pe poză seria, numărul, emitentul, data eliberării și data expirării. Dacă Google nu o poate citi în acel moment, poza ajunge în schimb la OpenAI (GPT-6.1 Terra), în aceleași condiții. În ambele cazuri, poza trece prin Cloudflare, care nu înregistrează cererea și păstrează doar datele de facturare. Google poate păstra poza și răspunsul modelului cel mult 55 de zile, iar OpenAI cel mult 30 de zile, doar ca să depisteze abuzurile, și niciunul nu le folosește la antrenarea modelelor. Poți completa datele și de mână."
@@ -788,8 +800,8 @@ msgstr "Dacă îi dai o adresă de email, codul vine pe email și semnezi chiar 
 
 #. placeholder {0}: target.shown
 #: src/features/auth/sign-in-page.tsx
-msgid "Dacă numărul are cont în portal, codul vine prin SMS în câteva minute la <0>{0}</0><1>Dacă nu primești nimic, cere-i specialistului SSM să-ți trimită invitația pe email.</1>"
-msgstr "Dacă numărul are cont în portal, codul vine prin SMS în câteva minute la <0>{0}</0><1>Dacă nu primești nimic, cere-i specialistului SSM să-ți trimită invitația pe email.</1>"
+msgid "Dacă numărul are cont în portal, primești codul prin SMS la <0>{0}</0>."
+msgstr "Dacă numărul are cont în portal, primești codul prin SMS la <0>{0}</0>."
 
 #: src/features/work-accidents/statement-form.tsx
 msgid "Data nașterii"
@@ -1160,10 +1172,6 @@ msgstr "Fișele tale"
 msgid "Fișierul este prea mare. Completează datele de mână."
 msgstr "Fișierul este prea mare. Completează datele de mână."
 
-#: src/features/auth/sign-in-page.tsx
-msgid "Folosește altă adresă"
-msgstr "Folosește altă adresă"
-
 #: src/features/work-accidents/accident-documents.tsx
 msgid "Formularul de înregistrare (FIAM)"
 msgstr "Formularul de înregistrare (FIAM)"
@@ -1374,9 +1382,12 @@ msgid "La zi"
 msgstr "La zi"
 
 #: src/features/account/account-page.tsx
-#: src/features/language/language-switch.tsx
 msgid "Limba"
 msgstr "Limba"
+
+#: src/features/language/language-picker.tsx
+msgid "Limba: {name}"
+msgstr "Limba: {name}"
 
 #: src/components/file-link-button.tsx
 msgid "Linkul nu s-a putut pregăti. Apasă ca să încerci din nou."
@@ -1674,6 +1685,10 @@ msgstr "Nu mai poți semna pentru această firmă. Spune-i specialistului."
 #: src/features/analytics-consent/analytics-consent-page.tsx
 msgid "Nu permit"
 msgstr "Nu permit"
+
+#: src/features/auth/sign-in-page.tsx
+msgid "Nu primești nimic? Cere-i specialistului SSM invitația pe email."
+msgstr "Nu primești nimic? Cere-i specialistului SSM invitația pe email."
 
 #: src/features/reload/reload-dialog.tsx
 msgid "Nu s-a semnat încă nimic. După reîncărcare poți semna."
@@ -1980,10 +1995,6 @@ msgstr "Schimbă ce semnezi"
 msgid "Schimbă clientul"
 msgstr "Schimbă clientul"
 
-#: src/features/auth/sign-in-page.tsx
-msgid "Scrie adresa de email sau numărul de telefon la care ai primit invitația. Îți trimitem acolo un cod de intrare."
-msgstr "Scrie adresa de email sau numărul de telefon la care ai primit invitația. Îți trimitem acolo un cod de intrare."
-
 #: src/features/auth/sign-in-address.ts
 msgid "Scrie adresa de email sau numărul de telefon."
 msgstr "Scrie adresa de email sau numărul de telefon."
@@ -2012,6 +2023,10 @@ msgstr "Scrie cu cuvintele tale ce ai văzut sau ce ai făcut: unde erai, ce s-a
 #: src/features/work-accidents/statements-panel.tsx
 msgid "Scrie declarația"
 msgstr "Scrie declarația"
+
+#: src/features/auth/sign-in-page.tsx
+msgid "Scrie emailul sau telefonul la care ai primit invitația. Îți trimitem un cod de intrare."
+msgstr "Scrie emailul sau telefonul la care ai primit invitația. Îți trimitem un cod de intrare."
 
 #: src/features/work-accidents/statement-form.tsx
 msgid "Scrie numărul actului de identitate."
@@ -2384,10 +2399,6 @@ msgstr "Traseul de deplasare"
 #: src/features/auth/sign-in-page.tsx
 msgid "Trimite alt cod"
 msgstr "Trimite alt cod"
-
-#: src/features/auth/sign-in-page.tsx
-msgid "Trimite alt cod în {secondsLeft} s"
-msgstr "Trimite alt cod în {secondsLeft} s"
 
 #: src/features/auth/sign-in-page.tsx
 #: src/features/signing/signing-page.tsx
