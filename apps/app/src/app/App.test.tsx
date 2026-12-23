@@ -191,9 +191,7 @@ describe('dashboard authentication and routing', () => {
       'contact@ssmusor.ro'
     );
     expect(
-      within(dialog)
-        .getByRole('link', { name: 'Deschide aplicația de e-mail' })
-        .getAttribute('href')
+      within(dialog).getByRole('link', { name: 'Deschide aplicația de email' }).getAttribute('href')
     ).toMatch(/^mailto:contact@ssmusor\.ro\?/);
   });
 

@@ -97,7 +97,7 @@ function Contacts({ item }: { item: RadarRowItem }) {
   return (
     <div className="flex min-w-0 flex-col items-start gap-1.5" data-testid="radar-row-contacts">
       {!phone && !email && (
-        <span className="text-muted-foreground">Nu am găsit telefon sau e-mail</span>
+        <span className="text-muted-foreground">Nu am găsit telefon sau email</span>
       )}
       {phone && contacts.phone && (
         <ContactLine
@@ -118,7 +118,7 @@ function Contacts({ item }: { item: RadarRowItem }) {
       {email && contacts.email && (
         <ContactLine
           icon={Mail}
-          label="E-mail"
+          label="Email"
           value={contacts.email}
           href={email}
           testId="radar-row-email"

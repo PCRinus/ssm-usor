@@ -187,7 +187,7 @@ describe('the data of an accident case', () => {
     expect(decision).toContain(
       'Mihai Oprea, în calitate de Director general al Imobiliara Nord S.R.L.'
     );
-    expect(decision).toContain('semnătura și ștampila\nMihai Oprea');
+    expect(decision).toContain('semnătura\nMihai Oprea');
     expect(printed(workAccidentTypeKeys.investigationReport, data)).toContain(
       'Decizia nr. ______ din __________ a Imobiliara Nord S.R.L.'
     );
@@ -426,7 +426,7 @@ describe('the documents of an accident case', () => {
     expect(chapters).toEqual([...'abcdefghijklmnopqrstuvw']);
   });
 
-  it('leave room for the stamp beside the employer’s signature', () => {
+  it('ask the employer for a signature, not for a stamp', () => {
     for (const typeKey of [
       workAccidentTypeKeys.commissionAppointment,
       workAccidentTypeKeys.sceneNote,
@@ -434,7 +434,9 @@ describe('the documents of an accident case', () => {
       workAccidentTypeKeys.investigationReport,
       workAccidentTypeKeys.coverLetter,
     ]) {
-      expect(printed(typeKey, full)).toContain('semnătura și ștampila');
+      const text = printed(typeKey, full);
+      expect(text).toMatch(/^semnătura$/m);
+      expect(text).not.toMatch(/ștampil/i);
     }
   });
 });

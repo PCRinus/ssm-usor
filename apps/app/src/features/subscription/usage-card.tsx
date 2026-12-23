@@ -12,6 +12,7 @@ import { Link } from '@tanstack/react-router';
 import { Gift } from 'lucide-react';
 
 import { openedHere } from '@/app/opener';
+import { HelpLink } from '@/components/help-link';
 import { workerNoun } from '@/features/employees/employee-format';
 
 import { shortPlanNames, stepLabel } from './billing-format';
@@ -316,7 +317,8 @@ export function UsageCard({
       {gift && <GiftPanelView gift={gift} />}
       {view !== 'readOnly' && credits.included !== null && (
         <p className="max-w-[68ch] border-t pt-3.5 text-[13px] leading-relaxed text-pretty text-muted-foreground">
-          {creditsExplained}
+          {creditsExplained}{' '}
+          <HelpLink topic="organizatie.credite">Vezi cât costă fiecare citire</HelpLink>.
         </p>
       )}
     </BillingCard>

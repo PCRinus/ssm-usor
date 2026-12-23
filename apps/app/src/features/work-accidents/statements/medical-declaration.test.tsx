@@ -83,7 +83,7 @@ describe('the worker’s declaration step', () => {
     );
     const row = await screen.findByTestId('medical-declaration-row');
     expect(row.dataset.state).toBe('requested');
-    expect(row.textContent).toContain('E-mail la a•••@example.test');
+    expect(row.textContent).toContain('Email la a•••@example.test');
     expect(within(row).getByTestId('medical-declaration-resend')).toBeTruthy();
   });
 
@@ -135,7 +135,7 @@ describe('the worker’s declaration step', () => {
     });
     mount();
     const ask = await screen.findByTestId('medical-declaration-ask');
-    expect(ask.textContent).toContain('Nu are e-mail sau telefon');
+    expect(ask.textContent).toContain('Nu are email sau telefon');
     expect(within(ask).queryByTestId('medical-declaration-request')).toBeNull();
     await user.click(within(ask).getByTestId('medical-declaration-paper'));
     const dialog = await screen.findByTestId('paper-statement-dialog');

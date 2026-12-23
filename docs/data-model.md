@@ -1380,7 +1380,7 @@ templates will carry their organization. `document_template_versions` holds the 
 version number, the Storage path, the SHA-256 of the file, and why the version exists
 ([ADR 017](architecture/adr-017-legislation-monitoring.md)). Its `kind` is `legal` when a
 quoted or referred legal text changed, `correction` when the template's own content was
-fixed, and `layout` when no words changed; legal and correction versions prompt
+fixed, and `layout` when no words changed, or only words that leave the issued documents as valid as before; legal and correction versions prompt
 regeneration, layout versions do not. Its `note` says what changed, in Romanian, for
 members, at most 500 characters; it is null for the versions registered before ADR 017,
 which all count as corrections. The master copies of the built-in set live in the

@@ -76,7 +76,7 @@ const offerHeaders = [
   'Funcție reprezentant',
   'Număr estimat lucrători',
   'Persoană de contact',
-  'E-mail contact',
+  'Email contact',
   'Telefon contact',
   'Note',
   'Arhivată la',

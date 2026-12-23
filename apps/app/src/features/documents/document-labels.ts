@@ -135,7 +135,7 @@ export function fireSafetyHeadcountRule(
 export function fromFiftyWorkersGap(currentEmployeeCount: number) {
   if (currentEmployeeCount < 50) return null;
   if (currentEmployeeCount > 250) {
-    return 'Peste 250 de lucrători, legea cere în plus un serviciu intern de prevenire și protecție și un comitet de securitate și sănătate în muncă (H.G. 1425/2006, art. 19 și 57). Aplicația nu generează încă aceste documente.';
+    return 'Peste 250 de lucrători, legea cere în plus un serviciu intern de prevenire și protecție și un comitet de securitate și sănătate în muncă (HG 1425/2006, art. 19 și 57). Aplicația nu generează încă aceste documente.';
   }
-  return 'De la 50 de lucrători, legea cere în plus un lucrător desemnat sau un serviciu intern de prevenire și protecție și un comitet de securitate și sănătate în muncă (H.G. 1425/2006, art. 18 și 57). Aplicația nu generează încă aceste documente.';
+  return 'De la 50 de lucrători, legea cere în plus un lucrător desemnat sau un serviciu intern de prevenire și protecție și un comitet de securitate și sănătate în muncă (HG 1425/2006, art. 18 și 57). Aplicația nu generează încă aceste documente.';
 }

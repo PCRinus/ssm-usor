@@ -1409,12 +1409,22 @@ describe("an employee's knowledge tests", () => {
       'Testul la angajare îl așteaptă în portal'
     );
     expect(card.getByTestId('tests-gap').textContent).toContain(
-      'Testul la angajare (TASSM) nu este promovat încă.'
+      'Testul la angajare (TASSM) nu este promovat încă. Instruirea introductiv-generală se încheie cu o verificare pe bază de teste (HG 1425/2006, art. 89). Aplicația doar semnalează lipsa.'
     );
     expect(card.getByTestId('tests-results-empty')).toBeTruthy();
     expect(card.getByTestId('tests-attempts-empty')).toBeTruthy();
     expect(card.getByTestId('tests-record-paper')).toBeTruthy();
     expect(screen.getAllByTestId('training-record').length).toBeGreaterThan(0);
+  });
+
+  it('cites the fire-safety rule when the missing hiring test is the SU one', async () => {
+    mockApi({
+      [`GET ${testsPath}`]: () =>
+        Response.json(employeeTests(undefined, testStatus('pending', 'hiring'))),
+    });
+    mountApp(authFixture(makeSession()).client, `${employeePage}/instruire/su`);
+    const card = within(await screen.findByTestId('employee-tests'));
+    expect((await card.findByTestId('tests-gap')).textContent).toContain('OMAI 712/2005, art. 20');
   });
 
   it('says when a hiring test from paper could not be verified, and takes its result on paper', async () => {

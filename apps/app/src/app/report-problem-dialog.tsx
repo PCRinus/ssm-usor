@@ -41,7 +41,7 @@ export function ReportProblemDialog({
           <DialogDescription>
             {note && `${note} `}
             {chatTried && 'Chatul de suport nu s-a putut deschide în acest browser. '}
-            Scrie-ne pe e-mail și îți răspundem cât mai curând.
+            Scrie-ne pe email și îți răspundem cât mai curând.
           </DialogDescription>
         </DialogHeader>
         <p
@@ -55,7 +55,7 @@ export function ReportProblemDialog({
             Copiază adresa
           </Button>
           <Button asChild>
-            <a href={mailto}>Deschide aplicația de e-mail</a>
+            <a href={mailto}>Deschide aplicația de email</a>
           </Button>
         </DialogFooter>
       </DialogContent>

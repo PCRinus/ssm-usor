@@ -168,7 +168,7 @@ function Ask({
       : !candidate
         ? 'Nu mai e printre lucrătorii activi: declarația se ia pe hârtie.'
         : candidate.reach === 'unreachable'
-          ? 'Nu are e-mail sau telefon: declarația se ia pe hârtie.'
+          ? 'Nu are email sau telefon: declarația se ia pe hârtie.'
           : candidate.reach === 'invited'
             ? 'A primit invitația în portal; nu s-a conectat încă.'
             : candidate.reach === 'invitable'
@@ -282,7 +282,7 @@ function RequestDeclarationDialog({
         onClose();
       }}
     >
-      Primește cererea pe e-mail sau prin SMS, apoi scrie și semnează declarația în portal.
+      Primește cererea pe email sau prin SMS, apoi scrie și semnează declarația în portal.
     </ConfirmDialog>
   );
 }

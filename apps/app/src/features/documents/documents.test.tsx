@@ -624,7 +624,7 @@ describe('client documents', () => {
     mount();
     await userEvent.setup().click(await screen.findByTestId('documents-generate'));
     expect((await screen.findByTestId('generate-from-fifty-workers')).textContent).toBe(
-      'De la 50 de lucrători, legea cere în plus un lucrător desemnat sau un serviciu intern de prevenire și protecție și un comitet de securitate și sănătate în muncă (H.G. 1425/2006, art. 18 și 57). Aplicația nu generează încă aceste documente.'
+      'De la 50 de lucrători, legea cere în plus un lucrător desemnat sau un serviciu intern de prevenire și protecție și un comitet de securitate și sănătate în muncă (HG 1425/2006, art. 18 și 57). Aplicația nu generează încă aceste documente.'
     );
   });
 
@@ -633,7 +633,7 @@ describe('client documents', () => {
     mount();
     await userEvent.setup().click(await screen.findByTestId('documents-generate'));
     expect((await screen.findByTestId('generate-from-fifty-workers')).textContent).toBe(
-      'Peste 250 de lucrători, legea cere în plus un serviciu intern de prevenire și protecție și un comitet de securitate și sănătate în muncă (H.G. 1425/2006, art. 19 și 57). Aplicația nu generează încă aceste documente.'
+      'Peste 250 de lucrători, legea cere în plus un serviciu intern de prevenire și protecție și un comitet de securitate și sănătate în muncă (HG 1425/2006, art. 19 și 57). Aplicația nu generează încă aceste documente.'
     );
   });
 

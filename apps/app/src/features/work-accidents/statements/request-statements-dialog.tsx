@@ -167,7 +167,7 @@ function RequestForm({
       <DialogHeader>
         <DialogTitle>Cere declarații</DialogTitle>
         <DialogDescription>
-          Lucrătorii din portal primesc cererea pe e-mail sau prin SMS. Ceilalți primesc întâi
+          Lucrătorii din portal primesc cererea pe email sau prin SMS. Ceilalți primesc întâi
           invitația în portal.
         </DialogDescription>
       </DialogHeader>
@@ -227,7 +227,7 @@ function RequestForm({
                     )}
                     {candidate.reach === 'unreachable' ? (
                       <span className="block text-xs text-muted-foreground">
-                        Nu are e-mail sau telefon: declarația se ia pe hârtie.
+                        Nu are email sau telefon: declarația se ia pe hârtie.
                       </span>
                     ) : (
                       candidate.agreement && (

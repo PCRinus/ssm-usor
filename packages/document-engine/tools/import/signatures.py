@@ -1,11 +1,12 @@
 """One signing space for every signature in the two sets, without an office.
 
-Each signer gets the line saying who signs, then 25 mm of free space for a signature and a
-stamp, labelled small and grey at its foot, then the name in bold. The decisions' block is a
-run of paragraphs (the client, the role, the name); a hand-over block is a table of two columns
-without lines, one for each side, which this lays out in rows: what the side confirms, the
-role, the space and the name, the date. Each row starts at the same height on both sides, so
-the two spaces line up when one side's role wraps. Safe to run again.
+Each signer gets the line saying who signs, then 25 mm of free space for a signature, and a
+stamp for whoever still uses one, labelled small and grey at its foot, then the name in bold.
+The label asks for the signature alone: no law obliges an employer to stamp (O.G. 17/2015, art.
+V). The decisions' block is a run of paragraphs (the client, the role, the name); a hand-over
+block is a table of two columns without lines, one for each side, which this lays out in rows:
+what the side confirms, the role, the space and the name, the date. Each row starts at the same
+height on both sides, so the two spaces line up when one side's role wraps. Safe to run again.
 """
 
 import re
@@ -15,7 +16,7 @@ from table_style import (LOOP_TAGS_ONLY, P_PR_ORDER, PARAGRAPH, R_PR_ORDER, RUN,
                          element, is_signature_date, keep_next, put, rebuilt, text_of, with_cells)
 
 SIGNING_ROOM = 1417  # twips, 25 mm
-LABEL = 'semnătura și ștampila'
+LABEL = 'semnătura'
 LABEL_SIZE = 16  # half-points
 LABEL_COLOUR = '8A8A8A'
 # The label's line, 8 pt Arial at single spacing: the space above it and the line make 25 mm.
@@ -31,7 +32,6 @@ DECISION_BLOCK = ('{{client.legalName}}', '{{client.representativeRole}}', '{{cl
 TABLE = re.compile(r'<w:tbl>.*?</w:tbl>', re.S)
 ROW = re.compile(r'<w:tr\b[^>]*>.*?</w:tr>', re.S)
 CELL = re.compile(r'<w:tc\b[^>]*>.*?</w:tc>', re.S)
-ANNEX_CAPTION = 'semnătura'
 WRITE_IN = 'Numele, funcția și semnătura'
 TEST_SIGNATURE_ROW = 'Semnătura persoanei testate:Semnătura examinatorului:'
 TEST_SIGNING_ROOM = 851
@@ -349,10 +349,10 @@ def annex_matrix(table):
     rows = ROW.findall(table)
     if len(rows) != 5 or text_of(rows[0]) != 'ÎntocmitVerificatAprobat':
         return None
-    if text_of(rows[2]) == ANNEX_CAPTION * 3:
+    if text_of(rows[2]) == LABEL * 3:
         # The house table sizes every cell again on each sweep, the caption with them.
         captions = PARAGRAPH.sub(lambda match: with_properties(
-            with_text(match.group(), ANNEX_CAPTION, label_run_properties),
+            with_text(match.group(), LABEL, label_run_properties),
             lambda inner: put(inner, 'rPr', label_run_properties(element(inner, 'rPr')), P_PR_ORDER)), rows[2])
         return rebuilt(table, rows, rows[:2] + [captions] + rows[3:])
     if text_of(rows[-1]) != 'Semnătura:' * 3:
@@ -361,7 +361,7 @@ def annex_matrix(table):
     padding = signing_padding(table)
     roles = with_cells(roles, lambda _, cell: edit_cell(cell, lambda inner: put(
         inner, 'vAlign', '<w:vAlign w:val="bottom"/>', TC_PR_ORDER)))
-    signing = PARAGRAPH.sub(lambda match: label(match.group(), padding, ANNEX_CAPTION), signing)
+    signing = PARAGRAPH.sub(lambda match: label(match.group(), padding), signing)
     signing = edit_row_properties(signing, at_least(SIGNING_ROOM))
     names = PARAGRAPH.sub(lambda match: edit_runs(match.group(), bold(True)), names)
     kept = [PARAGRAPH.sub(lambda match: spaced(match.group()), row)
