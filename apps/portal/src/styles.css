@@ -55,4 +55,9 @@
     min-width: 320px;
     min-height: 100svh;
   }
+
+  /* Safari on iPhone paints the strips behind the status bar and its toolbar in this colour. */
+  body:has([data-entry-page]) {
+    background-color: var(--entry-sky);
+  }
 }
