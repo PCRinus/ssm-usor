@@ -44,10 +44,11 @@ The voice was tested before anything was built (1–2 December 2026). Every mode
 
 - **Where it lives:** posts are Markdown files in an Astro content collection of the marketing site, one file per post. The site stays plain Astro with scoped CSS.
 - **Addresses:**
-  - a post at `/blog/<slug>/`, so it keeps its address if it moves to another topic;
+  - a post at `/blog/<slug>/`, so it keeps its address if its topics change;
   - the blog's home at `/blog/`;
   - each topic at `/blog/<topic>/`.
-- **Front matter:** the title (at most 65 characters), the description (at most 155), the lede (at most 160: the sentence under the title, written for the reader, where the description is written for the search result), the topic, the published date and the updated date. It also lists the sources: each act by its legislation id, with the articles the post relies on. The photo and its credit are optional in the schema; the pipeline always tries to supply one.
+- **Front matter:** the title (at most 65 characters), the description (at most 155), the lede (at most 160: the sentence under the title, written for the reader, where the description is written for the search result), one or two topics, the published date and the updated date. It also lists the sources: each act by its legislation id, with the articles the post relies on. The photo and its credit are optional in the schema; the pipeline always tries to supply one.
+- **One or two topics** (23 December 2026, for the post on the year's SSM and PSI documents): a post on two subjects is listed on both topics' pages and names both. The first is its main topic: the breadcrumb and the drawing in place of a photo use it. Two is the limit, or every topic's page would list nearly every post.
 - **Byline:** "Echipa SSM Ușor" is the author. Under it reads "Revizuit de Mircea Casapu, fondator SSM Ușor", linked to his LinkedIn profile. There is no author page and no line saying the post was written with AI.
 - **Markup:**
   - BlogPosting markup, with the organisation as author and the true dates;
@@ -57,13 +58,13 @@ The voice was tested before anything was built (1–2 December 2026). Every mode
 
   The 404 page shows its Blog card once the blog exists.
 
-- **The post page** (decided on the design canvas of 2 December 2026, its layout „C”, and recentred the same day after he saw it on non-prod): everything sits on one column centred on the page. A small line with the date and the topic, the large title and the lede, all centred; then a photo wider than the text but not the whole container, cropped wide (21:9 on desktop, 16:9 on phones), with its credit under it („Foto: <author> / Pixabay”, or Unsplash, the site's name linked to the photo's page; an author named after a photo site is left out, so it reads „Foto: Pixabay”). The byline (author and reviewer) is one line above the text. A post with at least three sections gets a table of contents: on wide screens a list in the left margin beside the text, sticky while reading and marking the current section; on narrower screens a bar under the site header that names the current section and opens the list. The end is quiet: the sources and a one-line signup in the text column, then two related posts under „Mai citește”. There is no uppercase line above the title and no band that takes the whole width.
-- **The lists** (`/blog/` and each topic, layout „C”): cards with the post's image, a line with the topic and the date, the title and the lede. Three cards a row on wide screens, two on tablets, one on phones.
+- **The post page** (decided on the design canvas of 2 December 2026, its layout „C”, and recentred the same day after he saw it on non-prod): everything sits on one column centred on the page. A small line with the date and the topics, the large title and the lede, all centred; then a photo wider than the text but not the whole container, cropped wide (21:9 on desktop, 16:9 on phones), with its credit under it („Foto: <author> / Pixabay”, or Unsplash, the site's name linked to the photo's page; an author named after a photo site is left out, so it reads „Foto: Pixabay”). The byline (author and reviewer) is one line above the text. A post with at least three sections gets a table of contents: on wide screens a list in the left margin beside the text, sticky while reading and marking the current section; on narrower screens a bar under the site header that names the current section and opens the list. The end is quiet: the sources and a one-line signup in the text column, then two related posts under „Mai citește”. There is no uppercase line above the title and no band that takes the whole width.
+- **The lists** (`/blog/` and each topic, layout „C”): cards with the post's image, a line with the topics and the date, the title and the lede. Three cards a row on wide screens, two on tablets, one on phones.
 - **Images:**
-  - **Photo:** every post should carry a stock photo that shows its subject. A post without one shows a drawing of its topic in the brand colours instead, so a missing photo never breaks the page.
+  - **Photo:** every post should carry a stock photo that shows its subject. A post without one shows a drawing of its main topic in the brand colours instead, so a missing photo never breaks the page.
   - **Drawings in the text:** where a post explains something a drawing shows better (a sequence of steps and deadlines, what goes in a dossier, who signs what), the pipeline draws it, as an SVG in the brand style placed in the text with a caption. Nothing fixes in advance which kinds of drawing exist: a model decides whether a post needs one and what it shows, and most posts need none. The site puts the drawing's SVG into the page, in a cream frame with its caption, so its text uses the site's fonts; the build refuses a drawing that holds anything but plain shapes and text, since a model wrote it.
   - **Where images live:** a post's photo and drawings are files in `apps/marketing/src/assets/blog/posts/`, named after its slug.
-  - **Social card:** the SVG card drawn from the title and topic stays the social preview.
+  - **Social card:** the SVG card drawn from the title and topics stays the social preview.
 - **Call to action:** the page adds its own call to action below each post. A post's body never describes or promises a feature of the app.
 
 ### The pipeline: a fixed chain of calls, not an agent
@@ -79,7 +80,7 @@ Running a coding agent headless, or scheduled jobs on personal ChatGPT or Claude
 For one post the chain is:
 
 1. **Topic.** The next entry of a curated backlog. Each entry holds:
-   - the slug and the topic;
+   - the slug and one or two topics, the main one first;
    - the search phrase and its related searches;
    - who the reader is and what they should leave with;
    - a suggested outline;

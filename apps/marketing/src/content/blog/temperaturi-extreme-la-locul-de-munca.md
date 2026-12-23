@@ -2,7 +2,7 @@
 title: 'Temperaturi extreme la locul de muncă: măsuri și program'
 description: 'Ce cere ordonanța pe caniculă și ger: pragurile de +37 °C și -20 °C, apă, ceai, pauze, program redus, plata timpului nelucrat și amenda.'
 lede: Afli ce le ceri clienților tăi la caniculă și la ger, cine stabilește măsurile și ce urmează când ele nu pot fi asigurate.
-topic: ssm
+topics: [ssm]
 published: 2026-12-08
 updated: 2026-12-22
 sources:

@@ -2,7 +2,7 @@
 title: 'Instruirea PSI a salariaților: termene, durate și fișe'
 description: 'Cele 7 instructaje pentru situații de urgență, cât durează cele de bază, la cât timp se face cel periodic, cine îl ține și cum se completează fișa.'
 lede: Afli prin ce instructaje trec salariații clientului, la ce interval se face cel periodic, cine are voie să îl țină și cine semnează fișa.
-topic: su-psi
+topics: [su-psi]
 published: 2026-11-13
 updated: 2026-12-22
 sources:

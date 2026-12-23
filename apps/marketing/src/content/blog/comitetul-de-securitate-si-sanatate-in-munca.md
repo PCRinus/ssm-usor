@@ -2,7 +2,7 @@
 title: 'Comitetul de securitate și sănătate în muncă: ghid CSSM'
 description: 'CSSM este obligatoriu de la 50 de lucrători. Vezi componența, cum decurge ședința trimestrială, ce ajunge la ITM în 10 zile și ce amendă se aplică.'
 lede: Vezi cine intră în comitet, cum pregătești o ședință, de la convocare la procesul-verbal, și ce documente se trimit la inspectorat.
-topic: ssm
+topics: [ssm]
 published: 2026-11-20
 updated: 2026-12-22
 sources:

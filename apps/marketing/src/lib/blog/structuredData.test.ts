@@ -9,7 +9,7 @@ const post = {
   data: {
     title: 'Abilitarea serviciului extern SSM',
     description: 'Ce cere legea.',
-    topic: 'servicii-externe' as const,
+    topics: ['servicii-externe' as const, 'ssm' as const],
     published: new Date('2026-12-03T00:00:00Z'),
     updated: new Date('2027-01-15T00:00:00Z'),
     sources: [
@@ -72,6 +72,7 @@ describe('post structured data', () => {
       datePublished: '2026-12-03',
       dateModified: '2027-01-15',
       inLanguage: 'ro-RO',
+      articleSection: ['Servicii externe', 'SSM'],
       image: { url: 'https://ssmusor.ro/blog/abilitarea-serviciului-extern-ssm/og.png' },
       mainEntityOfPage: {
         '@type': 'WebPage',
@@ -96,7 +97,7 @@ describe('post structured data', () => {
     });
   });
 
-  it('places the post under its topic in the breadcrumbs', () => {
+  it('places the post under its main topic in the breadcrumbs', () => {
     const items = (node('BreadcrumbList').itemListElement as { name: string; item: string }[]).map(
       (step) => step.item
     );

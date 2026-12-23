@@ -19,6 +19,6 @@ export const GET: APIRoute = async ({ site, url }) =>
       description: post.data.description,
       link: postPath(post.id),
       pubDate: post.data.published,
-      categories: [topicName(post.data.topic)],
+      categories: post.data.topics.map(topicName),
     })),
   });

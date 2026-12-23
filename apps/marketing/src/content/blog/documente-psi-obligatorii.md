@@ -2,7 +2,7 @@
 title: 'Documente PSI obligatorii: ce pregătești pentru o firmă'
 description: 'Documente PSI obligatorii pentru firme: ce acte emite administratorul, ce intră în dosarul PSI, cine angajează cadru tehnic și ce amenzi se dau.'
 lede: Afli ce acte emite administratorul, ce evidențe cer normele și când trebuie clientul tău să angajeze un cadru tehnic.
-topic: su-psi
+topics: [su-psi]
 published: 2026-11-05
 updated: 2026-12-22
 sources:

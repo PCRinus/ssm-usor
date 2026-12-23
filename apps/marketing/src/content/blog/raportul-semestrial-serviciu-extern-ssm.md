@@ -2,7 +2,7 @@
 title: 'Raportul semestrial al serviciului extern SSM: termen și amendă'
 description: 'Raportul semestrial la ITM: modelul din anexa 10, termenul de 15 zile, amenda și când ți se retrage certificatul de abilitare.'
 lede: Afli până când trimiți raportul, la ce inspectorat și ce ai de făcut ca să nu îți pierzi certificatul de abilitare.
-topic: servicii-externe
+topics: [servicii-externe]
 published: 2026-10-28
 updated: 2026-12-22
 sources:

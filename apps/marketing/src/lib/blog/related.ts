@@ -2,7 +2,7 @@ import type { Topic } from './topics';
 
 interface RelatablePost {
   id: string;
-  data: { topic: Topic };
+  data: { topics: Topic[] };
 }
 
 /** Expects the posts newest first, as getPosts returns them. */
@@ -12,8 +12,10 @@ export function relatedPosts<Post extends RelatablePost>(
   count = 2
 ): Post[] {
   const others = posts.filter((other) => other.id !== post.id);
-  return [
-    ...others.filter((other) => other.data.topic === post.data.topic),
-    ...others.filter((other) => other.data.topic !== post.data.topic),
-  ].slice(0, count);
+  const sharesTopic = (other: Post) =>
+    other.data.topics.some((topic) => post.data.topics.includes(topic));
+  return [...others.filter(sharesTopic), ...others.filter((other) => !sharesTopic(other))].slice(
+    0,
+    count
+  );
 }

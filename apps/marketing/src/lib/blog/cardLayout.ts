@@ -1,4 +1,5 @@
-import { type Topic, topics } from './topics';
+import { topicNames } from './routes';
+import type { Topic } from './topics';
 
 export interface CardNode {
   type: string;
@@ -28,11 +29,11 @@ function titleSize(title: string): number {
 
 export function cardLayout({
   title,
-  topic,
+  topics,
   logoSrc,
 }: {
   title: string;
-  topic: Topic;
+  topics: Topic[];
   logoSrc: string;
 }): CardNode {
   return node(
@@ -68,7 +69,7 @@ export function cardLayout({
                 fontSize: 26,
                 fontWeight: 600,
               },
-              topics[topic].name
+              topicNames(topics)
             ),
             node(
               'div',

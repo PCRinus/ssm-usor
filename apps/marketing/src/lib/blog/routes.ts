@@ -24,7 +24,7 @@ export function checkSlug(slug: string): void {
 
 interface RoutablePost {
   id: string;
-  data: { topic: Topic };
+  data: { topics: Topic[] };
 }
 
 export type BlogRoute<Post> =
@@ -37,7 +37,7 @@ export function blogRoutes<Post extends RoutablePost>(posts: Post[]): BlogRoute<
   if (posts.length === 0) return [];
   for (const post of posts) checkSlug(post.id);
 
-  const used = topicSlugs.filter((topic) => posts.some((post) => post.data.topic === topic));
+  const used = topicSlugs.filter((topic) => posts.some((post) => post.data.topics.includes(topic)));
   return [
     { params: { path: undefined }, props: { kind: 'home' } },
     ...used.map((topic) => ({ params: { path: topic }, props: { kind: 'topic' as const, topic } })),
@@ -48,3 +48,5 @@ export function blogRoutes<Post extends RoutablePost>(posts: Post[]): BlogRoute<
 export function topicName(topic: Topic): string {
   return topics[topic].name;
 }
+
+export const topicNames = (list: Topic[]) => list.map(topicName).join(' și ');

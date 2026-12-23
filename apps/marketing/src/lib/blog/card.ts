@@ -42,8 +42,8 @@ function smallLogo(): Promise<string> {
 
 const svgs = new Map<string, Promise<string>>();
 
-export function cardSvg(card: { title: string; topic: Topic }): Promise<string> {
-  const key = `${card.topic}\n${card.title}`;
+export function cardSvg(card: { title: string; topics: Topic[] }): Promise<string> {
+  const key = `${card.topics.join()}\n${card.title}`;
   let svg = svgs.get(key);
   if (!svg) {
     svg = smallLogo().then((logoSrc) =>
@@ -57,7 +57,7 @@ export function cardSvg(card: { title: string; topic: Topic }): Promise<string> 
   return svg;
 }
 
-export async function cardPng(card: { title: string; topic: Topic }): Promise<Buffer> {
+export async function cardPng(card: { title: string; topics: Topic[] }): Promise<Buffer> {
   return sharp(Buffer.from(await cardSvg(card)))
     .png({ compressionLevel: 9, palette: true, quality: 90 })
     .toBuffer();

@@ -478,7 +478,7 @@ const reasonOf = (error: unknown) =>
 
 const isSource = (slot: SourceSlot): slot is PhotoSource => !('missing' in slot);
 
-// Nothing in this step fails a run: a post without a photo shows its topic's drawing.
+// Nothing in this step fails a run: a post without a photo shows its main topic's drawing.
 export async function findPhoto(
   deps: PhotoDeps,
   post: PostSummary

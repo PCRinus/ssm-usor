@@ -23,7 +23,7 @@ import {
 } from '../components/site/pricing';
 import { blogCopy } from '../lib/blog/copy';
 import { getPosts, type Post } from '../lib/blog/posts';
-import { blogPath, postPath, topicName } from '../lib/blog/routes';
+import { blogPath, postPath, topicNames } from '../lib/blog/routes';
 
 function llmsTxt(site: URL, posts: Post[]): string {
   const url = (path: string) => new URL(path, site).href;
@@ -69,7 +69,7 @@ function llmsTxt(site: URL, posts: Post[]): string {
         `## ${blogCopy.name}\n\n${blogCopy.description}\n\n${posts
           .map(
             (post) =>
-              `- [${post.data.title}](${url(postPath(post.id))}) (${topicName(post.data.topic)}): ${post.data.description}`
+              `- [${post.data.title}](${url(postPath(post.id))}) (${topicNames(post.data.topics)}): ${post.data.description}`
           )
           .join('\n')}`,
       ]

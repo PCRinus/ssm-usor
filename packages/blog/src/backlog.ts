@@ -19,7 +19,11 @@ export const lawSourceSchema = z.object({
 
 export const backlogEntrySchema = z.object({
   slug: z.string().regex(slugPattern),
-  topic: z.enum(topics),
+  topics: z
+    .array(z.enum(topics))
+    .min(1)
+    .max(2)
+    .refine((list) => new Set(list).size === list.length, { message: 'a topic is listed twice' }),
   phrase: z.string().min(1),
   related: z.array(z.string().min(1)).default([]),
   reader: z.string().min(1),

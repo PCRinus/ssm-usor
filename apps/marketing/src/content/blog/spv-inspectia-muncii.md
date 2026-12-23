@@ -2,7 +2,7 @@
 title: 'SPV la Inspecția Muncii: ce prevede proiectul'
 description: 'Un proiect de ordonanță îi obligă pe angajatori să se înroleze în SPV-IM. Vezi până când, ce amendă riști și ce poți pregăti în firmă de pe acum.'
 lede: Afli ce înseamnă pentru firma ta căsuța electronică pe care o vrea Ministerul Muncii și de ce va trebui să te uiți des în ea.
-topic: noutati
+topics: [noutati, servicii-externe]
 published: 2026-12-16
 sources:
   - url: https://mmuncii.gov.ro/wp-content/uploads/2026/11/OUG-L-2-108-SPV-IM.pdf

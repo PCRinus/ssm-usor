@@ -2,7 +2,7 @@
 title: 'Lucrător desemnat sau serviciu extern SSM: cum alegi?'
 description: Când te poți ocupa singur de SSM, ce îi trebuie unui lucrător desemnat, când ai nevoie de serviciu intern sau extern și ce amenzi riști.
 lede: Afli ce variante ai în funcție de câți lucrători ai, ce condiții trebuie să îndeplinești pentru fiecare și pentru ce poți fi amendat.
-topic: servicii-externe
+topics: [servicii-externe, ssm]
 published: 2026-11-26
 updated: 2026-12-22
 sources:
