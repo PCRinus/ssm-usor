@@ -38,15 +38,15 @@ Tot pe această pagină evaluezi [grupurile sensibile și alte persoane expuse](
 
 ## Ce îi trebuie unui post
 
-Completează cele cinci secțiuni de pe pagina postului, inclusiv la un post fără lucrători, pentru că și el intră în documente.
+Completează cele cinci secțiuni și la un post fără lucrători, pentru că și el intră în documente.
 
-| Secțiunea                         | Este completă când                                                         | Documentele în care ajunge                                       |
-| --------------------------------- | -------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| **Echipament de protecție**       | are cel puțin un articol sau ai ales **Postul nu necesită echipament**     | 6, 13 și 14 SSM                                                  |
-| **Instrucțiuni specifice SSM**    | are cel puțin o instrucțiune                                               | 3.1, 4.1 și 13 SSM                                               |
-| **Instrucțiuni specifice SU**     | are cel puțin o instrucțiune                                               | 2.1 și 3.1 SU                                                    |
-| **Fișa de evaluare a riscurilor** | are cel puțin un factor și toate măsurile, termenele și persoanele cerute  | 9.1 SSM, iar o parte din factori și măsuri în 2.1, 9.2, 10 și 13 |
-| **Fișa pentru medicina muncii**   | ai răspuns la întrebările postului și ale punctelor de lucru potrivite lui | 14 SSM                                                           |
+| Secțiunea                         | Este completă când                                                         | Documentele în care ajunge                   |
+| --------------------------------- | -------------------------------------------------------------------------- | -------------------------------------------- |
+| **Echipament de protecție**       | are cel puțin un articol sau ai ales **Postul nu necesită echipament**     | 6, 13 și 14 SSM                              |
+| **Instrucțiuni specifice SSM**    | are cel puțin o instrucțiune                                               | 3.1, 4.1 și 13 SSM                           |
+| **Instrucțiuni specifice SU**     | are cel puțin o instrucțiune                                               | 2.1 și 3.1 SU                                |
+| **Fișa de evaluare a riscurilor** | are cel puțin un factor și toate măsurile, termenele și persoanele cerute  | 9.1 SSM și, în parte, 2.1, 9.2, 10 și 13 SSM |
+| **Fișa pentru medicina muncii**   | ai răspuns la întrebările postului și ale punctelor de lucru potrivite lui | 14 SSM                                       |
 
 Când generezi toată documentația, ajunge un singur post incomplet ca să oprească:
 
