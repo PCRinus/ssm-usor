@@ -558,7 +558,7 @@ labelled `blog`, carries the search preview, the drawings (or why there are none
 dropped), the photo with two runners-up, the review, the sources and the run's cost, and opens as
 a draft when anything is still flagged; a dropped drawing flags nothing. A missing photo flags
 nothing: without either key, or when neither source has a photo that fits, the post goes out
-without one, the site draws its topic instead, and the pull request starts with „Fără fotografie”
+without one, the site draws its main topic instead, and the pull request starts with „Fără fotografie”
 and the reason from each source.
 A scheduled run skips while a `blog` pull request is open. By hand it takes `slug`, one backlog
 entry, and `dry_run`, which drafts and prints the pull request and the Discord message but

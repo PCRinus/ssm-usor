@@ -63,7 +63,7 @@ const blogPublish: Deployment = {
 const newSha = 'c'.repeat(40);
 
 const postText = (title: string, body = 'Text.') =>
-  `---\ntitle: "${title}"\ndescription: "D"\ntopic: ssm\npublished: 2026-12-03\n---\n\n${body}\n`;
+  `---\ntitle: "${title}"\ndescription: "D"\ntopics: [ssm]\npublished: 2026-12-03\n---\n\n${body}\n`;
 
 function source(
   files: Record<string, string>,
@@ -319,7 +319,7 @@ describe('frontMatterTitle', () => {
 
   it('answers null without front matter or title', () => {
     expect(frontMatterTitle('# Titlu')).toBeNull();
-    expect(frontMatterTitle('---\ntopic: ssm\n---\n')).toBeNull();
+    expect(frontMatterTitle('---\ntopics: [ssm]\n---\n')).toBeNull();
   });
 });
 

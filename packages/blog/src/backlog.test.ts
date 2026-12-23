@@ -41,8 +41,9 @@ describe('parseBacklog', () => {
     expect(() => parseBacklog(entry('Instruirea'))).toThrow();
   });
 
-  it('refuses an unknown topic', () => {
+  it('refuses an unknown or repeated topic', () => {
     expect(() => parseBacklog(entry('a').replace('topics: [ssm]', 'topics: [blog]'))).toThrow();
+    expect(() => parseBacklog(entry('a').replace('topics: [ssm]', 'topics: [ssm, ssm]'))).toThrow();
   });
 
   it('accepts lei: old or lei: new on a source and refuses any other value', () => {

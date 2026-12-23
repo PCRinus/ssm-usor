@@ -167,7 +167,7 @@
       articles: ['art. 18', 'art. 19', 'art. 39']
 
 - slug: lucrator-desemnat-serviciu-intern-sau-extern-ssm
-  topics: [servicii-externe]
+  topics: [servicii-externe, ssm]
   phrase: lucrător desemnat sau serviciu extern SSM
   related:
     - când poate angajatorul face singur SSM
