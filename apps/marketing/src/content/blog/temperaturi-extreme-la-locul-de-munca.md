@@ -1,10 +1,10 @@
 ---
 title: 'Temperaturi extreme la locul de muncă: măsuri și program'
-description: 'Ce cere ordonanța pe caniculă și ger: pragurile de +37 °C și -20 °C, apă, ceai, pauze, program redus, plata timpului nelucrat și amenda.'
+description: 'Caniculă sau temperaturi scăzute (ger): pragurile de +37 °C și -20 °C, apă, ceai, pauze, program redus, plata timpului nelucrat și amenda.'
 lede: Afli ce le ceri clienților tăi la caniculă și la ger, cine stabilește măsurile și ce urmează când ele nu pot fi asigurate.
 topics: [ssm]
 published: 2026-12-08
-updated: 2026-12-22
+updated: 2026-12-24
 sources:
   - act: oug-99-2000
     portalId: 23101
@@ -38,7 +38,7 @@ Regulile se pot aplica deci și sub 37 de grade, dacă umiditatea e mare. Iarna,
 
 Te bazezi pe datele oficiale: ordonanța spune că temperaturile sunt monitorizate și certificate de Institutul Național de Meteorologie și Hidrologie și transmise de centrele lui regionale (art. 1 alin. 3). Institutul anunță prin mass-media locală zonele afectate, valorile și prognoza. Cât timp limitele sunt depășite, repetă anunțul **din 6 în 6 ore** (art. 2).
 
-Angajatorul are obligația să afle, direct sau prin personalul cu atribuții în domeniul protecției muncii, dacă s-au atins valorile extreme sau dacă se prognozează că vor fi atinse. Contează temperatura, respectiv indicele temperatură-umiditate sau indicele de răcire (art. 7 alin. 1 din norme). Stabilește cu fiecare client cine urmărește anunțurile și pe cine sună.
+Angajatorul trebuie să afle, direct sau prin personalul cu atribuții în domeniul protecției muncii, dacă s-au atins valorile extreme sau dacă se prognozează că vor fi atinse. Contează temperatura, respectiv indicele temperatură-umiditate sau indicele de răcire (art. 7 alin. 1 din norme). Stabilește cu fiecare client cine urmărește anunțurile și pe cine sună.
 
 ## Cine stabilește măsurile?
 
@@ -65,17 +65,17 @@ Pentru sănătatea angajaților, mai trebuie cel puțin (art. 4 lit. B):
 - echipament individual de protecție;
 - dușuri.
 
-Calculează cu clientul câtă apă îi trebuie înainte să vină căldura. Pentru o echipă de 10 oameni înseamnă 20–40 de litri pe schimb. Vedeți tot atunci cum ajunge apa la fiecare punct de lucru și unde se face pauza.
+Calculează cu clientul câtă apă îi trebuie înainte să vină căldura. Pentru o echipă de 10 oameni înseamnă 20–40 de litri pe schimb. Vedeți și cum ajunge apa la fiecare punct de lucru și unde se face pauza.
 
-## Ce primesc pe ger oamenii care lucrează afară
+## Temperaturi scăzute: ce primesc pe ger cei care lucrează afară
 
-Pe ger, măsurile minime îi privesc pe salariații **care lucrează în aer liber**. Angajatorul trebuie să le asigure cel puțin (art. 5):
+Pe ger, adică la temperaturi scăzute extreme, măsurile minime îi privesc pe salariații **care lucrează în aer liber**. Angajatorul trebuie să le asigure cel puțin (art. 5):
 
 - ceai fierbinte, **0,5–1 litru de persoană pe schimb**;
 - pauze pentru refacerea capacității de termoreglare, în spații fixe sau mobile cu microclimat corespunzător;
 - echipament individual de protecție.
 
-Dacă un client are echipe care se mută de la o lucrare la alta, întreabă-l din toamnă unde se vor încălzi oamenii și cum ajunge ceaiul la fiecare echipă.
+Dacă echipele unui client se mută între lucrări, întreabă-l din toamnă unde se vor încălzi oamenii și cum ajunge ceaiul la fiecare echipă.
 
 ## Când se schimbă programul de lucru?
 
@@ -87,7 +87,7 @@ Dacă nu poate asigura condițiile minime pentru caniculă sau ger, angajatorul 
 
 Măsurile de program se stabilesc dacă temperaturile extreme se mențin **cel puțin două zile consecutiv**, iar odată cu ele se stabilește și perioada în care se aplică (art. 6 alin. 2 și 3). Apa, ceaiul, pauzele și celelalte măsuri minime nu depind de cele două zile.
 
-Aceleași măsuri de program se adoptă și când angajatorul constată că, prin condițiile pe care le asigură, nu poate menține un randament corespunzător sau că ele nu sunt suficiente pentru a preveni îmbolnăvirea salariaților (art. 8 din norme). Amintește-i clientului de această regulă dacă îți spune că are apă și locuri de pauză, dar oamenii tot nu fac față.
+Aceleași măsuri de program se adoptă și când angajatorul constată că, prin condițiile pe care le asigură, nu poate menține un randament corespunzător sau că ele nu sunt suficiente pentru a preveni îmbolnăvirea salariaților (art. 8 din norme). Amintește-i clientului regula dacă îți spune că are apă și locuri de pauză, dar oamenii tot nu fac față.
 
 ![Schemă de decizie: dacă angajatorul nu poate asigura condițiile minimale, sau acestea nu ajung pentru sănătate ori randament, și temperaturile extreme durează cel puțin două zile consecutiv, se stabilesc măsuri de program: reducerea zilei, eșalonarea, doar pe caniculă \(până la 11:00 și după 17:00\), sau întreruperea colectivă.](../../assets/blog/posts/temperaturi-extreme-la-locul-de-munca-1.svg 'Când se iau măsurile de program și care sunt ele (O.U.G. nr. 99/2000, art. 4–6; H.G. nr. 580/2000, normele, art. 8).')
 
@@ -118,7 +118,7 @@ Salariații cu afecțiuni care contraindică munca la temperaturi extreme sunt t
 
 Încălcarea art. 8, cel cu măsurile medicale, se sancționează cu amendă **de la 1.500 lei la 2.500 lei**, dacă fapta nu este infracțiune. Organele de control ale Inspecției Muncii constată contravenția și aplică amenda (art. 10).
 
-Verifică deci mai întâi dacă sunt la zi controalele medicale, cum sunt organizate primul ajutor și transportul și ce s-a făcut pentru salariații care au cerut alt loc de muncă sau program redus.
+Verifică întâi controalele medicale, primul ajutor, transportul și ce s-a făcut pentru salariații care au cerut alt loc de muncă sau program redus.
 
 ## Ce pregătești înainte de următoarea alertă
 
