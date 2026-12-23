@@ -29,10 +29,11 @@ sources:
   - apps/app/src/features/protective-equipment/*.tsx
   - apps/api/src/modules/job-positions/handlers.ts
   - apps/api/src/modules/documents/context.ts
+  - apps/api/src/modules/documents/fire-safety.ts
   - apps/api/src/modules/documents/trainer.ts
 ---
 
-Un post de lucru descrie o muncă de la client și riscurile ei. De la post ajung în documentele SSM și SU riscurile, echipamentul de protecție, instrucțiunile și intervalul instruirii.
+Un post de lucru descrie o muncă de la client și riscurile ei. De la post ajung în documentele SSM riscurile, echipamentul de protecție, instrucțiunile și intervalul instruirii. În documentele SU ajung instrucțiunile SU și categoria de personal.
 
 Tot pe această pagină evaluezi [grupurile sensibile și alte persoane expuse](/evaluari-de-risc/#fișele-în-afara-posturilor-și-grupurile-sensibile) și stabilești [zonele cu risc ridicat și specific](/evaluari-de-risc/#zonele-cu-risc-ridicat-și-specific).
 
@@ -83,7 +84,7 @@ O altă funcție în contract sau o altă adresă nu cere singură un post nou (
 ### Cum împarți sau unești posturi
 
 1. Dacă postul potrivit nu există, apasă **Adaugă un post**.
-2. Pe pagina lui, apasă **Copiază de la alt post** la echipament, la instrucțiuni și la fișa pentru medicina muncii. Dacă postul era fără echipament, apasă întâi **Reia decizia**. Dacă fișa pentru medicina muncii este începută, butonul este **Completează din nou…**.
+2. Pe pagina lui, apasă **Copiază de la alt post** la echipament, la instrucțiuni și la fișa pentru medicina muncii. Dacă pe pagina lui scrie că nu necesită echipament, apasă întâi **Reia decizia**. Dacă nici postul vechi nu avea, apasă **Postul nu necesită echipament**. Dacă fișa pentru medicina muncii este începută, butonul este **Completează din nou…**.
 3. Apasă **Începe evaluarea** sau **Deschide fișa**, apoi **Copiază de la altă fișă**. Factorii copiați se adaugă la cei existenți. Adaptează tot ce ai copiat.
 4. Pe pagina fiecărui lucrător mutat, apasă [**Schimbă postul…**](/clienti/angajati/adaugare-si-editare/#schimbarea-postului).
 5. Dacă postul vechi nu mai este folosit, [șterge-l](#ștergerea-unui-post).
@@ -93,9 +94,9 @@ O altă funcție în contract sau o altă adresă nu cere singură un post nou (
 
 Categoria decide intervalul instruirii și cine apare ca instructor în documente:
 
-- **Intervalul SSM** este cel al categoriei, dacă postul nu are unul propriu. **Intervalul SU** este întotdeauna cel al categoriei. Le stabilești în [programul de instruire](/clienti/instruire/).
+- **Intervalul** vine din programul de instruire al clientului (vezi [Intervalul de instruire](/clienti/angajati/instruire/#intervalul-de-instruire)).
 - **În tematica SSM (4.1)**, la **Personal de execuție** instruiesc conducătorii locurilor de muncă. La **Tehnico-administrativ și conducători de locuri de muncă** instruiește specialistul care generează documentul.
-- **În documentele SU**, posturile apar grupate pe categorii în 1.2, 3.1, 3.2 și 7.2. În tematica 3.1, cadrul tehnic PSI instruiește în locul specialistului.
+- **În documentele SU**, posturile apar grupate pe categorii în 1.2, 3.1, 3.2 și 7.2. În tematica 3.1 apar conducătorii locurilor de muncă și, în locul specialistului, cadrul tehnic PSI.
 
 Un conducător al locului de muncă nu se instruiește singur. Dacă este singurul lucrător de pe un post de execuție, în 4.1 apar ceilalți conducători. Dacă nu există alții, apare reprezentantul legal, apoi specialistul.
 
@@ -113,9 +114,13 @@ Intervalul ales la **Interval de instruire** este valabil doar pentru SSM. Apare
 
 ## Modificarea unui post
 
-Modificările ajung doar în documentele generate după ele. Ciornele afectate primesc starea **Date modificate**, dar documentele emise nu o primesc. Doar dacă ai adăugat sau ai scos instrucțiuni, instrucțiunile proprii și tematica primesc **Instrucțiuni actualizate** și când sunt emise. Generează din nou documentele emise afectate, apoi emite ciornele noi (vezi [Când documentul trebuie actualizat](/clienti/documente-ssm/#când-documentul-trebuie-actualizat)).
+Modificările ajung doar în documentele generate după ele. Ciornele afectate primesc starea **Date modificate**, dar documentele emise nu o primesc. Instrucțiunile proprii și tematica emise primesc **Instrucțiuni actualizate** numai când se schimbă lista instrucțiunilor din toate posturile. Dacă doar muți instrucțiuni între posturi, generează din nou tematica.
+
+Generează din nou documentele emise afectate, apoi emite ciornele noi (vezi [Când documentul trebuie actualizat](/clienti/documente-ssm/#când-documentul-trebuie-actualizat)).
 
 Dacă schimbi categoria sau intervalul, [termenul următoarei instruiri](/clienti/angajati/instruire/#termenul-următoarei-instruiri) se recalculează imediat pentru lucrătorii de pe post. Verifică dacă vreunul are acum termenul depășit.
+
+Dacă se schimbă riscurile sau instrucțiunile postului, lucrătorii fac o instruire periodică suplimentară (HG 1425/2006, art. 98 lit. b)). Aplicația nu o cere singură (vezi [cum o înregistrezi](/clienti/angajati/instruire/#instruirea-periodică-suplimentară)).
 
 Instruirile înregistrate păstrează numele vechi al postului.
 
