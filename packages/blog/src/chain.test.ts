@@ -18,7 +18,7 @@ import type { Review } from './review';
 
 const entry: BacklogEntry = {
   slug: 'raportul-semestrial-serviciu-extern-ssm',
-  topic: 'servicii-externe',
+  topics: ['servicii-externe'],
   phrase: 'raport semestrial',
   related: [],
   reader: 'r',
@@ -523,7 +523,7 @@ describe('readDraftFile', () => {
 
   it('reads a post file', () => {
     expect(
-      readDraftFile('---\ntitle: "T: t"\ndescription: D\nlede: L\ntopic: ssm\n---\n\nB\n')
+      readDraftFile('---\ntitle: "T: t"\ndescription: D\nlede: L\ntopics: [ssm]\n---\n\nB\n')
     ).toEqual({ title: 'T: t', description: 'D', lede: 'L', body: 'B' });
   });
 

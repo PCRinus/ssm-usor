@@ -22,7 +22,7 @@ export interface PostSummary {
   data: {
     title: string;
     description: string;
-    topic: Topic;
+    topics: Topic[];
     published: Date;
     updated?: Date;
     sources?: PostSource[];
@@ -121,6 +121,7 @@ export function topicStructuredData(site: URL, topic: Topic, posts: PostSummary[
 export function postStructuredData(site: URL, post: PostSummary) {
   const url = new URL(postPath(post.id), site).href;
   const citations = post.data.sources?.map(citation);
+  const mainTopic = post.data.topics[0]!;
   return {
     '@context': 'https://schema.org',
     '@graph': [
@@ -135,7 +136,7 @@ export function postStructuredData(site: URL, post: PostSummary) {
           height: 630,
         },
         inLanguage: siteLanguage,
-        articleSection: topicName(post.data.topic),
+        articleSection: post.data.topics.map(topicName),
         mainEntityOfPage: {
           '@type': 'WebPage',
           '@id': url,
@@ -149,7 +150,7 @@ export function postStructuredData(site: URL, post: PostSummary) {
       },
       breadcrumbList(site, [
         { name: blogCopy.name, path: blogPath },
-        { name: topicName(post.data.topic), path: topicPath(post.data.topic) },
+        { name: topicName(mainTopic), path: topicPath(mainTopic) },
         { name: post.data.title, path: postPath(post.id) },
       ]),
     ],

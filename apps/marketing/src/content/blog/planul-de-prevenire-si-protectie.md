@@ -2,7 +2,7 @@
 title: 'Planul de prevenire și protecție: ce conține și cine îl semnează'
 description: Ce coloane are planul de prevenire și protecție, cine îl întocmește și îl semnează, când se revizuiește și ce amendă riști dacă lipsește.
 lede: Afli ce scrii în fiecare coloană, cui dai planul la analizat, cine îl semnează și cum duci la capăt măsurile din el.
-topic: ssm
+topics: [ssm]
 published: 2026-12-19
 updated: 2026-12-22
 sources:

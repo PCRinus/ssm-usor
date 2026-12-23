@@ -24,7 +24,7 @@ export function blogLastmods(directory: string): Map<string, string> {
     const match = frontMatter.exec(readFileSync(join(directory, file), 'utf8'));
     if (!match) continue;
     const data = parse(match[1]) as {
-      topic?: Topic;
+      topics?: Topic[];
       published?: unknown;
       updated?: unknown;
     } | null;
@@ -34,7 +34,7 @@ export function blogLastmods(directory: string): Map<string, string> {
 
     // A list shows only titles and ledes, so a post's update leaves it as it was.
     if (!published) continue;
-    for (const list of [blogPath, ...(data?.topic ? [topicPath(data.topic)] : [])]) {
+    for (const list of [blogPath, ...(data?.topics ?? []).map(topicPath)]) {
       if (published > (dates.get(list) ?? '')) dates.set(list, published);
     }
   }

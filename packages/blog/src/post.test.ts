@@ -15,7 +15,7 @@ import {
 
 const entry: BacklogEntry = {
   slug: 'raportul-semestrial-serviciu-extern-ssm',
-  topic: 'servicii-externe',
+  topics: ['servicii-externe', 'ssm'],
   phrase: 'raport semestrial serviciu extern SSM',
   related: [],
   reader: 'r',
@@ -49,7 +49,7 @@ describe('postMarkdown', () => {
   it('writes the contract front matter, then the body', async () => {
     const post = await formatPost(postMarkdown(entry, draft, '2026-12-02'), target);
     expect(post).toMatch(/^---\ntitle: /);
-    expect(post).toContain('\ntopic: servicii-externe\n');
+    expect(post).toContain('\ntopics:\n  - servicii-externe\n  - ssm\n');
     expect(post).toContain('\npublished: 2026-12-02\n');
     expect(post).toContain('portalId: 73772');
     expect(post).toContain('---\n\nPrimul paragraf.\n\n## Când?\n\n- unu\n- doi\n');
@@ -68,7 +68,7 @@ describe('postMarkdown', () => {
       title: draft.title,
       description: draft.description,
       lede: draft.lede,
-      topic: 'servicii-externe',
+      topics: ['servicii-externe', 'ssm'],
       published: '2026-12-02',
       sources: entry.sources,
     });
@@ -86,7 +86,7 @@ describe('withImage', () => {
     'title: Raportul semestrial',
     '# kept as written',
     'description: D',
-    'topic: servicii-externe',
+    'topics: [servicii-externe]',
     'published: 2026-12-02',
     'updated: 2026-12-05',
     'sources:',
@@ -123,7 +123,7 @@ describe('withLede', () => {
     '---',
     "title: 'Titlu: cu două puncte'",
     "lede: 'Afli — repede — tot.'",
-    'topic: servicii-externe',
+    'topics: [servicii-externe]',
     'published: 2026-10-07 # backdated',
     'sources:',
     '  - act: hg-1425-2006',
@@ -157,12 +157,12 @@ describe('withLede', () => {
     ['double-quoted', 'lede: "Afli ce trimiți." # scurt\n', 'published: 2026-10-01'],
     ['plain over two lines', 'lede: Afli ce\n  trimiți.\n', 'description: D'],
   ])('replaces a %s lede and leaves the next key on its own line', (_, lede, next) => {
-    const block = `---\ntitle: T\n${lede}${next}\ntopic: ssm\n---\n\nCorpul.\n`;
+    const block = `---\ntitle: T\n${lede}${next}\ntopics: [ssm]\n---\n\nCorpul.\n`;
     const updated = withLede(block, 'Nou');
     expect(updated).toBe(
       block.replace(lede, lede.startsWith('lede: "') ? "lede: 'Nou' # scurt\n" : "lede: 'Nou'\n")
     );
-    expect(readFrontMatter(updated)).toMatchObject({ title: 'T', lede: 'Nou', topic: 'ssm' });
+    expect(readFrontMatter(updated)).toMatchObject({ title: 'T', lede: 'Nou', topics: ['ssm'] });
   });
 
   it('gives the post back as it was when the lede is the same', () => {
@@ -173,7 +173,7 @@ describe('withLede', () => {
     const updated = withLede(post.replace("lede: 'Afli — repede — tot.'\n", ''), 'Afli tot.');
     expect(readFrontMatter(updated)).toMatchObject({
       lede: 'Afli tot.',
-      topic: 'servicii-externe',
+      topics: ['servicii-externe'],
     });
   });
 });
@@ -184,7 +184,7 @@ describe('withPublished', () => {
     "title: 'Titlu: cu două puncte'",
     'description: D',
     "lede: 'Lede-ul articolului.'",
-    'topic: ssm',
+    'topics: [ssm]',
     'published: 2026-12-02 # draft date',
     'sources:',
     '  - act: oug-99-2000',

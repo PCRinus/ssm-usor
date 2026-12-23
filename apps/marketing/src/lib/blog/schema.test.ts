@@ -9,7 +9,7 @@ const valid = {
   title: 'Abilitarea serviciului extern SSM: condiții, dosar și termene',
   description: 'Ce condiții îndeplinești, ce pui în dosar și ce termene urmărești.',
   lede: 'Ce condiții îndeplinești, ce pui în dosar și ce ai de făcut ca să-ți păstrezi certificatul.',
-  topic: 'servicii-externe',
+  topics: ['servicii-externe'],
   published: new Date('2026-12-03T00:00:00Z'),
   sources: [{ act: 'hg-1425-2006', portalId: 76337, articles: ['art. 34'] }],
 };
@@ -50,7 +50,14 @@ describe('blog post front matter', () => {
   });
 
   it('knows only the four topics', () => {
-    fails({ ...valid, topic: 'psi' });
+    fails({ ...valid, topics: ['psi'] });
+  });
+
+  it('takes one or two different topics', () => {
+    expect(schema.safeParse({ ...valid, topics: ['ssm', 'su-psi'] }).success).toBe(true);
+    fails({ ...valid, topics: [] });
+    fails({ ...valid, topics: ['ssm', 'ssm'] });
+    fails({ ...valid, topics: ['ssm', 'su-psi', 'noutati'] });
   });
 
   it('refuses an update dated before publication', () => {

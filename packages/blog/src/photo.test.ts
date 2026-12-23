@@ -109,7 +109,7 @@ const postFile = [
   'title: Abilitarea serviciului extern SSM',
   'description: Ce depui și când.',
   'lede: Afli ce depui, unde și în cât timp primești certificatul.',
-  'topic: servicii-externe',
+  'topics: [servicii-externe]',
   'published: 2026-12-02',
   'sources:',
   '  - act: hg-1425-2006',

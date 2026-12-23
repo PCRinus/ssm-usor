@@ -21,7 +21,7 @@ export function postMarkdown(
     title: draft.title,
     description: draft.description,
     lede: draft.lede,
-    topic: entry.topic,
+    topics: entry.topics,
     published,
     sources: entry.sources.map((source) => ({
       act: source.act,

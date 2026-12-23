@@ -2,7 +2,7 @@
 title: 'Abilitare serviciu extern SSM: condiții, dosar și termene'
 description: 'Condiții pentru abilitarea unui serviciu extern SSM, documentele din dosar, termenul de trimitere, contestația și obligațiile de după certificat.'
 lede: 'Afli dacă poți conduce un serviciu extern, ce acte strângi, până când le trimiți și cum îți păstrezi certificatul după ce l-ai primit.'
-topic: servicii-externe
+topics: [servicii-externe]
 published: 2026-10-07
 updated: 2026-12-22
 sources:

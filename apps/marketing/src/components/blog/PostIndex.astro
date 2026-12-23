@@ -4,7 +4,14 @@ import FluxLayout from '../../layouts/FluxLayout.astro';
 import { blogCopy } from '../../lib/blog/copy';
 import { formatDate, isoDay } from '../../lib/blog/dates';
 import type { Post } from '../../lib/blog/posts';
-import { blogPath, feedPath, postPath, topicName, topicPath } from '../../lib/blog/routes';
+import {
+  blogPath,
+  feedPath,
+  postPath,
+  topicName,
+  topicNames,
+  topicPath,
+} from '../../lib/blog/routes';
 import { blogStructuredData, topicStructuredData } from '../../lib/blog/structuredData';
 import { type Topic, topics, topicSlugs } from '../../lib/blog/topics';
 import PostPicture from './PostPicture.astro';
@@ -16,8 +23,8 @@ interface Props {
 
 const { posts, topic } = Astro.props;
 const site = Astro.site ?? Astro.url;
-const shown = topic ? posts.filter((post) => post.data.topic === topic) : posts;
-const used = topicSlugs.filter((slug) => posts.some((post) => post.data.topic === slug));
+const shown = topic ? posts.filter((post) => post.data.topics.includes(topic)) : posts;
+const used = topicSlugs.filter((slug) => posts.some((post) => post.data.topics.includes(slug)));
 const structuredData = jsonForScript(
   topic ? topicStructuredData(site, topic, shown) : blogStructuredData(site, shown)
 );
@@ -66,7 +73,7 @@ const sizes = {
             </a>
             <div class="text">
               <p class="meta">
-                {!topic && <>{topicName(post.data.topic)}, </>}
+                {!topic && <>{topicNames(post.data.topics)}, </>}
                 <time datetime={isoDay(post.data.published)}>
                   {formatDate(post.data.published)}
                 </time>

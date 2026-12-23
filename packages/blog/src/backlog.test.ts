@@ -21,7 +21,7 @@ describe('the backlog', () => {
 describe('parseBacklog', () => {
   const entry = (slug: string) => `
 - slug: ${slug}
-  topic: ssm
+  topics: [ssm]
   phrase: p
   reader: r
   outcome: o
@@ -42,7 +42,7 @@ describe('parseBacklog', () => {
   });
 
   it('refuses an unknown topic', () => {
-    expect(() => parseBacklog(entry('a').replace('topic: ssm', 'topic: blog'))).toThrow();
+    expect(() => parseBacklog(entry('a').replace('topics: [ssm]', 'topics: [blog]'))).toThrow();
   });
 
   it('accepts lei: old or lei: new on a source and refuses any other value', () => {
@@ -55,8 +55,8 @@ describe('parseBacklog', () => {
 
 describe('pickEntry', () => {
   const entries = parseBacklog(`
-- { slug: a, topic: ssm, phrase: p, reader: r, outcome: o, outline: [x], sources: [{ act: hg-1425-2006, portalId: 1, articles: ['art. 1'] }] }
-- { slug: b, topic: ssm, phrase: p, reader: r, outcome: o, outline: [x], sources: [{ act: hg-1425-2006, portalId: 1, articles: ['art. 1'] }] }
+- { slug: a, topics: [ssm], phrase: p, reader: r, outcome: o, outline: [x], sources: [{ act: hg-1425-2006, portalId: 1, articles: ['art. 1'] }] }
+- { slug: b, topics: [ssm], phrase: p, reader: r, outcome: o, outline: [x], sources: [{ act: hg-1425-2006, portalId: 1, articles: ['art. 1'] }] }
 `);
 
   it('takes the first entry without a post', () => {

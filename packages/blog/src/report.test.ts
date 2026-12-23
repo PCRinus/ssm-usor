@@ -13,7 +13,7 @@ import {
 const result: ChainResult = {
   entry: {
     slug: 'raportul-semestrial-serviciu-extern-ssm',
-    topic: 'servicii-externe',
+    topics: ['servicii-externe'],
     phrase: 'raport semestrial serviciu extern SSM',
     related: [],
     reader: 'r',

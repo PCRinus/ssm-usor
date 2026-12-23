@@ -10,7 +10,7 @@
 # for them.
 
 - slug: abilitarea-serviciului-extern-ssm
-  topic: servicii-externe
+  topics: [servicii-externe]
   phrase: abilitare serviciu extern SSM
   related:
     - cerere abilitare serviciu extern
@@ -30,7 +30,7 @@
       articles: ['art. 28', 'art. 31–45', 'art. 49–51']
 
 - slug: instruirea-periodica-ssm
-  topic: ssm
+  topics: [ssm]
   phrase: instruirea periodică SSM
   related:
     - la cât timp se face instruirea periodică
@@ -54,7 +54,7 @@
 # Annex 10, the report's form, has no text on the portal (only its title), so it is not a source:
 # the post can say the form exists but not what it holds.
 - slug: raportul-semestrial-serviciu-extern-ssm
-  topic: servicii-externe
+  topics: [servicii-externe]
   phrase: raport semestrial serviciu extern SSM
   related:
     - raport activitate semestrial ITM
@@ -86,7 +86,7 @@
 # source here defines one. Art. 6 (2) still says "atestată" where Legea 307/2006 art. 12 (3) and
 # art. 12² now say "autorizată"; the law's word is the current one.
 - slug: documente-psi-obligatorii
-  topic: su-psi
+  topics: [su-psi]
   phrase: documente PSI obligatorii
   related:
     - obligațiile administratorului apărarea împotriva incendiilor
@@ -120,7 +120,7 @@
 # O.G. 60/1997, and the portal gives no art. 27. The model of the individual sheet is a nested
 # annex the portal gives as a blank form, not text to rest on.
 - slug: instruirea-salariatilor-situatii-de-urgenta
-  topic: su-psi
+  topics: [su-psi]
   phrase: instruirea PSI a salariaților
   related:
     - instructaj situații de urgență
@@ -142,7 +142,7 @@
       articles: ['art. 6–31', 'art. 45–50', 'art. 53–54', 'art. 64']
 
 - slug: comitetul-de-securitate-si-sanatate-in-munca
-  topic: ssm
+  topics: [ssm]
   phrase: comitetul de securitate și sănătate în muncă
   related:
     - CSSM obligatoriu de la câți angajați
@@ -167,7 +167,7 @@
       articles: ['art. 18', 'art. 19', 'art. 39']
 
 - slug: lucrator-desemnat-serviciu-intern-sau-extern-ssm
-  topic: servicii-externe
+  topics: [servicii-externe]
   phrase: lucrător desemnat sau serviciu extern SSM
   related:
     - când poate angajatorul face singur SSM
@@ -192,7 +192,7 @@
       articles: ['art. 8', 'art. 9', 'art. 39']
 
 - slug: temperaturi-extreme-la-locul-de-munca
-  topic: ssm
+  topics: [ssm]
   phrase: temperaturi extreme la locul de muncă
   related:
     - măsuri angajator caniculă
@@ -224,7 +224,7 @@
 # in Ordinul 3/2007, so keep the end-of-incapacity step to H.G. 1425/2006 art. 140 (6)'s 5-day
 # notice to the ITM.
 - slug: declararea-accidentului-de-munca
-  topic: ssm
+  topics: [ssm]
   phrase: în cât timp se declară accidentul de muncă
   related:
     - comunicare accident de muncă ITM
@@ -264,7 +264,7 @@
 # this one only names them. PL-x 83/2026, before the Chamber in December 2026, would change Legea
 # 319/2006 on this topic: check whether it passed before merging the post.
 - slug: evaluarea-riscurilor-ssm
-  topic: ssm
+  topics: [ssm]
   phrase: evaluarea riscurilor SSM
   related:
     - cine poate face evaluarea riscurilor SSM
@@ -292,7 +292,7 @@
 # minimum content art. 46 (4) asks for. The plan is revised in three situations (art. 46), the risk
 # assessment in five (art. 15 (3)): not the same list.
 - slug: planul-de-prevenire-si-protectie
-  topic: ssm
+  topics: [ssm]
   phrase: planul de prevenire și protecție
   related:
     - plan de prevenire și protecție SSM model
@@ -321,7 +321,7 @@
 # Chamber in December 2026, would add to Legea 319/2006 an article on contesting the sheet and have
 # H.G. 355/2007 amended: check whether it passed before merging the post.
 - slug: fisa-de-aptitudine-medicina-muncii
-  topic: ssm
+  topics: [ssm]
   phrase: fișa de aptitudine
   related:
     - fișa de aptitudine medicina muncii
@@ -351,7 +351,7 @@
 # and no source here defines one. Keep medical surveillance to Legea 319/2006 art. 13, 24 and 25
 # rather than naming forms from H.G. 355/2007.
 - slug: dosar-ssm-si-psi
-  topic: ssm
+  topics: [ssm]
   phrase: dosar SSM și PSI
   related:
     - ce conține dosarul SSM

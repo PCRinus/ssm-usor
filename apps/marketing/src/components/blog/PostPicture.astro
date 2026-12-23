@@ -59,7 +59,7 @@ const priority = frame === 'banner' || eager;
     />
   ) : (
     <img
-      src={drawings[post.data.topic]}
+      src={drawings[post.data.topics[0]!]}
       alt=""
       width="640"
       height="400"

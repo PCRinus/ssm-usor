@@ -122,7 +122,7 @@ export function pullRequestBody(result: ChainResult) {
   const lines: string[] = [];
 
   lines.push(
-    `A draft post for the blog (ADR 047), \`${entry.slug}\`, on the topic \`${entry.topic}\`, for the search "${entry.phrase}". Merging it publishes it.`,
+    `A draft post for the blog (ADR 047), \`${entry.slug}\`, on \`${entry.topics.join(', ')}\`, for the search "${entry.phrase}". Merging it publishes it.`,
     ''
   );
   if (result.photo && 'missing' in result.photo) {

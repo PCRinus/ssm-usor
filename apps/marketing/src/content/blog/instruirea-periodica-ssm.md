@@ -2,7 +2,7 @@
 title: 'Instruirea periodică SSM: cine o face și la ce interval'
 description: Instruirea periodică SSM se face la cel mult 6 luni, iar la personalul tehnico-administrativ la cel mult 12. Vezi și când e nevoie de una suplimentară.
 lede: Ce intervale treci în programul clientului, când îi ceri o instruire suplimentară și ce semnături verifici în fișă.
-topic: ssm
+topics: [ssm]
 published: 2026-10-16
 updated: 2026-12-22
 sources:

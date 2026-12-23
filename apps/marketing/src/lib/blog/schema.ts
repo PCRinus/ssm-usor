@@ -14,6 +14,14 @@ const isoDate = z.union([
     .transform((value) => new Date(`${value}T00:00:00Z`)),
 ]);
 
+// The first one is the main topic: the breadcrumb and the drawing in place of a photo use it. With
+// more than two, every topic's page would list nearly every post.
+const postTopics = z
+  .array(z.enum(topicSlugs))
+  .min(1)
+  .max(2)
+  .refine((list) => new Set(list).size === list.length, { message: 'a topic is listed twice' });
+
 const actSource = z.strictObject({
   act: z.string().regex(actIdPattern),
   portalId: z.number().int().positive(),
@@ -32,7 +40,7 @@ export function postSchema<Image extends z.ZodType>(image: Image) {
       title: z.string().trim().min(1).max(limits.title),
       description: z.string().trim().min(1).max(limits.description),
       lede: z.string().trim().min(1).max(limits.lede),
-      topic: z.enum(topicSlugs),
+      topics: postTopics,
       published: isoDate,
       updated: isoDate.optional(),
       sources: z.array(z.union([actSource, urlSource])).min(1),
