@@ -299,7 +299,7 @@ function GenerateDocumentsForm({
             >
               Niciun evaluator de riscuri în Abilitări: decizia privind echipa de evaluare și
               evaluarea riscurilor te numesc pe tine coordonator, cu titlul din profilul tău.
-              {isOwner ? '' : ' Îl completează proprietarul organizației.'}
+              {isOwner ? '' : ' Un admin al organizației poate completa evaluatorul.'}
             </Notice>
           )}
           {canGenerate && ionizingHint && (

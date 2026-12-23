@@ -659,7 +659,7 @@ export function documentMissingGroups({
       heading: documentPlaces[place],
       hint:
         place === 'organization' && !canEditOrganization
-          ? 'Le completează proprietarul organizației.'
+          ? 'Le completează un admin al organizației.'
           : undefined,
       rows: [
         ...missing

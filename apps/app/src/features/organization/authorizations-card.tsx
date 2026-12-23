@@ -242,7 +242,7 @@ function AuthorizationsForm({
             />
           </Field>
           {text('authorizationCertificateIssuer', 'Emis de', {
-            hint: 'De exemplu „Ministerul Muncii – Direcția de muncă și protecție socială Timiș”.',
+            hint: 'Scrie-l ca pe certificat, de exemplu „Comisia de abilitare și avizare, ITM Timiș”.',
             className: 'sm:col-span-2',
           })}
         </FormSection>
@@ -250,6 +250,7 @@ function AuthorizationsForm({
         <FormSection
           block
           title="Cadru tehnic PSI"
+          help="organizatie.cadru-tehnic-psi"
           description="Completează dacă oferi servicii SU sau dacă generezi contracte în aplicație. Șablonul lor cuprinde și servicii SU."
         >
           {text('fireSafetyTechnicianName', 'Nume și prenume')}
