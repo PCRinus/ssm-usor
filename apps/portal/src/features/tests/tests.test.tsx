@@ -30,6 +30,7 @@ import {
   participation,
   portalTests,
   stubEmployeePortal,
+  testResult,
   testStatus,
 } from '@/test/portal';
 
@@ -182,16 +183,15 @@ describe('the study card', () => {
     mountPortal(signedIn(), '/instruiri/test/ssm/hiring');
 
     const page = await screen.findByTestId('test-page');
-    expect(within(page).getByRole('heading', { level: 1 }).textContent).toBe(
-      'Testul la angajare SSM'
-    );
+    expect(within(page).getByRole('heading', { level: 1 }).textContent).toBe('Ce trebuie să știi');
+    expect(screen.getByRole('banner').textContent).toBe('Testul la angajare SSM');
+    expect(screen.queryByTestId('menu')).toBeNull();
     expect(screen.getAllByTestId('study-card-explanation').map((each) => each.textContent)).toEqual(
       studyCard.explanations
     );
-    expect(screen.getByTestId('test-material').textContent).toContain(
-      'Materialul de instruire introductiv-generală'
+    expect(screen.getByTestId('test-material-open').textContent).toBe(
+      'Materialul de instruire introductiv-generalăMaterialul complet, PDF'
     );
-    expect(screen.getByTestId('test-material').textContent).toContain('emis pe 1 oct. 2026');
     expect(screen.getByTestId('test-start').textContent).toBe('Începe testul');
   });
 
@@ -252,7 +252,7 @@ describe('the study card', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Continuă testul' }));
 
-    expect((await screen.findByTestId('test-counter')).textContent).toBe('4 din 10');
+    expect((await screen.findByTestId('focus-step')).textContent).toBe('4 din 10');
     expect(screen.getByTestId('test-question').textContent).toContain('Întrebarea 4');
     expect(startPortalTestAttempt).toHaveBeenCalledWith(
       participantId,
@@ -270,7 +270,9 @@ describe('the study card', () => {
       })
     );
     mountPortal(signedIn(), '/instruiri/test/ssm/hiring');
-    expect(await screen.findByTestId('test-not-awaiting')).toBeTruthy();
+    expect((await screen.findByTestId('test-not-awaiting')).textContent).toBe(
+      'Nu ai de susținut testul acum. Când va fi nevoie, apare pe Acasă.'
+    );
     expect(screen.queryByTestId('test-start')).toBeNull();
   });
 
@@ -335,7 +337,7 @@ describe('the sitting', () => {
 
   it('holds Continuă until an option is chosen, and saves the answer before moving on', async () => {
     const user = await openSitting();
-    expect(screen.getByTestId('test-counter').textContent).toBe('1 din 10');
+    expect(screen.getByTestId('focus-step').textContent).toBe('1 din 10');
     expect(screen.getByTestId('test-sitting').textContent).toContain(
       'Pot fi corecte unul sau mai multe răspunsuri.'
     );
@@ -355,7 +357,7 @@ describe('the sitting', () => {
       { chosen: [0, 2] },
       expect.anything()
     );
-    expect((await screen.findByTestId('test-counter')).textContent).toBe('2 din 10');
+    expect((await screen.findByTestId('focus-step')).textContent).toBe('2 din 10');
     expect(screen.getByTestId('test-next')).toHaveProperty('disabled', true);
   });
 
@@ -366,7 +368,7 @@ describe('the sitting', () => {
     await screen.findByText('2 din 10');
 
     await user.click(screen.getByTestId('test-back'));
-    expect(screen.getByTestId('test-counter').textContent).toBe('1 din 10');
+    expect(screen.getByTestId('focus-step').textContent).toBe('1 din 10');
     expect(option('Varianta B')).toHaveProperty('checked', true);
     await user.click(screen.getByTestId('test-next'));
     await screen.findByText('2 din 10');
@@ -381,7 +383,7 @@ describe('the sitting', () => {
     expect((await screen.findByTestId('test-sitting-error')).textContent).toContain(
       'Nu am putut salva răspunsul'
     );
-    expect(screen.getByTestId('test-counter').textContent).toBe('1 din 10');
+    expect(screen.getByTestId('focus-step').textContent).toBe('1 din 10');
   });
 
   it('advances immediately while saving answers in order in the background', async () => {
@@ -400,13 +402,13 @@ describe('the sitting', () => {
     await user.click(option('Varianta A'));
     await user.click(screen.getByTestId('test-next'));
 
-    expect(screen.getByTestId('test-counter').textContent).toBe('2 din 10');
+    expect(screen.getByTestId('focus-step').textContent).toBe('2 din 10');
     expect(option('Varianta B')).toHaveProperty('disabled', false);
     expect(answerPortalTestAttempt).toHaveBeenCalledTimes(1);
 
     await user.click(option('Varianta B'));
     await user.click(screen.getByTestId('test-next'));
-    expect(screen.getByTestId('test-counter').textContent).toBe('3 din 10');
+    expect(screen.getByTestId('focus-step').textContent).toBe('3 din 10');
     expect(answerPortalTestAttempt).toHaveBeenCalledTimes(1);
 
     pending.shift()!();
@@ -443,11 +445,11 @@ describe('the sitting', () => {
         })
     );
     const user = await openSitting();
-    expect(screen.getByTestId('test-counter').textContent).toBe('9 din 10');
+    expect(screen.getByTestId('focus-step').textContent).toBe('9 din 10');
 
     await user.click(option('Varianta A'));
     await user.click(screen.getByTestId('test-next'));
-    expect(screen.getByTestId('test-counter').textContent).toBe('10 din 10');
+    expect(screen.getByTestId('focus-step').textContent).toBe('10 din 10');
 
     await user.click(option('Varianta C'));
     await user.click(screen.getByTestId('test-submit'));
@@ -474,7 +476,7 @@ describe('the sitting', () => {
     const user = await openSitting();
     await user.click(option('Varianta A'));
     await user.click(screen.getByTestId('test-next'));
-    expect(screen.getByTestId('test-counter').textContent).toBe('2 din 10');
+    expect(screen.getByTestId('focus-step').textContent).toBe('2 din 10');
 
     await act(async () => {
       failFirst();
@@ -483,11 +485,11 @@ describe('the sitting', () => {
     expect((await screen.findByTestId('test-sitting-error')).textContent).toContain(
       'Nu am putut salva răspunsul'
     );
-    expect(screen.getByTestId('test-counter').textContent).toBe('1 din 10');
+    expect(screen.getByTestId('focus-step').textContent).toBe('1 din 10');
     expect(option('Varianta A')).toHaveProperty('checked', true);
 
     await user.click(screen.getByTestId('test-next'));
-    expect(screen.getByTestId('test-counter').textContent).toBe('2 din 10');
+    expect(screen.getByTestId('focus-step').textContent).toBe('2 din 10');
     await waitFor(() => expect(answerPortalTestAttempt).toHaveBeenCalledTimes(2));
   });
 
@@ -503,15 +505,15 @@ describe('the sitting', () => {
         })
     );
     const user = await openSitting();
-    expect(screen.getByTestId('test-counter').textContent).toBe('9 din 10');
+    expect(screen.getByTestId('focus-step').textContent).toBe('9 din 10');
 
     await user.click(option('Varianta A'));
     await user.click(screen.getByTestId('test-next'));
-    expect(screen.getByTestId('test-counter').textContent).toBe('10 din 10');
+    expect(screen.getByTestId('focus-step').textContent).toBe('10 din 10');
 
     await user.click(screen.getByTestId('test-back'));
     await user.click(screen.getByTestId('test-back'));
-    expect(screen.getByTestId('test-counter').textContent).toBe('8 din 10');
+    expect(screen.getByTestId('focus-step').textContent).toBe('8 din 10');
     await user.click(option('Varianta A'));
     expect(option('Varianta A')).toHaveProperty('checked', false);
 
@@ -519,21 +521,21 @@ describe('the sitting', () => {
       rejectQ9();
     });
     expect(await screen.findByTestId('test-sitting-error')).toBeTruthy();
-    expect(screen.getByTestId('test-counter').textContent).toBe('9 din 10');
+    expect(screen.getByTestId('focus-step').textContent).toBe('9 din 10');
 
     await user.click(screen.getByTestId('test-next'));
-    expect(screen.getByTestId('test-counter').textContent).toBe('10 din 10');
+    expect(screen.getByTestId('focus-step').textContent).toBe('10 din 10');
     await user.click(option('Varianta C'));
     await user.click(screen.getByTestId('test-submit'));
 
     expect(finishPortalTestAttempt).not.toHaveBeenCalled();
-    expect(screen.getByTestId('test-counter').textContent).toBe('8 din 10');
+    expect(screen.getByTestId('focus-step').textContent).toBe('8 din 10');
     expect(option('Varianta A')).toHaveProperty('checked', false);
 
     await user.click(option('Varianta B'));
     await user.click(screen.getByTestId('test-next'));
     await user.click(screen.getByTestId('test-next'));
-    expect(screen.getByTestId('test-counter').textContent).toBe('10 din 10');
+    expect(screen.getByTestId('focus-step').textContent).toBe('10 din 10');
     await user.click(option('Varianta B'));
     await user.click(screen.getByTestId('test-submit'));
 
@@ -595,13 +597,13 @@ describe('the sitting', () => {
     vi.mocked(answerPortalTestAttempt).mockRejectedValueOnce(new TypeError('Failed to fetch'));
     const user = await openSitting();
     await user.click(screen.getByTestId('test-back'));
-    expect(screen.getByTestId('test-counter').textContent).toBe('9 din 10');
+    expect(screen.getByTestId('focus-step').textContent).toBe('9 din 10');
 
     await user.click(option('Varianta A'));
     await user.click(option('Varianta B'));
     await user.click(screen.getByTestId('test-next'));
     expect(await screen.findByTestId('test-sitting-error')).toBeTruthy();
-    expect(screen.getByTestId('test-counter').textContent).toBe('9 din 10');
+    expect(screen.getByTestId('focus-step').textContent).toBe('9 din 10');
 
     await user.click(option('Varianta B'));
     await user.click(option('Varianta A'));
@@ -649,7 +651,7 @@ describe('the sitting', () => {
     for (let step = 0; step < 9; step += 1) {
       await user.click(screen.getByTestId('test-back'));
     }
-    expect(screen.getByTestId('test-counter').textContent).toBe('1 din 10');
+    expect(screen.getByTestId('focus-step').textContent).toBe('1 din 10');
 
     await user.click(option('Varianta A'));
     await user.click(option('Varianta B'));
@@ -737,7 +739,7 @@ describe('the sitting', () => {
     await screen.findByTestId('test-sitting');
 
     await user.click(screen.getByTestId('test-back'));
-    expect(screen.getByTestId('test-counter').textContent).toBe('9 din 10');
+    expect(screen.getByTestId('focus-step').textContent).toBe('9 din 10');
 
     await user.click(option('Varianta A'));
     await user.click(option('Varianta B'));
@@ -761,7 +763,7 @@ describe('the sitting', () => {
 
     await user.click(screen.getByTestId('test-start'));
     await screen.findByTestId('test-sitting');
-    expect(screen.getByTestId('test-counter').textContent).toBe('9 din 10');
+    expect(screen.getByTestId('focus-step').textContent).toBe('9 din 10');
     expect((await screen.findByTestId('test-sitting-error')).textContent).toContain(
       'Nu am putut salva răspunsul'
     );
@@ -801,7 +803,7 @@ describe('the sitting', () => {
 
     await user.click(option('Varianta A'));
     await user.click(screen.getByTestId('test-next'));
-    expect(screen.getByTestId('test-counter').textContent).toBe('2 din 10');
+    expect(screen.getByTestId('focus-step').textContent).toBe('2 din 10');
 
     await user.click(screen.getByTestId('test-back'));
     await user.click(screen.getByTestId('test-back'));
@@ -816,7 +818,7 @@ describe('the sitting', () => {
 
     await screen.findByTestId('test-sitting');
     expect(startPortalTestAttempt).toHaveBeenCalledTimes(2);
-    expect(screen.getByTestId('test-counter').textContent).toBe('2 din 10');
+    expect(screen.getByTestId('focus-step').textContent).toBe('2 din 10');
 
     await user.click(screen.getByTestId('test-back'));
     expect(option('Varianta A')).toHaveProperty('checked', true);
@@ -832,13 +834,13 @@ describe('the sitting', () => {
       attempt: attempt(firstAttempt.id, 10),
     });
     const user = await openSitting();
-    expect(screen.getByTestId('test-counter').textContent).toBe('10 din 10');
+    expect(screen.getByTestId('focus-step').textContent).toBe('10 din 10');
 
     await user.click(screen.getByTestId('test-back'));
-    expect(screen.getByTestId('test-counter').textContent).toBe('9 din 10');
+    expect(screen.getByTestId('focus-step').textContent).toBe('9 din 10');
 
     await user.dblClick(screen.getByTestId('test-next'));
-    expect(screen.getByTestId('test-counter').textContent).toBe('10 din 10');
+    expect(screen.getByTestId('focus-step').textContent).toBe('10 din 10');
     expect(finishPortalTestAttempt).not.toHaveBeenCalled();
   });
 
@@ -847,7 +849,7 @@ describe('the sitting', () => {
       attempt: attempt(firstAttempt.id, 9),
     });
     const user = await openSitting();
-    expect(screen.getByTestId('test-counter').textContent).toBe('10 din 10');
+    expect(screen.getByTestId('focus-step').textContent).toBe('10 din 10');
     expect(screen.queryByTestId('test-next')).toBeNull();
 
     await user.click(option('Varianta C'));
@@ -867,21 +869,13 @@ describe('the sitting', () => {
     );
     const result = await screen.findByTestId('test-result');
     expect(result.dataset.passed).toBe('true');
-    expect(document.activeElement).toBe(result);
-    expect(within(result).getByRole('heading', { level: 1 }).textContent).toBe(
-      'Ai promovat testul'
-    );
+    const heading = within(result).getByRole('heading', { level: 1 });
+    expect(heading.textContent).toBe('Ai promovat testul');
+    expect(document.activeElement).toBe(heading);
     expect(
       screen.getByTestId('test-score').closest('[data-no-replay].ph-no-capture')
     ).not.toBeNull();
-    expect(screen.getByTestId('test-score').textContent).toBe('7 din 10 răspunsuri corecte');
-    expect(screen.getByTestId('test-result-trainings').getAttribute('href')).toBe('/instruiri');
-    expect(screen.getByTestId('test-result-sheet').textContent).toBe(
-      'Fișa de test, cu întrebările și răspunsurile tale, așteaptă semnătura ta la Semnături.'
-    );
-    expect(
-      within(screen.getByTestId('test-result-sheet')).getByRole('link').getAttribute('href')
-    ).toBe('/semneaza');
+    expect(screen.getByTestId('test-score').textContent).toBe('7 din 10 răspunsuri corecte.');
   });
 });
 
@@ -900,7 +894,7 @@ describe('an outdated portal during the sitting', () => {
       throw outdated();
     });
     const user = await openSitting();
-    expect(screen.getByTestId('test-counter').textContent).toBe('4 din 10');
+    expect(screen.getByTestId('focus-step').textContent).toBe('4 din 10');
 
     await user.click(option('Varianta B'));
     await user.click(screen.getByTestId('test-next'));
@@ -926,6 +920,107 @@ describe('an outdated portal during the sitting', () => {
       'Toate răspunsurile sunt salvate. După reîncărcare trimite testul din nou.'
     );
     expect(screen.queryByTestId('test-sitting-error')).toBeNull();
+  });
+});
+
+describe('the sheet of a passed test', () => {
+  const toSign = testResult({ domain: 'ssm', trainee: 'pending' });
+
+  async function passWith(result: ReturnType<typeof testResult> | null, refreshing = false) {
+    vi.mocked(startPortalTestAttempt).mockResolvedValue({ attempt: attempt(firstAttempt.id, 9) });
+    vi.mocked(finishPortalTestAttempt).mockImplementationOnce(async () => {
+      mockQuery(
+        useGetPortalTests,
+        portalTests({
+          ssm: { status: testStatus({ state: 'passed' }), results: result ? [result] : [] },
+        })
+      );
+      if (refreshing) {
+        vi.mocked(useGetPortalTests).mockReturnValue({
+          ...vi.mocked(useGetPortalTests)(participantId),
+          isFetching: true,
+        } as never);
+      }
+      return outcome();
+    });
+    const user = await openSitting();
+    await user.click(option('Varianta A'));
+    await user.click(screen.getByTestId('test-submit'));
+    await screen.findByTestId('test-result');
+    return user;
+  }
+
+  it('is not offered while the results are still being asked for', async () => {
+    await passWith(null, true);
+    expect(screen.getByTestId('test-result-loading')).toHaveProperty('disabled', true);
+    expect(screen.queryByTestId('test-result-sign')).toBeNull();
+    expect(screen.getByTestId('test-result-later').getAttribute('href')).toBe('/');
+  });
+
+  it('is left to Documente when the results could not be asked for again', async () => {
+    await passWith(null);
+    expect(screen.queryByTestId('test-result-sign')).toBeNull();
+    expect(screen.getByTestId('test-result-documents').getAttribute('href')).toBe('/documente');
+  });
+
+  it('is signed by hand when the worker has no request for it', async () => {
+    await passWith(testResult({ domain: 'ssm', trainee: 'unassigned' }));
+    expect(screen.getByTestId('test-result').textContent).toContain(
+      'Fișa de test o semnezi pe hârtie.'
+    );
+    expect(screen.getByTestId('test-result-sheet')).toBeTruthy();
+    expect(screen.queryByTestId('test-result-sign')).toBeNull();
+    expect(screen.getByTestId('test-result-home').getAttribute('href')).toBe('/');
+  });
+
+  it('refreshes the list of workers an administrator who is also a worker sees', async () => {
+    const invalidateSpy = vi.spyOn(QueryClient.prototype, 'invalidateQueries');
+    await passWith(toSign);
+    expect(invalidateSpy).toHaveBeenCalledWith({
+      queryKey: [`/portal/participants/${participantId}/employees`],
+    });
+    invalidateSpy.mockRestore();
+  });
+
+  it('opens from a real link before it is signed', async () => {
+    await passWith(toSign);
+    expect(screen.getByTestId('test-result').textContent).toContain(
+      'Mai e un pas: semnezi fișa de test.'
+    );
+    const row = await screen.findByRole('link', { name: /Întrebările și răspunsurile tale/ });
+    expect(row.getAttribute('target')).toBe('_blank');
+    expect(getPortalTestSheetLink).toHaveBeenCalledWith(
+      participantId,
+      toSign.id,
+      expect.anything()
+    );
+  });
+
+  it('is not asked to be signed when the pass could not draw it up', async () => {
+    await passWith(testResult({ domain: 'ssm', trainee: 'unassigned', available: false }));
+    const result = screen.getByTestId('test-result');
+    expect(result.textContent).toContain('Fișa de test nu e gata încă.');
+    expect(screen.queryByTestId('test-result-sign')).toBeNull();
+    expect(screen.getByTestId('test-result-documents').getAttribute('href')).toBe('/documente');
+  });
+
+  it('is signed without coming back to the finished test on the way out', async () => {
+    const user = userEvent.setup();
+    const runtime = mountPortal(signedIn());
+    vi.mocked(startPortalTestAttempt).mockResolvedValue({ attempt: attempt(firstAttempt.id, 9) });
+    await user.click(await screen.findByTestId('home-test'));
+    await user.click(await screen.findByTestId('test-start'));
+    mockQuery(
+      useGetPortalTests,
+      portalTests({ ssm: { status: testStatus({ state: 'passed' }), results: [toSign] } })
+    );
+    await user.click(await screen.findByRole('checkbox', { name: 'Varianta A' }));
+    await user.click(screen.getByTestId('test-submit'));
+    await user.click(await screen.findByTestId('test-result-sign'));
+    await screen.findByTestId('signing-page');
+    await user.click(screen.getByTestId('focus-close'));
+    await screen.findByTestId('home-todo');
+    expect(runtime.router.state.location.pathname).toBe('/');
   });
 });
 
@@ -965,7 +1060,7 @@ describe('the result', () => {
     expect(
       screen.getByTestId('test-score').closest('[data-no-replay].ph-no-capture')
     ).not.toBeNull();
-    expect(screen.getByTestId('test-score').textContent).toBe('5 din 10 răspunsuri corecte');
+    expect(screen.getByTestId('test-score').textContent).toBe('5 din 10 răspunsuri corecte.');
     const mistakes = screen.getAllByTestId('test-mistake');
     expect(mistakes).toHaveLength(2);
     expect(mistakes[0]!.textContent).toContain('Întrebarea 2');
@@ -987,7 +1082,7 @@ describe('the result', () => {
     await user.click(screen.getByTestId('test-retake'));
 
     expect(await screen.findByTestId('test-sitting')).toBeTruthy();
-    expect(screen.getByTestId('test-counter').textContent).toBe('1 din 10');
+    expect(screen.getByTestId('focus-step').textContent).toBe('1 din 10');
     expect(screen.getByTestId('test-question').textContent).toContain('Altă întrebare 1');
     expect(startPortalTestAttempt).toHaveBeenCalledTimes(2);
   });

@@ -47,9 +47,18 @@ msgstr "{0, plural, one {One employee with overdue training} other {# employees 
 msgid "{0, plural, one {Un lucrător cu instruirea scadentă} few {# lucrători cu instruirea scadentă} other {# de lucrători cu instruirea scadentă}}"
 msgstr "{0, plural, one {One employee with training due} other {# employees with training due}}"
 
+#. placeholder {0}: progress.at
+#. placeholder {1}: progress.of
+#: src/features/tests/test-page.tsx
+msgid "{0} din {1}"
+msgstr "{0} of {1}"
+
+#. placeholder {0}: outcome.score
 #. placeholder {0}: testSheet.score
+#. placeholder {1}: outcome.total
 #. placeholder {1}: testSheet.total
 #: src/features/signing/signing-item-view.tsx
+#: src/features/tests/test-result.tsx
 msgid "{0} din {1} răspunsuri corecte."
 msgstr "{0} of {1} answers correct."
 
@@ -72,10 +81,6 @@ msgstr "{0}: the addendum"
 #: src/features/home/todo-panel.tsx
 msgid "{agreements, plural, one {un act adițional} few {# acte adiționale} other {# de acte adiționale}}"
 msgstr "{agreements, plural, one {an addendum} other {# addenda}}"
-
-#: src/features/tests/test-result.tsx
-msgid "{correct} din {total} răspunsuri corecte"
-msgstr "{correct} of {total} answers correct"
 
 #: src/app/todo-count.tsx
 msgid "{count, plural, one {, un lucru de făcut} few {, # lucruri de făcut} other {, # de lucruri de făcut}}"
@@ -144,10 +149,6 @@ msgstr "{phase}, {domain}"
 #: src/features/training/training-records-list.tsx
 msgid "{phase}, admis la lucru"
 msgstr "{phase}, cleared to work"
-
-#: src/features/tests/test-sitting.tsx
-msgid "{position} din {total}"
-msgstr "{position} of {total}"
 
 #: src/features/home/home-page.tsx
 msgid "{position} și administrator în portal la {firm}"
@@ -689,7 +690,7 @@ msgstr "What we told you the first time you signed in to the portal."
 msgid "Ce trebuie corectat"
 msgstr "What needs correcting"
 
-#: src/features/tests/study-card.tsx
+#: src/features/tests/test-page.tsx
 msgid "Ce trebuie să știi"
 msgstr "What you need to know"
 
@@ -726,10 +727,6 @@ msgstr "Something on the list no longer waits for your signature. We updated the
 #: src/features/work-accidents/statement-form.tsx
 msgid "Ceva nu e corect?"
 msgstr "Something not right?"
-
-#: src/features/tests/test-page.tsx
-msgid "Citește ce trebuie să știi, apoi răspunde la întrebări, câte una pe ecran."
-msgstr "Read what you need to know, then answer the questions, one per screen."
 
 #: src/features/work-accidents/statement-id-photo.tsx
 msgid "Citirea nu este disponibilă. Completează datele de mână."
@@ -1048,7 +1045,6 @@ msgstr "Download all"
 
 #: src/features/signing/agreement-pdf-button.tsx
 #: src/features/signing/agreement-section.tsx
-#: src/features/tests/study-card.tsx
 #: src/features/training/training-sheets.tsx
 msgid "Deschide PDF"
 msgstr "Open PDF"
@@ -1203,6 +1199,10 @@ msgstr "Sheet {sequence} (continued)"
 msgid "Fișa 1"
 msgstr "Sheet 1"
 
+#: src/features/tests/test-result.tsx
+msgid "Fișa de test"
+msgstr "Test sheet"
+
 #: src/lib/labels.ts
 msgid "Fișa de test anual SU"
 msgstr "Annual SU test sheet"
@@ -1215,13 +1215,17 @@ msgstr "SSM hiring test sheet"
 msgid "Fișa de test la angajare SU"
 msgstr "SU hiring test sheet"
 
+#: src/features/tests/test-result.tsx
+msgid "Fișa de test nu e gata încă. O găsești la Documente."
+msgstr "The test sheet is not ready yet. You will find it under Documents."
+
 #: src/features/tests/use-test-sheet-opening.ts
 msgid "Fișa de test nu este gata încă. Încearcă din nou peste câteva minute."
 msgstr "The test sheet is not ready yet. Try again in a few minutes."
 
 #: src/features/tests/test-result.tsx
-msgid "Fișa de test, cu întrebările și răspunsurile tale, așteaptă semnătura ta la <0>Semnături</0>."
-msgstr "The test sheet, with your questions and answers, awaits your signature under <0>Signatures</0>."
+msgid "Fișa de test o semnezi pe hârtie."
+msgstr "You sign the test sheet on paper."
 
 #: src/features/signing/signing-messages.ts
 msgid "Fișa era folosită chiar atunci de altă semnătură. Încearcă din nou peste un minut."
@@ -1336,6 +1340,7 @@ msgid "Înapoi"
 msgstr "Back"
 
 #: src/features/signing/signing-page.tsx
+#: src/features/tests/test-result.tsx
 msgid "Înapoi la Acasă"
 msgstr "Back to Home"
 
@@ -1349,7 +1354,6 @@ msgstr "Back to My account"
 msgid "Înapoi la declarație"
 msgstr "Back to the statement"
 
-#: src/features/tests/test-result.tsx
 #: src/features/training/training-record-page.tsx
 msgid "Înapoi la Instruiri"
 msgstr "Back to Training"
@@ -1456,7 +1460,6 @@ msgstr "Your training"
 
 #: src/app/places.ts
 #: src/features/employees/employee-page.tsx
-#: src/features/tests/test-page.tsx
 #: src/features/training/training-page.tsx
 msgid "Instruiri"
 msgstr "Training"
@@ -1485,6 +1488,14 @@ msgstr "Enter the portal"
 #: src/features/tests/test-result.tsx
 msgid "Întrebarea {number}"
 msgstr "Question {number}"
+
+#: src/features/tests/test-result.tsx
+msgid "Întrebările și răspunsurile sunt amestecate din nou la fiecare încercare."
+msgstr "The questions and answers are shuffled again on every attempt."
+
+#: src/features/tests/test-result.tsx
+msgid "Întrebările și răspunsurile tale"
+msgstr "The questions and your answers"
 
 #: src/features/account/account-page.tsx
 msgid "Intri cu"
@@ -1603,6 +1614,10 @@ msgstr "Still to do"
 msgid "Mai e ceva de completat înainte de semnare."
 msgstr "Something still needs filling in before you sign."
 
+#: src/features/tests/test-result.tsx
+msgid "Mai e un pas: semnezi fișa de test."
+msgstr "One more step: sign the test sheet."
+
 #: src/features/participation/privacy-notice.tsx
 msgid "Mai multe despre cum sunt păstrate și protejate datele găsești în <0>politica de confidențialitate</0>."
 msgstr "You can read more about how the data is kept and protected in the <0>privacy policy</0>."
@@ -1614,6 +1629,10 @@ msgstr "Read more in the <0>privacy policy</0>."
 #: src/features/training/training-material.tsx
 msgid "Mai puțin"
 msgstr "Less"
+
+#: src/features/tests/test-result.tsx
+msgid "Mai târziu"
+msgstr "Later"
 
 #: src/features/work-accidents/statement-form.tsx
 msgid "Mama, prenumele"
@@ -1638,8 +1657,8 @@ msgid "Material necompletat pe fișă"
 msgstr "Material not filled in on the sheet"
 
 #: src/features/tests/study-card.tsx
-msgid "Materialul complet, emis pe {issuedOn}."
-msgstr "The full material, issued on {issuedOn}."
+msgid "Materialul complet, PDF"
+msgstr "The full material, PDF"
 
 #: src/features/tests/study-card.tsx
 msgid "Materialul de instruire nu este emis încă; îl găsești aici după ce îl emite specialistul."
@@ -1648,6 +1667,10 @@ msgstr "The training material is not issued yet; you will find it here once the 
 #: src/app/portal-menu.tsx
 msgid "Meniu"
 msgstr "Menu"
+
+#: src/features/tests/test-result.tsx
+msgid "Mergi la Documente"
+msgstr "Go to Documents"
 
 #: src/routes/__root.tsx
 msgid "Mergi la pagina principală"
@@ -1733,6 +1756,10 @@ msgstr "Has not signed yet"
 #: src/features/signing/signing-page.tsx
 msgid "Nu ai bifat nimic."
 msgstr "You have not ticked anything."
+
+#: src/features/tests/study-card.tsx
+msgid "Nu ai de susținut testul acum. Când va fi nevoie, apare pe Acasă."
+msgstr "You have no test to take now. When you need to, it appears on Home."
 
 #: src/features/tests/test-result.tsx
 msgid "Nu ai promovat de data aceasta"
@@ -1852,6 +1879,10 @@ msgstr "We cannot send you the code now."
 #: src/features/signing/sms-refusal-notice.tsx
 msgid "Nu îți putem trimite un cod nou acum."
 msgstr "We cannot send you a new code now."
+
+#: src/features/tests/test-page.tsx
+msgid "Nu mai ai de susținut testul."
+msgstr "You no longer have to take the test."
 
 #: src/features/signing/signing-messages.ts
 msgid "Nu mai așteaptă semnătura ta: a fost semnat, anulat sau modificat între timp."
@@ -2135,10 +2166,6 @@ msgid "Recitește ce trebuie să știi"
 msgstr "Reread what you need to know"
 
 #: src/features/tests/test-result.tsx
-msgid "Recitește întrebările de mai jos și reia testul. Întrebările și ordinea răspunsurilor se schimbă la fiecare încercare."
-msgstr "Read the questions below again and retake the test. The questions and the order of the answers change with every attempt."
-
-#: src/features/tests/test-result.tsx
 msgid "Reia testul"
 msgstr "Retake the test"
 
@@ -2166,10 +2193,6 @@ msgstr "Return to work after a work accident"
 #: src/lib/labels.ts
 msgid "Reprezentantul lucrătorilor"
 msgstr "Workers' representative"
-
-#: src/features/tests/test-result.tsx
-msgid "Rezultatul este înregistrat și apare în fișa ta individuală."
-msgstr "The result is recorded and appears on your individual sheet."
 
 #: src/features/my-data/employee-facts.ts
 msgid "Rh negativ"
@@ -2292,6 +2315,7 @@ msgstr "Drawn up after the first {label} training."
 msgid "Se pregătește documentul…"
 msgstr "Preparing the document…"
 
+#: src/features/tests/test-result.tsx
 #: src/features/tests/use-test-sheet-opening.ts
 #: src/features/training/use-sheet-actions.ts
 msgid "Se pregătește fișa…"
@@ -2427,6 +2451,10 @@ msgstr "Sign with an SMS code"
 #: src/features/work-accidents/statement-page.tsx
 msgid "Semnează declarația"
 msgstr "Sign the statement"
+
+#: src/features/tests/test-result.tsx
+msgid "Semnează fișa de test"
+msgstr "Sign the test sheet"
 
 #: src/features/training/training-record-page.tsx
 msgid "Semnează instruirea"
@@ -2613,14 +2641,6 @@ msgstr "SU hiring test"
 msgid "Testul nu are explicații pe scurt."
 msgstr "This test has no short explanations."
 
-#: src/features/tests/study-card.tsx
-msgid "Testul nu te așteaptă acum. Când va fi de susținut, apare pe Acasă."
-msgstr "This test is not waiting for you now. When it is due, it appears on Home."
-
-#: src/features/tests/test-page.tsx
-msgid "Testul nu te mai așteaptă."
-msgstr "This test is no longer waiting for you."
-
 #: src/features/reload/reload-dialog.tsx
 msgid "Testul rămâne deschis. După reîncărcare vei bifa din nou răspunsul la întrebarea {current}."
 msgstr "The test stays open. After reloading, tick your answer to question {current} again."
@@ -2774,5 +2794,5 @@ msgid "Zece întrebări, fără grabă"
 msgstr "Ten questions, no rush"
 
 #: src/features/tests/study-card.tsx
-msgid "Zece întrebări, fără limită de timp. Promovezi cu cel puțin {passScore} răspunsuri corecte și poți relua testul oricând."
-msgstr "Ten questions, no time limit. You pass with at least {passScore} correct answers, and you can take the test again at any time."
+msgid "Zece întrebări. Promovezi cu cel puțin {passScore} răspunsuri corecte și poți relua oricând."
+msgstr "Ten questions. You pass with at least {passScore} correct answers and can retake it at any time."

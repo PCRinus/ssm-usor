@@ -115,7 +115,7 @@ the end of the content. The cross goes back to where the person came from in the
 _Acasă_ when the page was opened from outside; a link from one such page to another replaces it in
 the history, so the cross never leads back into a finished one. When the step changes the page
 scrolls up and its heading takes focus, unless the step opens with a field that already has it.
-Signing (`/semneaza`) is one of them.
+Signing (`/semneaza`) and the knowledge test (`/instruiri/test/$domain/$test`) are such pages.
 
 **Signing** (`src/features/signing/signing-page.tsx`) has three steps: what to sign, the code, and
 the result. Each document has _Vezi_: the addendum and the person's own test sheet open as PDFs, a
@@ -166,9 +166,9 @@ The tests of [ADR 024](architecture/adr-024-knowledge-tests.md) live in `src/fea
 _Acasă_ lists an awaiting test (`TodoPanel`), _Instruiri_ shows it under _De făcut_ and the results
 in the history, and the client administrator's _Angajați_ shows the two test states beside the
 training states. An `unverified` state, a hiring test from paper that could not be verified, shows
-nothing, since nothing awaits ([ADR 032](architecture/adr-032-employees-imported-from-training-sheets.md)). The test page sits under _Instruiri_, with no place of its own, and keeps its
-three screens in local state: the study card, the sitting (one question a screen, every option a
-checkbox since several may be correct, `Continuă` advancing at once while saving answers in order
+nothing, since nothing awaits ([ADR 032](architecture/adr-032-employees-imported-from-training-sheets.md)). The test page is a page with one thing to do, and keeps its
+three screens in local state: the study card with the way to the full material, the sitting (one
+question a screen, which is the heading, with „3 din 10” in the header; every option a checkbox since several may be correct, `Continuă` advancing at once while saving answers in order
 in the background, jumping back to retry any answer whose save fails, and `Trimite testul`
 verifying every answer and draining pending saves before finishing) and the
 result, from which a failed attempt is retaken at once.
@@ -178,8 +178,9 @@ to the stored PDF (`GET …/tests/results/{id}/sheet/link`, fetched anew when a 
 signature stores a new version); a sheet the pass could not draw up opens from `GET
 …/tests/results/{id}/sheet` in a tab opened before the request, which draws it up
 (`useTestSheetOpening`). While the trainee's slot is `pending` the row says _De semnat_, and on
-_Instruiri_ opens `/semneaza` instead; the result
-screen of a pass points to Semnături. A paper result has no sheet. Its request is listed and signed
+_Instruiri_ opens `/semneaza` instead. The result
+screen of a pass shows the sheet with the button that signs it; when the pass could not draw it up
+yet, the screen says so and points to _Documente_. A paper result has no sheet. Its request is listed and signed
 with the records' (`SigningItemText`, the signing screen, the client administrator's pending list),
 named through Lingui from `testSheet` rather than the API's Romanian `label`, with the examiner as a
 slot of its own.
