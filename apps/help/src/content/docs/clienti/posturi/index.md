@@ -84,7 +84,7 @@ O altă funcție în contract sau o altă adresă nu cere singură un post nou (
 ### Cum împarți sau unești posturi
 
 1. Dacă postul potrivit nu există, apasă **Adaugă un post**.
-2. Pe pagina lui, apasă **Copiază de la alt post** la echipament, la instrucțiuni și la fișa pentru medicina muncii. Dacă pe pagina lui scrie că nu necesită echipament, apasă întâi **Reia decizia**. Dacă nici postul vechi nu avea, apasă **Postul nu necesită echipament**. Dacă fișa pentru medicina muncii este începută, butonul este **Completează din nou…**.
+2. Pe pagina lui, apasă **Copiază de la alt post** la echipament, la instrucțiuni și la fișa pentru medicina muncii. Dacă postul vechi nu necesită echipament, nu ai ce copia: apasă **Postul nu necesită echipament**. Dacă postul nou este marcat așa, dar are nevoie de echipament, apasă întâi **Reia decizia**. Dacă fișa pentru medicina muncii este începută, butonul este **Completează din nou…**.
 3. Apasă **Începe evaluarea** sau **Deschide fișa**, apoi **Copiază de la altă fișă**. Factorii copiați se adaugă la cei existenți. Adaptează tot ce ai copiat.
 4. Pe pagina fiecărui lucrător mutat, apasă [**Schimbă postul…**](/clienti/angajati/adaugare-si-editare/#schimbarea-postului).
 5. Dacă postul vechi nu mai este folosit, [șterge-l](#ștergerea-unui-post).
@@ -96,7 +96,7 @@ Categoria decide intervalul instruirii și cine apare ca instructor în document
 
 - **Intervalul** vine din programul de instruire al clientului (vezi [Intervalul de instruire](/clienti/angajati/instruire/#intervalul-de-instruire)).
 - **În tematica SSM (4.1)**, la **Personal de execuție** instruiesc conducătorii locurilor de muncă. La **Tehnico-administrativ și conducători de locuri de muncă** instruiește specialistul care generează documentul.
-- **În documentele SU**, posturile apar grupate pe categorii în 1.2, 3.1, 3.2 și 7.2. În tematica 3.1 apar conducătorii locurilor de muncă și, în locul specialistului, cadrul tehnic PSI.
+- **În documentele SU**, posturile apar grupate pe categorii în 1.2, 3.1, 3.2 și 7.2. În tematica 3.1, instruirea periodică pentru **Tehnico-administrativ și conducători de locuri de muncă** o face cadrul tehnic PSI. La **Personal de execuție** apar și conducătorii locurilor de muncă.
 
 Un conducător al locului de muncă nu se instruiește singur. Dacă este singurul lucrător de pe un post de execuție, în 4.1 apar ceilalți conducători. Dacă nu există alții, apare reprezentantul legal, apoi specialistul.
 
@@ -114,7 +114,7 @@ Intervalul ales la **Interval de instruire** este valabil doar pentru SSM. Apare
 
 ## Modificarea unui post
 
-Modificările ajung doar în documentele generate după ele. Ciornele afectate primesc starea **Date modificate**, dar documentele emise nu o primesc. Instrucțiunile proprii și tematica emise primesc **Instrucțiuni actualizate** numai când se schimbă lista instrucțiunilor din toate posturile. Dacă doar muți instrucțiuni între posturi, generează din nou tematica.
+Modificările ajung doar în documentele generate după ele. Ciornele afectate primesc starea **Date modificate**, dar documentele emise nu o primesc. După o modificare a posturilor, instrucțiunile proprii și tematica emise primesc **Instrucțiuni actualizate** numai dacă se schimbă lista instrucțiunilor din toate posturile. Dacă doar muți instrucțiuni între posturi, aplicația nu marchează documentele emise. Generează din nou tematica (4.1 SSM, 3.1 SU) și documentul 13 SSM.
 
 Generează din nou documentele emise afectate, apoi emite ciornele noi (vezi [Când documentul trebuie actualizat](/clienti/documente-ssm/#când-documentul-trebuie-actualizat)).
 
