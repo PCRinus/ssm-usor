@@ -1,6 +1,6 @@
 ---
 title: Abilitările
-description: Ce scrii din certificatul de abilitare SSM, când îl reînnoiești și unde apar cadrul tehnic PSI, evaluatorul de riscuri și conducătorul serviciului extern.
+description: Ce scrii din certificatul de abilitare SSM, când îl reînnoiești și ce completezi despre cadrul tehnic PSI, evaluatorul de riscuri și conducătorul serviciului extern.
 topics:
   - id: organizatie.certificat-abilitare
     heading: Certificatul de abilitare SSM
@@ -66,12 +66,12 @@ Numele apare în contract și în cele mai multe documente SU. Certificatul apar
 
 La **Autorizație ISU**, scrie numărul, data și inspectoratul care a emis autorizația firmei tale. Apare doar în decizia 1.5, care te numește atunci persoană juridică autorizată. Documentația SU se generează și fără autorizație, iar aplicația nu verifică dacă o ai.
 
-Un operator economic sau o instituție publică care nu este obligată să angajeze cadru tehnic are două variante (Legea 307/2006, art. 12 alin. (3) și art. 12² alin. (1)):
+O instituție publică sau un operator economic care nu este obligat să angajeze cadru tehnic are două variante (Legea 307/2006, art. 12 alin. (3) și art. 12² alin. (1)):
 
-- desemnează un angajat propriu;
+- desemnează un angajat propriu, care are și atribuții de apărare împotriva incendiilor;
 - încheie contract cu o persoană fizică sau juridică autorizată de inspectoratul pentru situații de urgență.
 
-Dacă la 13 martie 2026 aveai deja un astfel de contract, trebuie să te autorizezi în cel mult 12 luni de la intrarea în vigoare a metodologiei de autorizare (OUG 17/2026, art. VIII alin. (2)).
+Dacă la 13 martie 2026 aveai deja contracte prin care îndeplinești atribuții de cadru tehnic, trebuie să te autorizezi în cel mult 12 luni de la intrarea în vigoare a metodologiei de autorizare (OUG 17/2026, art. VIII alin. (2)).
 
 ## Evaluatorul de riscuri
 

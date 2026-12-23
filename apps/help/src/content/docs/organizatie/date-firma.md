@@ -20,6 +20,7 @@ sources:
   - apps/api/src/modules/documents/site-sheet.ts
   - apps/api/src/modules/service-contracts/facts.ts
   - apps/api/src/modules/service-contracts/context.ts
+  - apps/api/src/modules/work-accidents/documents.ts
   - apps/api/src/modules/work-accidents/fiam.ts
   - apps/api/src/modules/billing/store.ts
   - apps/portal/src/features/my-data/provider-box.tsx
@@ -57,7 +58,7 @@ Scrie numărul la care te pot suna clienții și lucrătorii lor. Apare în cont
 
 Documentele emise, contractele emise și facturile primite rămân cu datele vechi. Aplicația nu le marchează.
 
-Ciornele din documentația SSM și SU pe care apare valoarea schimbată primesc starea **Date modificate**, la toți clienții. Documentele din dosarul unui accident de muncă nu o primesc: generează-le din nou. Ciorna unui contract, și la oferte, o primește numai dacă sunt completate toate datele cerute la generare. Pentru ciorne și pentru documentele emise, vezi [Stările unui document](/clienti/documente-ssm/#stările-unui-document).
+Ciornele din documentația SSM și SU pe care apare valoarea schimbată primesc starea **Date modificate**, la toți clienții. Ciornele din dosarul unui accident de muncă nu o primesc. Cât timp dosarul nu este încheiat, generează-le din nou. Ciorna unui contract, și la oferte, o primește numai dacă sunt completate toate datele cerute la generare. Pentru ciorne și pentru documentele emise, vezi [Stările unui document](/clienti/documente-ssm/#stările-unui-document).
 
 Dacă se schimbă denumirea, forma juridică sau sediul social, trebuie reînnoit și certificatul de abilitare (vezi [Când reînnoiești certificatul](/organizatie/abilitari/#când-reînnoiești-certificatul)).
 
