@@ -1,7 +1,7 @@
 ---
 title: 'Documente SSM și PSI 2027: ce refaci la început de an'
 description: 'Raport anual SSM, tematică, grafic și test PSI: ce pregătești pentru 2027, ce depinde de numărul de salariați și ce documente rămân valabile.'
-lede: Refaci mai puțin decât pare. Tematica, graficul și testul PSI sunt pentru toți, iar rapoartele anuale depind de câți oameni ai.
+lede: Afli ce documente PSI pregătești indiferent de mărimea firmei, ce rapoarte depind de numărul de salariați și ce rămâne valabil în dosar.
 topic: ssm
 published: 2026-12-23
 sources:
@@ -156,7 +156,7 @@ Uită-te și în planul de prevenire și protecție la coloana cu termenul de re
 2. Aprobă tematica și graficul de instruire PSI pentru 2027, cu zile concrete.
 3. Caută în fișe data ultimei instruiri SSM și rezultatul ultimului test PSI.
 4. Dacă ai CSSM, stabilește data primei ședințe și scrie raportul anual.
-5. Cere raportul PSI semestrial și, dacă ai cel puțin 10 salariați, cere-l și pe cel anual.
+5. Cere raportul PSI semestrial și, dacă ai cel puțin 10 salariați, și pe cel anual.
 
 Dacă ai un serviciu extern, trimite-i lista de la primul punct înainte să accepți o ofertă de refacere a dosarului.
 
