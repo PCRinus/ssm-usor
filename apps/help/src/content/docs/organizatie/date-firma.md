@@ -62,4 +62,4 @@ Ciornele din documentația SSM și SU pe care apare valoarea schimbată primesc 
 
 Dacă se schimbă denumirea, forma juridică sau sediul social, trebuie reînnoit și certificatul de abilitare (vezi [Când reînnoiești certificatul](/organizatie/abilitari/#când-reînnoiești-certificatul)).
 
-Numele organizației, ales la crearea ei, nu se schimbă odată cu **Denumire juridică**. Echipa ta îl vede în aplicație, iar lucrătorii în portal și în invitații. Deocamdată nu se poate schimba din aplicație.
+Numele organizației rămâne cel ales la crearea ei și nu se schimbă odată cu **Denumire juridică**. Echipa ta îl vede în aplicație, iar lucrătorii în portal și în invitații.

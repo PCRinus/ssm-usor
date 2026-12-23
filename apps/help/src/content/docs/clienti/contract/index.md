@@ -62,8 +62,6 @@ Salvează întâi **Detaliile contractului**, chiar dacă păstrezi valorile pro
 - în **Organizație** › **Date firmă**: denumirea juridică, CUI-ul, numărul din Registrul Comerțului, adresa sediului, telefonul, reprezentantul legal cu funcția lui și contul bancar cu banca;
 - în **Organizație** › **Abilitări**: certificatul de abilitare SSM, cu număr, dată și emitent, și cadrul tehnic PSI, cu certificatul lui.
 
-Cadrul tehnic PSI este cerut mereu, pentru că șablonul cuprinde și servicii SU. Dacă nu ai unul, pregătește [contractul în afara aplicației](#un-contract-făcut-în-afara-aplicației).
-
 Datele cerute la client sunt în [Când documentele cer date de aici](/clienti/detalii/#când-documentele-cer-date-de-aici). La o ofertă sunt aceleași și le completezi pe pagina ei.
 
 ## Durata și prelungirea
