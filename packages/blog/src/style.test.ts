@@ -92,4 +92,16 @@ describe('styleChanges', () => {
       styleChanges(before, edit('1. Trimiți.\n2. Păstrezi copia.', 'Trimiți și păstrezi copia.'))
     ).toEqual(['the numbers differ (lost: 1, 2; added: none)', 'the list items went from 4 to 2']);
   });
+
+  it('refuses a link dropped, added or pointed elsewhere', () => {
+    const linked = edit('Păstrezi copia.', 'Păstrezi [copia](/plan-de-evacuare/).');
+    const rewording = linked.body.replace('[copia]', '[o copie]');
+    expect(styleChanges(linked, { ...linked, body: rewording })).toEqual([]);
+    expect(styleChanges(linked, before)).toEqual([
+      'the links differ (lost: /plan-de-evacuare/; added: none)',
+    ]);
+    expect(styleChanges(before, linked)).toEqual([
+      'the links differ (lost: none; added: /plan-de-evacuare/)',
+    ]);
+  });
 });

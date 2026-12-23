@@ -36,6 +36,12 @@ describe('page fingerprint', () => {
       'the mail link in its place',
       page({ body: `${main}<p class="waitlist-fallback"><a href="mailto:x">Scrie</a></p>` }),
     ],
+    [
+      'the list of blog posts',
+      page({
+        body: `${main}<section class="blog-guides wrap" data-astro-cid-a><h2>De citit</h2><a href="/blog/a/"><h3>A</h3></a></section>`,
+      }),
+    ],
   ])('stays the same when only %s differs', (_, html) => {
     expect(pageFingerprint(html)).toBe(fingerprint);
   });

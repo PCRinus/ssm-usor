@@ -1,4 +1,5 @@
 ---
+import RelatedBlogGuides from '../../components/blog/RelatedBlogGuides.astro';
 import {
   comparisonSection,
   evacuationBottomCta,
@@ -316,6 +317,8 @@ const structuredData = jsonForScript(evacuationPlanStructuredData(Astro.site ?? 
         ))}
       </div>
     </section>
+
+    <RelatedBlogGuides page={evacuationPlanPath} class="wrap" />
 
     <section class="wrap bottom-wrap" id={evacuationBottomCta.id} aria-labelledby="ep-bottom-cta">
       <div class="bottom-cta">

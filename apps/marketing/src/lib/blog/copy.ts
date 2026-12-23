@@ -17,6 +17,8 @@ export const blogCopy = {
   reviewerRole: founder.role,
   updatedOn: 'actualizat pe',
   moreToRead: 'Mai citește',
+  guides: 'De citit pe blog',
+  resources: { label: 'Pe același subiect', features: 'În SSM Ușor' },
   signup: {
     title: 'Conturile se deschid în curând.',
     text: 'Îți scriem în ziua în care poți crea cont.',

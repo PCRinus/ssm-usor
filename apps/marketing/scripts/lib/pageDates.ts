@@ -13,6 +13,9 @@ interface SitemapPage {
 // environment's own hosts: neither may tell one build of the same page from another.
 const waitlist =
   /<form\b[^>]*\bclass="waitlist\b[\s\S]*?<\/form>|<p\b[^>]*\bclass="waitlist-fallback\b[\s\S]*?<\/p>/g;
+// Publishing a post must not fail the build of every page that lists it, and a publish does not
+// refresh these dates.
+const blogGuides = /<section\b[^>]*\bclass="blog-guides\b[\s\S]*?<\/section>/g;
 const ownHosts = /https?:\/\/(?:(?:[\w-]+\.)*ssmusor\.ro|(?:localhost|127\.0\.0\.1)(?::\d+)?)/g;
 
 const collapse = (text: string) => text.replace(/\s+/g, ' ').trim();
@@ -26,6 +29,7 @@ export function pageFingerprint(html: string): string {
   const page = html.replace(ownHosts, '');
   const main = (/<main\b[^>]*>([\s\S]*)<\/main>/.exec(page)?.[1] ?? '')
     .replace(waitlist, '')
+    .replace(blogGuides, '')
     .replace(/<(script|style)\b[\s\S]*?<\/\1>/g, '');
   const matches = (source: string, pattern: RegExp) =>
     [...source.matchAll(pattern)].map((match) => match[1]);

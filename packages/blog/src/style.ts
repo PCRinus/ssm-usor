@@ -1,4 +1,4 @@
-import { citedArticles, type Draft } from './checks';
+import { citedArticles, type Draft, linkTargets } from './checks';
 
 const imageLines = (body: string) =>
   body
@@ -39,6 +39,13 @@ export function styleChanges(before: Draft, after: Draft): string[] {
     reasons.push(
       `the image lines differ (${imagesBefore.length} before, ${imagesAfter.length} after)`
     );
+  }
+  const linksBefore = linkTargets(before.body);
+  const linksAfter = linkTargets(after.body);
+  const lostLinks = missingFrom(linksBefore, linksAfter);
+  const newLinks = missingFrom(linksAfter, linksBefore);
+  if (lostLinks.length > 0 || newLinks.length > 0) {
+    reasons.push(`the links differ (lost: ${listed(lostLinks)}; added: ${listed(newLinks)})`);
   }
   const citedBefore = citedArticles(before.body);
   const citedAfter = citedArticles(after.body);

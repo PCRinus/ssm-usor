@@ -1,0 +1,115 @@
+---
+import { blogCopy } from '../../lib/blog/copy';
+import { type LinkedPage, postsForPage } from '../../lib/blog/crossLinks';
+import { getPosts } from '../../lib/blog/posts';
+import { postPath } from '../../lib/blog/routes';
+
+interface Props {
+  page: LinkedPage;
+  class?: string;
+}
+
+const { page, class: className } = Astro.props;
+const guides = postsForPage(page, await getPosts());
+---
+
+{/* The page date check drops the section by its first class (scripts/lib/pageDates.ts). */}
+{guides.length > 0 && (
+  <section class:list={['blog-guides', className]} aria-labelledby="ghiduri-blog">
+    <h2 id="ghiduri-blog">{blogCopy.guides}</h2>
+    <ul>
+      {guides.map((post) => (
+        <li>
+          <a href={postPath(post.id)}>
+            <h3>{post.data.title}</h3>
+            <p>{post.data.lede}</p>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </section>
+)}
+
+<style>
+  .blog-guides {
+    margin-top: 88px;
+  }
+  .narrow {
+    max-width: 844px;
+    margin-block: 24px 88px;
+  }
+  .blog-guides h2 {
+    font-size: 24px;
+    letter-spacing: -0.02em;
+  }
+  .blog-guides ul {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+    margin-top: 20px;
+  }
+  .blog-guides li {
+    display: grid;
+  }
+  .blog-guides a {
+    display: block;
+    padding: 22px 24px 24px;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    background: #fff;
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .blog-guides a:hover {
+    background: var(--cream);
+    color: var(--ink);
+  }
+  .blog-guides h3 {
+    font-family: var(--display);
+    font-size: 19px;
+    font-weight: 600;
+    line-height: 1.25;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+  .blog-guides p {
+    margin-top: 10px;
+    color: var(--ink-2);
+    font-size: 15px;
+    line-height: 1.55;
+  }
+
+  .narrow ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @media (max-width: 1080px) {
+    .blog-guides ul {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 760px) {
+    .blog-guides {
+      margin-top: 56px;
+    }
+    .narrow {
+      margin-block: 8px 64px;
+    }
+    .blog-guides ul {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
+      margin-top: 16px;
+    }
+    .blog-guides a {
+      padding: 18px;
+    }
+    .blog-guides h3 {
+      font-size: 17px;
+    }
+  }
+  @media print {
+    .blog-guides {
+      display: none;
+    }
+  }
+</style>

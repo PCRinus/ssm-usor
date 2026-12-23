@@ -118,6 +118,27 @@ export type Finding =
 
 const firstMatch = (body: string, pattern: RegExp) => pattern.exec(body)?.[0] ?? null;
 
+const assetImage =
+  /!\[(?:\\.|[^\]\\])*\]\(\.\.\/\.\.\/assets\/[^\s)]+(?:\s+(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'))?\)/g;
+// The link text is optional here, so a target is still read when the text holds brackets.
+const markdownLink = /(?:\[[^[\]]*)?\]\(([^)]*)\)/g;
+const sitePage =
+  /^\/(?:blog(?:\/[a-z0-9-]+)?|functionalitati\/[a-z0-9-]+|calculator-risc-incdpm|calculator-stingatoare|plan-de-evacuare|indicatoare-de-securitate)\/(?:#[\p{L}\p{M}\p{N}_-]+)?$/u;
+
+const links = (body: string) => [...body.replace(assetImage, '').matchAll(markdownLink)];
+
+export const linkTargets = (body: string) => links(body).map((link) => link[1]!);
+
+function forbiddenLink(body: string) {
+  const link = links(body).find((found) => !sitePage.test(found[1]!));
+  if (link) return link[0];
+  // Addresses written out, reference definitions and HTML anchors never pass, whatever they name.
+  return firstMatch(
+    body,
+    /https?:\/\/\S+|\bwww\.\S+|\bmailto:\S+|^[ \t]*\[[^\]]+\]:.+|<a\s[^>]*>/im
+  );
+}
+
 const around = (text: string, index: number) =>
   text
     .slice(Math.max(0, index - 30), index + 31)
@@ -214,7 +235,7 @@ export function checkDraft(
   for (const article of citedArticles(draft.body)) {
     if (!fetchedArticles.has(article)) findings.push({ kind: 'unfetched_article', article });
   }
-  const link = firstMatch(draft.body, /\[[^\]]*\]\([^)]*\)|https?:\/\/\S+|\bwww\.\S+/i);
+  const link = forbiddenLink(draft.body);
   if (link) findings.push({ kind: 'link', text: link });
   const name = firstMatch(draft.body, /\bSSM\s+U[șşs]or\b/i);
   if (name) findings.push({ kind: 'product_name', text: name });
@@ -245,7 +266,7 @@ export function describeFinding(finding: Finding) {
     case 'unfetched_article':
       return `The body cites art. ${finding.article}, which was not among the articles read.`;
     case 'link':
-      return `The body holds a link: ${finding.text}`;
+      return `The body holds a link it may not have: ${finding.text}. Only a Markdown link to a page of the site, such as [text](/blog/slug/) or [text](/plan-de-evacuare/), is allowed.`;
     case 'product_name':
       return `The body names the product: ${finding.text}`;
     case 'citation_tail':
