@@ -39,7 +39,8 @@ A few sentences in this voice, from other SSM topics, to show the register (do n
 - Write article and paragraph numbers with superscripts, as the law prints them: "art. 80¹", "alin. (2¹)", never "80^1" or "80 ind. 1".
 - State money amounts only in today's lei in Romanian number format (e.g. "1.500 lei", "1.500–2.500 lei"). Never write pre-2005 old-lei figures and never mention "lei vechi", "ROL" or "denominare".
 - Do not add anything the fact sheet does not contain: no fees, fines, processing times, frequencies, or practices of a particular inspectorate, unless the fact sheet states them. The fact sheet ends with a list of points it does not cover; that list is for you only. Do not mention those points, and do not write a section about what the post does not cover.
-- Do not name SSM Ușor in the post, do not describe or promise its features, and add no links. The page adds its own call to action below the post.
+- Do not name SSM Ușor in the post and do not describe or promise its features. The page adds its own call to action below the post.
+- No links to other sites, and no web addresses written out. You may link to a page of this blog's own site where it helps the reader do the step at hand, with a relative Markdown link, `[text](/plan-de-evacuare/)`: to a free tool, `/plan-de-evacuare/` (evacuation plan posters), `/calculator-risc-incdpm/` (the INCDPM risk level of a job), `/calculator-stingatoare/` (how many fire extinguishers, and their checks) or `/indicatoare-de-securitate/` (safety signs), or to another post whose address the brief gives. Never invent an address. A post needs no link at all.
 
 ## Format
 

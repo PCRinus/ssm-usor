@@ -148,6 +148,65 @@ describe('checkDraft', () => {
     expect(findings.map((finding) => finding.kind)).toEqual([kind]);
   });
 
+  const linkFindings = (text: string) =>
+    checkDraft({ ...clean, body: `${clean.body}\n\n${text}` }, fetched).filter(
+      (finding) => finding.kind === 'link'
+    );
+
+  it.each([
+    '[un articol](/blog/instruirea-periodica-ssm/)',
+    '[blogul](/blog/)',
+    '[calculatorul](/calculator-risc-incdpm/)',
+    '[stingătoarele](/calculator-stingatoare/)',
+    '[planul](/plan-de-evacuare/)',
+    '[indicatoarele](/indicatoare-de-securitate/)',
+    '[raportul](/functionalitati/raport-semestrial-itm/)',
+    '[termenele](/blog/instruirea-periodica-ssm/#cât-durează-instruirea)',
+    '[unu](/plan-de-evacuare/) și [doi](/blog/a/)',
+  ])('takes a link to a page of the site: %s', (text) => {
+    expect(linkFindings(text)).toEqual([]);
+  });
+
+  it.each([
+    '[afară](https://example.ro/blog/a/)',
+    '[afară](http://example.ro)',
+    '[afară](//example.ro/blog/a/)',
+    '[afară](www.example.ro)',
+    '[scrie](mailto:a@example.ro)',
+    '[sus](../alt-articol/)',
+    '[sus](/blog/../admin/)',
+    '[altceva](/preturi/)',
+    '[aproape](/blogx/a/)',
+    '[aproape](/calculator-stingatoare-x/)',
+    '[fără bară](/plan-de-evacuare)',
+    '[cu titlu](/blog/a/ "titlu")',
+    '[doar ancora](#sus)',
+    '[vezi [1]](/preturi/)',
+    '[ref]: /preturi/',
+    '<a href="/preturi/">prețuri</a>',
+    'scrie la mailto:a@example.ro',
+    '![sigla](https://example.ro/a.png)',
+    '![sigla](//example.ro/a.png)',
+  ])('reports %s', (text) => {
+    expect(linkFindings(text)).toHaveLength(1);
+  });
+
+  it('reports a forbidden link that follows an allowed one', () => {
+    expect(linkFindings('[bun](/plan-de-evacuare/) și [rău](/preturi/)')).toEqual([
+      { kind: 'link', text: '[rău](/preturi/)' },
+    ]);
+    expect(describeFinding({ kind: 'link', text: '[rău](/preturi/)' })).toContain(
+      '[text](/blog/slug/)'
+    );
+  });
+
+  it('does not take an image of the post for a link', () => {
+    const image = String.raw`![Pașii \[1\] și \"2\" \(art. 34\)](../../assets/blog/posts/a-1.svg "Spune \"da\" (art. 34)")`;
+    const quoted = `![Axă](../../assets/blog/posts/a-2.svg 'De la „anunț” la certificat (art. 34).')`;
+    expect(linkFindings(`${image}\n\n${quoted}`)).toEqual([]);
+    expect(linkFindings(`${quoted} [rău](/preturi/)`)).toHaveLength(1);
+  });
+
   it('reports a missing lede and one over 160 characters', () => {
     expect(checkDraft({ ...clean, lede: ' ' }, fetched)).toEqual([{ kind: 'lede_missing' }]);
     expect(checkDraft({ ...clean, lede: 'ă'.repeat(161) }, fetched)).toEqual([

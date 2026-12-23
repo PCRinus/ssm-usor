@@ -9,6 +9,7 @@ import {
   workSystemComponentLabels,
 } from '@ssm-usor/contracts/risk-levels';
 
+import RelatedBlogGuides from '../../components/blog/RelatedBlogGuides.astro';
 import {
   renderComponentSharesChartSvg,
   renderFactorLevelsChartSvg,
@@ -814,6 +815,8 @@ const structuredData = jsonForScript(riskCalculatorStructuredData(Astro.site ?? 
         ))}
       </div>
     </section>
+
+    <RelatedBlogGuides page={riskCalculatorPath} class="wrap" />
 
     <section class="wrap bottom-wrap" id={calculatorBottomCta.id} aria-labelledby="rc-bottom-cta">
       <div class="bottom-cta">

@@ -1,5 +1,6 @@
 ---
 import FluxLayout from '../../layouts/FluxLayout.astro';
+import RelatedBlogGuides from '../blog/RelatedBlogGuides.astro';
 import BrowserFrame from './BrowserFrame.astro';
 import { access, cta, faq as homeFaq } from './copy';
 import FaqAnswer from './FaqAnswer.astro';
@@ -206,6 +207,8 @@ const BandTag = feature.bandOrdered ? 'ol' : 'ul';
         <WaitlistForm theme="dark" idPrefix={feature.slug} />
       </div>
     </section>
+
+    <RelatedBlogGuides page={feature.href} />
 
     <nav class="next" aria-labelledby="feat-next">
       <h2 id="feat-next">Continuă cu</h2>

@@ -1,6 +1,7 @@
 ---
 import '../../components/extinguishers/style.css';
 
+import RelatedBlogGuides from '../../components/blog/RelatedBlogGuides.astro';
 import {
   extinguisherFaq,
   extinguisherPage,
@@ -157,6 +158,7 @@ const tabs = [
       </p>
     </section>
   </div>
+  <RelatedBlogGuides page={extinguisherPath} class="wrap narrow" />
   <FreeToolFeedback
     tool="extinguisher_calculator"
     toolNameRo="calculatorul de stingătoare"

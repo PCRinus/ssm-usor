@@ -1,11 +1,13 @@
 ---
 import { render } from 'astro:content';
 
+import { header as siteHeader } from '../../components/site/copy';
 import { jsonForScript } from '../../components/site/structuredData';
 import WaitlistForm from '../../components/site/WaitlistForm.astro';
 import FluxLayout from '../../layouts/FluxLayout.astro';
 import { actName, actUrl } from '../../lib/blog/acts';
 import { blogCopy, postTitle, reviewerLinkedIn } from '../../lib/blog/copy';
+import { pagesForPost } from '../../lib/blog/crossLinks';
 import { formatDate, isoDay, postDates } from '../../lib/blog/dates';
 import { photoCredit } from '../../lib/blog/images';
 import { getPosts, type Post } from '../../lib/blog/posts';
@@ -31,6 +33,11 @@ const { Content, headings } = await render(post);
 const dates = postDates(data);
 const structuredData = jsonForScript(postStructuredData(Astro.site ?? Astro.url, post));
 const related = relatedPosts(post, await getPosts());
+const { tools, features } = pagesForPost(post.id);
+const resources = [
+  { title: siteHeader.toolsLabel, links: tools },
+  { title: blogCopy.resources.features, links: features },
+].filter((group) => group.links.length > 0);
 const credit = data.image && photoCredit(data.image);
 const sections = headings.filter((heading) => heading.depth === 2);
 const hasContents = sections.length >= 3;
@@ -177,6 +184,23 @@ const hasContents = sections.length >= 3;
         )}
       </ul>
     </section>
+
+    {resources.length > 0 && (
+      <nav class="column resources" aria-label={blogCopy.resources.label}>
+        {resources.map((group) => (
+          <div>
+            <p>{group.title}</p>
+            <ul>
+              {group.links.map((link) => (
+                <li>
+                  <a href={link.href}>{link.title}</a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </nav>
+    )}
 
     <section class="column signup" aria-labelledby="cont-titlu">
       <p>
@@ -639,6 +663,30 @@ const hasContents = sections.length >= 3;
     text-underline-offset: 3px;
   }
 
+  .resources {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px 32px;
+    margin-top: 24px;
+    padding-top: 24px;
+    border-top: 1px solid var(--line);
+  }
+  .resources p {
+    margin-bottom: 6px;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .resources ul {
+    font-size: 15px;
+  }
+  .resources li + li {
+    margin-top: 6px;
+  }
+  .resources a {
+    color: var(--ink);
+    text-underline-offset: 3px;
+  }
+
   .signup {
     display: flex;
     flex-wrap: wrap;
@@ -679,19 +727,17 @@ const hasContents = sections.length >= 3;
   }
   .more ul {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 40px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 40px 28px;
     margin-top: 24px;
   }
   .more a {
-    display: grid;
-    grid-template-columns: 200px minmax(0, 1fr);
-    gap: 20px;
-    align-items: start;
+    display: block;
     text-decoration: none;
   }
   .more .title {
     display: block;
+    margin-top: 14px;
     font-family: var(--display);
     font-size: 20px;
     font-weight: 600;
@@ -713,6 +759,12 @@ const hasContents = sections.length >= 3;
 
   .more .wrap {
     max-width: 920px;
+  }
+
+  @media (max-width: 1080px) {
+    .more ul {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
   }
 
   @media (max-width: 760px) {
@@ -776,6 +828,9 @@ const hasContents = sections.length >= 3;
       margin-top: 12px;
       font-size: 13px;
     }
+    .resources {
+      grid-template-columns: minmax(0, 1fr);
+    }
     .signup {
       flex-direction: column;
       align-items: stretch;
@@ -795,10 +850,13 @@ const hasContents = sections.length >= 3;
       gap: 24px;
     }
     .more a {
+      display: grid;
       grid-template-columns: 112px minmax(0, 1fr);
       gap: 14px;
+      align-items: start;
     }
     .more .title {
+      margin-top: 0;
       font-size: 17px;
     }
     .more .lede {

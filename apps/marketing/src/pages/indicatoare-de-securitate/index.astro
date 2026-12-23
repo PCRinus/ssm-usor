@@ -1,4 +1,5 @@
 ---
+import RelatedBlogGuides from '../../components/blog/RelatedBlogGuides.astro';
 import {
   CATEGORY_BY_ID,
   SAFETY_CATEGORIES,
@@ -410,6 +411,8 @@ const structuredData = jsonForScript(safetySignsStructuredData(Astro.site ?? Ast
         ))}
       </div>
     </section>
+
+    <RelatedBlogGuides page={safetySignsPath} class="wrap" />
 
     <section class="wrap bottom-wrap" id={safetySignsBottomCta.id} aria-labelledby="ss-bottom-cta">
       <div class="bottom-cta">

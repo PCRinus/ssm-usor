@@ -32,7 +32,10 @@ const frames = {
     widths: [400, 600, 800, 1200],
     sizes: '(max-width: 760px) calc(100vw - 32px), (max-width: 1080px) calc(50vw - 40px), 370px',
   },
-  thumb: { widths: [240, 400], sizes: '(max-width: 760px) 112px, 200px' },
+  thumb: {
+    widths: [240, 400, 600, 900],
+    sizes: '(max-width: 760px) 112px, (max-width: 1080px) calc(50vw - 30px), 288px',
+  },
 };
 
 const { post, frame, sizes = frames[frame].sizes, eager = false } = Astro.props;
