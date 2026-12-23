@@ -14,7 +14,6 @@ beforeEach(() => {
 
 afterEach(() => {
   disposeRuntimes();
-  vi.restoreAllMocks();
   vi.useRealTimers();
 });
 
