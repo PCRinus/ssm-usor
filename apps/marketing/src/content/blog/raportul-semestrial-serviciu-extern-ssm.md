@@ -36,7 +36,7 @@ Dacă tu conduci serviciul și sunteți mai mulți în echipă, stabilește din 
 
 Pornește de fiecare dată de la modelul din anexă. Dacă folosești raportul de semestrul trecut, compară-l întâi cu anexa, ca să nu duci mai departe o greșeală veche. Verifică și dacă au rămas în el date din perioada anterioară.
 
-## Când îl trimiți (15 ianuarie și 15 iulie) și la ce ITM
+## Când trimiți raportul (15 ianuarie și 15 iulie) și la ce ITM
 
 Trimiți raportul în **15 zile de la încheierea semestrului** (art. 34 alin. 2). Numărate de la 30 iunie și de la 31 decembrie, cele 15 zile se termină pe **15 iulie** și pe **15 ianuarie**.
 
