@@ -36,8 +36,6 @@ Copiază numărul, data și emitentul de pe certificatul firmei tale. Îl emite 
 
 Toate trei apar în contractul de prestări servicii. Numărul și data apar și în raportul semestrial pentru ITM.
 
-Pe contract scrie că sunt anexate copii ale acestui certificat și ale certificatului de cadru tehnic PSI. Aplicația trimite pe email doar contractul: trimite-i clientului copiile separat.
-
 ## Când reînnoiești certificatul
 
 Certificatul nu are dată de expirare: este valabil până se modifică condițiile în care a fost emis (HG 1425/2006, anexa 9).
