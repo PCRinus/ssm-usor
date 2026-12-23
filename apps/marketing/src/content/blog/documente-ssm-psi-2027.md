@@ -45,9 +45,9 @@ sources:
       - art. 1
 image:
   src: ../../assets/blog/posts/documente-ssm-psi-2027.jpg
-  alt: O persoană notează cu un creion verde într-o agendă cu spirală, deschisă la săptămâna dintre ani.
-  credit: Kristin Hardwick
-  sourceUrl: https://stocksnap.io/photo/writing-hand-2FRRD2PUVA
+  alt: O femeie așază documente într-un biblioraft deschis, pe un birou alb.
+  credit: Karolina Grabowska
+  sourceUrl: https://www.pexels.com/photo/photo-of-a-woman-putting-paper-on-a-binder-7681225/
 ---
 
 Începe anul și cineva îți spune că trebuie „refăcut dosarul”. Nu tot. La prevenirea și stingerea incendiilor (PSI) ai în fiecare an o tematică, un grafic și un test. De la 10 salariați se adaugă un raport anual PSI, iar dacă ai un comitet, de regulă de la 50 de lucrători, și unul de securitate și sănătate în muncă (SSM). Evaluarea riscurilor și planul de prevenire și protecție se revizuiesc în alte situații, de exemplu când apar riscuri noi sau după un accident.
