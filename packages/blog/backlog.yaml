@@ -351,7 +351,7 @@
 # and no source here defines one. Keep medical surveillance to Legea 319/2006 art. 13, 24 and 25
 # rather than naming forms from H.G. 355/2007.
 - slug: dosar-ssm-si-psi
-  topics: [ssm]
+  topics: [ssm, su-psi]
   phrase: dosar SSM și PSI
   related:
     - ce conține dosarul SSM
