@@ -62,7 +62,7 @@ Salvează întâi **Detaliile contractului**, chiar dacă păstrezi valorile pro
 - în **Organizație** › **Date firmă**: denumirea juridică, CUI-ul, numărul din Registrul Comerțului, adresa sediului, telefonul, reprezentantul legal cu funcția lui și contul bancar cu banca;
 - în **Organizație** › **Abilitări**: certificatul de abilitare SSM, cu număr, dată și emitent, și cadrul tehnic PSI, cu certificatul lui.
 
-Cadrul tehnic PSI este cerut la orice contract, pentru că șablonul cuprinde și servicii SU.
+Cadrul tehnic PSI este cerut mereu, pentru că șablonul cuprinde și servicii SU.
 
 Datele cerute la client sunt în [Când documentele cer date de aici](/clienti/detalii/#când-documentele-cer-date-de-aici). La o ofertă sunt aceleași și le completezi pe pagina ei.
 
@@ -85,7 +85,7 @@ Scrie prețurile în cele trei locuri marcate „DE COMPLETAT”:
 
 Șterge rândul unui preț pe care nu îl percepi.
 
-Dacă în **Organizație** › **Date firmă** este bifat **Plătitor de TVA**, în contract scrie că prețurile nu includ TVA, deci scrie-le fără TVA. Altfel, în contract scrie că prestatorul nu este plătitor de TVA.
+Dacă în **Organizație** › **Date firmă** este bifat **Plătitor de TVA**, scrie prețurile fără TVA.
 
 ### Clauzele și anexele
 
@@ -96,18 +96,18 @@ Schimbă clauzele care nu se potrivesc cu ce ai negociat. Șablonul prevede:
 - denunțarea de către oricare dintre părți, cu un preaviz scris de 30 de zile;
 - interdicția ca firma să încheie cu alt prestator un contract cu același obiect.
 
-Când schimbi textul, păstrează activitățile de prevenire și protecție și clauza privind soluționarea litigiilor, cerute de lege. Verifică și două lucruri pe care șablonul nu le acoperă:
+Păstrează activitățile de prevenire și protecție și clauza privind litigiile, cerute de lege. Completează ce nu acoperă șablonul:
 
-- **colaborarea**: dacă firma are lucrători desemnați, serviciu intern sau alt serviciu extern, scrie cum colaborați și ce activități face fiecare serviciu extern (HG 1425/2006, art. 33 alin. (1));
-- **accidentele de muncă**: în contractele de servicii dintre angajatori se scrie cine răspunde de comunicarea, cercetarea și înregistrarea lor (HG 1425/2006, art. 175). Șablonul nu spune cine le înregistrează.
+- **colaborarea**: dacă firma are lucrători desemnați, serviciu intern sau alt serviciu extern, scrie cum colaborați și ce face fiecare serviciu extern (HG 1425/2006, art. 33 alin. (1));
+- **accidentele de muncă**: scrie cine le înregistrează. Contractul de servicii dintre doi angajatori trebuie să spună cine răspunde de comunicarea, cercetarea și înregistrarea lor (HG 1425/2006, art. 175).
 
-În contract sunt menționate ca anexe o copie a certificatului de abilitare și una a certificatului cadrului tehnic PSI. Trimite-le separat, pentru că aplicația atașează la email doar contractul.
+Contractul are ca anexe copii ale certificatului de abilitare și ale certificatului de cadru tehnic PSI. Trimite-le separat, pentru că emailul conține doar contractul.
 
 ## Exemplarul semnat
 
 Semnarea se face în afara aplicației, după ce ai emis contractul. Exemplarul semnat ajunge în aplicație în două feluri:
 
-- **Prin linkul din email.** Clientul încarcă PDF-ul semnat, fără să aibă cont, iar adminul care a trimis contractul primește un email. Deschide exemplarul și apasă **Confirmă exemplarul**. Până atunci contractul nu este considerat semnat.
+- **Prin linkul din email.** Clientul încarcă PDF-ul semnat, fără să aibă cont, iar adminul care a trimis contractul primește un email. Deschide exemplarul și apasă **Confirmă exemplarul**.
 - **Pe altă cale**, de exemplu pe hârtie sau ca răspuns la email. Apasă **Atașează exemplarul semnat** și alege PDF-ul. Dacă a venit deja unul prin link, butonul este **Înlocuiește**. Contractul trece direct la **Semnat**, chiar dacă nu l-ai trimis din aplicație.
 
 Aplicația nu verifică semnătura și nici dacă fișierul este contractul trimis de tine. Verifică-le înainte să confirmi.
@@ -134,7 +134,7 @@ Pornește o ciornă nouă, care înlocuiește contractul când o emiți:
 - Ca să păstrezi textul și prețurile, apasă **Deschide**, apoi **Modifică**.
 - Ca să pornești din nou de la șablon, cu datele de acum, alege **Generează din nou** din meniul contractului emis. Scrii din nou prețurile și celelalte modificări.
 
-Dacă ai deja o ciornă, lucrează în ea, cu **Deschide și modifică**.
+Dacă ai deja o ciornă, continuă cu **Deschide și modifică**.
 
 Ce schimbi în **Detaliile contractului** nu ajunge singur într-un contract generat. Corectează și textul, pentru că emailul către client folosește numărul și data din detalii.
 
@@ -144,11 +144,11 @@ După emitere, contractul revine la starea **Emis**. Trimite-l din nou, pentru c
 
 Șablonul prevede că un contract semnat se modifică numai prin act adițional semnat de ambele părți. Aplicația nu generează actul: scrie-l separat și păstrează-l în [Alte documente](/clienti/fisiere/#alte-documente). La un client, bifează **Doar pentru admini**, altfel îl vede toată echipa.
 
-Dacă închei un contract nou, el îl înlocuiește în aplicație pe cel vechi, pentru că o firmă are un singur contract. Înainte să emiți contractul nou, salvează exemplarul semnat vechi și încarcă-l în **Alte documente**, tot **Doar pentru admini**. După emitere nu îl mai poți deschide din pagina contractului.
+În aplicație, o firmă are un singur contract. Dacă închei altul, salvează exemplarul semnat vechi înainte de emitere și încarcă-l în **Alte documente**, tot **Doar pentru admini**. După emitere nu îl mai poți deschide.
 
 ## Sfârșitul contractului
 
-Un contract fără prelungire automată îți este semnalat când mai sunt cel mult 60 de zile până la sfârșit. Îl vezi pe **Dashboard**, pe pagina clientului și în **Clienți**, la filtrul **Se încheie în 60 de zile**. Contractele ofertelor nu sunt semnalate. După data de sfârșit, semnalarea dispare, iar clientul rămâne activ.
+Un contract fără prelungire automată îți este semnalat când mai sunt cel mult 60 de zile până la sfârșit. Îl vezi pe **Dashboard**, pe pagina clientului și în **Clienți**, la filtrul **Se încheie în 60 de zile**. Contractele ofertelor nu sunt semnalate. Semnalarea dispare după data de sfârșit, iar clientul rămâne activ.
 
 Dacă părțile vor să continue:
 
