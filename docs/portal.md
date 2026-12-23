@@ -115,7 +115,8 @@ the end of the content. The cross goes back to where the person came from in the
 _Acasă_ when the page was opened from outside; a link from one such page to another replaces it in
 the history, so the cross never leads back into a finished one. When the step changes the page
 scrolls up and its heading takes focus, unless the step opens with a field that already has it.
-Signing (`/semneaza`) and the knowledge test (`/instruiri/test/$domain/$test`) are such pages.
+Signing (`/semneaza`), the knowledge test (`/instruiri/test/$domain/$test`) and the statement
+(`/declaratii/$statementId`) are such pages.
 
 **Signing** (`src/features/signing/signing-page.tsx`) has three steps: what to sign, the code, and
 the result. Each document has _Vezi_: the addendum and the person's own test sheet open as PDFs, a
@@ -125,6 +126,20 @@ Leaving while a code waits, or while it signs, asks first (`LeaveSigningDialog`)
 signed the page lists what is left to do; when something is not, it says so first, with the reason,
 and what stayed signed. The reasons only the specialist can act on read the same (`refusedWith` in
 `signing-messages.ts`).
+
+**The statement** (`src/features/work-accidents/statement-page.tsx`) shows the privacy note once, then
+five steps: the person's data, the identity document, the parents and the home address, what
+happened, and the reading, from which _Schimbă ceva_ goes back to a step and _Continuă_ returns. The
+declaration for a medical certificate has three: the data, what happened and the reading. The code
+follows as in signing. `statement-values.ts` says which step asks for a field (`stepOf`) and what is
+wrong with it (`problemsOf`); a step checks only its own fields. `useStatementDraft` saves while the
+person writes, on a _Continuă_ that changed something and when they leave the page or switch to
+another app; a browser on a computer asks before it closes one with something unsaved. Signing waits
+for the last save, and goes back to the data when the record changed since the person confirmed it. A
+field left empty is marked „nu e cazul” (`notApplicable`) only when its step is left, never by the
+saving in between, since a mark on the home address hides the first guess from the worker's record.
+The person confirms their data on each visit; without it they can write but not sign, which is how
+they go on while the specialist corrects a mistake they reported.
 
 The header stays in view while scrolling, except on a phone on its side. The viewport meta has
 `viewport-fit=cover`, without which `env(safe-area-inset-bottom)` is zero on iOS. The root is

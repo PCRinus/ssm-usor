@@ -67,6 +67,8 @@ describe('CNP decoding', () => {
     ['5040229123456', { birthDate: '2004-02-29', sex: 'male' }],
     ['7900305100018', { birthDate: null, sex: 'male' }],
     ['9000101000011', { birthDate: null, sex: null }],
+    ['1910231123456', { birthDate: null, sex: 'male' }],
+    ['2911301123456', { birthDate: null, sex: 'female' }],
   ])('decodes %s', (cnp, expected) => {
     expect(decodeCnp(cnp)).toEqual(expected);
   });

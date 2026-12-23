@@ -99,6 +99,7 @@ test('a witness writes and signs an accident statement, and a commission member 
     if (updated.error) throw updated.error;
     await page.reload();
     await expect(page.getByTestId('statement-notice-continue')).toHaveCount(0);
+    await page.getByTestId('statement-confirm').click();
     await readIdentityCard(page);
     return;
   }
@@ -124,20 +125,22 @@ test('a witness writes and signs an accident statement, and a commission member 
   }
   await page.goto(statementUrl);
   await expect(page.getByTestId('statement-notice-continue')).toHaveCount(0);
-  await page.getByTestId('statement-text').fill('Am văzut cum a alunecat pe rampă și l-am ajutat.');
-  await expect(page.getByTestId('statement-domicile-locality')).toHaveValue('Cluj-Napoca');
-  await expect(page.getByTestId('statement-domicile-county')).toHaveValue('Cluj');
-  await page.getByTestId('statement-sign').click();
-  await expect(page.getByText('Completează sau bifează „nu e cazul”.')).toHaveCount(4);
+  await page.getByTestId('statement-missing-cnp').fill('2910622125784');
+  await page.getByTestId('statement-confirm').click();
+  await page.getByTestId('statement-continue').click();
   await expect(page.getByText('Completează această rubrică.')).toHaveCount(2);
   await expect(page.getByText('Scrie seria cărții de identitate.')).toBeVisible();
-  await page.getByTestId('statement-parent-one').fill('Gheorghe');
-  await page.getByTestId('statement-absent-parentTwo').click();
   await readIdentityCard(page);
+  await page.getByTestId('statement-continue').click();
+  await expect(page.getByTestId('statement-domicile-locality')).toHaveValue('Cluj-Napoca');
+  await expect(page.getByTestId('statement-domicile-county')).toHaveValue('Cluj');
+  await page.getByTestId('statement-parent-one').fill('Gheorghe');
   await page.getByTestId('statement-birth-county').selectOption('Cluj');
-  await page.getByTestId('statement-missing-cnp').fill('2910622125784');
-  await page.getByTestId('statement-absent-profession').click();
-  await page.getByTestId('statement-confirm').click();
+  await page.getByTestId('statement-continue').click();
+  await page.getByTestId('statement-text').fill('Am văzut cum a alunecat pe rampă și l-am ajutat.');
+  await page.getByTestId('statement-continue').click();
+  // The mother, the profession and the rest of the address were left empty.
+  await expect(page.getByTestId('statement-read-facts').getByText('nu e cazul')).toHaveCount(3);
   const previous = await lastSigningCode(email);
   const wait = nextStatementCode - Date.now();
   if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
@@ -218,8 +221,6 @@ async function readIdentityCard(page: Page) {
   await expect(block.getByTestId('statement-id-number')).toHaveValue('000321');
   await expect(block.getByTestId('statement-id-issuer')).toHaveValue('SPCLEP Cluj-Napoca');
   await expect(block.getByTestId('statement-id-issued-on')).toHaveValue('2021-08-07');
-  await expect(block.getByTestId('statement-absent-idIssuer')).toHaveCount(0);
-  await expect(block.getByTestId('statement-absent-idIssuedOn')).toHaveCount(0);
   await expect(block.getByTestId('statement-id-photo-kept')).toBeVisible();
   await type.selectOption('passport');
   await expect(block.getByTestId('statement-id-photo-kept')).toBeVisible();

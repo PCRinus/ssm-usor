@@ -27,7 +27,7 @@ sources:
   - apps/app/src/features/work-accidents/steps/date-steps.tsx
   - apps/app/src/features/work-accidents/case-ending-actions.tsx
   - apps/app/src/features/work-accidents/statements/medical-declaration.tsx
-  - apps/portal/src/features/work-accidents/statement-form.tsx
+  - apps/portal/src/features/work-accidents/statement-page.tsx
   - apps/api/src/modules/work-accidents/cases.ts
   - apps/api/src/modules/work-accidents/registers.ts
   - packages/contracts/src/work-accidents.ts

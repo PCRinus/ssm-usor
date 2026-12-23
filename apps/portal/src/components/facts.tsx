@@ -4,25 +4,6 @@ import type { ReactNode } from 'react';
 
 import { cardClass } from './page';
 
-export function Facts({ testId, children }: { testId?: string; children: ReactNode }) {
-  return (
-    <dl data-testid={testId} className="grid gap-y-2.5 text-sm">
-      {children}
-    </dl>
-  );
-}
-
-export function Fact({ label, children }: { label: ReactNode; children: ReactNode }) {
-  return (
-    <div className="flex justify-between gap-4">
-      <dt data-replay-copy className="shrink-0 text-muted-foreground">
-        {label}
-      </dt>
-      <dd className="min-w-0 text-right font-medium break-words">{children ?? <NotFilled />}</dd>
-    </div>
-  );
-}
-
 export function FactRows({
   testId,
   facts,

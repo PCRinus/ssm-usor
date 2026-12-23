@@ -4,12 +4,10 @@ import { useSecondsLeft } from '@ssm-usor/spa-runtime/countdown';
 import { Button } from '@ssm-usor/ui/components/button';
 import { Label } from '@ssm-usor/ui/components/label';
 import { Notice } from '@ssm-usor/ui/components/notice';
-import { cn } from '@ssm-usor/ui/lib/utils';
 import { LoaderCircle, PenLine } from 'lucide-react';
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 
 import {
-  createPortalSigningSession,
   type SigningSessionResponse,
   signPortalSigningSession,
   type SignSessionResponse,
@@ -32,70 +30,31 @@ import { SmsRefusalNotice } from './sms-refusal-notice';
 
 const codeLength = { min: 6, max: 6 };
 
-export function SigningSteps({
-  labels,
-  current,
-  className,
-}: {
-  labels: string[];
-  current: number;
-  className?: string;
-}) {
-  const { t } = useLingui();
-  return (
-    <ol
-      className={cn('flex gap-1.5', className)}
-      aria-label={t`Pașii semnării`}
-      data-testid="signing-steps"
-    >
-      {labels.map((label, index) => (
-        <li
-          key={label}
-          data-replay-copy
-          aria-current={index === current ? 'step' : undefined}
-          className={cn(
-            'flex flex-1 flex-col gap-1.5 text-xs font-medium text-muted-foreground',
-            index <= current && 'text-foreground'
-          )}
-        >
-          <span
-            className={cn(
-              'h-1 rounded-full bg-muted',
-              index < current && 'bg-primary',
-              index === current && 'bg-brand-lime'
-            )}
-          />
-          {label}
-        </li>
-      ))}
-    </ol>
-  );
-}
-
 /** Mounted with `key={session.sessionId}`, so a new code starts over. */
 export function SigningCodeStep({
   participation,
   session,
-  body,
   sentAt,
   resent,
   signLabel,
   signingNote,
   backLabel,
   children,
+  requestSession,
   onResent,
   onBack,
   onSigned,
 }: {
   participation: Participation;
   session: SigningSessionResponse;
-  body: Parameters<typeof createPortalSigningSession>[1];
   sentAt: number;
   resent: boolean;
   signLabel: string;
   signingNote?: ReactNode;
   backLabel: ReactNode;
   children?: ReactNode;
+  /** Null when the page went back to an earlier step instead of asking for a code. */
+  requestSession: () => Promise<SigningSessionResponse | null>;
   onResent: (session: SigningSessionResponse) => void;
   onBack: () => void;
   /** Returns why the code signed nothing the page waits for, to show beside the code. */
@@ -127,7 +86,7 @@ export function SigningCodeStep({
 
   async function sign(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (signing) return;
+    if (signing || resend.busy) return;
     if (code.length < codeLength.min) {
       setError({ kind: 'other', message: msg`Scrie toate cele 6 cifre din cod.` });
       wantsFocus.current = true;
@@ -159,7 +118,8 @@ export function SigningCodeStep({
   async function requestAgain() {
     setResend({ busy: true, failure: null });
     try {
-      onResent(await createPortalSigningSession(participation.participantId, body, apiRequest));
+      const next = await requestSession();
+      if (next) onResent(next);
     } catch (cause) {
       if (isClientOutdatedError(cause)) {
         setResend({ busy: false, failure: null });
@@ -272,7 +232,7 @@ export function SigningCodeStep({
             data-replay-copy
             data-testid="signing-sign"
             className="h-12 w-full text-base"
-            disabled={signing}
+            disabled={signing || resend.busy}
           >
             {signing ? (
               <LoaderCircle aria-hidden="true" className="animate-spin" />
@@ -323,7 +283,7 @@ export function SigningCodeStep({
           data-replay-copy
           data-testid="signing-back"
           className="h-12 w-full text-base"
-          disabled={signing}
+          disabled={signing || resend.busy}
           onClick={onBack}
         >
           {backLabel}

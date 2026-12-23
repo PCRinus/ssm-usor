@@ -219,6 +219,7 @@ export async function createAccidentCase(
       occurredAt: '2026-11-14T08:40:00Z',
       place: { type: 'client_workplace', workplaceId },
       description: 'A alunecat pe rampa de descărcare.',
+      minorDossierRequested: consequence === 'minor',
       victims: [{ person: { type: 'employee', employeeId }, consequence, incapacityPeriods: [] }],
     },
   });
@@ -256,8 +257,10 @@ export async function refuseAnalytics(page: Page) {
 export async function signIn(page: Page, email: string) {
   await page.goto('/sign-in');
   await page.getByTestId('sign-in-address').fill(email);
+  // Another flow of the same run may have signed in with this address.
+  const before = await lastSignInCode(email).catch(() => null);
   await page.getByTestId('sign-in-request').click();
-  await expect.poll(() => lastSignInCode(email).catch(() => null)).not.toBeNull();
+  await expect.poll(() => lastSignInCode(email).catch(() => null)).not.toBe(before);
   await page.getByTestId('sign-in-code').fill(await lastSignInCode(email));
   await page.getByTestId('sign-in-code').press('Enter');
   await page.getByTestId('privacy-notice-accept').click();

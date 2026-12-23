@@ -195,9 +195,10 @@ The step for each sending says who receives it under the law and links to where 
 A statement belongs to the person who gives it. Workers already sign their training sheets in the portal, so statements are collected there too. Paper stays as the fallback.
 
 - **Request.** On the statements step, the specialist picks the workers who give one: the injured worker, a witness, the shift lead. A worker who is a participant sees the request on the portal's home. One who is not yet a participant is invited the usual way ([ADR 022](adr-022-participants-and-the-portal.md)).
-- **Write.** The portal shows the annex 14 form, on two columns on a desktop and one on a phone. „Datele tale” show read-only from the worker's record.
-  - „Ceva nu e corect?” tells the specialist what is wrong and changes nothing. The specialist fixes the record.
+- **Write.** The portal asks for the annex 14 form in five steps: the worker's own data, the identity document, the parents and the home address, what happened, and the reading of the whole statement. The data from the worker's record is read-only.
+  - „Ceva nu e corect” tells the specialist what is wrong and changes nothing. The specialist fixes the record.
   - A field the record leaves blank becomes editable and is kept on the statement only.
+  - An annex 14 field left empty when its step is left counts as „nu e cazul”, where the declarant may have none. The last step shows these fields before signing. The series, issuer and issue date of a Romanian identity card stay required.
 - **What the declarant fills in.** The model asks for the parents' first names and the identity document as well. The declarant fills those in, and they are kept on the statement only, never on the worker.
 - **The identity document** has a type from the first version: buletin (CI), passport, or residence permit (_permis de ședere_).
 - **Reading the ID card from a photo.** „Fotografiază buletinul” reads a Romanian ID card, old format or new, through the AI gateway's image models, calling Google first (8 s limit) and falling back to OpenAI within a shared 20 s budget if Google is unavailable, times out or gives no usable answer (malformed, refused or cut short); HEIC and HEIF photos have no fallback, as OpenAI does not take them. It fills in the series, the number, the issuer and the date, and warns the declarant, without blocking, when the expiry date printed on the card has passed. The expiry date is not stored.

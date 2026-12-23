@@ -88,7 +88,7 @@ export const sessionFailureMessages: Record<
   missing_document_data: msg`Actul adițional nu poate fi întocmit încă: lipsesc date ale firmei pe care le completează specialistul.`,
   statement_agreement_required: itemFailureMessages.statement_agreement_required,
   agreement_withdrawn: itemFailureMessages.agreement_withdrawn,
-  statement_fields_missing: msg`Completează toate rubricile declarației sau bifează „nu e cazul” acolo unde nu ai ce scrie.`,
+  statement_fields_missing: msg`Lipsesc date de pe declarație. Apasă „Schimbă ceva” și completează-le.`,
   signing_item_not_found: msg`Ceva din listă nu mai așteaptă semnătura ta. Am actualizat lista; verifică-o și cere din nou codul.`,
   signer_has_no_address: msg`Nu avem o adresă de email sau un telefon la care să-ți trimitem codul. Spune-i specialistului.`,
   signing_code_not_sent: msg`Nu am putut trimite codul. Încearcă din nou peste câteva minute.`,

@@ -8,8 +8,8 @@ import {
   statementIdReadLimits,
 } from '@ssm-usor/contracts';
 import { Button } from '@ssm-usor/ui/components/button';
-import { Camera, FileText, LoaderCircle } from 'lucide-react';
-import { type ChangeEvent, useEffect, useRef, useState } from 'react';
+import { Camera, LoaderCircle } from 'lucide-react';
+import { type ChangeEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 
 import { readPortalStatementId } from '@/api/generated/api';
 import { apiErrorReason } from '@/api/http';
@@ -25,6 +25,7 @@ export type StatementIdPhotoProps = {
   beforeRead?: () => Promise<boolean>;
   onRead: (fields: StatementIdReadFields, photo: File) => void;
   onLimitReached?: () => void;
+  children?: ReactNode;
 };
 
 export function StatementIdPhoto(props: StatementIdPhotoProps) {
@@ -38,6 +39,7 @@ function PhotoReader({
   beforeRead,
   onRead,
   onLimitReached,
+  children,
 }: StatementIdPhotoProps) {
   const { t } = useLingui();
   const formatDate = useFormatDate();
@@ -128,7 +130,7 @@ function PhotoReader({
       : null;
 
   return (
-    <div>
+    <div className="grid gap-5">
       <input
         ref={input}
         type="file"
@@ -148,62 +150,66 @@ function PhotoReader({
         onChange={readPhoto}
         aria-label={t`Buletinul scanat, ca PDF`}
       />
-      <div className="flex flex-wrap gap-2">
+      <div>
         <Button
           data-replay-copy
           type="button"
           variant="secondary"
-          className="max-sm:w-full"
+          className="h-12 w-full border border-input text-base"
           disabled={busy || exhausted}
           aria-busy={busy}
           onClick={() => input.current?.click()}
         >
           {busy ? (
-            <LoaderCircle aria-hidden="true" className="motion-safe:animate-spin" />
+            <LoaderCircle aria-hidden="true" className="size-5 motion-safe:animate-spin" />
           ) : (
-            <Camera aria-hidden="true" />
+            <Camera aria-hidden="true" className="size-5" />
           )}
           {busy ? t`Se citește buletinul…` : t`Fotografiază buletinul`}
         </Button>
-        {!busy && (
-          <Button
-            data-replay-copy
-            type="button"
-            variant="ghost"
-            className="max-sm:w-full"
-            disabled={exhausted}
-            onClick={() => scanInput.current?.click()}
+        <p
+          role="status"
+          data-replay-copy
+          className="text-sm text-muted-foreground [&:not(:empty)]:mt-2"
+        >
+          {status}
+        </p>
+        {expiredOn && (
+          <p
+            data-testid="statement-id-expired"
+            className="mt-2 rounded-md bg-warning px-3 py-2 text-sm text-warning-foreground"
           >
-            <FileText aria-hidden="true" />
-            {t`Încarcă un PDF`}
-          </Button>
+            {t`Buletinul citit a expirat pe ${formatDate(expiredOn)}. Dacă ai deja unul nou, citește-l pe acela.`}
+          </p>
+        )}
+        {!exhausted && (
+          <p
+            data-replay-copy
+            data-testid="statement-id-reads-remaining"
+            className="mt-1.5 text-sm text-muted-foreground"
+          >
+            {t({
+              message: plural(remaining, {
+                one: 'Mai ai o încercare.',
+                few: 'Mai ai # încercări.',
+                other: 'Mai ai # de încercări.',
+              }),
+            })}
+          </p>
         )}
       </div>
-      <p role="status" className="text-muted-foreground text-sm [&:not(:empty)]:mt-2">
-        {status}
-      </p>
-      {expiredOn && (
-        <p
-          data-testid="statement-id-expired"
-          className="mt-2 rounded-md bg-warning px-2.5 py-1.5 text-[0.8125rem] text-warning-foreground"
-        >
-          {t`Buletinul citit a expirat pe ${formatDate(expiredOn)}. Dacă ai deja unul nou, citește-l pe acela.`}
-        </p>
-      )}
-      {!exhausted && (
-        <p
+      {children}
+      {!busy && (
+        <Button
           data-replay-copy
-          data-testid="statement-id-reads-remaining"
-          className="mt-1.5 text-xs text-muted-foreground"
+          type="button"
+          variant="link"
+          className="h-12 w-full text-base"
+          disabled={exhausted}
+          onClick={() => scanInput.current?.click()}
         >
-          {t({
-            message: plural(remaining, {
-              one: 'Mai ai o încercare.',
-              few: 'Mai ai # încercări.',
-              other: 'Mai ai # de încercări.',
-            }),
-          })}
-        </p>
+          {t`Încarcă un PDF în schimb`}
+        </Button>
       )}
     </div>
   );
