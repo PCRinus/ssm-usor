@@ -13,6 +13,7 @@ import { type FormEvent, type Ref, useEffect, useRef, useState } from 'react';
 import { PublicFrame } from '@/app/public-frame';
 import { CodeInput } from '@/components/code-input';
 import { deviceLocale, useActiveLocale } from '@/features/language/locale';
+import { useIsDark } from '@/features/theme/theme';
 import { unreachableMessage } from '@/lib/messages';
 
 import { useAuth } from './auth-context';
@@ -34,7 +35,11 @@ export function SignInPage() {
   const { t, i18n } = useLingui();
   const { auth } = useAuth();
   const navigate = useNavigate();
-  const { ref: captchaRef, withToken } = useCaptcha();
+  const isDark = useIsDark();
+  const { ref: captchaRef, withToken } = useCaptcha({
+    theme: isDark ? 'dark' : 'light',
+    language: i18n.locale,
+  });
   const [input, setInput] = useState('');
   const [target, setTarget] = useState<Target | null>(null);
   const [addressError, setAddressError] = useState<MessageDescriptor | null>(null);

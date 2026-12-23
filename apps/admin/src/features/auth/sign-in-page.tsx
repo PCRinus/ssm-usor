@@ -19,7 +19,7 @@ const failures: Record<Exclude<SignInResult, 'signed-in'>, string> = {
 
 export function SignInPage() {
   const { auth } = useAuth();
-  const { ref: captchaRef, withToken } = useCaptcha();
+  const { ref: captchaRef, withToken } = useCaptcha({ language: 'en' });
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
