@@ -49,7 +49,10 @@ Trebuie reînnoit când se schimbă la serviciul extern (HG 1425/2006, art. 42 a
 
 Depune cererea de reînnoire în cel mult 10 zile lucrătoare de la modificare, la secretariatul Comisiei de abilitare și avizare. Folosește modelul din anexa 8A, enumeră în cerere toate modificările și anexează documentele care le dovedesc (HG 1425/2006, art. 43).
 
-Certificatul își pierde valabilitatea dacă serviciul nu mai îndeplinește condițiile de abilitare, nu a comunicat modificarea și nu a cerut reînnoirea la timp (HG 1425/2006, art. 42 alin. (4)). Separat, comisia îl retrage dacă serviciul nu mai îndeplinește condițiile de abilitare (HG 1425/2006, art. 42 alin. (7)).
+Certificatul își pierde valabilitatea dacă serviciul nu mai îndeplinește condițiile de abilitare, nu a comunicat modificarea și nu a cerut reînnoirea la timp (HG 1425/2006, art. 42 alin. (4)). Separat, comisia retrage certificatul dacă serviciul:
+
+- nu mai îndeplinește condițiile de abilitare (HG 1425/2006, art. 42 alin. (7));
+- nu a depus la termen două [rapoarte semestriale](/organizatie/raport-itm/) consecutive (HG 1425/2006, art. 41 alin. (1)).
 
 Aplicația nu îți amintește de termen și nu verifică valabilitatea certificatului. După ce primești certificatul nou, scrie aici numărul și data lui.
 
@@ -63,7 +66,7 @@ Numele apare în contract și în cele mai multe documente SU. Certificatul apar
 
 La **Autorizație ISU**, scrie numărul, data și inspectoratul care a emis autorizația firmei tale. Apare doar în decizia 1.5, care te numește atunci persoană juridică autorizată. Documentația SU se generează și fără autorizație, iar aplicația nu verifică dacă o ai.
 
-Un operator economic sau o instituție care nu este obligată să angajeze cadru tehnic are două variante (Legea 307/2006, art. 12 alin. (3) și art. 12² alin. (1)):
+Un operator economic sau o instituție publică care nu este obligată să angajeze cadru tehnic are două variante (Legea 307/2006, art. 12 alin. (3) și art. 12² alin. (1)):
 
 - desemnează un angajat propriu;
 - încheie contract cu o persoană fizică sau juridică autorizată de inspectoratul pentru situații de urgență.
@@ -72,7 +75,7 @@ Dacă la 13 martie 2026 aveai deja un astfel de contract, trebuie să te autoriz
 
 ## Evaluatorul de riscuri
 
-Dacă aceeași persoană coordonează toate evaluările de riscuri, oricine ar genera documentele, scrie atât **Nume și prenume**, cât și **Calitate**. Certificatul este opțional. Datele apar în decizia privind echipa de evaluare (1.2) și în evaluarea riscurilor (9.1).
+Dacă aceeași persoană coordonează toate evaluările de riscuri, oricine ar genera documentele, scrie atât **Nume și prenume**, cât și **Calitate**.
 
 Dacă lipsește numele sau calitatea, coordonator este cel care generează documentele, cu **Titlu profesional** din [profilul lui](/organizatie/setari/#profil).
 
@@ -82,4 +85,4 @@ Scrie conducătorul trecut pe certificatul de abilitare.
 
 La **Membru al echipei**, alege-l dacă are cont în organizație, ca să poată semna raportul în aplicație. Cu **Nu folosește aplicația**, semnează pe hârtie (vezi [Semnarea și trimiterea](/organizatie/raport-itm/#semnarea-și-trimiterea)).
 
-Dacă alegi alt conducător cât timp raportul este la semnat, cererea trimisă celui dinainte se anulează.
+Dacă alegi alt conducător cât timp raportul este la semnat, cererea în așteptare [se anulează](/organizatie/raport-itm/#ce-anulează-semnăturile).

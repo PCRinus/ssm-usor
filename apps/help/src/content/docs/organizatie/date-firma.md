@@ -57,7 +57,7 @@ Scrie numărul la care te pot suna clienții și lucrătorii lor. Apare în cont
 
 Documentele emise, contractele emise și facturile primite rămân cu datele vechi. Aplicația nu le marchează.
 
-Ciornele pe care apare valoarea schimbată primesc starea **Date modificate**, la toți clienții. Ciorna unui contract, și la oferte, o primește numai dacă sunt completate toate datele cerute la generare. Pentru ciorne și pentru documentele emise, vezi [Stările unui document](/clienti/documente-ssm/#stările-unui-document).
+Ciornele din documentația SSM și SU pe care apare valoarea schimbată primesc starea **Date modificate**, la toți clienții. Documentele din dosarul unui accident de muncă nu o primesc: generează-le din nou. Ciorna unui contract, și la oferte, o primește numai dacă sunt completate toate datele cerute la generare. Pentru ciorne și pentru documentele emise, vezi [Stările unui document](/clienti/documente-ssm/#stările-unui-document).
 
 Dacă se schimbă denumirea, forma juridică sau sediul social, trebuie reînnoit și certificatul de abilitare (vezi [Când reînnoiești certificatul](/organizatie/abilitari/#când-reînnoiești-certificatul)).
 
