@@ -250,7 +250,7 @@ function AuthorizationsForm({
         <FormSection
           block
           title="Cadru tehnic PSI"
-          description="Completează dacă oferi servicii SU sau dacă faci contracte din aplicație: șablonul lor cuprinde și servicii SU."
+          description="Completează dacă oferi servicii SU sau dacă generezi contracte în aplicație. Șablonul lor cuprinde și servicii SU."
         >
           {text('fireSafetyTechnicianName', 'Nume și prenume')}
           {text('fireSafetyTechnicianCertificate', 'Certificat', {

@@ -40,7 +40,7 @@ Coloana și filtrul **Contract** arată unde a ajuns contractul de prestări ser
 
 Două situații cer acțiunea ta:
 
-- **Primit**: firma a încărcat exemplarul semnat prin linkul din email. Deschide oferta și confirmă-l (vezi [Exemplarul semnat](/clienti/contract/#exemplarul-semnat)).
+- **Primit**: firma a încărcat exemplarul semnat prin linkul din email. Deschide oferta, verifică exemplarul și confirmă-l (vezi [Exemplarul semnat](/clienti/contract/#exemplarul-semnat)).
 - **link expirat**, lângă data unui contract **Trimis**: firma nu mai poate încărca exemplarul semnat. Trimite contractul din nou (vezi [Cât timp funcționează linkul](/clienti/contract/#cât-timp-funcționează-linkul)).
 
 Pentru regulile de căutare, filtrare și ordonare din listă, vezi [Căutarea, filtrele și ordinea](/cum-functioneaza/cautare/). Nu poți căuta după numele persoanei de contact, iar pe tabul **Arhivate** poți căuta, dar nu și filtra.
