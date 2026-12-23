@@ -22,7 +22,7 @@ const setFiles = entries
       entry.typeKey !== signingTypeKeys.regulationAnnex
   )
   .map((entry) => entry.path);
-const label = 'semnătura și ștampila';
+const label = 'semnătura';
 const paragraphsOf = (xml: string) => xml.match(/<w:p\b[^>]*>[\s\S]*?<\/w:p>/g) ?? [];
 const rowsOf = (xml: string) => xml.match(/<w:tr\b[^>]*>[\s\S]*?<\/w:tr>/g) ?? [];
 const signer = /^\{\{[\w.]+\.(representativeName|name)\}\}$/;
@@ -96,7 +96,11 @@ const wordsOf = (text: string) => text.toLowerCase().match(/\p{L}+|\p{N}+/gu) ??
 function signedLine(docx: Uint8Array) {
   const paragraphs = paragraphsOf(new PizZip(docx).file('word/document.xml')!.asText());
   const at = paragraphs.findIndex((paragraph) => documentTextOf(paragraph) === label);
-  return { kept: paragraphs.slice(at - 3, at), line: documentTextOf(paragraphs[at - 3]!) };
+  return {
+    kept: paragraphs.slice(at - 3, at),
+    line: documentTextOf(paragraphs[at - 3]!),
+    name: documentTextOf(paragraphs[at + 1]!),
+  };
 }
 
 async function pageTexts(pdf: Uint8Array) {
@@ -125,8 +129,10 @@ describe('a decision is never signed on a page of its own', () => {
     '$decision prints its last line on the page it is signed on',
     async ({ docx }) => {
       const pages = (await pageTexts(await convert(docx))).map(wordsOf);
-      const signed = pages.find((words) => words.join(' ').includes('semnătura și ștampila'))!;
-      const ending = wordsOf(signedLine(docx).line).slice(-4).join(' ');
+      const { line, name } = signedLine(docx);
+      const block = [label, ...wordsOf(name)].join(' ');
+      const signed = pages.find((words) => words.join(' ').includes(block))!;
+      const ending = wordsOf(line).slice(-4).join(' ');
       expect(signed.join(' ')).toContain(ending);
     },
     60_000

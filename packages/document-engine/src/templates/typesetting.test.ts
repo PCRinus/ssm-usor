@@ -173,7 +173,7 @@ describe('typesetting', () => {
     expect([...sizes].filter((size) => ![7, 8, 9, 10, 11, 12, 14, 16].includes(size))).toEqual([]);
     const outsideTables = topLevelTables(sized)
       .reduceRight((body, [start, end]) => body.slice(0, start) + body.slice(end), sized)
-      .replace(/<w:p\b(?:(?!<\/w:p>)[\s\S])*?>semnătura și ștampila<\/w:t><\/w:r><\/w:p>/g, '');
+      .replace(/<w:p\b(?:(?!<\/w:p>)[\s\S])*?>semnătura<\/w:t><\/w:r><\/w:p>/g, '');
     expect(outsideTables).not.toMatch(
       /<w:r>(?:(?!<\/w:r>)[\s\S])*?<w:sz w:val="(14|16|18)"\/>(?:(?!<\/w:r>)[\s\S])*?<w:t[ >]/
     );
@@ -421,7 +421,7 @@ describe('typesetting', () => {
       const blocks = blocksOf(name);
       const paragraphKeeps = keepingOf(name);
       const captions = blocks
-        .map((block, index) => (documentTextOf(block) === 'semnătura și ștampila' ? index : -1))
+        .map((block, index) => (documentTextOf(block) === 'semnătura' ? index : -1))
         .filter((index) => index >= 0);
       expect(captions).toHaveLength(name.includes('1.5_') ? 2 : 1);
       for (const index of captions) {

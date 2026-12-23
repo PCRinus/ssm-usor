@@ -165,7 +165,7 @@ class FireSigningSpace(unittest.TestCase):
         rows = re.findall(r'<w:tr>.*?</w:tr>', once)
         self.assertEqual(len(rows), 3)
         self.assertTrue(all('<w:p/></w:tc>' in row for row in rows))
-        self.assertEqual(once.count(LABEL), 1)
+        self.assertEqual(once.count(f'>{LABEL}</w:t>'), 1)
         self.assertEqual(fire_signing_space(once), once)
 
     def test_two_exam_signature_rows_each_get_write_in_room(self):
@@ -185,7 +185,7 @@ class FireSigningSpace(unittest.TestCase):
             + '</w:tr></w:tbl>'
         )
         once = fire_signing_space(table + table)
-        self.assertEqual(once.count(LABEL), 2)
+        self.assertEqual(once.count(f'>{LABEL}</w:t>'), 2)
         self.assertEqual(fire_signing_space(once), once)
 
     def test_the_form_keeps_its_write_in_and_the_named_signer_uses_the_same_signing_row(self):

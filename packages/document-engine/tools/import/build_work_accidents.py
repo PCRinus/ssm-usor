@@ -25,7 +25,6 @@ CAPTION_GREY = '8A8A8A'
 CAPTION_LINE = 184
 WRITING_ROW = 400
 SIGNED_ROW = 851
-LETTER_RIGHT = 'semnătura și ștampila'
 SIGNATURE = 'semnătura'
 SIGNATURE_FIELD_ROOM = TEXT_WIDTH // 2
 FILLED = {
@@ -213,7 +212,7 @@ def letterhead(employer='client', *, after=360):
     )
 
 
-def employer_signs(caption=LETTER_RIGHT, lead='Angajator,', *, employer='client'):
+def employer_signs(caption=SIGNATURE, lead='Angajator,', *, employer='client'):
     return signer([lead, f'{{{{{employer}.legalName}}}}', f'{{{{{employer}.representativeRole}}}}'],
                   f'{{{{{employer}.representativeName}}}}', caption)
 

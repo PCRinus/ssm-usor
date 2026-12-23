@@ -99,7 +99,7 @@ Verifică **Procesul-verbal de cercetare** și **Opisul dosarului**. Confruntă 
 
 Completează ce apare la **Lipsesc încă din dosar** și apasă **Generează dosarul**. Verifică ordinea și că opisul arată numărul de file al fiecărui document și totalul, apoi apasă **Emite dosarul**. Documentele în afara procesului-verbal sunt identificate ca anexe, paginile și spațiile albe se barează, iar filele dosarului comisiei sunt numerotate și semnate de membrii comisiei (HG 1425/2006, art. 123 lit. a)–d)).
 
-**Ștampila nu este obligatorie.** Normele menționează ștampila angajatorului, iar formularele păstrează „semnătura și ștampila” sau „L.S.”. Angajatorii, privați sau publici, nu au însă obligația să aplice ștampila pe documentele depuse la instituții sau autorități publice ori încheiate în relația cu ele. Dacă o persoană dintr-o astfel de instituție cere ștampila, săvârșește o abatere disciplinară (OG 17/2015, art. V alin. (1), (1¹) și (2¹)).
+**Ștampila nu este obligatorie.** Normele menționează ștampila angajatorului, iar FIAM și anexa lui păstrează „L.S.” din model. Angajatorii, privați sau publici, nu au însă obligația să aplice ștampila pe documentele depuse la instituții sau autorități publice ori încheiate în relația cu ele. Dacă o persoană dintr-o astfel de instituție cere ștampila, săvârșește o abatere disciplinară (OG 17/2015, art. V alin. (1), (1¹) și (2¹)).
 
 Trimite dosarul la ITM pe raza căruia s-a produs evenimentul (HG 1425/2006, art. 125 alin. (1)), apoi apasă **Înregistrează trimiterea**. Dacă ITM returnează dosarul, vezi [Dosarul refăcut după returnare](/clienti/accidente-de-munca/termenele/#dosarul-refăcut-după-returnare).
 

@@ -1602,7 +1602,7 @@ describe('fire-safety set', () => {
     expect(text).toContain('Cadru tehnic PSI al S.C. SERVICIU EXTERN S.R.L.');
     expect(text).toContain('Administrator/Conducător');
     expect(text).toContain('Administrator al S.C. CLIENT DEMO S.R.L.');
-    expect(text).toContain('semnătura și ștampila\nMaria POPESCU');
+    expect(text).toContain('semnătura\nMaria POPESCU');
     const xml = new PizZip(renderDocument(file, stageTwoData)).file('word/document.xml')!.asText();
     expect(xml.match(/<w:tbl>/g)).toHaveLength(7);
 
@@ -1667,7 +1667,7 @@ describe('fire-safety set', () => {
     expect(text).toContain('Data: 19.01.2026');
     expect(text).toContain('Aprobat');
     expect(text).toContain('Administrator al S.C. CLIENT DEMO S.R.L.');
-    expect(text).toContain('semnătura și ștampila\nMaria POPESCU');
+    expect(text).toContain('semnătura\nMaria POPESCU');
     expect(text).not.toContain('Documentația nu cuprinde o decizie privind controlul propriu');
     expect(text).toContain(
       'Modificări în organizare și implementarea noilor prevederi legale\nDeciziile emise în anul 2026:\n– Decizia privind organizarea apărării împotriva incendiilor, nr.\u00a04\u00a0SU din 19.01.2026;\n– Decizia privind instruirea în domeniul situațiilor de urgență, nr.\u00a05\u00a0SU din 02.06.2026, revizia 2.\nDE COMPLETAT(noile prevederi legale aplicate și stadiul îndeplinirii măsurilor stabilite la analiza anterioară)'
@@ -1838,9 +1838,9 @@ describe('fire-safety set', () => {
     }
     const text = documentText(renderDocument(template, data));
     expect(text).toContain('Cadru tehnic PSI al S.C. SERVICIU EXTERN S.R.L.');
-    expect(text).toContain('semnătura și ștampila\nDan MARIN');
+    expect(text).toContain('semnătura\nDan MARIN');
     expect(text).toContain('Administrator al S.C. CLIENT DEMO S.R.L.');
-    expect(text).toContain('semnătura și ștampila\nMaria POPESCU');
+    expect(text).toContain('semnătura\nMaria POPESCU');
   });
 
   it('names the own instructions themselves in the motto above their cover title', () => {

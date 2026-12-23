@@ -283,7 +283,7 @@ describe.skipIf(!converter)('the converted fire-safety decisions', () => {
       .map(({ text }) => text)
       .join(' ');
     expect(citation).toContain('securitate la incendiu (Legea 307/2006');
-    expect(lines.find(({ text }) => text === 'semnătura și ștampila')?.page).toBe(article.page);
+    expect(lines.find(({ text }) => text === 'semnătura')?.page).toBe(article.page);
   }, 60_000);
 
   it.each(['1.5_fire_decision_technician.docx', '1.6_fire_decision_instructions.docx'])(
@@ -364,7 +364,7 @@ describe.skipIf(!converter)('the converted fire-safety signing blocks', () => {
         '5. Alte amenajări:',
         '*) Performanța',
         'Notă: Tipul și numărul',
-        'semnătura și ștampila',
+        'semnătura',
       ]) {
         expect(lines.find(({ text }) => text.startsWith(label))?.page, label).toBe(pages);
       }
@@ -380,7 +380,7 @@ describe.skipIf(!converter)('the converted fire-safety signing blocks', () => {
     const last = data.fire.substances.entries.at(-1)!;
     const substance = lines.filter(({ text }) => text.startsWith(`Substanța 2: ${last.name}`));
     expect(substance.map(({ page }) => page)).toEqual([pages - 1, pages]);
-    for (const label of ['Modul de manipulare', 'Data:', 'semnătura și ștampila']) {
+    for (const label of ['Modul de manipulare', 'Data:', 'semnătura']) {
       expect(
         lines.some(({ page, text }) => page === pages && text.startsWith(label)),
         label
@@ -400,7 +400,7 @@ describe.skipIf(!converter)('the converted fire-safety signing blocks', () => {
     const { lines, pages } = await linesOf(pdf);
     expect(pages).toBe(1);
     expect(lines.filter(({ text }) => text === 'Periodicitatea')).toHaveLength(1);
-    expect(lines.filter(({ text }) => text === 'semnătura și ștampila')).toHaveLength(2);
+    expect(lines.filter(({ text }) => text === 'semnătura')).toHaveLength(2);
     expect(await wordsMissingFromPdf(docx, pdf)).toEqual([]);
   }, 60_000);
 
@@ -464,7 +464,7 @@ describe.skipIf(!converter)('the converted fire-safety signing blocks', () => {
     const { lines, pages } = await linesOf(await convert(docx));
     const lastPage = lines.filter(({ page }) => page === pages);
     expect(lastPage.some(({ text }) => text.includes('Evidența incendiilor'))).toBe(true);
-    expect(lastPage.filter(({ text }) => text === 'semnătura și ștampila')).toHaveLength(2);
+    expect(lastPage.filter(({ text }) => text === 'semnătura')).toHaveLength(2);
   }, 60_000);
 
   it('breaks the site sheet’s slashed rubric after a slash, never inside personalului', async () => {
