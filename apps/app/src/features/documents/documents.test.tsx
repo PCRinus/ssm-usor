@@ -377,7 +377,7 @@ describe('client documents', () => {
     await user.click(await screen.findByTestId('documents-generate'));
     const hint = await screen.findByTestId('generate-evaluator-hint');
     expect(within(hint).queryByRole('link')).toBeNull();
-    expect(hint.textContent).toContain('Îl completează un admin al organizației.');
+    expect(hint.textContent).toContain('Un admin al organizației poate completa evaluatorul');
   });
 
   it('says the special part of ionizing radiation is filled in by hand', async () => {

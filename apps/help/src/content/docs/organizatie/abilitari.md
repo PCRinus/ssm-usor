@@ -32,7 +32,7 @@ sources:
 
 ## Certificatul de abilitare SSM
 
-Copiază numărul, data și emitentul de pe certificatul firmei tale. Îl emite Comisia de abilitare și avizare din cadrul ITM (HG 1425/2006, art. 36 alin. (2) și anexa 9).
+Copiază numărul, data și emitentul de pe certificatul firmei tale. Îl emite Comisia de abilitare și avizare din cadrul ITM (HG 1425/2006, art. 36 alin. (1) și anexa 9).
 
 Toate trei apar în contractul de prestări servicii. Numărul și data apar și în raportul semestrial pentru ITM.
 
@@ -45,43 +45,43 @@ Certificatul nu are dată de expirare: este valabil până se modifică condiți
 Trebuie reînnoit când se schimbă la serviciul extern (HG 1425/2006, art. 42 alin. (1) și (2)):
 
 - forma juridică;
-- denumirea;
+- denumirea sau numele;
 - sediul social;
 - conducătorul.
 
-Depune cererea de reînnoire în cel mult 10 zile lucrătoare de la modificare, la secretariatul Comisiei de abilitare și avizare. Folosește modelul din anexa 8A și adaugă documentele care atestă modificarea (HG 1425/2006, art. 43).
+Depune cererea de reînnoire în cel mult 10 zile lucrătoare de la modificare, la secretariatul Comisiei de abilitare și avizare. Folosește modelul din anexa 8A, enumeră în cerere toate modificările și anexează documentele care le dovedesc (HG 1425/2006, art. 43).
 
-Certificatul își pierde valabilitatea dacă serviciul nu mai îndeplinește condițiile de abilitare, nu a comunicat modificarea și nu a cerut reînnoirea la timp (HG 1425/2006, art. 42 alin. (4)).
+Certificatul își pierde valabilitatea dacă serviciul nu mai îndeplinește condițiile de abilitare, nu a comunicat modificarea și nu a cerut reînnoirea la timp (HG 1425/2006, art. 42 alin. (4)). Separat, comisia îl retrage dacă serviciul nu mai îndeplinește condițiile de abilitare (HG 1425/2006, art. 42 alin. (7)).
 
 Aplicația nu îți amintește de termen și nu verifică valabilitatea certificatului. După ce primești certificatul nou, scrie aici numărul și data lui.
 
 ## Cadrul tehnic PSI
 
-Scrie numele persoanei cu certificat de cadru tehnic, apoi seria și numărul certificatului ei. Fără ele, contractul de prestări servicii nu se generează, nici dacă oferi doar servicii SSM. După generare, poți adapta ciorna contractului în editor.
+Scrie numele persoanei cu certificat de cadru tehnic, apoi seria și numărul certificatului ei. Fără ele, contractul de prestări servicii nu se generează, nici dacă oferi doar servicii SSM, pentru că șablonul cuprinde și servicii SU. Dacă nu le oferi, șterge clauzele despre ele din ciornă înainte să emiți contractul.
 
 Numele apare în contract și în cele mai multe documente SU. Certificatul apare în contract, în decizia privind cadrul tehnic PSI (1.5), în fișa obiectivului (7.1) și în raportul de evaluare (7.2).
 
 ### Autorizația ISU
 
-La **Autorizație ISU**, scrie numărul, data și inspectoratul care a emis-o. Apare doar în decizia 1.5, iar documentația SU se generează și fără ea.
+La **Autorizație ISU**, scrie numărul, data și inspectoratul care a emis autorizația firmei tale. Apare doar în decizia 1.5, care te numește atunci persoană juridică autorizată. Documentația SU se generează și fără autorizație, iar aplicația nu verifică dacă o ai.
 
-O firmă sau o instituție care nu este obligată să angajeze cadru tehnic are două variante (Legea 307/2006, art. 12 alin. (3) și art. 12² alin. (1)):
+Un operator economic sau o instituție care nu este obligată să angajeze cadru tehnic are două variante (Legea 307/2006, art. 12 alin. (3) și art. 12² alin. (1)):
 
 - desemnează un angajat propriu;
 - încheie contract cu o persoană fizică sau juridică autorizată de inspectoratul pentru situații de urgență.
 
-Pentru contractele încheiate până la 13 martie 2026, vezi termenul de autorizare din OUG 17/2026, art. VIII alin. (2).
-
-Aplicația nu verifică dacă ai autorizația.
+Dacă la 13 martie 2026 aveai deja un astfel de contract, trebuie să te autorizezi în cel mult 12 luni de la intrarea în vigoare a metodologiei de autorizare (OUG 17/2026, art. VIII alin. (2)).
 
 ## Evaluatorul de riscuri
 
-Este coordonatorul evaluării riscurilor. Apare în decizia privind echipa de evaluare (1.2) și în evaluarea riscurilor (9.1). **Calitate** este textul de după nume, de exemplu „evaluator de riscuri atestat”.
+Dacă aceeași persoană coordonează toate evaluările de riscuri, oricine ar genera documentele, scrie atât **Nume și prenume**, cât și **Calitate**. Certificatul este opțional. Datele apar în decizia privind echipa de evaluare (1.2) și în evaluarea riscurilor (9.1).
 
-Dacă nu scrii un evaluator, coordonator este cel care generează documentele, cu **Titlu profesional** din [profilul lui](/organizatie/setari/#profil). Scrie-l când aceeași persoană coordonează toate evaluările, oricine ar genera documentele.
+Dacă lipsește numele sau calitatea, coordonator este cel care generează documentele, cu **Titlu profesional** din [profilul lui](/organizatie/setari/#profil).
 
 ## Conducătorul serviciului extern
 
-Scrie conducătorul trecut pe certificatul de abilitare. El semnează raportul semestrial pentru ITM, alături de reprezentantul legal.
+Scrie conducătorul trecut pe certificatul de abilitare.
 
 La **Membru al echipei**, alege-l dacă are cont în organizație, ca să poată semna raportul în aplicație. Cu **Nu folosește aplicația**, semnează pe hârtie (vezi [Semnarea și trimiterea](/organizatie/raport-itm/#semnarea-și-trimiterea)).
+
+Dacă alegi alt conducător cât timp raportul este la semnat, cererea trimisă celui dinainte se anulează.

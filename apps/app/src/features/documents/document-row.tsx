@@ -148,7 +148,7 @@ export function DocumentRow({
                 variant="outline"
                 className={warningBadge}
                 data-testid="document-data-changed"
-                title="Datele clientului sau ale firmei tale s-au schimbat de când a fost generată ciorna. Generează documentul din nou ca să le preia."
+                title="Dacă ai genera acum documentul, unele date ar fi altele decât în ciornă. Generează-l din nou ca să le preia pe cele actuale."
               >
                 Date modificate
               </Badge>

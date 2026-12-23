@@ -29,7 +29,7 @@ sources:
 
 ## Ce date cere fiecare document
 
-Poți salva pagina incompletă. Un document din tabel se generează însă doar când ai scris datele de pe rândul lui:
+Poți salva pagina incompletă. Tabelul arată ce trebuie să fie completat ca să generezi toată documentația SSM, toată documentația SU sau contractul. Când generezi din nou un singur document, îți sunt cerute doar datele pe care le tipărește.
 
 | Document                        | Din **Date firmă**                                                                                                                            | Din **Abilitări**                                                     |
 | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
@@ -37,11 +37,11 @@ Poți salva pagina incompletă. Un document din tabel se generează însă doar 
 | Documentația SU                 | denumirea juridică                                                                                                                            | numele și certificatul cadrului tehnic PSI                            |
 | Contractul de prestări servicii | denumirea juridică, CUI-ul, numărul de la registrul comerțului, sediul, telefonul, numele și funcția reprezentantului legal, IBAN-ul și banca | certificatul de abilitare, numele și certificatul cadrului tehnic PSI |
 
-Documentația SSM cere și **Titlu profesional** din [profilul](/organizatie/setari/#profil) celui care o generează. Denumirea juridică și CUI-ul sunt necesare și la [plata abonamentului](/organizatie/abonament/#alegerea-planului). Raportul semestrial pentru ITM se poate descărca și cu date lipsă, dar are nevoie de aproape toată pagina (vezi [Antetul](/organizatie/raport-itm/#antetul)).
+Documentația SSM cere și **Nume și prenume** și **Titlu profesional** din [profilul](/organizatie/setari/#profil) celui care o generează. Denumirea juridică și CUI-ul sunt necesare și la [plata abonamentului](/organizatie/abonament/#alegerea-planului). Raportul semestrial pentru ITM se poate descărca și cu date lipsă, dar are nevoie de aproape toată pagina (vezi [Antetul](/organizatie/raport-itm/#antetul)).
 
 ## Căutarea la ANAF
 
-**Caută la ANAF** înlocuiește aceleași date [ca la un client](/clienti/adaugare-si-modificare/#căutarea-la-anaf), în afară de codul CAEN, care nu apare aici. În plus, schimbă telefonul și IBAN-ul dacă ANAF le are. Reprezentantul legal, emailul, codul poștal și data înregistrării le scrii tu.
+**Caută la ANAF** înlocuiește aceleași date [ca la un client](/clienti/adaugare-si-modificare/#căutarea-la-anaf), în afară de codul CAEN, care nu apare aici. În plus, schimbă telefonul și IBAN-ul dacă ANAF le are. Verifică apoi și **Banca**, pentru că se poate schimba sau goli odată cu IBAN-ul. Reprezentantul legal, emailul, codul poștal și data înregistrării le scrii tu.
 
 ## Plătitor de TVA
 
@@ -57,7 +57,7 @@ Scrie numărul la care te pot suna clienții și lucrătorii lor. Apare în cont
 
 Documentele emise, contractele emise și facturile primite rămân cu datele vechi. Aplicația nu le marchează.
 
-Ciornele generate pe care apare valoarea schimbată primesc starea **Date modificate**, la toți clienții. Pentru ciorne și pentru documentele emise, vezi [Stările unui document](/clienti/documente-ssm/#stările-unui-document).
+Ciornele pe care apare valoarea schimbată primesc starea **Date modificate**, la toți clienții. Ciorna unui contract o primește numai dacă sunt completate toate datele cerute la generare. Pentru ciorne și pentru documentele emise, vezi [Stările unui document](/clienti/documente-ssm/#stările-unui-document).
 
 Dacă se schimbă denumirea sau sediul social, trebuie reînnoit și certificatul de abilitare (vezi [Când reînnoiești certificatul](/organizatie/abilitari/#când-reînnoiești-certificatul)).
 
