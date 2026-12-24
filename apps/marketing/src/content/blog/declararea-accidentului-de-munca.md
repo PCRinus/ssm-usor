@@ -4,7 +4,7 @@ description: Accidentul de muncă se comunică la ITM în cel mult 24 de ore. Ve
 lede: Afli ce scrii în comunicare, cine face cercetarea și ce acte trimiți la inspectorat și până când.
 topics:
   - ssm
-published: 2026-12-24
+published: 2026-12-25
 sources:
   - act: lege-319-2006
     portalId: 73772
