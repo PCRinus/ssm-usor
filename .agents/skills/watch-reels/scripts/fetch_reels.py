@@ -24,7 +24,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 MODEL = "mlx-community/whisper-large-v3-turbo"
-LINK = re.compile(r"(?:https?://)?(?:\w+\.)?instagram\.com/(?:(?!share/)[\w.]+/)?(reels?|p|tv)/(?!audio/)([\w-]+)")
+LINK = re.compile(r"(?:https?://)?(?:\w+\.)?instagram\.com/(?:(?!share/)[\w.]+/)?(reels?|p|tv)/(?!audio/)([\w-]+)", re.I)
 INSTALL = {
     "yt-dlp": 'uv tool install "yt-dlp[default,curl-cffi]"',
     "mlx_whisper": "uv tool install mlx-whisper",
@@ -69,9 +69,9 @@ def parse_links(items):
         text = item if is_text else Path(item).read_text()
         links = list(LINK.finditer(text))
         for m in links:
-            kind = "p" if m[1] == "p" else "reel"
+            kind = "p" if m[1].lower() == "p" else "reel"
             ids.setdefault(m[2], f"https://www.instagram.com/{kind}/{m[2]}/")
-        others = re.findall(r"(?:https?://|(?:www\.)?instagram\.com/)\S+", LINK.sub(" ", text))
+        others = re.findall(r"(?:https?://|(?:www\.)?instagram\.com/)\S+", LINK.sub(" ", text), re.I)
         skipped += others or ([] if links else [item])
     return ids, skipped
 
@@ -144,19 +144,19 @@ def transcribe(tools, folder, language):
     if done.exists():
         if not language or json.loads(done.read_text()).get("language") == language:
             return
-        done.unlink()
     if not probe(tools, folder, "-select_streams", "a", "-show_entries", "stream=index"):
         return
-    wav = folder / "audio.wav"
+    wav, fresh = folder / "audio.wav", folder / "transcript-new.json"
     r = run([tools["ffmpeg"], "-v", "error", "-y", "-i", folder / "video.mp4", "-vn", "-ac", "1", "-ar", "16000", wav])
     if r.returncode:
         raise RuntimeError(f"reading the sound failed: {r.stderr[-300:]}")
     cmd = [tools["mlx_whisper"], "--model", MODEL, "--word-timestamps", "True",
            "--hallucination-silence-threshold", "2", "--condition-on-previous-text", "False",
-           "--verbose", "False", "-f", "json", "-o", folder, "--output-name", "transcript"]
+           "--verbose", "False", "-f", "json", "-o", folder, "--output-name", fresh.stem]
     r = run(cmd + (["--language", language] if language else []) + [wav])
-    if not done.exists():
+    if not fresh.exists():
         raise RuntimeError(f"transcription failed: {r.stderr[-300:]}")
+    fresh.replace(done)
     wav.unlink()
 
 

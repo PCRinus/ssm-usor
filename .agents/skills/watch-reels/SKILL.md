@@ -28,7 +28,7 @@ If links fail, run the same command again once; finished reels are kept. For a l
 - **Skipped:** the text held no reel link. Links to audio pages, stories and `/share/` addresses count too; ask for the reel's own link.
 - **No video in this post:** it is a photo post, which this skill does not cover.
 
-Done when every link the user gave is either `READY` or has a reason to report. Compare the count with their list.
+Done when every link the user gave is either `READY` or has a reason to report. Compare the count with their list; a link given twice counts once.
 
 ## 2. Watch
 
