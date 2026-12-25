@@ -29,7 +29,7 @@ image:
   sourceUrl: https://pixabay.com/photos/worker-grinder-factory-workplace-5736096/
 ---
 
-Dacă un salariat s-a accidentat la lucru, anunți inspectoratul teritorial de muncă (ITM) de îndată, **în cel mult 24 de ore de la producerea evenimentului**. Dacă un salariat îți aduce un certificat medical cu cod „accident de muncă”, cel care răspunde de SSM îi cere o declarație scrisă.
+Dacă un salariat s-a accidentat la lucru, anunți inspectoratul teritorial de muncă (ITM) de îndată, **în cel mult 24 de ore de la producerea evenimentului**. Dacă un salariat îți aduce un certificat medical cu cod „accident de muncă”, cel care răspunde de securitatea și sănătatea în muncă (SSM) îi cere o declarație scrisă.
 
 Regulile sunt în Legea securității și sănătății în muncă nr. 319/2006 și în Normele metodologice aprobate prin H.G. nr. 1425/2006.
 
@@ -43,7 +43,7 @@ Tu anunți mai departe (art. 27 alin. 1 din Legea nr. 319/2006):
 - asigurătorul, potrivit Legii nr. 346/2002: evenimentele urmate de incapacitate temporară de muncă (salariatul nu poate lucra o perioadă), invaliditate sau deces, la confirmarea acestora;
 - organele de urmărire penală: după caz.
 
-„Accidentul de muncă” este vătămarea violentă a organismului sau intoxicația acută profesională produsă în timpul muncii ori al îndatoririlor de serviciu, cu incapacitate temporară de **cel puțin 3 zile calendaristice**, invaliditate sau deces (art. 5 lit. f și g din Legea nr. 319/2006).
+„Accidentul de muncă” este vătămarea violentă a organismului sau intoxicația acută profesională produsă în timpul muncii sau în îndeplinirea îndatoririlor de serviciu, cu incapacitate temporară de **cel puțin 3 zile calendaristice**, invaliditate sau deces (art. 5 lit. f și g din Legea nr. 319/2006).
 
 „Evenimentul” include și accidentul de traseu sau de circulație cu angajați, persoana dată dispărută, incidentul periculos și suspiciunea de boală profesională ori legată de profesiune. Comunici orice eveniment la ITM, fără să aștepți concediul medical.
 
@@ -82,7 +82,7 @@ ITM cercetează și evenimentele cu incapacitate temporară de muncă dacă prin
 
 ### Cum numești comisia
 
-Când cercetarea îți revine, numești de îndată, prin decizie scrisă, o comisie de **cel puțin 3 persoane**. Una trebuie să fie lucrătorul desemnat (salariatul numit pentru securitate și sănătate în muncă, adică SSM), un reprezentant al serviciului intern sau un reprezentant al serviciului extern, cu pregătirea cerută de norme (art. 116 alin. 2–5 și 9).
+Când cercetarea îți revine, numești de îndată, prin decizie scrisă, o comisie de **cel puțin 3 persoane**. Una trebuie să fie lucrătorul desemnat (salariatul numit pentru SSM), un reprezentant al serviciului intern sau un reprezentant al serviciului extern, cu pregătirea cerută de norme (art. 116 alin. 2–5 și 9).
 
 Toți membrii au nevoie de pregătire tehnică potrivită. Nu pot intra în comisie cei implicați în organizarea și conducerea locului de muncă respectiv sau cei care au avut o responsabilitate în producerea evenimentului.
 
@@ -98,7 +98,7 @@ Cel care răspunde de SSM în firma ta (tu, dacă ți-ai asumat aceste atribuți
 
 Ce urmează depinde de declarație:
 
-- Evenimentul a avut loc în timpul muncii, al îndatoririlor de serviciu ori în timpul și pe traseul normal între casă și locul de muncă: **cel care răspunde de SSM îl comunică și îl cercetează**.
+- Evenimentul a avut loc în timpul muncii, în îndeplinirea îndatoririlor de serviciu ori în timpul și pe traseul normal între casă și locul de muncă: **cel care răspunde de SSM îl comunică și îl cercetează**.
 - Evenimentul a avut loc în alte împrejurări: **se arhivează declarația în original, împreună cu o copie a certificatului medical**.
 
 Dacă de SSM se ocupă altcineva, anunță-l în aceeași zi.
@@ -111,7 +111,7 @@ Termenele acestea se aplică dacă firma ta cercetează și înregistrează un a
 2. **Trimiți dosarul la ITM în 5 zile lucrătoare de la finalizarea cercetării.** Inspectoratul îl analizează și îl restituie cu aviz în cel mult 7 zile lucrătoare de la primire (art. 125).
 3. **Dacă ITM dispune refacerea procesului-verbal, completarea dosarului sau ambele, comisia are 5 zile lucrătoare** de la primirea dosarului.
 4. **Trimiți FIAM la ITM în 3 zile lucrătoare de la primirea avizului.** FIAM este formularul pe care îl completezi pentru fiecare accidentat, în 4 exemplare, pe baza procesului-verbal de cercetare (art. 140).
-5. **Anunți ITM în 5 zile lucrătoare de la încheierea incapacității temporare de muncă**, la același inspectorat unde ai trimis FIAM.
+5. **Anunți ITM în 5 zile lucrătoare de la încheierea incapacității temporare de muncă.** Trimiți anunțul la același inspectorat unde ai trimis FIAM.
 
 ITM avizează FIAM în 5 zile lucrătoare de la primire. Un exemplar îl anexezi la dosar sau la procesul-verbal de cercetare, iar pe celelalte le predai persoanei accidentate, ITM și asigurătorului.
 
