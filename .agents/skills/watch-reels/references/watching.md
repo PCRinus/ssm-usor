@@ -7,7 +7,7 @@ For each reel folder you were given, produce `note.md` in it. That is the only f
 3. Open the full-size frame wherever a tile has more than a large title: cards, screenshots, lists, dashboards, code, prompts. Small print on a tile is easy to misread, even when it looks legible. Copy text from the frame, not from a guess. If it is still unreadable, write "unreadable".
 4. Write the note.
 
-The frames are samples, about two a second, so the fastest cards, scrolling pages and lists that build up fall between them. When speech, caption or a numbered sequence points at something no frame shows, or a frame is blurred, go back to the video for that stretch:
+The frames are samples, at the interval `source.md` gives, so the fastest cards, scrolling pages and lists that build up fall between them. When speech, caption or a numbered sequence points at something no frame shows, or a frame is blurred, go back to the video for that stretch:
 
 ```bash
 mkdir -p <reel folder>/extra

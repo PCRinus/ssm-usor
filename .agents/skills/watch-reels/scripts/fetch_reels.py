@@ -24,7 +24,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 MODEL = "mlx-community/whisper-large-v3-turbo"
-LINK = re.compile(r"instagram\.com/(?:[\w.]+/)?(reels?|p|tv)/([\w-]+)")
+LINK = re.compile(r"(?:https?://)?(?:\w+\.)?instagram\.com/(?:(?!share/)[\w.]+/)?(reels?|p|tv)/(?!audio/)([\w-]+)")
 INSTALL = {
     "yt-dlp": 'uv tool install "yt-dlp[default,curl-cffi]"',
     "mlx_whisper": "uv tool install mlx-whisper",
@@ -46,34 +46,43 @@ def find_tools():
     return found
 
 
-def run(cmd):
-    return subprocess.run([str(c) for c in cmd], capture_output=True, text=True, errors="replace")
+def run(cmd, cwd=None):
+    return subprocess.run([str(c) for c in cmd], cwd=cwd, capture_output=True, text=True, errors="replace")
 
 
 def clock(seconds):
-    return f"{int(seconds // 60)}:{seconds % 60:04.1f}"
+    tenths = round(seconds * 10)
+    return f"{tenths // 600}:{tenths % 600 / 10:04.1f}"
+
+
+def interval(text):
+    value = float(text)
+    if not 0 < value < float("inf"):
+        raise argparse.ArgumentTypeError("must be a number of seconds above 0")
+    return value
 
 
 def parse_links(items):
-    text = "\n".join(Path(i).read_text() if Path(i).is_file() else i for i in items)
-    ids = {}
-    for url in re.findall(r"https?://\S+", text):
-        m = LINK.search(url)
-        if m:
+    ids, skipped = {}, []
+    for item in items:
+        is_text = LINK.search(item) or not Path(item).is_file()
+        text = item if is_text else Path(item).read_text()
+        links = list(LINK.finditer(text))
+        for m in links:
             kind = "p" if m[1] == "p" else "reel"
             ids.setdefault(m[2], f"https://www.instagram.com/{kind}/{m[2]}/")
-        else:
-            print(f"SKIPPED (not an Instagram post link): {url}")
-    return ids
+        others = re.findall(r"(?:https?://|(?:www\.)?instagram\.com/)\S+", LINK.sub(" ", text))
+        skipped += others or ([] if links else [item])
+    return ids, skipped
 
 
 def download(tools, url, folder, cookies):
     cmd = [tools["yt-dlp"], "--no-progress", "--write-info-json", "-I", "1",
-           "-o", str(folder / "video.%(ext)s"), "-o", "infojson:" + str(folder / "video"),
+           "-o", "video.%(ext)s", "-o", "infojson:video",
            "--no-write-playlist-metafiles", "--merge-output-format", "mp4"]
     if cookies:
         cmd += ["--cookies-from-browser", cookies]
-    r = run(cmd + [url])
+    r = run(cmd + [url], cwd=folder)
     if (folder / "video.mp4").exists():
         return None
     errors = [l for l in r.stderr.splitlines() if "ERROR" in l] or r.stderr.splitlines()[-1:]
@@ -81,19 +90,19 @@ def download(tools, url, folder, cookies):
 
 
 def extract_frames(tools, folder, every):
-    """A frame every `every` seconds plus one at each hard cut, named by its time."""
     done = folder / "frames.json"
     if done.exists():
         saved = json.loads(done.read_text())
         if saved["every"] == every:
             return saved["frames"]
+        done.unlink()
     for sub in ("frames", "sheets"):
         shutil.rmtree(folder / sub, ignore_errors=True)
         (folder / sub).mkdir()
     pick = f"isnan(prev_selected_t)+gte(t-prev_selected_t\\,{every})+gt(scene\\,0.3)"
-    r = run([tools["ffmpeg"], "-hide_banner", "-i", folder / "video.mp4", "-an",
+    r = run([tools["ffmpeg"], "-hide_banner", "-i", "video.mp4", "-an",
              "-vf", f"select='{pick}',showinfo", "-fps_mode", "passthrough", "-q:v", "3",
-             folder / "frames" / "%05d.jpg"])
+             "frames/%05d.jpg"], cwd=folder)
     times = [float(t) for t in re.findall(r"showinfo.*?pts_time:([\d.]+)", r.stderr)]
     files = sorted((folder / "frames").glob("*.jpg"))
     if not files or len(files) != len(times):
@@ -132,13 +141,16 @@ def make_sheets(folder, frames):
 def transcribe(tools, folder, language):
     """One mlx_whisper call per reel: given several files, it writes them all to the first one's name."""
     done = folder / "transcript.json"
-    if done.exists() or (folder / "silent").exists():
+    if done.exists():
+        if not language or json.loads(done.read_text()).get("language") == language:
+            return
+        done.unlink()
+    if not probe(tools, folder, "-select_streams", "a", "-show_entries", "stream=index"):
         return
     wav = folder / "audio.wav"
-    run([tools["ffmpeg"], "-v", "error", "-y", "-i", folder / "video.mp4", "-vn", "-ac", "1", "-ar", "16000", wav])
-    if not wav.exists():
-        (folder / "silent").touch()
-        return
+    r = run([tools["ffmpeg"], "-v", "error", "-y", "-i", folder / "video.mp4", "-vn", "-ac", "1", "-ar", "16000", wav])
+    if r.returncode:
+        raise RuntimeError(f"reading the sound failed: {r.stderr[-300:]}")
     cmd = [tools["mlx_whisper"], "--model", MODEL, "--word-timestamps", "True",
            "--hallucination-silence-threshold", "2", "--condition-on-previous-text", "False",
            "--verbose", "False", "-f", "json", "-o", folder, "--output-name", "transcript"]
@@ -148,9 +160,11 @@ def transcribe(tools, folder, language):
     wav.unlink()
 
 
-def duration(tools, folder):
-    r = run([tools["ffprobe"], "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", folder / "video.mp4"])
-    return float(r.stdout.strip() or 0)
+def probe(tools, folder, *what):
+    r = run([tools["ffprobe"], "-v", "error", *what, "-of", "csv=p=0", folder / "video.mp4"])
+    if r.returncode:
+        raise RuntimeError(f"unreadable video: {r.stderr[-300:]}")
+    return r.stdout.strip()
 
 
 def write_source(tools, folder, url, frames, every):
@@ -163,12 +177,12 @@ def write_source(tools, folder, url, frames, every):
         f"- Author: {info.get('uploader', 'unknown')} (@{info.get('channel', 'unknown')})",
         f"- Posted: {posted}",
         f"- Likes: {info.get('like_count', 'unknown')}, comments: {info.get('comment_count', 'unknown')} (when downloaded)",
-        f"- Length: {clock(duration(tools, folder))}",
+        f"- Length: {clock(float(probe(tools, folder, '-show_entries', 'format=duration')))}",
     ]
     if (info.get("playlist_count") or 1) > 1:
         lines.append(f"- WARNING: the post has {info['playlist_count']} items; only the first is here")
     lines += ["", "## Caption", "", info.get("description") or "(none)", "", "## Transcript", ""]
-    if (folder / "silent").exists():
+    if not (folder / "transcript.json").exists():
         lines.append("(the video has no sound)")
     else:
         data = json.loads((folder / "transcript.json").read_text())
@@ -195,14 +209,14 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("links", nargs="+", help="reel links, or text files that contain them")
     ap.add_argument("--out", required=True, type=Path, help="folder for this batch")
-    ap.add_argument("--every", type=float, default=0.5, help="longest gap between frames, in seconds (default 0.5)")
+    ap.add_argument("--every", type=interval, default=0.5, help="longest gap between frames, in seconds (default 0.5)")
     ap.add_argument("--language", help="force the spoken language, e.g. ro (default: detected per reel)")
     ap.add_argument("--cookies-from-browser", metavar="BROWSER", help="use this browser's Instagram login")
     args = ap.parse_args()
 
     tools = find_tools()
     out = args.out.expanduser().resolve()
-    ids = parse_links(args.links)
+    ids, skipped = parse_links(args.links)
     failed, ready = {}, []
 
     fetched = False
@@ -234,8 +248,10 @@ def main():
             failed[folder.name] = str(e)
     for rid, error in failed.items():
         print(f"FAILED {ids[rid]}: {error}")
-    print(f"{done} of {len(ids)} ready")
-    sys.exit(1 if failed else 0)
+    for text in skipped:
+        print(f"SKIPPED (no reel link in it): {text}")
+    print(f"{done} of {len(ids)} ready, {len(skipped)} skipped")
+    sys.exit(1 if failed or not ids or skipped else 0)
 
 
 if __name__ == "__main__":

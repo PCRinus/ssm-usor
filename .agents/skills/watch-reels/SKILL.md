@@ -17,7 +17,7 @@ Pick a batch folder that outlives the session: `~/reel-notes/<YYYY-MM-DD>-<topic
 uv run --script <this skill's folder>/scripts/fetch_reels.py --out <batch folder> "<link>" "<link>" …
 ```
 
-It also accepts a text file of links. Allow about 15 seconds a reel and run long lists in the background. The first run on a machine downloads a 1.6 GB speech model.
+It needs a Mac with Apple silicon, because the speech model runs on MLX. It also accepts a text file of links. Allow about 15 seconds a reel and run long lists in the background. The first run on a machine downloads a 1.6 GB speech model.
 
 Each reel gets `<id>/source.md` (caption, stats, timestamped transcript, list of contact sheets), `<id>/sheets/` and full-size `<id>/frames/`, named by their time in seconds.
 
@@ -25,9 +25,10 @@ If links fail, run the same command again once; finished reels are kept. For a l
 
 - **Login required, or rate limit:** ask the user before using `--cookies-from-browser <browser>`. It uses their own Instagram session, and automated downloads can get an account flagged.
 - **Extractor error:** `uv tool upgrade yt-dlp`, then retry.
+- **Skipped:** the text held no reel link. Links to audio pages, stories and `/share/` addresses count too; ask for the reel's own link.
 - **No video in this post:** it is a photo post, which this skill does not cover.
 
-Done when every link is either `READY` or has a failure reason to report.
+Done when every link the user gave is either `READY` or has a reason to report. Compare the count with their list.
 
 ## 2. Watch
 
@@ -48,4 +49,4 @@ Otherwise read all the notes and write `<batch folder>/synthesis.md`, in the use
 
 Before you finish, trace every number and name back to a note, or to a source you link.
 
-Reply with the main findings, how many of the links worked, and the paths of the synthesis and notes.
+Reply with the main findings, how many of the links worked, and the paths of the notes and of the synthesis, if you wrote one.
