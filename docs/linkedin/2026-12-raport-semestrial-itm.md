@@ -9,13 +9,13 @@ A test: does a LinkedIn article with the search phrase in its title show up in G
 
 ## The article
 
-**Title:** Raportul semestrial al serviciului extern SSM: ce faci până pe 15 ianuarie 2027
+**Title:** Raportul semestrial al serviciului extern SSM: ce ai de făcut până pe 15 ianuarie 2027
 
 ---
 
-Semestrul se încheie pe 31 decembrie, iar raportul de activitate trebuie depus la ITM până pe **15 ianuarie 2027**. În calendar sunt 15 zile. Dacă scoți sărbătorile și weekendurile, îți rămân 8 zile de lucru, iar inspectoratului doar 7.
+Semestrul se încheie pe 31 decembrie, iar până pe **15 ianuarie 2027** trebuie să depui raportul de activitate la ITM. Ai 15 zile calendaristice, dar fără sărbători și weekenduri îți rămân 8 zile de lucru, iar ITM-ul lucrează doar în 7 dintre ele.
 
-### Cât timp ai, de fapt
+### Câte zile de lucru ai în ianuarie
 
 - 1, 2, 6 și 7 ianuarie sunt sărbători legale.
 - Pe 8 ianuarie, instituțiile publice au liber prin hotărâre de Guvern.
@@ -25,31 +25,31 @@ Ca să prinzi pe cineva la ITM, ai la dispoziție 4 și 5 ianuarie, apoi săptă
 
 ### Un plan pe zile
 
-1. **Până pe 31 decembrie**, recitește modelul din anexa nr. 10 la Normele metodologice (H.G. nr. 1425/2006) și notează ce date îți lipsesc. Cere-le colegilor înainte să plece în concediu.
-2. **Pe 4 și 5 ianuarie**, completează raportul. Dacă ai o întrebare pentru inspectorat, sună acum.
+1. **Până pe 31 decembrie**, recitește modelul din anexa nr. 10 la Normele metodologice (H.G. nr. 1425/2006) și notează ce date îți lipsesc. Cere-le de la colegi înainte să plece în concediu.
+2. **Pe 4 și 5 ianuarie**, completează raportul. Dacă ai o întrebare pentru inspectorat, sună atunci.
 3. **Pe 11 ianuarie**, dă-l unui coleg să îl citească.
 4. **Pe 12 ianuarie**, trimite-l. Pune la dosar o copie și dovada datei la care l-ai trimis.
-5. **Între 13 și 15 ianuarie** ai trei zile de rezervă, dacă se îmbolnăvește cineva sau lipsește o cifră.
+5. **Între 13 și 15 ianuarie** ai trei zile de rezervă, în caz că se îmbolnăvește cineva sau îți lipsește o cifră.
 
 ### Ce verifici înainte să îl trimiți
 
-- **Inspectoratul:** raportul merge la ITM-ul din județul în care serviciul extern are sediul social, chiar dacă ai clienți în mai multe județe (art. 34 alin. 2 din norme).
-- **Datele vechi:** dacă ai pornit de la raportul din iulie, caută ce a rămas din semestrul trecut.
-- **Raportul din iulie:** uită-te dacă a plecat la timp și dacă ai dovada.
+- **Inspectoratul:** raportul merge la ITM-ul pe raza căruia serviciul extern își are sediul social, chiar dacă ai clienți în mai multe județe (art. 34 alin. 2 din norme).
+- **Datele vechi:** dacă ai pornit de la raportul din iulie, verifică să nu fi rămas date din semestrul trecut.
+- **Raportul din iulie:** uită-te dacă l-ai trimis la timp și dacă ai dovada.
 
 ### De ce contează raportul din iulie
 
-Pentru un raport neprezentat riști o amendă de la **5.000 la 10.000 de lei** (art. 40 din Legea nr. 319/2006).
+Dacă nu prezinți un raport, serviciul extern riscă o amendă de la **5.000 la 10.000 de lei** (art. 40 din Legea nr. 319/2006).
 
-Dacă nu depui în termen **două rapoarte la rând**, comisia îți retrage certificatul de abilitare (art. 41 alin. 1 din norme). Un raport trimis cu întârziere se pune și el ca nedepus în termen. Așa că, dacă cel din iulie a plecat târziu, cel din ianuarie este al doilea.
+Dacă nu depui în termen **două rapoarte la rând**, Comisia de abilitare și avizare îți retrage certificatul (art. 41 alin. 1 din norme). Și un raport trimis cu întârziere contează ca nedepus în termen. Așa că, dacă pe cel din iulie l-ai trimis după termen și îl întârzii și pe cel din ianuarie, ai ajuns la două.
 
-Din ziua în care primești înștiințarea de retragere nu mai ai voie să prestezi servicii și poți cere din nou abilitarea după cel puțin un an (art. 41 alin. 2 și 3).
+Din ziua în care primești înștiințarea de retragere nu mai ai voie să prestezi servicii și poți cere din nou abilitarea abia după cel puțin un an de atunci (art. 41 alin. 2 și 3).
 
-### Cum merge la tine în județ?
+### Cum se depune la ITM-ul tău?
 
-Cum primește ITM-ul tău raportul: pe e-mail, la registratură sau altfel? Scrie-mi în comentarii și spune și județul, ca să le fie de folos și celorlalți.
+Cum primește ITM-ul tău raportul: pe e-mail, la registratură sau altfel? Scrie-mi în comentarii, împreună cu județul, ca să le fie de folos și celorlalți.
 
-Am scris mai pe larg despre termen, amendă și retragerea certificatului pe [blogul SSM Ușor](https://ssmusor.ro/blog/raportul-semestrial-serviciu-extern-ssm/?utm_source=linkedin&utm_medium=social&utm_campaign=raport-semestrial-2027), programul pentru servicii externe la care lucrez.
+Am scris mai pe larg despre termen, amendă și retragerea certificatului pe [blogul SSM Ușor](https://ssmusor.ro/blog/raportul-semestrial-serviciu-extern-ssm/?utm_source=linkedin&utm_medium=social&utm_campaign=raport-semestrial-2027), aplicația pentru servicii externe la care lucrez.
 
 ---
 
@@ -59,18 +59,18 @@ The first words are the search phrase on purpose: LinkedIn builds the page's tit
 
 ---
 
-Raportul semestrial al serviciului extern SSM se depune la ITM până pe 15 ianuarie 2027.
+Raportul semestrial al serviciului extern SSM trebuie trimis la ITM până pe 15 ianuarie 2027.
 
-Astăzi e prima zi de lucru din an și mai ai doar 8 până la termen, cu tot cu cea de azi. Pe 6 și 7 ianuarie e sărbătoare, iar pe 8 ianuarie instituțiile publice au liber.
+E prima zi de lucru din an și mai ai doar 8 zile lucrătoare până la termen, cu tot cu azi. Pe 6 și 7 ianuarie e sărbătoare, iar pe 8 ianuarie instituțiile publice au liber.
 
-Ce aș face săptămâna asta:
+Poți împărți lucrul așa:
 
-1. Azi și mâine completezi raportul, pe modelul din anexa nr. 10. Dacă ai o întrebare pentru ITM, sună acum.
-2. Pe 11 ianuarie îl citește un coleg.
+1. Azi și mâine completezi raportul, după modelul din anexa nr. 10. Dacă ai o întrebare pentru ITM, sună acum.
+2. Pe 11 ianuarie îl dai unui coleg să îl citească.
 3. Pe 12 ianuarie îl trimiți și păstrezi dovada.
 
-Caută în dosar și raportul din iulie. Dacă a plecat cu întârziere, iar cel de acum întârzie și el, comisia îți retrage certificatul de abilitare.
+Caută în dosar și raportul din iulie. Dacă l-ai trimis după termen și îl întârzii și pe cel de acum, îți pierzi certificatul de abilitare.
 
-La tine în județ cum se depune raportul: pe e-mail sau la registratură?
+La ITM-ul tău cum se depune raportul: pe e-mail sau la registratură?
 
 ---
