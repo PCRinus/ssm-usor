@@ -29,7 +29,7 @@ image:
   sourceUrl: https://pixabay.com/photos/worker-grinder-factory-workplace-5736096/
 ---
 
-Dacă un salariat s-a accidentat la lucru, anunți inspectoratul teritorial de muncă (ITM) de îndată, **în cel mult 24 de ore de la producerea evenimentului**. Un salariat care îți aduce un certificat medical cu cod „accident de muncă” trebuie să dea și o declarație scrisă.
+Dacă un salariat s-a accidentat la lucru, anunți inspectoratul teritorial de muncă (ITM) de îndată, **în cel mult 24 de ore de la producerea evenimentului**. Dacă un salariat îți aduce un certificat medical cu cod „accident de muncă”, cel care răspunde de SSM îi cere o declarație scrisă.
 
 Regulile sunt în Legea securității și sănătății în muncă nr. 319/2006 și în Normele metodologice aprobate prin H.G. nr. 1425/2006.
 
@@ -43,90 +43,87 @@ Tu anunți mai departe (art. 27 alin. 1 din Legea nr. 319/2006):
 - asigurătorul, potrivit Legii nr. 346/2002: evenimentele urmate de incapacitate temporară de muncă (salariatul nu poate lucra o perioadă), invaliditate sau deces, la confirmarea acestora;
 - organele de urmărire penală: după caz.
 
-„Accidentul de muncă” este vătămarea violentă a organismului sau intoxicația acută profesională produsă în timpul procesului de muncă ori în îndeplinirea îndatoririlor de serviciu. Trebuie să fi dus la incapacitate temporară de muncă de **cel puțin 3 zile calendaristice**, la invaliditate sau la deces (art. 5 lit. f și g din Legea nr. 319/2006).
+„Accidentul de muncă” este vătămarea violentă a organismului sau intoxicația acută profesională produsă în timpul muncii ori al îndatoririlor de serviciu, cu incapacitate temporară de **cel puțin 3 zile calendaristice**, invaliditate sau deces (art. 5 lit. f și g din Legea nr. 319/2006).
 
-Termenul „eveniment” include și accidentul de traseu sau de circulație în care au fost implicați angajați, cazul unei persoane date dispărute, incidentul periculos și suspiciunea de boală profesională sau legată de profesiune. La ITM comunici orice eveniment, deci nu aștepta să vezi câte zile de concediu medical primește salariatul.
+„Evenimentul” include și accidentul de traseu sau de circulație cu angajați, persoana dată dispărută, incidentul periculos și suspiciunea de boală profesională ori legată de profesiune. Comunici orice eveniment la ITM, fără să aștepți concediul medical.
 
-Dacă accidentul s-a produs pe teritoriul firmei tale și printre victime sunt lucrători ai altor firme, îi anunți și pe angajatorii lor (art. 108 alin. 2).
+Dacă accidentul s-a produs la firma ta și printre victime sunt lucrători ai altor firme, îi anunți și pe angajatorii lor (art. 108 alin. 2).
 
 ## Ce scrii în comunicare
 
 Folosești modelul din anexa nr. 13 la norme și treci cel puțin (art. 109):
 
-- numele angajatorului pe teritoriul căruia s-a produs accidentul și, dacă e cazul, al celui la care este sau a fost angajată victima;
+- numele angajatorului unde s-a produs accidentul și, dacă e cazul, al celui la care este sau a fost angajată victima;
 - adresa și telefonul angajatorului;
-- locul evenimentului;
-- data și ora evenimentului sau data și ora decesului accidentatului;
-- numele și prenumele victimei;
-- vârsta, starea civilă, copiii și alte persoane în întreținere, ocupația, vechimea în ocupație și la locul de muncă;
-- împrejurările cunoscute și cauzele presupuse;
-- consecințele accidentului;
+- locul, data și ora evenimentului (sau data și ora decesului);
+- datele victimei: numele și prenumele, vârsta, starea civilă, copiii și alte persoane în întreținere, ocupația, vechimea în ocupație și la locul de muncă;
+- împrejurările cunoscute, cauzele presupuse și consecințele accidentului;
 - unitatea sanitară cu paturi la care a fost internat accidentatul;
 - numele și funcția celui care comunică și data comunicării.
 
-Păstrează o copie a comunicării și dovada că ai trimis-o.
+Păstrează copia comunicării și dovada trimiterii.
 
 ## Lasă locul accidentului neschimbat
 
-Nu muta și nu curăța nimic până când primești acordul celor care fac cercetarea. Poți interveni doar dacă altfel s-ar produce alte evenimente, s-ar agrava starea accidentaților sau ar fi în pericol viața lucrătorilor și a celorlalți participanți la procesul muncii (art. 111).
+Nu muta și nu curăța nimic până la acordul celor care fac cercetarea. Poți interveni doar dacă altfel s-ar produce alte evenimente, s-ar agrava starea accidentaților ori ar fi în pericol viața lucrătorilor și a celorlalți participanți la muncă (art. 111).
 
-Dacă trebuie să modifici ceva, faci schițe sau fotografii ale locului, după posibilități. Strângi obiectele care poartă urme ale evenimentului și le predai ca probe celor care fac cercetarea. Treci într-un proces-verbal, pe propria răspundere, toate modificările făcute după eveniment.
+Dacă modifici ceva, faci schițe sau fotografii, după posibilități, strângi obiectele cu urme ale evenimentului și le predai ca probe. Treci toate modificările într-un proces-verbal, pe propria răspundere.
 
 ## Cine cercetează accidentul de muncă?
 
-Cine face cercetarea depinde de urmări (art. 29 alin. 1 din Legea nr. 319/2006):
+Cine cercetează depinde de urmări (art. 29 alin. 1 din Legea nr. 319/2006):
 
-- Firma ta cercetează evenimentele care au produs incapacitate temporară de muncă.
-- ITM cercetează evenimentele cu invaliditate evidentă sau confirmată ori deces, accidentele colective (cel puțin 3 persoane accidentate în același timp și din aceeași cauză), incidentele periculoase și cazurile persoanelor date dispărute. Tot ITM face cercetarea când angajatorul este persoană fizică, iar lucrătorul are incapacitate temporară de muncă.
-- Inspecția Muncii cercetează accidentele colective cauzate de evenimente deosebite, cum sunt avariile sau exploziile.
-- Autoritatea de sănătate publică se ocupă de suspiciunile de boală profesională și de bolile legate de profesiune.
+- Firma ta cercetează evenimentele cu incapacitate temporară de muncă.
+- ITM cercetează evenimentele cu invaliditate evidentă sau confirmată ori deces, accidentele colective (cel puțin 3 persoane accidentate în același timp și din aceeași cauză), incidentele periculoase și cazurile persoanelor date dispărute. Tot ITM cercetează incapacitatea temporară de muncă la angajatorii persoane fizice.
+- Inspecția Muncii cercetează accidentele colective cauzate de evenimente deosebite, precum avariile sau exploziile.
+- Autoritatea de sănătate publică cercetează suspiciunile de boală profesională și bolile legate de profesiune.
 
-ITM cercetează și evenimentele cu incapacitate temporară de muncă dacă printre victime sunt cetățeni străini care lucrează pentru angajatori străini și erau în timpul îndeplinirii sarcinilor de serviciu (art. 116 alin. 1¹ și 1²).
+ITM cercetează și evenimentele cu incapacitate temporară de muncă dacă printre victime sunt cetățeni străini angajați ai unor firme străine, aflați în îndeplinirea sarcinilor de serviciu (art. 116 alin. 1¹ și 1²).
 
 ### Cum numești comisia
 
-Când cercetarea îți revine ție, numești de îndată, prin decizie scrisă, o comisie de **cel puțin 3 persoane**. Una dintre ele trebuie să fie lucrătorul desemnat (salariatul numit să se ocupe de securitate și sănătate în muncă, adică SSM), un reprezentant al serviciului intern de prevenire și protecție sau un reprezentant al serviciului extern, cu pregătirea cerută de norme (art. 116 alin. 2–5 și 9).
+Când cercetarea îți revine, numești de îndată, prin decizie scrisă, o comisie de **cel puțin 3 persoane**. Una trebuie să fie lucrătorul desemnat (salariatul numit pentru securitate și sănătate în muncă, adică SSM), un reprezentant al serviciului intern sau un reprezentant al serviciului extern, cu pregătirea cerută de norme (art. 116 alin. 2–5 și 9).
 
-Toți membrii au nevoie de pregătire tehnică potrivită. Din comisie nu pot face parte cei implicați în organizarea și conducerea locului de muncă respectiv sau cei care au avut o responsabilitate în producerea evenimentului.
+Toți membrii au nevoie de pregătire tehnică potrivită. Nu pot intra în comisie cei implicați în organizarea și conducerea locului de muncă respectiv sau cei care au avut o responsabilitate în producerea evenimentului.
 
-Dacă ți-ai asumat chiar tu atribuțiile de SSM în firmă, nu poți face parte din comisie și apelezi la un serviciu extern. La fel faci dacă nu ai destui oameni sau dacă nu au pregătirea cerută.
+Dacă ți-ai asumat tu atribuțiile de SSM, nu poți face parte din comisie și apelezi la un serviciu extern. La fel faci dacă nu ai destui oameni sau nu au pregătirea cerută.
 
 ## Ce faci cu un accident ușor
 
-Accidentul ușor provoacă leziuni superficiale, care cer doar primele îngrijiri medicale, și o incapacitate de muncă **mai mică de 3 zile** (art. 5 lit. q din Legea nr. 319/2006). Legea îl definește tot ca eveniment, așa că îl comunici la ITM. Îl treci apoi în registrul separat pentru accidente ușoare.
+Accidentul ușor provoacă leziuni superficiale, care cer doar primele îngrijiri medicale, și o incapacitate de muncă **mai mică de 3 zile** (art. 5 lit. q din Legea nr. 319/2006). Este tot eveniment, deci îl comunici la ITM și îl treci în registrul pentru accidente ușoare.
 
 ## Salariatul îți aduce un certificat cu cod „accident de muncă”
 
-Salariatul trebuie să declare în scris când, unde, cum și în ce împrejurări s-a produs evenimentul. Declarația i-o cere cel care răspunde de SSM în firma ta: tu, dacă ți-ai asumat aceste atribuții, sau, după caz, lucrătorul desemnat, serviciul intern ori serviciul extern (art. 134).
+Cel care răspunde de SSM în firma ta (tu, dacă ți-ai asumat aceste atribuții, sau, după caz, lucrătorul desemnat, serviciul intern ori serviciul extern) îi cere salariatului o declarație scrisă despre data, locul, modul și împrejurările în care s-a produs evenimentul (art. 134).
 
 Ce urmează depinde de declarație:
 
-- Evenimentul a avut loc în timpul procesului de muncă, în îndeplinirea îndatoririlor de serviciu ori în timpul și pe traseul normal al deplasării între casă și locul de muncă: **cel care răspunde de SSM îl comunică și îl cercetează**.
+- Evenimentul a avut loc în timpul muncii, al îndatoririlor de serviciu ori în timpul și pe traseul normal între casă și locul de muncă: **cel care răspunde de SSM îl comunică și îl cercetează**.
 - Evenimentul a avut loc în alte împrejurări: **se arhivează declarația în original, împreună cu o copie a certificatului medical**.
 
-Dacă de SSM se ocupă altcineva, anunță-l în ziua în care primești certificatul, cât timp detaliile sunt proaspete.
+Dacă de SSM se ocupă altcineva, anunță-l în aceeași zi.
 
 ## Ce termene ai după comunicare
 
-Aceste termene se aplică dacă firma ta cercetează și înregistrează un accident cu incapacitate temporară de muncă:
+Termenele acestea se aplică dacă firma ta cercetează și înregistrează un accident cu incapacitate temporară de muncă:
 
-1. **Închei cercetarea în cel mult 10 zile lucrătoare de la producerea evenimentului.** Dacă ai nevoie de probe, expertize sau determinări de noxe, poți cere ITM o prelungire în scris. Spui de ce ai nevoie de ea și trimiți cererea înainte să treacă cele 10 zile (art. 120 alin. 1 și 2).
-2. **Trimiți dosarul la ITM în 5 zile lucrătoare de la finalizarea cercetării.** Inspectoratul îl analizează și ți-l trimite înapoi cu aviz în cel mult 7 zile lucrătoare de la primire (art. 125).
-3. **Dacă ITM cere refacerea procesului-verbal de cercetare, completarea dosarului sau ambele, comisia are 5 zile lucrătoare** de la primirea dosarului.
+1. **Închei cercetarea în cel mult 10 zile lucrătoare de la producerea evenimentului.** În situații cum ar fi prelevarea de probe, efectuarea de expertize sau determinările de noxe, poți cere în scris ITM prelungirea termenului, argumentat, înainte să treacă cele 10 zile (art. 120 alin. 1 și 2).
+2. **Trimiți dosarul la ITM în 5 zile lucrătoare de la finalizarea cercetării.** Inspectoratul îl analizează și îl restituie cu aviz în cel mult 7 zile lucrătoare de la primire (art. 125).
+3. **Dacă ITM dispune refacerea procesului-verbal, completarea dosarului sau ambele, comisia are 5 zile lucrătoare** de la primirea dosarului.
 4. **Trimiți FIAM la ITM în 3 zile lucrătoare de la primirea avizului.** FIAM este formularul pe care îl completezi pentru fiecare accidentat, în 4 exemplare, pe baza procesului-verbal de cercetare (art. 140).
-5. **Anunți ITM în 5 zile lucrătoare de la încheierea incapacității temporare de muncă.** Trimiți anunțul la același inspectorat la care ai trimis FIAM.
+5. **Anunți ITM în 5 zile lucrătoare de la încheierea incapacității temporare de muncă**, la același inspectorat unde ai trimis FIAM.
 
-ITM avizează FIAM în 5 zile lucrătoare de la primire. Anexezi un exemplar la dosarul sau la procesul-verbal de cercetare, iar pe celelalte le dai persoanei accidentate, ITM și asigurătorului.
+ITM avizează FIAM în 5 zile lucrătoare de la primire. Un exemplar îl anexezi la dosar sau la procesul-verbal de cercetare, iar pe celelalte le predai persoanei accidentate, ITM și asigurătorului.
 
-În caz de deces, invaliditate evidentă sau confirmată ulterior, accident colectiv, persoană dată dispărută sau incident periculos, cercetarea se încheie în cel mult 15 zile lucrătoare de la producerea evenimentului. ITM poate cere Inspecției Muncii prelungirea termenului, de exemplu când așteaptă certificatul medico-legal (art. 120 alin. 3 și 4). Dacă ITM a făcut cercetarea și accidentul se înregistrează la firma ta, trimiți FIAM în 3 zile lucrătoare de la primirea procesului-verbal de cercetare.
+În caz de deces, invaliditate evidentă sau confirmată ulterior, accident colectiv, persoană dată dispărută sau incident periculos, cercetarea se încheie în cel mult 15 zile lucrătoare de la producere. ITM poate cere Inspecției Muncii prelungirea, de exemplu când așteaptă certificatul medico-legal (art. 120 alin. 3 și 4). Dacă ITM a cercetat și firma ta înregistrează accidentul, trimiți FIAM în 3 zile lucrătoare de la primirea procesului-verbal de cercetare.
 
 ## Cine înregistrează accidentul și în ce registre
 
 De regulă, accidentul îl înregistrează **angajatorul victimei**, pe baza procesului-verbal de cercetare. Dacă s-a produs la un sediu secundar fără personalitate juridică din alt județ, îl înregistrezi la sediul social (art. 135).
 
-Sunt și excepții (art. 136). Când salariatul tău prestează servicii în unitatea altei firme, pe bază de contract, comandă sau altă formă legală, contează clauzele din documentele încheiate. Dacă nu există clauze, dacă acestea nu acoperă suficient situația sau dacă sunt contrare normelor, accidentul îl înregistrează firma găsită răspunzătoare în urma cercetării. Accidentul unui elev sau student aflat în stagiu de practică îl înregistrează angajatorul la care acesta face practica.
+Sunt și excepții (art. 136). Când salariatul tău prestează servicii în unitatea altei firme, pe bază de contract, comandă sau altă formă legală, contează clauzele din documentele încheiate. Dacă nu există clauze, dacă acestea nu sunt suficient de acoperitoare pentru toate situațiile sau sunt contrare normelor, accidentul îl înregistrează firma găsită răspunzătoare în urma cercetării. Accidentul unui elev sau student în stagiu de practică îl înregistrează angajatorul unde face practica.
 
-Accidentul pe care îl înregistrezi îl raportezi la ITM și la asigurător (art. 32 alin. 2 din Legea nr. 319/2006).
+Accidentul înregistrat îl raportezi la ITM și la asigurător (art. 32 alin. 2 din Legea nr. 319/2006).
 
 Ții la zi **patru registre unice de evidență** (art. 141):
 
@@ -143,4 +140,4 @@ Amenzile sunt în art. 39 alin. 4 și 5 din Legea nr. 319/2006:
 - **4.000–8.000 lei** dacă nu cercetezi evenimentele care îi revin firmei tale;
 - **4.000–8.000 lei** dacă nu raportezi la ITM și la asigurător accidentul înregistrat.
 
-Dacă accidentul tocmai s-a produs, trimite de îndată comunicarea la ITM. Când firma ta face cercetarea, numește de îndată comisia și notează-ți ce ai de făcut: să închei cercetarea în cele 10 zile lucrătoare și să anunți ITM când se încheie incapacitatea de muncă a salariatului.
+Dacă accidentul tocmai s-a produs, comunică-l de îndată la ITM. Când cercetează firma ta, numește de îndată comisia și notează termenul de 10 zile lucrătoare și anunțul la ITM după încheierea incapacității de muncă.
