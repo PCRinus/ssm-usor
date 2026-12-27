@@ -61,6 +61,6 @@ Done when the folder holds `<slug>.md` and `pull-request.md`.
 
 Merging publishes the post, so it is Mircea's approval of the text: leave the pull request open for him, whatever else is allowed to merge on green.
 
-The post carries the day it was drafted. A nightly job moves that date for the pipeline's own pull requests and not for this one, so on the day Mircea approves it, run `pnpm --filter @ssm-usor/blog date apps/marketing/src/content/blog/<slug>.md` from the root, commit and push before the merge.
+The post carries the day it was drafted. A nightly job moves that date for the pipeline's own pull requests and not for this one, so on the day Mircea approves it, run `pnpm --filter @ssm-usor/blog date apps/marketing/src/content/blog/<slug>.md` from the root, commit and push before the merge. Write that at the top of the pull request too, with the command, for a merge that happens without you.
 
 Reply with the link, the total cost, the claims that are still flagged, and that the date has to be set on the day of the merge.
