@@ -5,14 +5,6 @@ import {
   type ItmReportSigningProposal,
 } from '@ssm-usor/contracts';
 import { Button } from '@ssm-usor/ui/components/button';
-import {
-  DialogBody,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@ssm-usor/ui/components/dialog';
 import { Notice } from '@ssm-usor/ui/components/notice';
 import { Skeleton } from '@ssm-usor/ui/components/skeleton';
 import { toast } from '@ssm-usor/ui/lib/toast';
@@ -20,8 +12,11 @@ import { Link } from '@tanstack/react-router';
 import { FileDown, PenLine } from 'lucide-react';
 import { useState } from 'react';
 
-import { useHoldOpen } from '@/components/close-guard';
-import { FormDialog } from '@/components/form-dialog';
+import {
+  FormDialogCancel,
+  FormDialogContent,
+  ResponsiveFormDialog,
+} from '@/components/form-dialog';
 import { LoadFailed } from '@/components/load-failed';
 import { maskPeople } from '@/components/mask-people';
 import { Masked } from '@/components/replay';
@@ -50,11 +45,11 @@ export function StartSigningDialog({
   onPaperDownload: () => void;
 }) {
   return (
-    <FormDialog open={open} onClose={onClose}>
+    <ResponsiveFormDialog open={open} onClose={onClose}>
       {open && (
         <StartSigningForm report={report} onClose={onClose} onPaperDownload={onPaperDownload} />
       )}
-    </FormDialog>
+    </ResponsiveFormDialog>
   );
 }
 
@@ -72,7 +67,6 @@ function StartSigningForm({
   const [paper, setPaper] = useState<ReadonlySet<ItmReportSignerSlot>>(new Set());
   const [failure, setFailure] = useState<string | null>(null);
   const busy = start.isPending;
-  useHoldOpen(busy);
 
   const loaded = proposals.data?.proposals;
   const lostSignatures = (report.signing?.slots ?? [])
@@ -103,19 +97,55 @@ function StartSigningForm({
   }
 
   return (
-    <DialogContent
-      showCloseButton={!busy}
+    <FormDialogContent
       data-testid="itm-report-start-signing"
       className="sm:max-w-xl"
-    >
-      <DialogHeader>
-        <DialogTitle>Pornește semnarea</DialogTitle>
-        <DialogDescription>
+      title="Pornește semnarea"
+      description={
+        <>
           Raportul se semnează electronic, în PDF. Fiecare semnatar primește o cerere pe email și
           semnează din pagina Semnături.
-        </DialogDescription>
-      </DialogHeader>
-      <DialogBody className="mt-5 grid gap-4">
+        </>
+      }
+      dirty={paper.size > 0}
+      saving={busy}
+      error={
+        failure && (
+          <Notice variant="destructive" data-testid="itm-report-start-error">
+            {failure}
+          </Notice>
+        )
+      }
+      footer={
+        <>
+          <FormDialogCancel disabled={busy} />
+          {loaded && inApp.length === 0 ? (
+            <Button
+              type="button"
+              data-testid="itm-report-start-paper"
+              onClick={() => {
+                onPaperDownload();
+                onClose();
+              }}
+            >
+              <FileDown aria-hidden="true" />
+              Descarcă PDF pentru hârtie
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              data-testid="itm-report-start-confirm"
+              disabled={busy || !loaded}
+              onClick={() => void submit()}
+            >
+              <PenLine aria-hidden="true" />
+              {busy ? 'Se pornește…' : 'Pornește semnarea'}
+            </Button>
+          )}
+        </>
+      }
+    >
+      <div className="grid gap-4">
         {proposals.isPending ? (
           <Skeleton className="h-36 w-full" />
         ) : proposals.isError ? (
@@ -163,41 +193,8 @@ function StartSigningForm({
             )}
           </>
         )}
-      </DialogBody>
-      {failure && (
-        <Notice variant="destructive" data-testid="itm-report-start-error" className="mt-4">
-          {failure}
-        </Notice>
-      )}
-      <DialogFooter className="mt-6">
-        <Button type="button" variant="ghost" disabled={busy} onClick={onClose}>
-          Renunță
-        </Button>
-        {loaded && inApp.length === 0 ? (
-          <Button
-            type="button"
-            data-testid="itm-report-start-paper"
-            onClick={() => {
-              onPaperDownload();
-              onClose();
-            }}
-          >
-            <FileDown aria-hidden="true" />
-            Descarcă PDF pentru hârtie
-          </Button>
-        ) : (
-          <Button
-            type="button"
-            data-testid="itm-report-start-confirm"
-            disabled={busy || !loaded}
-            onClick={() => void submit()}
-          >
-            <PenLine aria-hidden="true" />
-            {busy ? 'Se pornește…' : 'Pornește semnarea'}
-          </Button>
-        )}
-      </DialogFooter>
-    </DialogContent>
+      </div>
+    </FormDialogContent>
   );
 }
 

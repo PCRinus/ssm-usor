@@ -3,15 +3,6 @@ import { printedDate } from '@ssm-usor/contracts';
 import { fiamCodeLists, fiamMaterialAgents, fiamOptionKey } from '@ssm-usor/contracts/fiam-codes';
 import { Button } from '@ssm-usor/ui/components/button';
 import { Checkbox } from '@ssm-usor/ui/components/checkbox';
-import {
-  DialogBody,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTitleRow,
-} from '@ssm-usor/ui/components/dialog';
 import { Input } from '@ssm-usor/ui/components/input';
 import { Label } from '@ssm-usor/ui/components/label';
 import { NativeSelect, NativeSelectOption } from '@ssm-usor/ui/components/native-select';
@@ -23,8 +14,8 @@ import { Controller, type FieldPath, useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 
 import { replayMask } from '@/app/observability/replay-masking';
-import { useHoldOpen } from '@/components/close-guard';
 import { DatePicker } from '@/components/date-picker';
+import { FormDialogCancel, FormDialogContent } from '@/components/form-dialog';
 import { Field } from '@/components/form-field';
 import { HelpLink } from '@/components/help-link';
 import { useRevealErrors } from '@/components/use-reveal-errors';
@@ -307,7 +298,7 @@ export default function FiamForm({
   });
   const formRef = useRevealErrors(form);
   const { errors, isSubmitting: busy } = form.formState;
-  useHoldOpen(busy);
+
   const ppeRequired = useWatch({ control: form.control, name: 'ppeRequired' });
 
   const onSubmit = form.handleSubmit(async (values) => {
@@ -588,237 +579,249 @@ export default function FiamForm({
   );
 
   return (
-    <DialogContent showCloseButton={!busy} data-testid={text.testId} className={text.width}>
-      <form ref={formRef} onSubmit={(event) => void onSubmit(event)} aria-busy={busy} noValidate>
-        <DialogHeader>
-          <DialogTitleRow>
-            <DialogTitle>{text.title}</DialogTitle>
+    <FormDialogContent
+      data-testid={text.testId}
+      className={text.width}
+      title={
+        <>
+          <span className="flex items-center gap-1">
+            {text.title}
             {kind === 'form' && (
               <HelpLink topic="accidente.coduri-fiam" label="Ajutor: Codurile din FIAM" />
             )}
-          </DialogTitleRow>
-          <DialogDescription {...replayMask}>
+          </span>
+        </>
+      }
+      description={
+        <>
+          <span {...replayMask}>
             {kind === 'case'
               ? 'Se folosesc în toate formularele FIAM din dosar.'
               : victim.displayName}
-          </DialogDescription>
-        </DialogHeader>
-        <DialogBody className="mt-5 grid gap-6 sm:grid-cols-2" {...replayMask}>
-          {kind === 'annex' ? (
-            <>
-              {input('fiamNumber', 'Numărul FIAM dat de ITM')}
-              {incapacity}
-            </>
-          ) : kind === 'case' ? (
-            <Section title="Evenimentul și angajatorul">
-              {input(
-                'registerSequence',
-                'Numărul accidentului în registrul angajatorului',
-                'numeric'
-              )}
-              {select('employerType', 'employerType', 'Tipul angajatorului', 'fiam-employerType')}
-              {code('legalForm', 'Forma juridică', 'Din denumirea clientului')}
-              {code(
-                'ownership',
-                'Forma de proprietate',
-                'Din forma de proprietate de la datele cazului'
-              )}
-              {data.route === 'itm' && (
-                <>
-                  <DerivedRow
-                    name="itmReportNumber"
-                    label="Numărul procesului-verbal ITM"
-                    value={data.itmReport?.number ?? '—'}
-                    source={`Din pasul „${stepTitles.itm_report}”`}
-                  />
-                  <DerivedRow
-                    name="itmReportReceivedOn"
-                    label="Data primirii procesului-verbal ITM"
-                    value={data.itmReport ? printedDate(data.itmReport.receivedOn) : '—'}
-                    source={`Din pasul „${stepTitles.itm_report}”`}
-                  />
-                </>
-              )}
-              {choices('safetyOrganization', 'Organizarea activității de prevenire și protecție')}
-            </Section>
-          ) : (
-            <>
-              <Section title="Persoana accidentată">
-                {select(
-                  'employmentStatus',
-                  'employmentStatus',
-                  'Statutul profesional',
-                  'fiam-employmentStatus'
-                )}
-                {code(
-                  'citizenship',
-                  'Cetățenia',
-                  data.derived.citizenshipSource === 'case'
-                    ? 'Din datele persoanei din dosar'
-                    : 'Din fișa lucrătorului'
-                )}
-                {!data.hasWorkerRecord && (
-                  <>
-                    {input('outsideSurname', 'Nume de familie')}
-                    {input('outsideGivenName', 'Prenume')}
-                    {input('outsideDomicile', 'Domiciliul')}
-                    {input('outsideOccupation', 'Ocupația')}
-                  </>
-                )}
-                {data.derived.shifts !== null && (
-                  <DerivedRow
-                    name="shifts"
-                    label="Număr de schimburi propus"
-                    value={String(data.derived.shifts)}
-                    source="Din „Schimburi lucrate”, la datele cazului"
-                  />
-                )}
-                {input(
-                  'shifts',
-                  data.derived.shifts === null ? 'Numărul de schimburi' : 'Alt număr de schimburi',
-                  'numeric'
-                )}
-                {data.derived.shiftLength !== null && (
-                  <DerivedRow
-                    name="shiftLength"
-                    label="Durata propusă a schimbului"
-                    value={codeLabel('shiftLength', data.derived.shiftLength)}
-                    source="Din „Ore lucrate în ziua respectivă”, la datele cazului"
-                  />
-                )}
-                {select(
-                  'shiftLength',
-                  'shiftLength',
-                  data.derived.shiftLength === null
-                    ? 'Durata schimbului'
-                    : 'Altă durată a schimbului',
-                  'fiam-shiftLength',
-                  data.derived.shiftLength === null ? 'Alege' : 'Folosește durata propusă'
-                )}
-                {data.derived.workplaceStartedOn && (
-                  <DerivedRow
-                    name="workplaceStartedOn"
-                    label="Data propusă pentru încadrarea la locul de muncă"
-                    value={printedDate(data.derived.workplaceStartedOn)}
-                    source="Din data angajării din fișa lucrătorului"
-                  />
-                )}
-                {date(
-                  'workplaceStartedOn',
-                  data.derived.workplaceStartedOn
-                    ? 'Altă dată de încadrare la locul de muncă'
-                    : 'Data încadrării la locul de muncă'
-                )}
-                <Field
-                  id="fiam-workDaysPerWeek"
-                  label="Zile lucrătoare pe săptămână"
-                  error={errors.workDaysPerWeek}
-                >
-                  <Input
-                    id="fiam-workDaysPerWeek"
-                    data-testid="fiam-workDaysPerWeek"
-                    inputMode="numeric"
-                    autoComplete="off"
-                    disabled={busy}
-                    aria-invalid={Boolean(errors.workDaysPerWeek)}
-                    aria-describedby={describe('workDaysPerWeek', 'fiam-workDaysPerWeek')}
-                    {...form.register('workDaysPerWeek')}
-                  />
-                </Field>
-                <Field
-                  id="fiam-shiftStartedAt"
-                  label="Ora la care a început schimbul"
-                  error={errors.shiftStartedAt}
-                >
-                  <Input
-                    id="fiam-shiftStartedAt"
-                    data-testid="fiam-shiftStartedAt"
-                    type="time"
-                    disabled={busy}
-                    aria-invalid={Boolean(errors.shiftStartedAt)}
-                    aria-describedby={describe('shiftStartedAt', 'fiam-shiftStartedAt')}
-                    {...form.register('shiftStartedAt')}
-                  />
-                </Field>
-                {flag('disability', 'Persoană cu handicap')}
-              </Section>
-              <Section title="Incapacitatea">{incapacity}</Section>
-              <Section title="Leziunea">
-                {picker('injuryType', 'injuryType', 'Tipul leziunii')}
-                {picker('bodyPart', 'bodyPart', 'Partea de corp rănită')}
-              </Section>
-              <Section title="Activitatea">
-                {select(
-                  'activityFrequency',
-                  'activityFrequency',
-                  'Activitatea o făcea în mod',
-                  'fiam-activityFrequency'
-                )}
-                {select(
-                  'activityParticipation',
-                  'activityParticipation',
-                  'În activitate acționa',
-                  'fiam-activityParticipation'
-                )}
-                {select(
-                  'activityTraining',
-                  'activityTraining',
-                  'Pentru activitate era',
-                  'fiam-activityTraining'
-                )}
-                {flag('ppeRequired', 'Trebuia să poarte echipament de protecție')}
-                {ppeRequired && flag('ppeUsed', 'Purta echipamentul de protecție')}
-                {choices('rescue', 'Acționa din proprie inițiativă pentru salvare')}
-                {flag(
-                  'preventedDanger',
-                  'Acționa din proprie inițiativă ca să prevină sau să înlăture un pericol'
-                )}
-                {flag('workAbroad', 'Îndeplinea îndatoriri de serviciu în afara țării')}
-                {flag('sports', 'Participa la o activitate cultural-sportivă')}
-                {flag(
-                  'organisedVisit',
-                  'Participa la o vizită organizată la o persoană fizică sau juridică'
-                )}
-                {flag(
-                  'employmentTest',
-                  'Era în perioada de testare profesională, în vederea angajării'
-                )}
-                {flag('assault', 'Victimă a unei agresiuni în timpul sarcinilor de serviciu')}
-              </Section>
-              <Section title="Cum s-a produs">
-                {select('workstation', 'workstation', 'Punctul de lucru', 'fiam-workstation')}
-                {picker('workEnvironment', 'workEnvironment', 'Mediul de muncă')}
-                {picker('workingProcess', 'workingProcess', 'Activitatea desfășurată')}
-                {picker('physicalActivity', 'physicalActivity', 'Acțiunea fizică efectivă')}
-                {agent('physicalAgent', 'Agentul material al acțiunii fizice')}
-                {picker('deviation', 'deviation', 'Abaterea')}
-                {agent('deviationAgent', 'Agentul material al abaterii')}
-                {picker('contact', 'contact', 'Contactul, modalitatea de rănire')}
-                {agent('contactAgent', 'Agentul material al contactului')}
-              </Section>
-              <Section title="Cauzele">
-                {causes('workerCauses', 'Cauze dependente de executant')}
-                {causes('equipmentCauses', 'Cauze dependente de mijloacele de producție')}
-                {causes('taskCauses', 'Cauze dependente de sarcina de muncă')}
-                {causes('environmentCauses', 'Cauze dependente de mediul de muncă')}
-              </Section>
-            </>
-          )}
-        </DialogBody>
-        {errors.root?.server && (
-          <Notice variant="destructive" data-testid="fiam-error" className="mt-4">
+          </span>
+        </>
+      }
+      form={{ ref: formRef, onSubmit: (event) => void onSubmit(event) }}
+      dirty={form.formState.isDirty}
+      saving={busy}
+      error={
+        errors.root?.server && (
+          <Notice variant="destructive" data-testid="fiam-error">
             {errors.root.server.message}
           </Notice>
-        )}
-        <DialogFooter className="mt-6">
-          <Button type="button" variant="ghost" disabled={busy} onClick={onClose}>
-            Renunță
-          </Button>
+        )
+      }
+      footer={
+        <>
+          <FormDialogCancel disabled={busy} />
           <Button type="submit" data-testid="fiam-save" disabled={busy}>
             {busy ? 'Se salvează…' : 'Salvează'}
           </Button>
-        </DialogFooter>
-      </form>
-    </DialogContent>
+        </>
+      }
+    >
+      <div className="grid gap-6 sm:grid-cols-2" {...replayMask}>
+        {kind === 'annex' ? (
+          <>
+            {input('fiamNumber', 'Numărul FIAM dat de ITM')}
+            {incapacity}
+          </>
+        ) : kind === 'case' ? (
+          <Section title="Evenimentul și angajatorul">
+            {input(
+              'registerSequence',
+              'Numărul accidentului în registrul angajatorului',
+              'numeric'
+            )}
+            {select('employerType', 'employerType', 'Tipul angajatorului', 'fiam-employerType')}
+            {code('legalForm', 'Forma juridică', 'Din denumirea clientului')}
+            {code(
+              'ownership',
+              'Forma de proprietate',
+              'Din forma de proprietate de la datele cazului'
+            )}
+            {data.route === 'itm' && (
+              <>
+                <DerivedRow
+                  name="itmReportNumber"
+                  label="Numărul procesului-verbal ITM"
+                  value={data.itmReport?.number ?? '—'}
+                  source={`Din pasul „${stepTitles.itm_report}”`}
+                />
+                <DerivedRow
+                  name="itmReportReceivedOn"
+                  label="Data primirii procesului-verbal ITM"
+                  value={data.itmReport ? printedDate(data.itmReport.receivedOn) : '—'}
+                  source={`Din pasul „${stepTitles.itm_report}”`}
+                />
+              </>
+            )}
+            {choices('safetyOrganization', 'Organizarea activității de prevenire și protecție')}
+          </Section>
+        ) : (
+          <>
+            <Section title="Persoana accidentată">
+              {select(
+                'employmentStatus',
+                'employmentStatus',
+                'Statutul profesional',
+                'fiam-employmentStatus'
+              )}
+              {code(
+                'citizenship',
+                'Cetățenia',
+                data.derived.citizenshipSource === 'case'
+                  ? 'Din datele persoanei din dosar'
+                  : 'Din fișa lucrătorului'
+              )}
+              {!data.hasWorkerRecord && (
+                <>
+                  {input('outsideSurname', 'Nume de familie')}
+                  {input('outsideGivenName', 'Prenume')}
+                  {input('outsideDomicile', 'Domiciliul')}
+                  {input('outsideOccupation', 'Ocupația')}
+                </>
+              )}
+              {data.derived.shifts !== null && (
+                <DerivedRow
+                  name="shifts"
+                  label="Număr de schimburi propus"
+                  value={String(data.derived.shifts)}
+                  source="Din „Schimburi lucrate”, la datele cazului"
+                />
+              )}
+              {input(
+                'shifts',
+                data.derived.shifts === null ? 'Numărul de schimburi' : 'Alt număr de schimburi',
+                'numeric'
+              )}
+              {data.derived.shiftLength !== null && (
+                <DerivedRow
+                  name="shiftLength"
+                  label="Durata propusă a schimbului"
+                  value={codeLabel('shiftLength', data.derived.shiftLength)}
+                  source="Din „Ore lucrate în ziua respectivă”, la datele cazului"
+                />
+              )}
+              {select(
+                'shiftLength',
+                'shiftLength',
+                data.derived.shiftLength === null
+                  ? 'Durata schimbului'
+                  : 'Altă durată a schimbului',
+                'fiam-shiftLength',
+                data.derived.shiftLength === null ? 'Alege' : 'Folosește durata propusă'
+              )}
+              {data.derived.workplaceStartedOn && (
+                <DerivedRow
+                  name="workplaceStartedOn"
+                  label="Data propusă pentru încadrarea la locul de muncă"
+                  value={printedDate(data.derived.workplaceStartedOn)}
+                  source="Din data angajării din fișa lucrătorului"
+                />
+              )}
+              {date(
+                'workplaceStartedOn',
+                data.derived.workplaceStartedOn
+                  ? 'Altă dată de încadrare la locul de muncă'
+                  : 'Data încadrării la locul de muncă'
+              )}
+              <Field
+                id="fiam-workDaysPerWeek"
+                label="Zile lucrătoare pe săptămână"
+                error={errors.workDaysPerWeek}
+              >
+                <Input
+                  id="fiam-workDaysPerWeek"
+                  data-testid="fiam-workDaysPerWeek"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  disabled={busy}
+                  aria-invalid={Boolean(errors.workDaysPerWeek)}
+                  aria-describedby={describe('workDaysPerWeek', 'fiam-workDaysPerWeek')}
+                  {...form.register('workDaysPerWeek')}
+                />
+              </Field>
+              <Field
+                id="fiam-shiftStartedAt"
+                label="Ora la care a început schimbul"
+                error={errors.shiftStartedAt}
+              >
+                <Input
+                  id="fiam-shiftStartedAt"
+                  data-testid="fiam-shiftStartedAt"
+                  type="time"
+                  disabled={busy}
+                  aria-invalid={Boolean(errors.shiftStartedAt)}
+                  aria-describedby={describe('shiftStartedAt', 'fiam-shiftStartedAt')}
+                  {...form.register('shiftStartedAt')}
+                />
+              </Field>
+              {flag('disability', 'Persoană cu handicap')}
+            </Section>
+            <Section title="Incapacitatea">{incapacity}</Section>
+            <Section title="Leziunea">
+              {picker('injuryType', 'injuryType', 'Tipul leziunii')}
+              {picker('bodyPart', 'bodyPart', 'Partea de corp rănită')}
+            </Section>
+            <Section title="Activitatea">
+              {select(
+                'activityFrequency',
+                'activityFrequency',
+                'Activitatea o făcea în mod',
+                'fiam-activityFrequency'
+              )}
+              {select(
+                'activityParticipation',
+                'activityParticipation',
+                'În activitate acționa',
+                'fiam-activityParticipation'
+              )}
+              {select(
+                'activityTraining',
+                'activityTraining',
+                'Pentru activitate era',
+                'fiam-activityTraining'
+              )}
+              {flag('ppeRequired', 'Trebuia să poarte echipament de protecție')}
+              {ppeRequired && flag('ppeUsed', 'Purta echipamentul de protecție')}
+              {choices('rescue', 'Acționa din proprie inițiativă pentru salvare')}
+              {flag(
+                'preventedDanger',
+                'Acționa din proprie inițiativă ca să prevină sau să înlăture un pericol'
+              )}
+              {flag('workAbroad', 'Îndeplinea îndatoriri de serviciu în afara țării')}
+              {flag('sports', 'Participa la o activitate cultural-sportivă')}
+              {flag(
+                'organisedVisit',
+                'Participa la o vizită organizată la o persoană fizică sau juridică'
+              )}
+              {flag(
+                'employmentTest',
+                'Era în perioada de testare profesională, în vederea angajării'
+              )}
+              {flag('assault', 'Victimă a unei agresiuni în timpul sarcinilor de serviciu')}
+            </Section>
+            <Section title="Cum s-a produs">
+              {select('workstation', 'workstation', 'Punctul de lucru', 'fiam-workstation')}
+              {picker('workEnvironment', 'workEnvironment', 'Mediul de muncă')}
+              {picker('workingProcess', 'workingProcess', 'Activitatea desfășurată')}
+              {picker('physicalActivity', 'physicalActivity', 'Acțiunea fizică efectivă')}
+              {agent('physicalAgent', 'Agentul material al acțiunii fizice')}
+              {picker('deviation', 'deviation', 'Abaterea')}
+              {agent('deviationAgent', 'Agentul material al abaterii')}
+              {picker('contact', 'contact', 'Contactul, modalitatea de rănire')}
+              {agent('contactAgent', 'Agentul material al contactului')}
+            </Section>
+            <Section title="Cauzele">
+              {causes('workerCauses', 'Cauze dependente de executant')}
+              {causes('equipmentCauses', 'Cauze dependente de mijloacele de producție')}
+              {causes('taskCauses', 'Cauze dependente de sarcina de muncă')}
+              {causes('environmentCauses', 'Cauze dependente de mediul de muncă')}
+            </Section>
+          </>
+        )}
+      </div>
+    </FormDialogContent>
   );
 }

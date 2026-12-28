@@ -4,23 +4,17 @@ import {
   itmReportColumnByKey,
 } from '@ssm-usor/contracts';
 import { Button } from '@ssm-usor/ui/components/button';
-import {
-  DialogBody,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTitleRow,
-} from '@ssm-usor/ui/components/dialog';
 import { Input } from '@ssm-usor/ui/components/input';
 import { Notice } from '@ssm-usor/ui/components/notice';
 import { Textarea } from '@ssm-usor/ui/components/textarea';
 import { RotateCcw } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 
-import { useHoldOpen } from '@/components/close-guard';
-import { FormDialog } from '@/components/form-dialog';
+import {
+  FormDialogCancel,
+  FormDialogContent,
+  ResponsiveFormDialog,
+} from '@/components/form-dialog';
 import { Field } from '@/components/form-field';
 import { HelpLink } from '@/components/help-link';
 import { maskPeople } from '@/components/mask-people';
@@ -51,7 +45,7 @@ export function CellDialog({
   onClose: () => void;
 }) {
   return (
-    <FormDialog open={target !== null} onClose={onClose}>
+    <ResponsiveFormDialog open={target !== null} onClose={onClose}>
       {target && (
         <CellForm
           key={`${target.row.clientId}-${target.column}`}
@@ -60,7 +54,7 @@ export function CellDialog({
           onClose={onClose}
         />
       )}
-    </FormDialog>
+    </ResponsiveFormDialog>
   );
 }
 
@@ -80,7 +74,6 @@ function CellForm({
   const [invalid, setInvalid] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const busy = update.isPending;
-  useHoldOpen(busy);
 
   const computed =
     kind === 'hours' && typeof cell.computed === 'number'
@@ -116,109 +109,37 @@ function CellForm({
   }
 
   return (
-    <DialogContent
-      showCloseButton={!busy}
+    <FormDialogContent
       data-testid="itm-report-cell-dialog"
       className="sm:max-w-lg"
-    >
-      <form onSubmit={save} aria-busy={busy} noValidate>
-        <DialogHeader>
-          <DialogTitleRow>
-            <DialogTitle>{columnTitle(column)}</DialogTitle>
+      title={
+        <>
+          <span className="flex items-center gap-1">
+            {columnTitle(column)}
             <HelpLink
               topic="organizatie.raport-itm-coloane"
               label="Ajutor: De unde vine fiecare coloană"
             />
-          </DialogTitleRow>
-          <DialogDescription>
-            {row.cells.beneficiary.value} · coloana {number}
-          </DialogDescription>
-        </DialogHeader>
-        <DialogBody className="mt-5 grid gap-5">
-          {hasComputed && (
-            <div className="grid gap-1 text-sm" data-testid="itm-report-cell-computed">
-              <p className="font-medium">
-                Calculat de aplicație:{' '}
-                {computed === null ? (
-                  <span className="font-normal">gol</span>
-                ) : column === 'people' ? (
-                  <Masked>{computed}</Masked>
-                ) : (
-                  computed
-                )}
-              </p>
-              {cell.source && <p className="text-muted-foreground">{cell.source}</p>}
-            </div>
-          )}
-          {rule && (
-            <div className="grid gap-2 text-sm">
-              <p data-testid="itm-report-cell-rule">{rule}</p>
-              {suggestions.length > 0 && (
-                <div className="flex flex-wrap gap-2">
-                  {suggestions.map((suggestion) => (
-                    <Button
-                      key={suggestion}
-                      type="button"
-                      size="sm"
-                      variant={text === suggestion ? 'default' : 'secondary'}
-                      aria-pressed={text === suggestion}
-                      disabled={busy}
-                      onClick={() => {
-                        setText(suggestion);
-                        setInvalid(false);
-                      }}
-                    >
-                      {suggestion}
-                    </Button>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-          <Field
-            id={id}
-            label="Ce scrie în raport"
-            hint={valueHint[kind]}
-            error={invalid ? { type: 'value', message: invalidValue[kind] } : undefined}
-          >
-            {kind === 'text' ? (
-              <Textarea
-                id={id}
-                data-testid={id}
-                rows={3}
-                value={text}
-                disabled={busy}
-                aria-invalid={invalid}
-                aria-describedby={invalid ? `${id}-error` : undefined}
-                onChange={(event) => {
-                  setText(event.target.value);
-                  setInvalid(false);
-                }}
-              />
-            ) : (
-              <Input
-                id={id}
-                data-testid={id}
-                className="w-40"
-                inputMode={kind === 'hours' ? 'decimal' : 'numeric'}
-                value={text}
-                disabled={busy}
-                aria-invalid={invalid}
-                aria-describedby={invalid ? `${id}-error` : `${id}-hint`}
-                onChange={(event) => {
-                  setText(event.target.value);
-                  setInvalid(false);
-                }}
-              />
-            )}
-          </Field>
-        </DialogBody>
-        {failure && (
-          <Notice variant="destructive" data-testid="itm-report-cell-error" className="mt-4">
+          </span>
+        </>
+      }
+      description={
+        <>
+          {row.cells.beneficiary.value} · coloana {number}
+        </>
+      }
+      form={{ onSubmit: save }}
+      dirty={text !== editableValue(cell.value)}
+      saving={busy}
+      error={
+        failure && (
+          <Notice variant="destructive" data-testid="itm-report-cell-error">
             {failure}
           </Notice>
-        )}
-        <DialogFooter className="mt-6">
+        )
+      }
+      footer={
+        <>
           {cell.overridden && (
             <Button
               className="sm:mr-auto"
@@ -238,14 +159,92 @@ function CellForm({
               )}
             </Button>
           )}
-          <Button type="button" variant="ghost" disabled={busy} onClick={onClose}>
-            Renunță
-          </Button>
+          <FormDialogCancel disabled={busy} />
           <Button type="submit" data-testid="itm-report-cell-save" disabled={busy}>
             {busy ? 'Se salvează…' : 'Salvează'}
           </Button>
-        </DialogFooter>
-      </form>
-    </DialogContent>
+        </>
+      }
+    >
+      <div className="grid gap-5">
+        {hasComputed && (
+          <div className="grid gap-1 text-sm" data-testid="itm-report-cell-computed">
+            <p className="font-medium">
+              Calculat de aplicație:{' '}
+              {computed === null ? (
+                <span className="font-normal">gol</span>
+              ) : column === 'people' ? (
+                <Masked>{computed}</Masked>
+              ) : (
+                computed
+              )}
+            </p>
+            {cell.source && <p className="text-muted-foreground">{cell.source}</p>}
+          </div>
+        )}
+        {rule && (
+          <div className="grid gap-2 text-sm">
+            <p data-testid="itm-report-cell-rule">{rule}</p>
+            {suggestions.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {suggestions.map((suggestion) => (
+                  <Button
+                    key={suggestion}
+                    type="button"
+                    size="sm"
+                    variant={text === suggestion ? 'default' : 'secondary'}
+                    aria-pressed={text === suggestion}
+                    disabled={busy}
+                    onClick={() => {
+                      setText(suggestion);
+                      setInvalid(false);
+                    }}
+                  >
+                    {suggestion}
+                  </Button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+        <Field
+          id={id}
+          label="Ce scrie în raport"
+          hint={valueHint[kind]}
+          error={invalid ? { type: 'value', message: invalidValue[kind] } : undefined}
+        >
+          {kind === 'text' ? (
+            <Textarea
+              id={id}
+              data-testid={id}
+              rows={3}
+              value={text}
+              disabled={busy}
+              aria-invalid={invalid}
+              aria-describedby={invalid ? `${id}-error` : undefined}
+              onChange={(event) => {
+                setText(event.target.value);
+                setInvalid(false);
+              }}
+            />
+          ) : (
+            <Input
+              id={id}
+              data-testid={id}
+              className="w-40"
+              inputMode={kind === 'hours' ? 'decimal' : 'numeric'}
+              value={text}
+              disabled={busy}
+              aria-invalid={invalid}
+              aria-describedby={invalid ? `${id}-error` : `${id}-hint`}
+              onChange={(event) => {
+                setText(event.target.value);
+                setInvalid(false);
+              }}
+            />
+          )}
+        </Field>
+      </div>
+    </FormDialogContent>
   );
 }

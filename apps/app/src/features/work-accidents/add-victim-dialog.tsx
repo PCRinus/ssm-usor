@@ -1,20 +1,16 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Button } from '@ssm-usor/ui/components/button';
-import {
-  DialogBody,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@ssm-usor/ui/components/dialog';
 import { Notice } from '@ssm-usor/ui/components/notice';
 import { toast } from '@ssm-usor/ui/lib/toast';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 
-import { useHoldOpen } from '@/components/close-guard';
-import { FormDialog } from '@/components/form-dialog';
+import {
+  FormDialogCancel,
+  FormDialogContent,
+  ResponsiveFormDialog,
+} from '@/components/form-dialog';
 import { useRevealErrors } from '@/components/use-reveal-errors';
 
 import { victimDraftInput, victimSchema } from './intake-schema';
@@ -40,9 +36,9 @@ export function AddVictimDialog({
   onClose: () => void;
 }) {
   return (
-    <FormDialog open={open} onClose={onClose}>
+    <ResponsiveFormDialog open={open} onClose={onClose}>
       {open && <AddVictimForm accident={accident} onClose={onClose} />}
-    </FormDialog>
+    </ResponsiveFormDialog>
   );
 }
 
@@ -55,7 +51,6 @@ function AddVictimForm({ accident, onClose }: { accident: AccidentCase; onClose:
   });
   const formRef = useRevealErrors(form);
   const { errors, isSubmitting: busy } = form.formState;
-  useHoldOpen(busy);
 
   const onSubmit = form.handleSubmit(async (values) => {
     try {
@@ -78,41 +73,41 @@ function AddVictimForm({ accident, onClose }: { accident: AccidentCase; onClose:
   });
 
   return (
-    <DialogContent
-      showCloseButton={!busy}
+    <FormDialogContent
       data-testid="work-accident-add-victim"
       className="sm:max-w-2xl"
-    >
-      <form ref={formRef} onSubmit={(event) => void onSubmit(event)} aria-busy={busy} noValidate>
-        <DialogHeader>
-          <DialogTitle>Adaugă o persoană</DialogTitle>
-        </DialogHeader>
-        <DialogBody className="mt-5 grid gap-5 sm:grid-cols-2">
-          <VictimsField
-            clientId={accident.clientId}
-            form={form}
-            busy={busy}
-            legend="Cine a mai fost implicat"
-            required
-            takenEmployeeIds={accident.victims.flatMap((victim) =>
-              victim.person.type === 'employee' ? [victim.person.employeeId] : []
-            )}
-          />
-        </DialogBody>
-        {errors.root?.server && (
-          <Notice variant="destructive" data-testid="add-victim-error" className="mt-4">
+      title="Adaugă o persoană"
+      form={{ ref: formRef, onSubmit: (event) => void onSubmit(event) }}
+      dirty={form.formState.isDirty}
+      saving={busy}
+      error={
+        errors.root?.server && (
+          <Notice variant="destructive" data-testid="add-victim-error">
             {errors.root.server.message}
           </Notice>
-        )}
-        <DialogFooter className="mt-6">
-          <Button type="button" variant="ghost" disabled={busy} onClick={onClose}>
-            Renunță
-          </Button>
+        )
+      }
+      footer={
+        <>
+          <FormDialogCancel disabled={busy} />
           <Button type="submit" data-testid="add-victim-save" disabled={busy}>
             {busy ? 'Se salvează…' : 'Adaugă'}
           </Button>
-        </DialogFooter>
-      </form>
-    </DialogContent>
+        </>
+      }
+    >
+      <div className="grid gap-5 sm:grid-cols-2">
+        <VictimsField
+          clientId={accident.clientId}
+          form={form}
+          busy={busy}
+          legend="Cine a mai fost implicat"
+          required
+          takenEmployeeIds={accident.victims.flatMap((victim) =>
+            victim.person.type === 'employee' ? [victim.person.employeeId] : []
+          )}
+        />
+      </div>
+    </FormDialogContent>
   );
 }

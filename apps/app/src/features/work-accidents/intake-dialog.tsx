@@ -2,15 +2,6 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { clientConflictReasons, maxWorkAccidentEvidenceBytes } from '@ssm-usor/contracts';
 import { Button } from '@ssm-usor/ui/components/button';
 import { Checkbox } from '@ssm-usor/ui/components/checkbox';
-import {
-  DialogBody,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTitleRow,
-} from '@ssm-usor/ui/components/dialog';
 import { Input } from '@ssm-usor/ui/components/input';
 import { Label } from '@ssm-usor/ui/components/label';
 import { NativeSelect, NativeSelectOption } from '@ssm-usor/ui/components/native-select';
@@ -29,8 +20,11 @@ import {
 import { apiErrorReason } from '@/api/http';
 import { useApi } from '@/api/use-api';
 import { replayMask } from '@/app/observability/replay-masking';
-import { useHoldOpen } from '@/components/close-guard';
-import { FormDialog } from '@/components/form-dialog';
+import {
+  FormDialogCancel,
+  FormDialogContent,
+  ResponsiveFormDialog,
+} from '@/components/form-dialog';
 import { Field, FieldMessage } from '@/components/form-field';
 import { HelpLink } from '@/components/help-link';
 import { useRevealErrors } from '@/components/use-reveal-errors';
@@ -70,17 +64,16 @@ export function IntakeDialog({
     if (caseId) onCreated(caseId);
   }
   return (
-    <FormDialog open={open} onClose={() => finish(reserved)}>
+    <ResponsiveFormDialog open={open} onClose={() => finish(reserved)}>
       {open && (
         <IntakeForm
           clientId={clientId}
           reserved={reserved}
           onReserved={setReserved}
-          onClose={() => finish(reserved)}
           onCreated={finish}
         />
       )}
-    </FormDialog>
+    </ResponsiveFormDialog>
   );
 }
 
@@ -88,13 +81,11 @@ function IntakeForm({
   clientId,
   reserved,
   onReserved,
-  onClose,
   onCreated,
 }: {
   clientId: string;
   reserved: string | null;
   onReserved: (caseId: string) => void;
-  onClose: () => void;
   onCreated: (caseId: string) => void;
 }) {
   const { request, queryClient, key } = useApi();
@@ -111,7 +102,7 @@ function IntakeForm({
   const { errors, isSubmitting: busy } = form.formState;
   const [certificate, setCertificate] = useState<File | null>(null);
   const [certificateError, setCertificateError] = useState<string | null>(null);
-  useHoldOpen(busy);
+
   const [place, kind, victims, itmOverride, date, time, start] = useWatch({
     control: form.control,
     name: ['place', 'kind', 'victims', 'itmOverride', 'date', 'time', 'start'],
@@ -171,165 +162,31 @@ function IntakeForm({
   });
 
   return (
-    <DialogContent
-      showCloseButton={!busy}
+    <FormDialogContent
       data-testid="work-accident-intake"
       className="sm:max-w-2xl"
-    >
-      <form ref={formRef} onSubmit={(event) => void onSubmit(event)} aria-busy={busy} noValidate>
-        <DialogHeader>
-          <DialogTitleRow>
-            <DialogTitle>Anunță un eveniment</DialogTitle>
+      title={
+        <>
+          <span className="flex items-center gap-1">
+            Anunță un eveniment
             <HelpLink topic="accidente.prezentare" label="Ajutor: Anunță un eveniment" />
-          </DialogTitleRow>
-          <DialogDescription>
-            Completezi acum ce se știe; restul adaugi pe parcurs.
-          </DialogDescription>
-        </DialogHeader>
-        <DialogBody className="mt-5 grid gap-5 sm:grid-cols-2">
-          {!reserved && (
-            <Field id="intake-start" label="Cum începe dosarul" className="sm:col-span-2">
-              <NativeSelect
-                id="intake-start"
-                data-testid="intake-start"
-                disabled={busy}
-                {...form.register('start')}
-              >
-                <NativeSelectOption value="event">De la eveniment</NativeSelectOption>
-                <NativeSelectOption value="medical_certificate">
-                  De la un certificat medical
-                </NativeSelectOption>
-              </NativeSelect>
-            </Field>
-          )}
-          {start === 'medical_certificate' && (
-            <Field
-              id="intake-certificate"
-              label="Certificat medical cu cod „accident de muncă”"
-              mark="required"
-              className="sm:col-span-2"
-              error={certificateError ? { type: 'manual', message: certificateError } : undefined}
-            >
-              <Input
-                id="intake-certificate"
-                data-testid="intake-certificate"
-                type="file"
-                accept={clientFileAccept}
-                disabled={busy}
-                aria-invalid={Boolean(certificateError)}
-                aria-describedby={certificateError ? 'intake-certificate-error' : undefined}
-                onChange={(event) => {
-                  setCertificate(event.target.files?.[0] ?? null);
-                  setCertificateError(null);
-                }}
-                {...replayMask}
-              />
-            </Field>
-          )}
-          {!reserved && (
-            <>
-              <EventDetailsFields
-                form={form as unknown as UseFormReturn<EventDetailsValues>}
-                idPrefix="intake"
-                busy={busy}
-                kindClassName="sm:col-span-2"
-                placePicker={
-                  <fieldset
-                    className="grid gap-2 sm:col-span-2"
-                    aria-describedby={errors.place ? 'intake-place-error' : undefined}
-                  >
-                    <legend className="mb-2 text-sm font-medium">
-                      Unde s-a întâmplat
-                      <span aria-hidden="true" className="ml-1 text-destructive">
-                        *
-                      </span>
-                      <span className="sr-only">(obligatoriu)</span>
-                    </legend>
-                    {(workplaces.data?.items ?? []).map((workplace) => (
-                      <PlaceOption
-                        key={workplace.id}
-                        value={workplace.id}
-                        label={workplace.name}
-                        detail={[workplace.locality, workplace.addressLine]
-                          .filter(Boolean)
-                          .join(', ')}
-                        form={form}
-                        disabled={busy}
-                      />
-                    ))}
-                    <PlaceOption value={otherPlace} label="Alt loc" form={form} disabled={busy} />
-                    <FieldMessage id="intake-place-error" error={errors.place} />
-                    {place === otherPlace && (
-                      <OtherPlaceFields
-                        form={form as unknown as UseFormReturn<EventDetailsValues>}
-                        idPrefix="intake"
-                        busy={busy}
-                        className="grid gap-4 pt-2 sm:grid-cols-2 sm:pl-7"
-                      />
-                    )}
-                  </fieldset>
-                }
-              >
-                <VictimsField
-                  clientId={clientId}
-                  // It touches only `victims`; the form's other fields make `watch` unassignable.
-                  form={form as unknown as UseFormReturn<VictimsForm>}
-                  busy={busy}
-                  legend="Cine a fost implicat"
-                  required={kind !== 'dangerous_incident'}
-                />
-              </EventDetailsFields>
-              {outlook && (
-                <div
-                  data-testid="intake-outlook"
-                  className="grid gap-3 rounded-lg border bg-muted/50 p-4 text-sm sm:col-span-2"
-                >
-                  <p>
-                    Cercetează:{' '}
-                    <span className="font-semibold" data-testid="intake-route">
-                      {routeLabels[outlook.route]}
-                    </span>
-                    <HelpLink
-                      topic="accidente.cine-cerceteaza"
-                      label="Ajutor: Cine cercetează"
-                      className="ml-1"
-                    />
-                  </p>
-                  {outlook.communication && (
-                    <CommunicationDeadline step={outlook.communication} route={outlook.route} />
-                  )}
-                  {outlook.suggested !== 'itm' && (
-                    <div className="flex items-center gap-2">
-                      <Controller
-                        control={form.control}
-                        name="itmOverride"
-                        render={({ field }) => (
-                          <Checkbox
-                            id="intake-itm"
-                            data-testid="intake-itm"
-                            checked={field.value}
-                            onCheckedChange={(checked) => field.onChange(checked === true)}
-                            disabled={busy}
-                          />
-                        )}
-                      />
-                      <Label htmlFor="intake-itm">Cercetează ITM</Label>
-                    </div>
-                  )}
-                </div>
-              )}
-            </>
-          )}
-        </DialogBody>
-        {errors.root?.server && (
-          <Notice variant="destructive" data-testid="intake-error" className="mt-4">
+          </span>
+        </>
+      }
+      description="Completezi acum ce se știe; restul adaugi pe parcurs."
+      form={{ ref: formRef, onSubmit: (event) => void onSubmit(event) }}
+      dirty={form.formState.isDirty || certificate !== null}
+      saving={busy}
+      error={
+        errors.root?.server && (
+          <Notice variant="destructive" data-testid="intake-error">
             {errors.root.server.message}
           </Notice>
-        )}
-        <DialogFooter className="mt-6">
-          <Button type="button" variant="ghost" disabled={busy} onClick={onClose}>
-            Renunță
-          </Button>
+        )
+      }
+      footer={
+        <>
+          <FormDialogCancel disabled={busy} />
           <Button type="submit" data-testid="intake-save" disabled={busy}>
             {busy
               ? 'Se salvează…'
@@ -339,9 +196,145 @@ function IntakeForm({
                   ? 'Deschide dosarul'
                   : 'Anunță evenimentul'}
           </Button>
-        </DialogFooter>
-      </form>
-    </DialogContent>
+        </>
+      }
+    >
+      <div className="grid gap-5 sm:grid-cols-2">
+        {!reserved && (
+          <Field id="intake-start" label="Cum începe dosarul" className="sm:col-span-2">
+            <NativeSelect
+              id="intake-start"
+              data-testid="intake-start"
+              disabled={busy}
+              {...form.register('start')}
+            >
+              <NativeSelectOption value="event">De la eveniment</NativeSelectOption>
+              <NativeSelectOption value="medical_certificate">
+                De la un certificat medical
+              </NativeSelectOption>
+            </NativeSelect>
+          </Field>
+        )}
+        {start === 'medical_certificate' && (
+          <Field
+            id="intake-certificate"
+            label="Certificat medical cu cod „accident de muncă”"
+            mark="required"
+            className="sm:col-span-2"
+            error={certificateError ? { type: 'manual', message: certificateError } : undefined}
+          >
+            <Input
+              id="intake-certificate"
+              data-testid="intake-certificate"
+              type="file"
+              accept={clientFileAccept}
+              disabled={busy}
+              aria-invalid={Boolean(certificateError)}
+              aria-describedby={certificateError ? 'intake-certificate-error' : undefined}
+              onChange={(event) => {
+                setCertificate(event.target.files?.[0] ?? null);
+                setCertificateError(null);
+              }}
+              {...replayMask}
+            />
+          </Field>
+        )}
+        {!reserved && (
+          <>
+            <EventDetailsFields
+              form={form as unknown as UseFormReturn<EventDetailsValues>}
+              idPrefix="intake"
+              busy={busy}
+              kindClassName="sm:col-span-2"
+              placePicker={
+                <fieldset
+                  className="grid gap-2 sm:col-span-2"
+                  aria-describedby={errors.place ? 'intake-place-error' : undefined}
+                >
+                  <legend className="mb-2 text-sm font-medium">
+                    Unde s-a întâmplat
+                    <span aria-hidden="true" className="ml-1 text-destructive">
+                      *
+                    </span>
+                    <span className="sr-only">(obligatoriu)</span>
+                  </legend>
+                  {(workplaces.data?.items ?? []).map((workplace) => (
+                    <PlaceOption
+                      key={workplace.id}
+                      value={workplace.id}
+                      label={workplace.name}
+                      detail={[workplace.locality, workplace.addressLine]
+                        .filter(Boolean)
+                        .join(', ')}
+                      form={form}
+                      disabled={busy}
+                    />
+                  ))}
+                  <PlaceOption value={otherPlace} label="Alt loc" form={form} disabled={busy} />
+                  <FieldMessage id="intake-place-error" error={errors.place} />
+                  {place === otherPlace && (
+                    <OtherPlaceFields
+                      form={form as unknown as UseFormReturn<EventDetailsValues>}
+                      idPrefix="intake"
+                      busy={busy}
+                      className="grid gap-4 pt-2 sm:grid-cols-2 sm:pl-7"
+                    />
+                  )}
+                </fieldset>
+              }
+            >
+              <VictimsField
+                clientId={clientId}
+                // It touches only `victims`; the form's other fields make `watch` unassignable.
+                form={form as unknown as UseFormReturn<VictimsForm>}
+                busy={busy}
+                legend="Cine a fost implicat"
+                required={kind !== 'dangerous_incident'}
+              />
+            </EventDetailsFields>
+            {outlook && (
+              <div
+                data-testid="intake-outlook"
+                className="grid gap-3 rounded-lg border bg-muted/50 p-4 text-sm sm:col-span-2"
+              >
+                <p>
+                  Cercetează:{' '}
+                  <span className="font-semibold" data-testid="intake-route">
+                    {routeLabels[outlook.route]}
+                  </span>
+                  <HelpLink
+                    topic="accidente.cine-cerceteaza"
+                    label="Ajutor: Cine cercetează"
+                    className="ml-1"
+                  />
+                </p>
+                {outlook.communication && (
+                  <CommunicationDeadline step={outlook.communication} route={outlook.route} />
+                )}
+                {outlook.suggested !== 'itm' && (
+                  <div className="flex items-center gap-2">
+                    <Controller
+                      control={form.control}
+                      name="itmOverride"
+                      render={({ field }) => (
+                        <Checkbox
+                          id="intake-itm"
+                          data-testid="intake-itm"
+                          checked={field.value}
+                          onCheckedChange={(checked) => field.onChange(checked === true)}
+                          disabled={busy}
+                        />
+                      )}
+                    />
+                    <Label htmlFor="intake-itm">Cercetează ITM</Label>
+                  </div>
+                )}
+              </div>
+            )}
+          </>
+        )}
+      </div>
+    </FormDialogContent>
   );
 }
 

@@ -1734,6 +1734,11 @@ employees`, adds the chosen found sheets (`POST …/found-sheets`), uploads the 
   copying instructions or equipment, generating documents, test questions and results, starting
   evaluations, naming profiles and downloading medical sheets. Question previews, missing training
   sheet data and the client's periodic download use the same layout without a discard prompt.
+  Work accident forms (including FIAM and statement requests), ITM report dialogs, import
+  editors for items, posts, worker fields, trainings and annual tests, and both import
+  confirmations also use this layout. Voiding a statement, filing one by code, import
+  previews, source documents, instruction text, unplaced pages and abandoning an import
+  keep their existing dialogs.
   Keep the responsive root mounted and put draft state inside it. The root keeps the closing
   drawer's content through the slide and remounts the draft on every opening. Use `error` for
   save failures above the footer and keep field errors by their inputs. From Tailwind's `sm`

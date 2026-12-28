@@ -57,7 +57,7 @@ const written = () => JSON.parse(screen.getByTestId('fields').textContent!) as u
 const dialog = () => screen.getByTestId('person-fields-dialog');
 
 const rows = () =>
-  [...dialog().querySelector('[data-slot=dialog-body]')!.children].map((row) =>
+  [...dialog().querySelector('[data-slot=dialog-body] > .grid')!.children].map((row) =>
     [...row.querySelectorAll('label')].map((label) => label.htmlFor.replace('person-field-', ''))
   );
 
@@ -80,6 +80,23 @@ describe('the rows of a dialog with only some of the fields', () => {
 });
 
 describe('the dialogs that correct the data read from the sheets', () => {
+  it('confirms discarding a change and reopens with the original field', async () => {
+    const user = userEvent.setup();
+    render(<Data />);
+    const edit = 'Modifică datele personale';
+    await open(user, edit);
+    const name = () => dialog().querySelector<HTMLInputElement>('#person-field-lastName')!;
+    const original = name().value;
+    await user.type(name(), 'a');
+    await user.click(screen.getByRole('button', { name: 'Renunță' }));
+    await user.click(screen.getByRole('button', { name: 'Rămâi' }));
+    expect(name().value).toBe(original + 'a');
+    await user.keyboard('{Escape}');
+    await user.click(screen.getByTestId('discard-changes-confirm'));
+    await open(user, edit);
+    expect(name().value).toBe(original);
+  });
+
   it('lays each group out in its own rows, pairing the short fields', async () => {
     const user = userEvent.setup();
     render(<Data />);

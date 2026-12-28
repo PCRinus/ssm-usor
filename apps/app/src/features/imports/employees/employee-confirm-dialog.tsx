@@ -6,15 +6,6 @@ import {
   trainingDomainLabels,
 } from '@ssm-usor/contracts';
 import { Button } from '@ssm-usor/ui/components/button';
-import {
-  Dialog,
-  DialogBody,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@ssm-usor/ui/components/dialog';
 import { Notice } from '@ssm-usor/ui/components/notice';
 import { cn } from '@ssm-usor/ui/lib/utils';
 import { useQueryClient } from '@tanstack/react-query';
@@ -44,6 +35,7 @@ import { apiErrorBody } from '@/api/http';
 import { useApi } from '@/api/use-api';
 import { replayMask } from '@/app/observability/replay-masking';
 import { useReturnToOpener } from '@/app/use-return-to-opener';
+import { FormDialogContent, ResponsiveFormDialog } from '@/components/form-dialog';
 import { maskPeople } from '@/components/mask-people';
 import { Masked } from '@/components/replay';
 import {
@@ -120,15 +112,7 @@ const conflictReasons: Record<string, string> = {
     'Clientul s-a schimbat între timp: un post, un loc de muncă sau un lucrător ales nu mai există. Reîncarcă pagina și alege din nou.',
 };
 
-export function EmployeeConfirmDialog({
-  open,
-  detail,
-  clientId,
-  clientName,
-  context,
-  review,
-  onClose,
-}: {
+type Props = {
   open: boolean;
   detail: ImportDetail;
   clientId: string;
@@ -136,7 +120,17 @@ export function EmployeeConfirmDialog({
   context: ReviewContext;
   review: EmployeeReview;
   onClose: () => void;
-}) {
+};
+
+export function EmployeeConfirmDialog(props: Props) {
+  return (
+    <ResponsiveFormDialog open={props.open} onClose={props.onClose}>
+      {props.open && <Content {...props} />}
+    </ResponsiveFormDialog>
+  );
+}
+
+function Content({ detail, clientId, clientName, context, review, onClose }: Props) {
   const { request } = useApi();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -221,222 +215,233 @@ export function EmployeeConfirmDialog({
   ].filter(Boolean);
 
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && !sending && onClose()}>
-      <DialogContent data-testid="employee-confirm-dialog" className="sm:max-w-xl">
-        <DialogHeader>
-          <DialogTitle>
-            {left.length > 0
-              ? `Creezi lucrătorii fără ${left.length === 1 ? 'cel neverificat' : `cei ${countOf(left.length, 'neverificat', 'neverificați')}`}?`
-              : `Creezi lucrătorii clientului ${clientName}?`}
-          </DialogTitle>
-          <DialogDescription>
-            {left.length > 0
-              ? `${checkedCount} din ${countOf(total, 'persoană', 'persoane')} sunt verificate.`
-              : total === 1
-                ? 'Persoana de pe fișe e verificată.'
-                : `Toate cele ${countOf(total, 'persoană', 'persoane')} de pe fișe sunt verificate.`}{' '}
-            Preluăm ce ai verificat; orice poți modifica după, din pagina fiecărui lucrător.
-          </DialogDescription>
-        </DialogHeader>
-        <DialogBody className="mt-4 grid gap-4">
-          {left.length > 0 && (
-            <Notice
-              variant="warning"
-              title={
-                left.length === 1
-                  ? 'O persoană nu e verificată'
-                  : `${countOf(left.length, 'persoană', 'persoane')} nu sunt verificate`
-              }
-              data-testid="employee-confirm-left"
-            >
-              <ul className="my-1 grid gap-0.5">
-                {left.map((person) => {
-                  const decision = decisionsOf(context, person)[0];
-                  return (
-                    <li key={person.id}>
-                      <Masked className="font-medium">{nameOf(person)}</Masked>{' '}
-                      <span className="text-muted-foreground">
-                        {decision ? decision.tag.toLowerCase() : 'încă nedeschisă'}
-                      </span>
-                    </li>
-                  );
-                })}
-              </ul>
-              Rămân în afara acestui import: nu creăm lucrătorii lor. Îi poți aduce mai târziu,
-              într-un import nou, din fotografiile fișelor lor.
-            </Notice>
-          )}
-          <Group title="Se adaugă">
-            {summary.created.length > 0 && (
-              <Line
-                icon={<UserPlus className="size-4" />}
-                count={summary.created.length}
-                label={countNoun(summary.created.length, 'lucrător nou', 'lucrători noi')}
-                detail="Cu postul ales pentru fiecare."
-              />
+    <FormDialogContent
+      data-testid="employee-confirm-dialog"
+      className="sm:max-w-xl"
+      title={
+        left.length > 0
+          ? `Creezi lucrătorii fără ${left.length === 1 ? 'cel neverificat' : `cei ${countOf(left.length, 'neverificat', 'neverificați')}`}?`
+          : `Creezi lucrătorii clientului ${clientName}?`
+      }
+      description={
+        <>
+          {left.length > 0
+            ? `${checkedCount} din ${countOf(total, 'persoană', 'persoane')} sunt verificate.`
+            : total === 1
+              ? 'Persoana de pe fișe e verificată.'
+              : `Toate cele ${countOf(total, 'persoană', 'persoane')} de pe fișe sunt verificate.`}{' '}
+          Preluăm ce ai verificat; orice poți modifica după, din pagina fiecărui lucrător.
+        </>
+      }
+      dirty={false}
+      saving={sending}
+      error={
+        (error || issues.length > 0) && (
+          <div className="max-h-[30dvh] overflow-y-auto">
+            {error && (
+              <Notice variant="destructive" data-testid="employee-confirm-error">
+                {error}
+              </Notice>
             )}
-            {summary.completed.map((person) => (
-              <Line
-                key={person.id}
-                icon={<UserRoundPen className="size-4" />}
-                label={maskPeople`${nameOf(person)} se completează`}
-                detail="Primește ce lipsea și instruirile de pe fișa lui. Ce avea deja în aplicație rămâne."
-              />
-            ))}
-            {summary.leavers.length > 0 && (
-              <Line
-                icon={<UserMinus className="size-4" />}
-                count={summary.leavers.length}
-                label={countNoun(summary.leavers.length, 'fost lucrător', 'foști lucrători')}
-                detail={maskPeople`${join(summary.leavers.map(nameOf))}, cu instruirile lor. Apar la Foști.`}
-              />
-            )}
-            {summary.trainingsHeld > 0 && (
-              <Line
-                icon={<CalendarCheck className="size-4" />}
-                count={summary.trainingsHeld}
-                label={countNoun(summary.trainingsHeld, 'instruire ținută', 'instruiri ținute')}
-                detail={`${countOf(summary.rows, 'rând', 'rânduri')} de pe fișe, transcrise de pe fișa pe hârtie. Rândurile cu aceeași zi, același instructor și același fel de instruire devin o singură instruire, cu toți participanții ei.`}
-              />
-            )}
-            {ssmSu.length > 0 && (
-              <Line
-                icon={<BadgeCheck className="size-4" />}
-                count={summary.tests.ssm + summary.tests.su}
-                label={countNoun(
-                  summary.tests.ssm + summary.tests.su,
-                  'test la angajare verificat pe fișă',
-                  'teste la angajare verificate pe fișă'
-                )}
-                detail={`${ssmSu.join(' și ')}. Examinatorul e cel care a semnat pe fișă la verificarea cunoștințelor.`}
-              />
-            )}
-            {summary.files > 0 && (
-              <Line
-                icon={<FileImage className="size-4" />}
-                count={summary.files}
-                label={countNoun(summary.files, 'fotografie', 'fotografii')}
-                detail={`La fișierele fiecărui lucrător, lângă instruirile transcrise din ele.${summary.filesLeft > 0 ? ` ${photosLabel(summary.filesLeft)} ${summary.filesLeft === 1 ? 'rămâne' : 'rămân'} deoparte.` : ''}`}
-              />
-            )}
-          </Group>
-          <Group title="Nu se cere nimic din nou">
-            <Line
-              icon={<PenOff className="size-4" />}
-              label="Nicio cerere de semnare"
-              detail="Rândurile de pe fișe sunt semnate pe hârtie. Pe fișa individuală din aplicație apar cu mențiunea «transcris; semnat pe hârtie»."
-            />
-            <Line
-              icon={<RotateCcw className="size-4" />}
-              label="Nicio instruire și niciun test de refăcut"
-              detail="Testul la angajare verificat pe fișă nu li se mai cere. Următoarea instruire periodică și testul anual SU se socotesc de la datele de pe fișe."
-            />
-          </Group>
-          {(summary.noContact.length > 0 ||
-            summary.untested.length > 0 ||
-            summary.noCommute.length > 0 ||
-            summary.unusual.length > 0) && (
-            <Group title="Rămân pentru tine, după creare">
-              {summary.noContact.length > 0 && (
-                <Line
-                  warn
-                  icon={<TriangleAlert className="size-4" />}
-                  count={summary.noContact.length}
-                  label={countNoun(
-                    summary.noContact.length,
-                    'lucrător fără email sau telefon',
-                    'lucrători fără email sau telefon'
-                  )}
-                  detail="Fișele nu le au. Le adaugi când îi inviți în portal."
-                />
-              )}
-              {summary.untested.length > 0 && (
-                <Line
-                  warn
-                  icon={<TriangleAlert className="size-4" />}
-                  count={summary.untested.length}
-                  label={countNoun(
-                    summary.untested.length,
-                    'test la angajare neverificat pe fișă',
-                    'teste la angajare neverificate pe fișă'
-                  )}
-                  detail={maskPeople`${join(summary.untested.map(({ person, domain }) => `${nameOf(person)} (${trainingDomainLabels[domain]})`))}: pe fișă nu se vede testul verificat. Poți înregistra rezultatul pe pagina lucrătorului.`}
-                />
-              )}
-              {summary.noCommute.length > 0 && (
-                <Line
-                  warn
-                  icon={<TriangleAlert className="size-4" />}
-                  count={summary.noCommute.length}
-                  label={countNoun(
-                    summary.noCommute.length,
-                    'lucrător fără traseul de deplasare',
-                    'lucrători fără traseul de deplasare'
-                  )}
-                  detail={maskPeople`${join(summary.noCommute.map(nameOf))}. Fișa individuală îl cere; îl completezi din datele lucrătorului.`}
-                />
-              )}
-              {summary.unusual.length > 0 && (
-                <Line
-                  warn
-                  icon={<TriangleAlert className="size-4" />}
-                  count={summary.unusual.length}
-                  label={countNoun(
-                    summary.unusual.length,
-                    'valoare neobișnuită, preluată cum ai lăsat-o',
-                    'valori neobișnuite, preluate cum le-ai lăsat'
-                  )}
-                  detail={maskPeople`La ${join([...new Set(summary.unusual.map(({ person }) => nameOf(person)))])}. Le poți corecta pe pagina fiecăruia.`}
-                />
-              )}
-            </Group>
-          )}
-          <div className="grid gap-1 border-t pt-4 text-sm">
-            <p>
-              Fișele pe hârtie rămân originalul semnat. Se păstrează la client, la locul de muncă,
-              până la încetarea contractului fiecăruia.
-            </p>
-            <CreditsUsedLine detail={detail} kind="employees" />
-          </div>
-          {error && (
-            <Notice variant="destructive" data-testid="employee-confirm-error">
-              {error}
-            </Notice>
-          )}
-          {issues.length > 0 && (
-            <Notice
-              variant="destructive"
-              title="Nu am putut crea lucrătorii"
-              data-testid="employee-confirm-error"
-            >
-              <ul
-                className="my-1 grid list-disc gap-0.5 pl-5"
-                data-testid="employee-confirm-issues"
+            {issues.length > 0 && (
+              <Notice
+                variant="destructive"
+                title="Nu am putut crea lucrătorii"
+                data-testid="employee-confirm-error"
               >
-                {issues.map((line) => (
-                  <li key={line} {...replayMask}>
-                    {line}
-                  </li>
-                ))}
-              </ul>
-              Deschide persoanele, corectează și încearcă din nou.
-            </Notice>
-          )}
-        </DialogBody>
-        <DialogFooter className="mt-6">
+                <ul
+                  className="my-1 grid list-disc gap-0.5 pl-5"
+                  data-testid="employee-confirm-issues"
+                >
+                  {issues.map((line) => (
+                    <li key={line} {...replayMask}>
+                      {line}
+                    </li>
+                  ))}
+                </ul>
+                Deschide persoanele, corectează și încearcă din nou.
+              </Notice>
+            )}
+          </div>
+        )
+      }
+      footer={
+        <>
           <Button variant="outline" disabled={sending} onClick={onClose}>
             Înapoi la verificare
           </Button>
           <Button
-            className="h-auto whitespace-normal max-sm:min-w-full max-sm:leading-tight"
+            className="h-auto whitespace-normal max-sm:leading-tight"
             data-testid="employee-confirm-submit"
             disabled={sending || writtenCount === 0}
             onClick={() => void confirm()}
           >
             {sending ? 'Se creează…' : createLabel(newCount, left.length)}
           </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </>
+      }
+    >
+      <div className="grid gap-4">
+        {left.length > 0 && (
+          <Notice
+            variant="warning"
+            title={
+              left.length === 1
+                ? 'O persoană nu e verificată'
+                : `${countOf(left.length, 'persoană', 'persoane')} nu sunt verificate`
+            }
+            data-testid="employee-confirm-left"
+          >
+            <ul className="my-1 grid gap-0.5">
+              {left.map((person) => {
+                const decision = decisionsOf(context, person)[0];
+                return (
+                  <li key={person.id}>
+                    <Masked className="font-medium">{nameOf(person)}</Masked>{' '}
+                    <span className="text-muted-foreground">
+                      {decision ? decision.tag.toLowerCase() : 'încă nedeschisă'}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+            Rămân în afara acestui import: nu creăm lucrătorii lor. Îi poți aduce mai târziu,
+            într-un import nou, din fotografiile fișelor lor.
+          </Notice>
+        )}
+        <Group title="Se adaugă">
+          {summary.created.length > 0 && (
+            <Line
+              icon={<UserPlus className="size-4" />}
+              count={summary.created.length}
+              label={countNoun(summary.created.length, 'lucrător nou', 'lucrători noi')}
+              detail="Cu postul ales pentru fiecare."
+            />
+          )}
+          {summary.completed.map((person) => (
+            <Line
+              key={person.id}
+              icon={<UserRoundPen className="size-4" />}
+              label={maskPeople`${nameOf(person)} se completează`}
+              detail="Primește ce lipsea și instruirile de pe fișa lui. Ce avea deja în aplicație rămâne."
+            />
+          ))}
+          {summary.leavers.length > 0 && (
+            <Line
+              icon={<UserMinus className="size-4" />}
+              count={summary.leavers.length}
+              label={countNoun(summary.leavers.length, 'fost lucrător', 'foști lucrători')}
+              detail={maskPeople`${join(summary.leavers.map(nameOf))}, cu instruirile lor. Apar la Foști.`}
+            />
+          )}
+          {summary.trainingsHeld > 0 && (
+            <Line
+              icon={<CalendarCheck className="size-4" />}
+              count={summary.trainingsHeld}
+              label={countNoun(summary.trainingsHeld, 'instruire ținută', 'instruiri ținute')}
+              detail={`${countOf(summary.rows, 'rând', 'rânduri')} de pe fișe, transcrise de pe fișa pe hârtie. Rândurile cu aceeași zi, același instructor și același fel de instruire devin o singură instruire, cu toți participanții ei.`}
+            />
+          )}
+          {ssmSu.length > 0 && (
+            <Line
+              icon={<BadgeCheck className="size-4" />}
+              count={summary.tests.ssm + summary.tests.su}
+              label={countNoun(
+                summary.tests.ssm + summary.tests.su,
+                'test la angajare verificat pe fișă',
+                'teste la angajare verificate pe fișă'
+              )}
+              detail={`${ssmSu.join(' și ')}. Examinatorul e cel care a semnat pe fișă la verificarea cunoștințelor.`}
+            />
+          )}
+          {summary.files > 0 && (
+            <Line
+              icon={<FileImage className="size-4" />}
+              count={summary.files}
+              label={countNoun(summary.files, 'fotografie', 'fotografii')}
+              detail={`La fișierele fiecărui lucrător, lângă instruirile transcrise din ele.${summary.filesLeft > 0 ? ` ${photosLabel(summary.filesLeft)} ${summary.filesLeft === 1 ? 'rămâne' : 'rămân'} deoparte.` : ''}`}
+            />
+          )}
+        </Group>
+        <Group title="Nu se cere nimic din nou">
+          <Line
+            icon={<PenOff className="size-4" />}
+            label="Nicio cerere de semnare"
+            detail="Rândurile de pe fișe sunt semnate pe hârtie. Pe fișa individuală din aplicație apar cu mențiunea «transcris; semnat pe hârtie»."
+          />
+          <Line
+            icon={<RotateCcw className="size-4" />}
+            label="Nicio instruire și niciun test de refăcut"
+            detail="Testul la angajare verificat pe fișă nu li se mai cere. Următoarea instruire periodică și testul anual SU se socotesc de la datele de pe fișe."
+          />
+        </Group>
+        {(summary.noContact.length > 0 ||
+          summary.untested.length > 0 ||
+          summary.noCommute.length > 0 ||
+          summary.unusual.length > 0) && (
+          <Group title="Rămân pentru tine, după creare">
+            {summary.noContact.length > 0 && (
+              <Line
+                warn
+                icon={<TriangleAlert className="size-4" />}
+                count={summary.noContact.length}
+                label={countNoun(
+                  summary.noContact.length,
+                  'lucrător fără email sau telefon',
+                  'lucrători fără email sau telefon'
+                )}
+                detail="Fișele nu le au. Le adaugi când îi inviți în portal."
+              />
+            )}
+            {summary.untested.length > 0 && (
+              <Line
+                warn
+                icon={<TriangleAlert className="size-4" />}
+                count={summary.untested.length}
+                label={countNoun(
+                  summary.untested.length,
+                  'test la angajare neverificat pe fișă',
+                  'teste la angajare neverificate pe fișă'
+                )}
+                detail={maskPeople`${join(summary.untested.map(({ person, domain }) => `${nameOf(person)} (${trainingDomainLabels[domain]})`))}: pe fișă nu se vede testul verificat. Poți înregistra rezultatul pe pagina lucrătorului.`}
+              />
+            )}
+            {summary.noCommute.length > 0 && (
+              <Line
+                warn
+                icon={<TriangleAlert className="size-4" />}
+                count={summary.noCommute.length}
+                label={countNoun(
+                  summary.noCommute.length,
+                  'lucrător fără traseul de deplasare',
+                  'lucrători fără traseul de deplasare'
+                )}
+                detail={maskPeople`${join(summary.noCommute.map(nameOf))}. Fișa individuală îl cere; îl completezi din datele lucrătorului.`}
+              />
+            )}
+            {summary.unusual.length > 0 && (
+              <Line
+                warn
+                icon={<TriangleAlert className="size-4" />}
+                count={summary.unusual.length}
+                label={countNoun(
+                  summary.unusual.length,
+                  'valoare neobișnuită, preluată cum ai lăsat-o',
+                  'valori neobișnuite, preluate cum le-ai lăsat'
+                )}
+                detail={maskPeople`La ${join([...new Set(summary.unusual.map(({ person }) => nameOf(person)))])}. Le poți corecta pe pagina fiecăruia.`}
+              />
+            )}
+          </Group>
+        )}
+        <div className="grid gap-1 border-t pt-4 text-sm">
+          <p>
+            Fișele pe hârtie rămân originalul semnat. Se păstrează la client, la locul de muncă,
+            până la încetarea contractului fiecăruia.
+          </p>
+          <CreditsUsedLine detail={detail} kind="employees" />
+        </div>
+      </div>
+    </FormDialogContent>
   );
 }

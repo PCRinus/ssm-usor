@@ -1,14 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Button } from '@ssm-usor/ui/components/button';
 import { Checkbox } from '@ssm-usor/ui/components/checkbox';
-import {
-  DialogBody,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@ssm-usor/ui/components/dialog';
 import { Input } from '@ssm-usor/ui/components/input';
 import { Label } from '@ssm-usor/ui/components/label';
 import { NativeSelect, NativeSelectOption } from '@ssm-usor/ui/components/native-select';
@@ -20,8 +12,11 @@ import { z } from 'zod';
 
 import { getListWorkplacesQueryKey, useListWorkplaces } from '@/api/generated/api';
 import { useApi } from '@/api/use-api';
-import { useHoldOpen } from '@/components/close-guard';
-import { FormDialog } from '@/components/form-dialog';
+import {
+  FormDialogCancel,
+  FormDialogContent,
+  ResponsiveFormDialog,
+} from '@/components/form-dialog';
 import { Field } from '@/components/form-field';
 import { HelpLink } from '@/components/help-link';
 import { useRevealErrors } from '@/components/use-reveal-errors';
@@ -105,9 +100,9 @@ export function CaseFactsDialog({
   onClose: () => void;
 }) {
   return (
-    <FormDialog open={open} onClose={onClose}>
+    <ResponsiveFormDialog open={open} onClose={onClose}>
       {open && <CaseFactsForm accident={accident} onClose={onClose} />}
-    </FormDialog>
+    </ResponsiveFormDialog>
   );
 }
 
@@ -125,7 +120,7 @@ function CaseFactsForm({ accident, onClose }: { accident: AccidentCase; onClose:
   });
   const formRef = useRevealErrors(form);
   const { errors, isSubmitting: busy } = form.formState;
-  useHoldOpen(busy);
+
   const place = useWatch({ control: form.control, name: 'place' });
   const kind = useWatch({ control: form.control, name: 'kind' });
   const current = accident.place.type === 'client_workplace' ? accident.place : null;
@@ -162,176 +157,176 @@ function CaseFactsForm({ accident, onClose }: { accident: AccidentCase; onClose:
     errors[name] ? `${id}-error` : undefined;
 
   return (
-    <DialogContent
-      showCloseButton={!busy}
+    <FormDialogContent
       data-testid="work-accident-facts-dialog"
       className="sm:max-w-2xl"
-    >
-      <form ref={formRef} onSubmit={(event) => void onSubmit(event)} aria-busy={busy} noValidate>
-        <DialogHeader>
-          <DialogTitle>Ce s-a întâmplat</DialogTitle>
-          <DialogDescription>Datele intră în actele dosarului.</DialogDescription>
-        </DialogHeader>
-        <DialogBody className="mt-5 grid gap-5 sm:grid-cols-2">
-          <EventDetailsFields
-            form={form as unknown as UseFormReturn<EventDetailsValues>}
-            idPrefix="facts"
-            busy={busy}
-            placePicker={
-              <>
-                <Field
-                  id="facts-place"
-                  label="Unde s-a întâmplat"
-                  mark="required"
-                  error={errors.place}
-                >
-                  <NativeSelect
-                    id="facts-place"
-                    data-testid="facts-place"
-                    disabled={busy}
-                    aria-invalid={Boolean(errors.place)}
-                    aria-describedby={errors.place ? 'facts-place-error' : undefined}
-                    {...form.register('place')}
-                  >
-                    {current && (
-                      <NativeSelectOption value={current.workplaceId}>
-                        {current.archived ? `${current.name} (arhivat)` : current.name}
-                      </NativeSelectOption>
-                    )}
-                    {otherWorkplaces.map((workplace) => (
-                      <NativeSelectOption key={workplace.id} value={workplace.id}>
-                        {workplace.name}
-                      </NativeSelectOption>
-                    ))}
-                    <NativeSelectOption value={otherPlace}>Alt loc</NativeSelectOption>
-                  </NativeSelect>
-                </Field>
-                {kind === 'missing_person' && (
-                  <div className="flex items-start gap-1 sm:col-span-2">
-                    <FactsCheck
-                      form={form}
-                      name="missingPersonCourtRuled"
-                      testId="facts-missing-person-ruling"
-                      busy={busy}
-                    >
-                      Hotărârea judecătorească de declarare a decesului este definitivă
-                    </FactsCheck>
-                    <HelpLink
-                      topic="accidente.persoana-disparuta"
-                      label="Ajutor: Persoană dispărută"
-                    />
-                  </div>
-                )}
-                {place === otherPlace && (
-                  <OtherPlaceFields
-                    form={form as unknown as UseFormReturn<EventDetailsValues>}
-                    idPrefix="facts"
-                    busy={busy}
-                    className="grid gap-5 sm:col-span-2 sm:grid-cols-2"
-                  />
-                )}
-              </>
-            }
-          />
-          <Field
-            id="facts-hours"
-            label="Ore lucrate în ziua respectivă"
-            mark="optional"
-            error={errors.hoursWorked}
-          >
-            <Input
-              id="facts-hours"
-              data-testid="facts-hours"
-              inputMode="decimal"
-              disabled={busy}
-              aria-invalid={Boolean(errors.hoursWorked)}
-              aria-describedby={describe('hoursWorked', 'facts-hours')}
-              {...form.register('hoursWorked')}
-            />
-          </Field>
-          <Field
-            id="facts-shifts"
-            label="Schimburi lucrate"
-            mark="optional"
-            error={errors.shiftsWorked}
-          >
-            <Input
-              id="facts-shifts"
-              data-testid="facts-shifts"
-              inputMode="numeric"
-              disabled={busy}
-              aria-invalid={Boolean(errors.shiftsWorked)}
-              aria-describedby={describe('shiftsWorked', 'facts-shifts')}
-              {...form.register('shiftsWorked')}
-            />
-          </Field>
-          <Field id="facts-caen" label="CAEN-ul unității" mark="optional" error={errors.unitCaen}>
-            <Input
-              id="facts-caen"
-              data-testid="facts-caen"
-              inputMode="numeric"
-              maxLength={4}
-              disabled={busy}
-              aria-invalid={Boolean(errors.unitCaen)}
-              aria-describedby={describe('unitCaen', 'facts-caen')}
-              {...form.register('unitCaen')}
-            />
-          </Field>
-          <Field id="facts-ownership" label="Forma de proprietate" mark="optional">
-            <Input
-              id="facts-ownership"
-              data-testid="facts-ownership"
-              autoComplete="off"
-              disabled={busy}
-              {...form.register('ownershipForm')}
-            />
-          </Field>
-          <div className="grid gap-3 sm:col-span-2">
-            <FactsCheck form={form} name="sceneChanged" testId="facts-scene-changed" busy={busy}>
-              Locul evenimentului a fost modificat după eveniment
-            </FactsCheck>
-            {accident.suggestedRoute !== 'itm' && (
-              <FactsCheck form={form} name="itmOverride" testId="facts-itm" busy={busy}>
-                Cercetează ITM
-              </FactsCheck>
-            )}
-            {accident.route === 'minor' && (
-              <>
-                <FactsCheck
-                  form={form}
-                  name="minorStatementsTaken"
-                  testId="facts-minor-statements"
-                  busy={busy}
-                >
-                  S-au luat declarațiile
-                </FactsCheck>
-                <FactsCheck
-                  form={form}
-                  name="minorDossierRequested"
-                  testId="facts-minor-dossier"
-                  busy={busy}
-                >
-                  ITM a cerut dosarul de cercetare
-                </FactsCheck>
-              </>
-            )}
-          </div>
-        </DialogBody>
-        {errors.root?.server && (
-          <Notice variant="destructive" data-testid="work-accident-facts-error" className="mt-4">
+      title="Ce s-a întâmplat"
+      description="Datele intră în actele dosarului."
+      form={{ ref: formRef, onSubmit: (event) => void onSubmit(event) }}
+      dirty={form.formState.isDirty}
+      saving={busy}
+      error={
+        errors.root?.server && (
+          <Notice variant="destructive" data-testid="work-accident-facts-error">
             {errors.root.server.message}
           </Notice>
-        )}
-        <DialogFooter className="mt-6">
-          <Button type="button" variant="ghost" disabled={busy} onClick={onClose}>
-            Renunță
-          </Button>
+        )
+      }
+      footer={
+        <>
+          <FormDialogCancel disabled={busy} />
           <Button type="submit" data-testid="work-accident-facts-save" disabled={busy}>
             {busy ? 'Se salvează…' : 'Salvează'}
           </Button>
-        </DialogFooter>
-      </form>
-    </DialogContent>
+        </>
+      }
+    >
+      <div className="grid gap-5 sm:grid-cols-2">
+        <EventDetailsFields
+          form={form as unknown as UseFormReturn<EventDetailsValues>}
+          idPrefix="facts"
+          busy={busy}
+          placePicker={
+            <>
+              <Field
+                id="facts-place"
+                label="Unde s-a întâmplat"
+                mark="required"
+                error={errors.place}
+              >
+                <NativeSelect
+                  id="facts-place"
+                  data-testid="facts-place"
+                  disabled={busy}
+                  aria-invalid={Boolean(errors.place)}
+                  aria-describedby={errors.place ? 'facts-place-error' : undefined}
+                  {...form.register('place')}
+                >
+                  {current && (
+                    <NativeSelectOption value={current.workplaceId}>
+                      {current.archived ? `${current.name} (arhivat)` : current.name}
+                    </NativeSelectOption>
+                  )}
+                  {otherWorkplaces.map((workplace) => (
+                    <NativeSelectOption key={workplace.id} value={workplace.id}>
+                      {workplace.name}
+                    </NativeSelectOption>
+                  ))}
+                  <NativeSelectOption value={otherPlace}>Alt loc</NativeSelectOption>
+                </NativeSelect>
+              </Field>
+              {kind === 'missing_person' && (
+                <div className="flex items-start gap-1 sm:col-span-2">
+                  <FactsCheck
+                    form={form}
+                    name="missingPersonCourtRuled"
+                    testId="facts-missing-person-ruling"
+                    busy={busy}
+                  >
+                    Hotărârea judecătorească de declarare a decesului este definitivă
+                  </FactsCheck>
+                  <HelpLink
+                    topic="accidente.persoana-disparuta"
+                    label="Ajutor: Persoană dispărută"
+                  />
+                </div>
+              )}
+              {place === otherPlace && (
+                <OtherPlaceFields
+                  form={form as unknown as UseFormReturn<EventDetailsValues>}
+                  idPrefix="facts"
+                  busy={busy}
+                  className="grid gap-5 sm:col-span-2 sm:grid-cols-2"
+                />
+              )}
+            </>
+          }
+        />
+        <Field
+          id="facts-hours"
+          label="Ore lucrate în ziua respectivă"
+          mark="optional"
+          error={errors.hoursWorked}
+        >
+          <Input
+            id="facts-hours"
+            data-testid="facts-hours"
+            inputMode="decimal"
+            disabled={busy}
+            aria-invalid={Boolean(errors.hoursWorked)}
+            aria-describedby={describe('hoursWorked', 'facts-hours')}
+            {...form.register('hoursWorked')}
+          />
+        </Field>
+        <Field
+          id="facts-shifts"
+          label="Schimburi lucrate"
+          mark="optional"
+          error={errors.shiftsWorked}
+        >
+          <Input
+            id="facts-shifts"
+            data-testid="facts-shifts"
+            inputMode="numeric"
+            disabled={busy}
+            aria-invalid={Boolean(errors.shiftsWorked)}
+            aria-describedby={describe('shiftsWorked', 'facts-shifts')}
+            {...form.register('shiftsWorked')}
+          />
+        </Field>
+        <Field id="facts-caen" label="CAEN-ul unității" mark="optional" error={errors.unitCaen}>
+          <Input
+            id="facts-caen"
+            data-testid="facts-caen"
+            inputMode="numeric"
+            maxLength={4}
+            disabled={busy}
+            aria-invalid={Boolean(errors.unitCaen)}
+            aria-describedby={describe('unitCaen', 'facts-caen')}
+            {...form.register('unitCaen')}
+          />
+        </Field>
+        <Field id="facts-ownership" label="Forma de proprietate" mark="optional">
+          <Input
+            id="facts-ownership"
+            data-testid="facts-ownership"
+            autoComplete="off"
+            disabled={busy}
+            {...form.register('ownershipForm')}
+          />
+        </Field>
+        <div className="grid gap-3 sm:col-span-2">
+          <FactsCheck form={form} name="sceneChanged" testId="facts-scene-changed" busy={busy}>
+            Locul evenimentului a fost modificat după eveniment
+          </FactsCheck>
+          {accident.suggestedRoute !== 'itm' && (
+            <FactsCheck form={form} name="itmOverride" testId="facts-itm" busy={busy}>
+              Cercetează ITM
+            </FactsCheck>
+          )}
+          {accident.route === 'minor' && (
+            <>
+              <FactsCheck
+                form={form}
+                name="minorStatementsTaken"
+                testId="facts-minor-statements"
+                busy={busy}
+              >
+                S-au luat declarațiile
+              </FactsCheck>
+              <FactsCheck
+                form={form}
+                name="minorDossierRequested"
+                testId="facts-minor-dossier"
+                busy={busy}
+              >
+                ITM a cerut dosarul de cercetare
+              </FactsCheck>
+            </>
+          )}
+        </div>
+      </div>
+    </FormDialogContent>
   );
 }
 
