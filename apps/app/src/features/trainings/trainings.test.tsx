@@ -432,7 +432,7 @@ describe("an employee's training tabs", () => {
     const primary = within(screen.getByTestId('training-tab-actions')).getByTestId(
       'training-record'
     );
-    expect(primary.textContent).toContain('Înregistrează instruirea');
+    expect(primary.textContent).toContain('Înregistrează o instruire');
     expect(primary.getAttribute('data-variant')).toBe('default');
     const secondary = within(empty).getByTestId('training-record-empty');
     expect(secondary.getAttribute('data-variant')).toBe('secondary');

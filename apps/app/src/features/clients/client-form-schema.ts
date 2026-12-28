@@ -77,7 +77,7 @@ export const clientFormSchema = z.object({
     (value) => value.length === 0 || value.length >= 2,
     'Funcția reprezentantului are cel puțin 2 caractere.'
   ),
-  registeredOfficeHasActivity: z.enum(['', 'yes', 'no']),
+  registeredOfficeHasActivity: z.boolean(),
   declaredEmployeeCount: z
     .string()
     .trim()
@@ -117,7 +117,7 @@ export const emptyClientForm: ClientFormValues = {
   addressLine: '',
   legalRepresentativeName: '',
   legalRepresentativeRole: '',
-  registeredOfficeHasActivity: '',
+  registeredOfficeHasActivity: false,
   declaredEmployeeCount: '',
   contactName: '',
   contactEmail: '',
@@ -144,8 +144,8 @@ export function toCreateClientRequest(
     legalRepresentativeName: textOrNull(values.legalRepresentativeName),
     legalRepresentativeRole: textOrNull(values.legalRepresentativeRole),
     ...(stage === 'client' &&
-      values.registeredOfficeHasActivity !== '' && {
-        registeredOfficeHasActivity: values.registeredOfficeHasActivity === 'yes',
+      values.registeredOfficeHasActivity && {
+        registeredOfficeHasActivity: true,
       }),
     // Only a lead declares a headcount; a client has its employee list (ADR 010).
     ...(stage === 'lead' && {
@@ -184,7 +184,7 @@ export function toClientForm(client: Client): ClientFormValues {
     addressLine: client.addressLine ?? '',
     legalRepresentativeName: client.legalRepresentativeName ?? '',
     legalRepresentativeRole: '',
-    registeredOfficeHasActivity: '',
+    registeredOfficeHasActivity: false,
     declaredEmployeeCount: client.declaredEmployeeCount?.toString() ?? '',
     contactName: client.contactName ?? '',
     contactEmail: client.contactEmail ?? '',

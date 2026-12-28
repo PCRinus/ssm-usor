@@ -60,9 +60,14 @@ export const meansLabel = (count: number) => countOf(count, 'mijloc', 'mijloace'
 
 export const overdueLabel = (count: number) => `${count} cu verificarea depășită`;
 
+export function isNamedRegisteredOffice(name: string) {
+  return name.trim().toLocaleLowerCase('ro') === 'sediu social';
+}
+
 export function workplaceKindNote(workplace: ListedWorkplace) {
   if (workplace.isRegisteredOffice) {
-    return workplace.officeHasActivity ? 'Sediu social' : 'Sediu social, fără activitate';
+    if (!workplace.officeHasActivity) return 'Sediu social, fără activitate';
+    return isNamedRegisteredOffice(workplace.name) ? null : 'Sediu social';
   }
   return workplace.kind === 'mobile_site' ? workplaceKindLabels.mobile_site : null;
 }

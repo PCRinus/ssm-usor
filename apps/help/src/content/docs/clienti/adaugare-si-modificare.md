@@ -27,6 +27,7 @@ sources:
   - packages/contracts/src/cui.ts
   - packages/contracts/src/caen.ts
   - apps/api/src/modules/clients/handlers.ts
+  - apps/api/src/modules/clients/records.ts
   - apps/api/src/modules/companies/anaf.ts
   - apps/api/src/modules/documents/site-sheet.ts
   - apps/api/src/modules/documents/risk-assessment.ts
@@ -86,7 +87,7 @@ Scrie numărul de ordine, de exemplu „J40/1234/2020”. Este opțional la salv
 
 **Județ**, **Localitate** și **Adresă** sunt opționale la salvare. Contractul de prestări servicii și documentul **14** le cer pe toate trei. Fișa obiectivului (7.1) le tipărește ca adresă a firmei și, dacă lipsesc, preia adresa punctului de lucru marcat ca sediu social.
 
-Dacă la **Se desfășoară activitate la sediul social?** alegi **Da**, aplicația adaugă automat sediul social și ca punct de lucru, cu adresa completată aici. Altfel, adaugi punctele de lucru pe pagina **Firmă și puncte de lucru** (vezi [Când adresa sediului diferă](/clienti/detalii/puncte-de-lucru/#când-adresa-sediului-diferă)).
+Dacă bifezi **La sediul social se desfășoară activitate**, aplicația adaugă automat sediul social și ca punct de lucru, cu adresa completată aici. Altfel, adaugi punctele de lucru pe pagina **Firmă și puncte de lucru** (vezi [Când adresa sediului diferă](/clienti/detalii/puncte-de-lucru/#când-adresa-sediului-diferă)).
 
 ## Modificarea datelor
 

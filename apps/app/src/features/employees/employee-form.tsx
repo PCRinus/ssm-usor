@@ -67,6 +67,7 @@ export function EmployeeForm({
     choosePosition,
     workplaces,
     positionsPending,
+    resetCount,
     savingAction,
     isSaving,
   } = useEmployeeForm(clientId, employee);
@@ -312,12 +313,11 @@ export function EmployeeForm({
 
           <FormSection
             title="Pentru fișa individuală SSM"
-            description="Traseul de deplasare este necesar pentru generarea fișei individuale SSM. Poți salva și fără el."
+            description="Necesare pentru fișa de instruire SSM. Poți salva și fără ele."
           >
             <Field
               id="commuteRoute"
               label="Traseul de deplasare"
-              markNote="necesar pentru fișa SSM"
               hint="De acasă la locul de muncă, pe unde trece."
               help="angajati.traseu"
               error={errors.commuteRoute}
@@ -408,6 +408,7 @@ export function EmployeeForm({
                 name="phone"
                 render={({ field }) => (
                   <PhoneInput
+                    key={resetCount}
                     id="phone"
                     data-testid="employee-phone"
                     ref={field.ref}

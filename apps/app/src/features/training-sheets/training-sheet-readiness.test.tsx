@@ -53,7 +53,7 @@ const auth = {
   getSnapshot: () => snapshot,
 } as unknown as AuthStore;
 
-function mount(...domains: TrainingDomain[]) {
+function mount(domains: TrainingDomain[], { readOnly = false }: { readOnly?: boolean } = {}) {
   const queryClient = createQueryClient();
   const context = {
     auth: {} as RouterContext['auth'],
@@ -71,6 +71,7 @@ function mount(...domains: TrainingDomain[]) {
           clientId={clientId}
           employeeId={employeeId}
           domain={domain}
+          readOnly={readOnly}
         />
       )),
   });
@@ -101,7 +102,7 @@ describe('TrainingSheetReadiness', () => {
     mockSheetsApi({
       ssm: { ready: false, missing: ['employee.commute_route', 'employee.workplace'] },
     });
-    mount('ssm');
+    mount(['ssm']);
     const notice = await screen.findByTestId('training-sheet-ssm-missing');
     expect(notice.textContent).toContain('Fișa SSM nu se poate întocmi încă: 2 date de completat.');
 
@@ -125,7 +126,7 @@ describe('TrainingSheetReadiness', () => {
     mockSheetsApi({
       ssm: { ready: false, missing: ['employee.commute_route'] },
     });
-    const router = mount('ssm');
+    const router = mount(['ssm']);
     const notice = await screen.findByTestId('training-sheet-ssm-missing');
     expect(notice.textContent).toContain(
       'Fișa SSM nu se poate întocmi încă: lipsește traseul de deplasare.'
@@ -148,7 +149,7 @@ describe('TrainingSheetReadiness', () => {
 
   it('links straight to the workplace field when only the workplace is missing', async () => {
     mockSheetsApi({ su: { ready: false, missing: ['employee.workplace'] } });
-    const router = mount('su');
+    const router = mount(['su']);
     const notice = await screen.findByTestId('training-sheet-su-missing');
     expect(notice.textContent).toContain(
       'Fișa SU nu se poate întocmi încă: lipsește punctul de lucru.'
@@ -172,7 +173,7 @@ describe('TrainingSheetReadiness', () => {
     mockSheetsApi({
       ssm: { ready: false, missing: ['employee.commute_route', 'employee.workplace'] },
     });
-    const router = mount('ssm');
+    const router = mount(['ssm']);
     const notice = await screen.findByTestId('training-sheet-ssm-missing');
     await userEvent.click(within(notice).getByRole('button', { name: 'Vezi ce lipsește' }));
     const rows = await screen.findAllByTestId('training-sheet-missing-row');
@@ -192,17 +193,35 @@ describe('TrainingSheetReadiness', () => {
 
   it('shows nothing while the sheet can be drawn up', async () => {
     mockSheetsApi({ su: { ready: false, missing: ['employee.workplace'] } });
-    mount('ssm', 'su');
+    mount(['ssm', 'su']);
     await screen.findByTestId('training-sheet-su-missing');
     expect(screen.queryByTestId('training-sheet-ssm-missing')).toBeNull();
     expect(screen.getAllByRole('status')).toHaveLength(1);
+  });
+
+  it('shows no edit action for an archived client, whether one or several items are missing', async () => {
+    mockSheetsApi({
+      ssm: { ready: false, missing: ['employee.commute_route', 'employee.workplace'] },
+      su: { ready: false, missing: ['employee.workplace'] },
+    });
+    mount(['ssm', 'su'], { readOnly: true });
+    const ssm = await screen.findByTestId('training-sheet-ssm-missing');
+    const su = await screen.findByTestId('training-sheet-su-missing');
+    expect(ssm.textContent).toContain('Fișa SSM nu se poate întocmi încă: 2 date de completat.');
+    expect(su.textContent).toContain(
+      'Fișa SU nu se poate întocmi încă: lipsește punctul de lucru.'
+    );
+    expect(within(ssm).queryByRole('button')).toBeNull();
+    expect(within(ssm).queryByRole('link')).toBeNull();
+    expect(within(su).queryByRole('button')).toBeNull();
+    expect(within(su).queryByRole('link')).toBeNull();
   });
 
   it('says so when the readiness cannot be read', async () => {
     fetchMock.mockResolvedValue(
       Response.json({ error: 'not_found', message: 'x' }, { status: 404 })
     );
-    mount('ssm');
+    mount(['ssm']);
     expect((await screen.findByRole('alert')).textContent).toContain(
       'Nu am putut verifica dacă fișa se poate întocmi. Reîncarcă pagina.'
     );

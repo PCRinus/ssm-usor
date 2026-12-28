@@ -42,15 +42,16 @@ export function useClientForm(lead?: Client, newStage: ClientStage = 'client') {
   const update = useUpdateClient({ request });
   const { lookup, lookupCui, resetLookup } = useClientCompanyLookup(form);
   const [savingAction, setSavingAction] = useState<'open' | 'another' | null>(null);
-  const [focusCuiCount, setFocusCuiCount] = useState(0);
+  const [resetCount, setResetCount] = useState(0);
   const roleTouched = useRef(false);
+  const isSaving = savingAction !== null || create.isPending || update.isPending;
 
   useEffect(() => {
-    if (focusCuiCount === 0 || create.isPending) return;
+    if (resetCount === 0 || isSaving) return;
     const cui = document.getElementById('cui');
     cui?.focus();
     cui?.scrollIntoView?.({ block: 'center' });
-  }, [focusCuiCount, create.isPending]);
+  }, [resetCount, isSaving]);
 
   function handleRepresentativeNameChange(value: string) {
     if (roleTouched.current) return;
@@ -96,12 +97,16 @@ export function useClientForm(lead?: Client, newStage: ClientStage = 'client') {
         roleTouched.current = false;
         resetLookup();
         form.reset(emptyClientForm);
-        setFocusCuiCount((count) => count + 1);
+        setResetCount((count) => count + 1);
         return;
       }
       await (stage === 'lead'
-        ? navigate({ to: '/oferte/$leadId', params: { leadId: created.client.id } })
-        : navigate({ to: '/clienti/$clientId', params: { clientId: created.client.id } }));
+        ? navigate({ to: '/oferte/$leadId', params: { leadId: created.client.id }, replace: true })
+        : navigate({
+            to: '/clienti/$clientId',
+            params: { clientId: created.client.id },
+            replace: true,
+          }));
     } catch (cause) {
       reportClientSaveError(form, cause, stage);
     } finally {
@@ -123,6 +128,6 @@ export function useClientForm(lead?: Client, newStage: ClientStage = 'client') {
     lookupCui,
     stage,
     savingAction,
-    isSaving: create.isPending || update.isPending,
+    isSaving,
   };
 }

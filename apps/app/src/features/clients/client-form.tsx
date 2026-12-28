@@ -1,6 +1,8 @@
 import { Button } from '@ssm-usor/ui/components/button';
 import { Card } from '@ssm-usor/ui/components/card';
+import { Checkbox } from '@ssm-usor/ui/components/checkbox';
 import { Input } from '@ssm-usor/ui/components/input';
+import { Label } from '@ssm-usor/ui/components/label';
 import { Notice } from '@ssm-usor/ui/components/notice';
 import { Link } from '@tanstack/react-router';
 import type { ComponentProps } from 'react';
@@ -13,7 +15,6 @@ import { describedBy } from '@/components/described-by';
 import { Field } from '@/components/form-field';
 import { FormSection } from '@/components/form-section';
 import { HelpLink } from '@/components/help-link';
-import { Segmented } from '@/components/segmented';
 import { useRevealErrors } from '@/components/use-reveal-errors';
 
 import {
@@ -118,37 +119,30 @@ export function ClientForm({ lead, newStage }: { lead?: Client; newStage?: Clien
           <FormSection title="Sediu social">
             <RegisteredOfficeFields form={form} busy={busy} />
             {stage === 'client' && (
-              <div className="grid gap-2 sm:col-span-2">
-                <div className="flex flex-wrap items-center gap-1 text-sm leading-none font-medium">
-                  <span>Se desfășoară activitate la sediul social?</span>
-                  <span className="font-normal text-muted-foreground">(opțional)</span>
-                  <HelpLink
-                    topic="detalii.sediu-fara-activitate"
-                    label="Ajutor: Se desfășoară activitate la sediul social?"
-                  />
-                </div>
+              <div className="flex items-center gap-3 sm:col-span-2">
                 <Controller
                   control={control}
                   name="registeredOfficeHasActivity"
                   render={({ field }) => (
-                    <Segmented
+                    <Checkbox
                       id="registeredOfficeHasActivity"
-                      name="registeredOfficeHasActivity"
-                      label="Se desfășoară activitate la sediul social?"
-                      options={[
-                        { value: 'yes', label: 'Da' },
-                        { value: 'no', label: 'Nu' },
-                      ]}
-                      value={field.value === '' ? null : field.value}
+                      data-testid="client-office-activity"
+                      checked={field.value}
                       disabled={busy}
-                      testIdPrefix="client-office-activity"
-                      onPick={field.onChange}
+                      onCheckedChange={(checked) => field.onChange(checked === true)}
+                      onBlur={field.onBlur}
                     />
                   )}
                 />
-                <p className="text-xs text-muted-foreground">
-                  Dacă alegi „Da”, sediul social se adaugă automat ca punct de lucru.
-                </p>
+                <div className="flex items-center gap-1">
+                  <Label htmlFor="registeredOfficeHasActivity">
+                    La sediul social se desfășoară activitate
+                  </Label>
+                  <HelpLink
+                    topic="detalii.sediu-fara-activitate"
+                    label="Ajutor: La sediul social se desfășoară activitate"
+                  />
+                </div>
               </div>
             )}
           </FormSection>

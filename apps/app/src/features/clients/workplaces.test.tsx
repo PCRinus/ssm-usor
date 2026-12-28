@@ -533,11 +533,19 @@ describe('client workplaces', () => {
     expect(
       rows.map((row) => within(row).getByTestId('workplace-activity-cell').textContent)
     ).toEqual(['Gelaterie', 'Construcții', '—']);
-    expect(within(rows[0]!).getByTestId('workplace-kind').textContent).toBe('Sediu social');
+    expect(within(rows[0]!).queryByTestId('workplace-kind')).toBeNull();
     expect(within(rows[1]!).getByTestId('workplace-kind').textContent).toBe(
       'Șantier temporar sau mobil'
     );
     expect(within(rows[2]!).queryByTestId('workplace-kind')).toBeNull();
+  });
+
+  it('notes "Sediu social" under a registered office with a different name', async () => {
+    mockApi({ items: [{ ...office, ...fireData, name: 'Birou central' }] });
+    mount();
+
+    const row = await screen.findByTestId('workplace-row');
+    expect(within(row).getByTestId('workplace-kind').textContent).toBe('Sediu social');
   });
 
   it('asks a mobile site for neither an area nor a norm', async () => {

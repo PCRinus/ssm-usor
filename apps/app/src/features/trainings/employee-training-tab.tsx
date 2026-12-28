@@ -257,7 +257,6 @@ export function EmployeeTrainingTab({
   const all = items ?? [];
   const record = () => setTarget({ kind: 'new', domain, phase: nextPhase(all) });
   const noTrainingsYet = records.isSuccess && all.length === 0;
-  const recordLabel = noTrainingsYet ? 'Înregistrează instruirea' : 'Înregistrează o instruire';
   const recordButton = !readOnly && (
     <Button
       data-testid="training-record"
@@ -266,7 +265,7 @@ export function EmployeeTrainingTab({
       onClick={record}
     >
       <Plus aria-hidden="true" />
-      {recordLabel}
+      Înregistrează o instruire
     </Button>
   );
   const emptyRecordButton = !readOnly && (
@@ -277,7 +276,7 @@ export function EmployeeTrainingTab({
       onClick={record}
     >
       <Plus aria-hidden="true" />
-      {recordLabel}
+      Înregistrează o instruire
     </Button>
   );
   const toggle = (row: EmployeeTrainingRecord) =>
@@ -301,7 +300,12 @@ export function EmployeeTrainingTab({
         <TrainingSheetDownload clientId={clientId} employeeId={employeeId} domain={domain} />
       </div>
       <div data-slot="section-actions" className="empty:hidden">
-        <TrainingSheetReadiness clientId={clientId} employeeId={employeeId} domain={domain} />
+        <TrainingSheetReadiness
+          clientId={clientId}
+          employeeId={employeeId}
+          domain={domain}
+          readOnly={readOnly}
+        />
       </div>
 
       <dl

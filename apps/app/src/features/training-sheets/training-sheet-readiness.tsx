@@ -39,10 +39,12 @@ export function TrainingSheetReadiness({
   clientId,
   employeeId,
   domain,
+  readOnly = false,
 }: {
   clientId: string;
   employeeId: string;
   domain: TrainingDomain;
+  readOnly?: boolean;
 }) {
   const { session } = useAuth();
   const readiness = useTrainingSheets(clientId, employeeId);
@@ -75,26 +77,36 @@ export function TrainingSheetReadiness({
       <TodoLine
         data-testid={`training-sheet-${domain}-missing`}
         action={
-          <Button
-            asChild
-            variant="secondary"
-            size="sm"
-            className="max-sm:w-full"
-            data-testid={`training-sheet-${domain}-missing-action`}
-          >
-            <Link
-              to="/clienti/$clientId/angajati/$employeeId/editare"
-              params={{ clientId, employeeId }}
-              search={{ focus: trainingSheetMissingData[single].focus }}
-              state={openedFromRecord(`/clienti/${clientId}/angajati/${employeeId}`)}
-              onClick={rememberWayBack}
+          !readOnly && (
+            <Button
+              asChild
+              variant="secondary"
+              size="sm"
+              className="max-sm:w-full"
+              data-testid={`training-sheet-${domain}-missing-action`}
             >
-              {directActionLabels[single]}
-            </Link>
-          </Button>
+              <Link
+                to="/clienti/$clientId/angajati/$employeeId/editare"
+                params={{ clientId, employeeId }}
+                search={{ focus: trainingSheetMissingData[single].focus }}
+                state={openedFromRecord(`/clienti/${clientId}/angajati/${employeeId}`)}
+                onClick={rememberWayBack}
+              >
+                {directActionLabels[single]}
+              </Link>
+            </Button>
+          )
         }
       >
         Fișa {label} nu se poate întocmi încă: lipsește {missingSheetDataLabels[single]}.
+      </TodoLine>
+    );
+  }
+
+  if (readOnly) {
+    return (
+      <TodoLine data-testid={`training-sheet-${domain}-missing`}>
+        Fișa {label} nu se poate întocmi încă: {missingCountLabel(sheet.missing.length)}.
       </TodoLine>
     );
   }

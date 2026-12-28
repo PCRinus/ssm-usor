@@ -1222,7 +1222,7 @@ describe('client creation', () => {
     expect((screen.getByTestId('client-locality') as HTMLInputElement).value).toBe(
       'Sector 1 Mun. București'
     );
-    await user.click(screen.getByTestId('client-office-activity-yes'));
+    await user.click(screen.getByTestId('client-office-activity'));
     await user.type(screen.getByTestId('client-representative'), 'Ion Popescu');
     expect((screen.getByTestId('client-representative-role') as HTMLInputElement).value).toBe(
       'Administrator'
@@ -1253,13 +1253,28 @@ describe('client creation', () => {
     expect(await screen.findByText('OMV PETROM SA a fost adăugat.')).toBeTruthy();
   });
 
-  it('keeps manual representative role edits and lets the user save and add another client', async () => {
+  it('clears the auto-filled representative role if the name is cleared before touching the role', async () => {
+    mockApi();
+    mountApp(authFixture(makeSession()).client, '/clienti/nou');
+    const user = userEvent.setup();
+    await screen.findByTestId('new-client-page');
+    const name = screen.getByTestId('client-representative') as HTMLInputElement;
+    const role = screen.getByTestId('client-representative-role') as HTMLInputElement;
+    await user.type(name, 'Ion Popescu');
+    expect(role.value).toBe('Administrator');
+    await user.clear(name);
+    expect(role.value).toBe('');
+  });
+
+  it('keeps manual representative role edits and resets ANAF status, checkbox, and form on save-and-add-another', async () => {
     mockApi();
     const runtime = mountApp(authFixture(makeSession()).client, '/clienti/nou');
     const user = userEvent.setup();
     await screen.findByTestId('new-client-page');
     await user.type(screen.getByTestId('client-cui'), '1590082');
-    await user.type(screen.getByTestId('client-legal-name'), 'Prima Firmă SRL');
+    await user.click(screen.getByTestId('client-lookup'));
+    await screen.findByTestId('client-lookup-status');
+    await user.click(screen.getByTestId('client-office-activity'));
     await user.type(screen.getByTestId('client-representative-role'), 'Director general');
     await user.type(screen.getByTestId('client-representative'), 'Maria Ionescu');
     expect((screen.getByTestId('client-representative-role') as HTMLInputElement).value).toBe(
@@ -1271,10 +1286,13 @@ describe('client creation', () => {
     expect(JSON.parse(String(requestsTo('/clients', 'POST')[0]![1]?.body))).toMatchObject({
       legalRepresentativeName: 'Maria Ionescu',
       legalRepresentativeRole: 'Director general',
+      registeredOfficeHasActivity: true,
     });
     expect((screen.getByTestId('client-cui') as HTMLInputElement).value).toBe('');
     expect((screen.getByTestId('client-legal-name') as HTMLInputElement).value).toBe('');
     expect((screen.getByTestId('client-representative-role') as HTMLInputElement).value).toBe('');
+    expect(screen.getByTestId('client-office-activity').getAttribute('aria-checked')).toBe('false');
+    expect(screen.queryByTestId('client-lookup-status')).toBeNull();
     await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId('client-cui')));
   });
 

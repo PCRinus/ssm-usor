@@ -45,7 +45,7 @@ describe('legal representative role and registered office activity', () => {
         ...base,
         legalRepresentativeName: 'Ion Popescu',
         legalRepresentativeRole: 'Administrator',
-        registeredOfficeHasActivity: 'yes',
+        registeredOfficeHasActivity: true,
       })
     ).toMatchObject({
       legalRepresentativeName: 'Ion Popescu',
@@ -53,9 +53,9 @@ describe('legal representative role and registered office activity', () => {
       registeredOfficeHasActivity: true,
     });
 
-    expect(toCreateClientRequest({ ...base, registeredOfficeHasActivity: 'no' })).toMatchObject({
-      registeredOfficeHasActivity: false,
-    });
+    expect(
+      toCreateClientRequest({ ...base, registeredOfficeHasActivity: false })
+    ).not.toHaveProperty('registeredOfficeHasActivity');
 
     expect(toCreateClientRequest(base)).not.toHaveProperty('registeredOfficeHasActivity');
 
@@ -64,7 +64,7 @@ describe('legal representative role and registered office activity', () => {
         ...base,
         legalRepresentativeName: 'Ion Popescu',
         legalRepresentativeRole: 'Administrator',
-        registeredOfficeHasActivity: 'yes',
+        registeredOfficeHasActivity: true,
       },
       'client'
     );

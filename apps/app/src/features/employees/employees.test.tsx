@@ -927,6 +927,39 @@ describe('employee creation', () => {
     );
   });
 
+  it('resets the phone country back to Romania when adding consecutive workers', async () => {
+    mockApi({ workplaces: () => Response.json({ items: [registeredOffice] }) });
+    mountApp(authFixture(makeSession()).client, `${employeesPage}/nou`);
+    const user = userEvent.setup();
+    await screen.findByTestId('new-employee-page');
+
+    await user.type(screen.getByTestId('employee-last-name'), 'Dupont');
+    await user.type(screen.getByTestId('employee-first-name'), 'Jean');
+    await pickPosition(user, 'sud', /Sudor/);
+    setDate(screen.getByTestId('employee-hired-at'), '2020-03-01');
+    await user.selectOptions(screen.getByTestId('employee-phone-country'), 'FR');
+    await user.type(screen.getByTestId('employee-phone'), '0612345678');
+    await user.click(screen.getByTestId('employee-submit-another'));
+    await waitFor(() => expect(requestsTo(employeesPath, 'POST')).toHaveLength(1));
+    expect(JSON.parse(String(requestsTo(employeesPath, 'POST')[0]![1]?.body))).toMatchObject({
+      phone: '+33612345678',
+    });
+
+    await waitFor(() =>
+      expect((screen.getByTestId('employee-phone-country') as HTMLSelectElement).value).toBe('RO')
+    );
+    await user.type(screen.getByTestId('employee-last-name'), 'Ionescu');
+    await user.type(screen.getByTestId('employee-first-name'), 'Ana');
+    await pickPosition(user, 'sud', /Sudor/);
+    setDate(screen.getByTestId('employee-hired-at'), '2020-03-01');
+    await user.type(screen.getByTestId('employee-phone'), '0721234567');
+    await user.click(screen.getByTestId('employee-submit'));
+    await screen.findByTestId('employee-page');
+    expect(JSON.parse(String(requestsTo(employeesPath, 'POST')[1]![1]?.body))).toMatchObject({
+      phone: '+40721234567',
+    });
+  });
+
   it('does not call the workplace or the commute route optional, which the sheets need, but the duration', async () => {
     mockApi();
     mountApp(authFixture(makeSession()).client, `${employeesPage}/nou`);
@@ -936,7 +969,6 @@ describe('employee creation', () => {
     expect(label('workplaceId')).toContain('Punct de lucru');
     expect(label('workplaceId')).not.toContain('(opțional)');
     expect(label('commuteRoute')).toContain('Traseul de deplasare');
-    expect(label('commuteRoute')).toContain('(necesar pentru fișa SSM)');
     expect(label('commuteRoute')).not.toContain('(opțional)');
     expect(label('commuteMinutes')).toContain('(opțional)');
   });

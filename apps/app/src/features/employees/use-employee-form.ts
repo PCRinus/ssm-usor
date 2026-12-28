@@ -82,7 +82,8 @@ export function useEmployeeForm(clientId: string, employee?: Employee) {
   const create = useCreateEmployee({ request });
   const update = useUpdateEmployee({ request });
   const [savingAction, setSavingAction] = useState<'open' | 'another' | null>(null);
-  const [focusLastNameCount, setFocusLastNameCount] = useState(0);
+  const [resetCount, setResetCount] = useState(0);
+  const isSaving = savingAction !== null || create.isPending || update.isPending;
   const workplaces = useListWorkplaces(clientId, {
     request,
     query: { queryKey: key(getListWorkplacesQueryKey(clientId)) },
@@ -100,11 +101,11 @@ export function useEmployeeForm(clientId: string, employee?: Employee) {
   }, [employee, onlyWorkplace, form]);
 
   useEffect(() => {
-    if (focusLastNameCount === 0 || create.isPending) return;
+    if (resetCount === 0 || isSaving) return;
     const lastName = document.getElementById('lastName');
     lastName?.focus();
     lastName?.scrollIntoView?.({ block: 'center' });
-  }, [focusLastNameCount, create.isPending]);
+  }, [resetCount, isSaving]);
 
   // The contract title follows the position until the person types one of their own: it is
   // filled while it is empty or still reads what the last choice put there. A saved title
@@ -156,12 +157,13 @@ export function useEmployeeForm(clientId: string, employee?: Employee) {
       if (mode === 'another') {
         filledTitle.current = '';
         form.reset({ ...emptyEmployeeForm, workplaceId: onlyWorkplace ?? '' });
-        setFocusLastNameCount((count) => count + 1);
+        setResetCount((count) => count + 1);
         return;
       }
       await navigate({
         to: '/clienti/$clientId/angajati/$employeeId',
         params: { clientId, employeeId: created.employee.id },
+        replace: true,
       });
     } catch (cause) {
       if (isEmployeesOverStepError(cause)) {
@@ -242,7 +244,8 @@ export function useEmployeeForm(clientId: string, employee?: Employee) {
     choosePosition,
     workplaces: workplaces.data?.items,
     positionsPending: positions.isPending,
+    resetCount,
     savingAction,
-    isSaving: create.isPending || update.isPending,
+    isSaving,
   };
 }
