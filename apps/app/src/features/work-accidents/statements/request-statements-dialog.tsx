@@ -1,14 +1,6 @@
 import { countOf } from '@ssm-usor/contracts';
 import { Button } from '@ssm-usor/ui/components/button';
 import { Checkbox } from '@ssm-usor/ui/components/checkbox';
-import {
-  DialogBody,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@ssm-usor/ui/components/dialog';
 import { Input } from '@ssm-usor/ui/components/input';
 import { NativeSelect, NativeSelectOption } from '@ssm-usor/ui/components/native-select';
 import { Notice } from '@ssm-usor/ui/components/notice';
@@ -17,8 +9,11 @@ import { useMemo, useState } from 'react';
 
 import { requestWorkAccidentStatements } from '@/api/generated/api';
 import { useApi } from '@/api/use-api';
-import { useHoldOpen } from '@/components/close-guard';
-import { FormDialog } from '@/components/form-dialog';
+import {
+  FormDialogCancel,
+  FormDialogContent,
+  ResponsiveFormDialog,
+} from '@/components/form-dialog';
 import { Masked } from '@/components/replay';
 
 import {
@@ -45,9 +40,9 @@ export type RequestStatementsDialogProps = {
 
 export function RequestStatementsDialog(props: RequestStatementsDialogProps) {
   return (
-    <FormDialog open={props.open} onClose={props.onClose}>
+    <ResponsiveFormDialog open={props.open} onClose={props.onClose}>
       {props.open && <RequestForm {...props} />}
-    </FormDialog>
+    </ResponsiveFormDialog>
   );
 }
 
@@ -66,7 +61,6 @@ function RequestForm({
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const [unreached, setUnreached] = useState<UnreachedWorkers | null>(null);
-  useHoldOpen(busy);
 
   const askable = useMemo(
     () =>
@@ -132,15 +126,21 @@ function RequestForm({
 
   if (unreached) {
     return (
-      <DialogContent
+      <FormDialogContent
         data-testid="request-statements-dialog"
         className="sm:max-w-lg"
-        aria-describedby={undefined}
+        title="Cereri netrimise"
+        dirty={false}
+        saving={busy}
+        footer={
+          <>
+            <Button type="button" onClick={onClose}>
+              Am înțeles
+            </Button>
+          </>
+        }
       >
-        <DialogHeader>
-          <DialogTitle>Cereri netrimise</DialogTitle>
-        </DialogHeader>
-        <DialogBody className="grid gap-3">
+        <div className="grid gap-3">
           {unreached.other.length > 0 && (
             <Notice variant="warning" data-testid="request-statements-unreached">
               <Masked>{unreached.other.join(', ')}</Masked>: verifică datele de contact și trimite
@@ -152,26 +152,50 @@ function RequestForm({
               <Masked>{unreached.trial.join(', ')}</Masked>: {statementSmsTrialMessage}
             </Notice>
           )}
-        </DialogBody>
-        <DialogFooter>
-          <Button type="button" onClick={onClose}>
-            Am înțeles
-          </Button>
-        </DialogFooter>
-      </DialogContent>
+        </div>
+      </FormDialogContent>
     );
   }
 
   return (
-    <DialogContent data-testid="request-statements-dialog" className="sm:max-w-xl">
-      <DialogHeader>
-        <DialogTitle>Cere declarații</DialogTitle>
-        <DialogDescription>
+    <FormDialogContent
+      data-testid="request-statements-dialog"
+      className="sm:max-w-xl"
+      title="Cere declarații"
+      description={
+        <>
           Lucrătorii din portal primesc cererea pe email sau prin SMS. Ceilalți primesc întâi
           invitația în portal.
-        </DialogDescription>
-      </DialogHeader>
-      <DialogBody className="grid gap-3">
+        </>
+      }
+      dirty={chosen.size > 0}
+      saving={busy}
+      error={
+        failure && (
+          <Notice variant="destructive" data-testid="request-statements-error">
+            {failure}
+          </Notice>
+        )
+      }
+      footer={
+        <>
+          <FormDialogCancel disabled={busy} />
+          <Button
+            type="button"
+            data-testid="request-statements-send"
+            disabled={busy || chosen.size === 0}
+            onClick={() => void send()}
+          >
+            {busy
+              ? 'Se trimite…'
+              : chosen.size === 0
+                ? 'Cere declarații'
+                : `Cere ${countOf(chosen.size, 'declarație', 'declarații')}`}
+          </Button>
+        </>
+      }
+    >
+      <div className="grid gap-3">
         <div className="relative">
           <Search
             aria-hidden="true"
@@ -286,29 +310,7 @@ function RequestForm({
         <p className="text-sm text-muted-foreground">
           Persoanele din afara firmei dau declarația pe hârtie: încarc-o din pasul declarațiilor.
         </p>
-      </DialogBody>
-      {failure && (
-        <Notice variant="destructive" data-testid="request-statements-error">
-          {failure}
-        </Notice>
-      )}
-      <DialogFooter>
-        <Button type="button" variant="outline" disabled={busy} onClick={onClose}>
-          Renunță
-        </Button>
-        <Button
-          type="button"
-          data-testid="request-statements-send"
-          disabled={busy || chosen.size === 0}
-          onClick={() => void send()}
-        >
-          {busy
-            ? 'Se trimite…'
-            : chosen.size === 0
-              ? 'Cere declarații'
-              : `Cere ${countOf(chosen.size, 'declarație', 'declarații')}`}
-        </Button>
-      </DialogFooter>
-    </DialogContent>
+      </div>
+    </FormDialogContent>
   );
 }

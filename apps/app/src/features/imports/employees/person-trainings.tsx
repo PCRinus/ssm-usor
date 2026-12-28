@@ -9,15 +9,6 @@ import {
   trainingPhaseLabels,
 } from '@ssm-usor/contracts';
 import { Button } from '@ssm-usor/ui/components/button';
-import {
-  Dialog,
-  DialogBody,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@ssm-usor/ui/components/dialog';
 import { Input } from '@ssm-usor/ui/components/input';
 import { NativeSelect, NativeSelectOption } from '@ssm-usor/ui/components/native-select';
 import { Textarea } from '@ssm-usor/ui/components/textarea';
@@ -27,6 +18,11 @@ import { type FormEvent, type MouseEvent, type ReactNode, useState } from 'react
 
 import { replayShow } from '@/app/observability/replay-masking';
 import { DatePicker } from '@/components/date-picker';
+import {
+  FormDialogCancel,
+  FormDialogContent,
+  ResponsiveFormDialog,
+} from '@/components/form-dialog';
 import { Field } from '@/components/form-field';
 import { maskPeople } from '@/components/mask-people';
 import { Masked } from '@/components/replay';
@@ -752,36 +748,40 @@ export function PersonTrainings({
         />
       ))}
       <AfterImport context={context} person={person} domains={domains} />
-      {editing && (
-        <RowDialog
-          row={editing}
-          values={rowValues(context.changes, editing)}
-          onClose={() => setEditing(null)}
-          onSave={(values) =>
-            onChange((current) =>
-              withRow(current, editing.id, (change) => ({
-                ...change,
-                values: { ...change.values, ...values },
-              }))
-            )
-          }
-        />
-      )}
-      {editingTest && (
-        <TestDialog
-          context={context}
-          row={editingTest}
-          onClose={() => setEditingTest(null)}
-          onSave={(values) =>
-            onChange((current) =>
-              withRow(current, editingTest.id, (change) => ({
-                ...change,
-                values: { ...change.values, ...values },
-              }))
-            )
-          }
-        />
-      )}
+      <ResponsiveFormDialog open={Boolean(editing)} onClose={() => setEditing(null)}>
+        {editing && (
+          <RowDialog
+            row={editing}
+            values={rowValues(context.changes, editing)}
+            onClose={() => setEditing(null)}
+            onSave={(values) =>
+              onChange((current) =>
+                withRow(current, editing.id, (change) => ({
+                  ...change,
+                  values: { ...change.values, ...values },
+                }))
+              )
+            }
+          />
+        )}
+      </ResponsiveFormDialog>
+      <ResponsiveFormDialog open={Boolean(editingTest)} onClose={() => setEditingTest(null)}>
+        {editingTest && (
+          <TestDialog
+            context={context}
+            row={editingTest}
+            onClose={() => setEditingTest(null)}
+            onSave={(values) =>
+              onChange((current) =>
+                withRow(current, editingTest.id, (change) => ({
+                  ...change,
+                  values: { ...change.values, ...values },
+                }))
+              )
+            }
+          />
+        )}
+      </ResponsiveFormDialog>
     </div>
   );
 }
@@ -817,49 +817,55 @@ function TestDialog({
   }
 
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-lg" data-testid="person-test-dialog">
-        <form onSubmit={submit} noValidate>
-          <DialogHeader>
-            <DialogTitle>Testul anual {trainingDomainLabels[row.domain]}</DialogTitle>
-            <DialogDescription>
-              Corectează ce s-a citit greșit. Se preia așa cum lași aici.
-              {!row.testOnly && ' Data e și a instruirii periodice din același rând.'}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogBody className="mt-4 grid gap-4 sm:grid-cols-2">
-            <Field id="test-taken-on" label="Data" mark="required" className="sm:col-span-2">
-              <DatePicker id="test-taken-on" value={heldOn} onChange={setHeldOn} />
-            </Field>
-            <Field id="test-examiner" label="Examinator" mark="optional">
-              <Input
-                id="test-examiner"
-                value={examinerName}
-                placeholder={notOnSheet.name}
-                maxLength={160}
-                onChange={(event) => setExaminerName(event.target.value)}
-              />
-            </Field>
-            <Field id="test-examiner-title" label="Funcția examinatorului" mark="optional">
-              <Input
-                id="test-examiner-title"
-                value={examinerTitle}
-                maxLength={160}
-                onChange={(event) => setExaminerTitle(event.target.value)}
-              />
-            </Field>
-          </DialogBody>
-          <DialogFooter className="mt-6">
-            <Button type="button" variant="outline" onClick={onClose}>
-              Renunță
-            </Button>
-            <Button type="submit" data-testid="person-test-save">
-              Salvează
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+    <FormDialogContent
+      className="sm:max-w-lg"
+      data-testid="person-test-dialog"
+      title={<>Testul anual {trainingDomainLabels[row.domain]}</>}
+      description={
+        <>
+          Corectează ce s-a citit greșit. Se preia așa cum lași aici.
+          {!row.testOnly && ' Data e și a instruirii periodice din același rând.'}
+        </>
+      }
+      form={{ onSubmit: submit }}
+      dirty={
+        heldOn !== (rowValues(context.changes, row).heldOn ?? '') ||
+        examinerName !== String(initialName ?? '') ||
+        examinerTitle !== String(initialTitle ?? '')
+      }
+      saving={false}
+      footer={
+        <>
+          <FormDialogCancel />
+          <Button type="submit" data-testid="person-test-save">
+            Salvează
+          </Button>
+        </>
+      }
+    >
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field id="test-taken-on" label="Data" mark="required" className="sm:col-span-2">
+          <DatePicker id="test-taken-on" value={heldOn} onChange={setHeldOn} />
+        </Field>
+        <Field id="test-examiner" label="Examinator" mark="optional">
+          <Input
+            id="test-examiner"
+            value={examinerName}
+            placeholder={notOnSheet.name}
+            maxLength={160}
+            onChange={(event) => setExaminerName(event.target.value)}
+          />
+        </Field>
+        <Field id="test-examiner-title" label="Funcția examinatorului" mark="optional">
+          <Input
+            id="test-examiner-title"
+            value={examinerTitle}
+            maxLength={160}
+            onChange={(event) => setExaminerTitle(event.target.value)}
+          />
+        </Field>
+      </div>
+    </FormDialogContent>
   );
 }
 
@@ -1004,98 +1010,109 @@ function RowDialog({
   }
 
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-lg" data-testid="person-row-dialog">
-        <form onSubmit={submit} noValidate>
-          <DialogHeader>
-            <DialogTitle>
-              {trainingPhaseLabels[row.phase]} {trainingDomainLabels[row.domain]}
-              {values.heldOn ? `, ${dateLabel(values.heldOn)}` : ''}
-            </DialogTitle>
-            <DialogDescription>
-              Corectează ce s-a citit greșit. Se preia așa cum lași aici.
-              {row.test?.test === 'annual' && ' Data e și a testului anual din același rând.'}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogBody className="mt-4 grid gap-4 sm:grid-cols-2">
-            <Field id="row-held-on" label="Data" mark="required">
-              <DatePicker id="row-held-on" value={heldOn} onChange={setHeldOn} />
-            </Field>
-            <Field
-              id="row-duration"
-              label="Durata, în minute"
-              mark="optional"
-              error={
-                durationInvalid
-                  ? {
-                      type: 'range',
-                      message: `Scrie un număr de minute între ${minutesRange.min} și ${minutesRange.max}.`,
-                    }
-                  : undefined
-              }
+    <FormDialogContent
+      className="sm:max-w-lg"
+      data-testid="person-row-dialog"
+      title={
+        <>
+          {trainingPhaseLabels[row.phase]} {trainingDomainLabels[row.domain]}
+          {values.heldOn ? `, ${dateLabel(values.heldOn)}` : ''}
+        </>
+      }
+      description={
+        <>
+          Corectează ce s-a citit greșit. Se preia așa cum lași aici.
+          {row.test?.test === 'annual' && ' Data e și a testului anual din același rând.'}
+        </>
+      }
+      form={{ onSubmit: submit }}
+      dirty={
+        heldOn !== (values.heldOn ?? '') ||
+        duration !== String(values.durationMinutes ?? '') ||
+        trainerName !== (values.trainerName ?? '') ||
+        trainerJobTitle !== (values.trainerJobTitle ?? '') ||
+        material !== (values.material ?? '') ||
+        reason !== (values.supplementaryReason ?? '')
+      }
+      saving={false}
+      footer={
+        <>
+          <FormDialogCancel />
+          <Button type="submit" data-testid="person-row-save">
+            Salvează
+          </Button>
+        </>
+      }
+    >
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field id="row-held-on" label="Data" mark="required">
+          <DatePicker id="row-held-on" value={heldOn} onChange={setHeldOn} />
+        </Field>
+        <Field
+          id="row-duration"
+          label="Durata, în minute"
+          mark="optional"
+          error={
+            durationInvalid
+              ? {
+                  type: 'range',
+                  message: `Scrie un număr de minute între ${minutesRange.min} și ${minutesRange.max}.`,
+                }
+              : undefined
+          }
+        >
+          <Input
+            id="row-duration"
+            inputMode="numeric"
+            value={duration}
+            placeholder={notOnSheet.duration}
+            onChange={(event) => setDuration(event.target.value)}
+          />
+        </Field>
+        <Field id="row-trainer" label="Instruit de" mark="optional">
+          <Input
+            id="row-trainer"
+            value={trainerName}
+            placeholder={notOnSheet.name}
+            maxLength={160}
+            onChange={(event) => setTrainerName(event.target.value)}
+          />
+        </Field>
+        <Field id="row-trainer-title" label="Funcția instructorului" mark="optional">
+          <Input
+            id="row-trainer-title"
+            value={trainerJobTitle}
+            maxLength={160}
+            onChange={(event) => setTrainerJobTitle(event.target.value)}
+          />
+        </Field>
+        {row.phase === 'supplementary' && (
+          <Field id="row-reason" label="Motivul" mark="required" className="sm:col-span-2">
+            <NativeSelect
+              id="row-reason"
+              {...replayShow}
+              value={reason}
+              onChange={(event) => setReason(event.target.value)}
             >
-              <Input
-                id="row-duration"
-                inputMode="numeric"
-                value={duration}
-                placeholder={notOnSheet.duration}
-                onChange={(event) => setDuration(event.target.value)}
-              />
-            </Field>
-            <Field id="row-trainer" label="Instruit de" mark="optional">
-              <Input
-                id="row-trainer"
-                value={trainerName}
-                placeholder={notOnSheet.name}
-                maxLength={160}
-                onChange={(event) => setTrainerName(event.target.value)}
-              />
-            </Field>
-            <Field id="row-trainer-title" label="Funcția instructorului" mark="optional">
-              <Input
-                id="row-trainer-title"
-                value={trainerJobTitle}
-                maxLength={160}
-                onChange={(event) => setTrainerJobTitle(event.target.value)}
-              />
-            </Field>
-            {row.phase === 'supplementary' && (
-              <Field id="row-reason" label="Motivul" mark="required" className="sm:col-span-2">
-                <NativeSelect
-                  id="row-reason"
-                  {...replayShow}
-                  value={reason}
-                  onChange={(event) => setReason(event.target.value)}
-                >
-                  <NativeSelectOption value="">Alege motivul…</NativeSelectOption>
-                  {supplementaryTrainingReasons.map((each) => (
-                    <NativeSelectOption key={each} value={each}>
-                      {supplementaryTrainingReasonLabels[each]}
-                    </NativeSelectOption>
-                  ))}
-                </NativeSelect>
-              </Field>
-            )}
-            <Field id="row-material" label="Materialul" mark="optional" className="sm:col-span-2">
-              <Textarea
-                id="row-material"
-                value={material}
-                placeholder={notOnSheet.material}
-                rows={3}
-                onChange={(event) => setMaterial(event.target.value)}
-              />
-            </Field>
-          </DialogBody>
-          <DialogFooter className="mt-6">
-            <Button type="button" variant="outline" onClick={onClose}>
-              Renunță
-            </Button>
-            <Button type="submit" data-testid="person-row-save">
-              Salvează
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+              <NativeSelectOption value="">Alege motivul…</NativeSelectOption>
+              {supplementaryTrainingReasons.map((each) => (
+                <NativeSelectOption key={each} value={each}>
+                  {supplementaryTrainingReasonLabels[each]}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+          </Field>
+        )}
+        <Field id="row-material" label="Materialul" mark="optional" className="sm:col-span-2">
+          <Textarea
+            id="row-material"
+            value={material}
+            placeholder={notOnSheet.material}
+            rows={3}
+            onChange={(event) => setMaterial(event.target.value)}
+          />
+        </Field>
+      </div>
+    </FormDialogContent>
   );
 }

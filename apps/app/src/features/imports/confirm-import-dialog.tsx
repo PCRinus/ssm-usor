@@ -5,15 +5,6 @@ import {
   importErrorReasons,
 } from '@ssm-usor/contracts';
 import { Button } from '@ssm-usor/ui/components/button';
-import {
-  Dialog,
-  DialogBody,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@ssm-usor/ui/components/dialog';
 import { Notice } from '@ssm-usor/ui/components/notice';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
@@ -44,6 +35,7 @@ import {
 } from '@/api/generated/api';
 import { apiErrorBody } from '@/api/http';
 import { useApi } from '@/api/use-api';
+import { FormDialogContent, ResponsiveFormDialog } from '@/components/form-dialog';
 import { maskPeople } from '@/components/mask-people';
 import {
   clientImportOverStepMessage,
@@ -123,16 +115,7 @@ const conflictReasons: Record<string, string> = {
     'Clientul s-a schimbat între timp: un punct de lucru sau un post ales nu mai există. Reîncarcă pagina și alege din nou.',
 };
 
-export function ConfirmImportDialog({
-  open,
-  detail,
-  proposal,
-  review,
-  states,
-  scope,
-  name,
-  onClose,
-}: {
+type Props = {
   open: boolean;
   detail: ImportDetail;
   proposal: Proposal;
@@ -141,7 +124,17 @@ export function ConfirmImportDialog({
   scope: ExistingScope;
   name: string;
   onClose: () => void;
-}) {
+};
+
+export function ConfirmImportDialog(props: Props) {
+  return (
+    <ResponsiveFormDialog open={props.open} onClose={props.onClose}>
+      {props.open && <Content {...props} />}
+    </ResponsiveFormDialog>
+  );
+}
+
+function Content({ detail, proposal, review, states, scope, name, onClose }: Props) {
   const { request } = useApi();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -218,109 +211,26 @@ export function ConfirmImportDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && !sending && onClose()}>
-      <DialogContent data-testid="import-confirm-dialog" className="sm:max-w-xl">
-        <DialogHeader>
-          <DialogTitle>
-            {existing ? `Completezi clientul ${name}?` : `Creezi clientul ${name}?`}
-          </DialogTitle>
-          <DialogDescription>
-            {existing
-              ? 'Preluăm ce ai verificat. Ce avea deja clientul rămâne cum era, în afară de valorile pe care le-ai ales din documente.'
-              : 'Preluăm datele pe care le-ai inclus. Le poți modifica oricând din pagina clientului.'}
-          </DialogDescription>
-        </DialogHeader>
-        <DialogBody className="mt-4 grid gap-4">
-          {existing && (
-            <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-              Se adaugă
-            </h3>
-          )}
-          <ul className="grid gap-3">
-            {existing && addedFields.length > 0 && (
-              <Line
-                icon={<IdCard className="size-4" />}
-                label={addedFields.map((state) => state.label).join(', ')}
-                detail="Datele pe care clientul nu le avea"
-              />
-            )}
-            {lines.map((line) => (
-              <Line
-                key={line.label}
-                icon={icons[line.icon]}
-                count={line.count}
-                label={line.label}
-                detail={line.detail}
-              />
-            ))}
-          </ul>
-          {existing && replaced.length > 0 && (
-            <>
-              <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-                Se schimbă, ales de tine
-              </h3>
-              <ul className="grid gap-3">
-                {replaced.map((state) => (
-                  <Line
-                    key={state.path}
-                    icon={<RefreshCw className="size-4" />}
-                    label={state.label}
-                    detail={
-                      personalPaths.has(state.path)
-                        ? maskPeople`${formatFieldValue(state.path, state.existing)} devine ${formatFieldValue(state.path, state.value)}`
-                        : `${formatFieldValue(state.path, state.existing)} devine ${formatFieldValue(state.path, state.value)}`
-                    }
-                  />
-                ))}
-              </ul>
-            </>
-          )}
-          {existing && kept.length > 0 && (
-            <>
-              <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-                Rămân cum erau
-              </h3>
-              <ul className="grid gap-3">
-                <Line
-                  icon={<Equal className="size-4" />}
-                  label={kept.map((state) => state.label).join(', ')}
-                  detail="Valorile din aplicație"
-                />
-              </ul>
-            </>
-          )}
-          <div className="grid gap-1 border-t pt-4 text-sm">
-            {importFolderCount(detail) > 0 && (
-              <p className="flex items-start gap-2">
-                <FolderOpen className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-                <span>{folderSentence(detail)}</span>
-              </p>
-            )}
-            {partsNoun(detail.libraryParts) && (
-              <p className="flex items-start gap-2" data-testid="import-confirm-library">
-                <BookOpenCheck className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-                <span>
-                  {partsNoun(detail.libraryParts)} din pachet le confirmi după, pe pagina
-                  importului, unde te întorci.
-                </span>
-              </p>
-            )}
-            {left > 0 && (
-              <p className="text-muted-foreground">
-                Nu preluăm{' '}
-                {left === 1 ? 'un element' : `cele ${countOf(left, 'element', 'elemente')}`} de la
-                alt client.
-              </p>
-            )}
-            <CreditsUsedLine detail={detail} kind="client" />
-          </div>
-          {error && (
-            <Notice variant="destructive" data-testid="import-confirm-error">
-              {error}
-            </Notice>
-          )}
-        </DialogBody>
-        <DialogFooter className="mt-6">
+    <FormDialogContent
+      data-testid="import-confirm-dialog"
+      className="sm:max-w-xl"
+      title={existing ? `Completezi clientul ${name}?` : `Creezi clientul ${name}?`}
+      description={
+        existing
+          ? 'Preluăm ce ai verificat. Ce avea deja clientul rămâne cum era, în afară de valorile pe care le-ai ales din documente.'
+          : 'Preluăm datele pe care le-ai inclus. Le poți modifica oricând din pagina clientului.'
+      }
+      dirty={false}
+      saving={sending}
+      error={
+        error && (
+          <Notice variant="destructive" data-testid="import-confirm-error">
+            {error}
+          </Notice>
+        )
+      }
+      footer={
+        <>
           <Button variant="outline" disabled={sending} onClick={onClose}>
             Înapoi la verificare
           </Button>
@@ -331,8 +241,94 @@ export function ConfirmImportDialog({
           >
             {sending ? 'Se salvează…' : existing ? 'Completează clientul' : 'Creează clientul'}
           </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </>
+      }
+    >
+      <div className="grid gap-4">
+        {existing && (
+          <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+            Se adaugă
+          </h3>
+        )}
+        <ul className="grid gap-3">
+          {existing && addedFields.length > 0 && (
+            <Line
+              icon={<IdCard className="size-4" />}
+              label={addedFields.map((state) => state.label).join(', ')}
+              detail="Datele pe care clientul nu le avea"
+            />
+          )}
+          {lines.map((line) => (
+            <Line
+              key={line.label}
+              icon={icons[line.icon]}
+              count={line.count}
+              label={line.label}
+              detail={line.detail}
+            />
+          ))}
+        </ul>
+        {existing && replaced.length > 0 && (
+          <>
+            <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+              Se schimbă, ales de tine
+            </h3>
+            <ul className="grid gap-3">
+              {replaced.map((state) => (
+                <Line
+                  key={state.path}
+                  icon={<RefreshCw className="size-4" />}
+                  label={state.label}
+                  detail={
+                    personalPaths.has(state.path)
+                      ? maskPeople`${formatFieldValue(state.path, state.existing)} devine ${formatFieldValue(state.path, state.value)}`
+                      : `${formatFieldValue(state.path, state.existing)} devine ${formatFieldValue(state.path, state.value)}`
+                  }
+                />
+              ))}
+            </ul>
+          </>
+        )}
+        {existing && kept.length > 0 && (
+          <>
+            <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+              Rămân cum erau
+            </h3>
+            <ul className="grid gap-3">
+              <Line
+                icon={<Equal className="size-4" />}
+                label={kept.map((state) => state.label).join(', ')}
+                detail="Valorile din aplicație"
+              />
+            </ul>
+          </>
+        )}
+        <div className="grid gap-1 border-t pt-4 text-sm">
+          {importFolderCount(detail) > 0 && (
+            <p className="flex items-start gap-2">
+              <FolderOpen className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+              <span>{folderSentence(detail)}</span>
+            </p>
+          )}
+          {partsNoun(detail.libraryParts) && (
+            <p className="flex items-start gap-2" data-testid="import-confirm-library">
+              <BookOpenCheck className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+              <span>
+                {partsNoun(detail.libraryParts)} din pachet le confirmi după, pe pagina importului,
+                unde te întorci.
+              </span>
+            </p>
+          )}
+          {left > 0 && (
+            <p className="text-muted-foreground">
+              Nu preluăm{' '}
+              {left === 1 ? 'un element' : `cele ${countOf(left, 'element', 'elemente')}`} de la alt
+              client.
+            </p>
+          )}
+          <CreditsUsedLine detail={detail} kind="client" />
+        </div>
+      </div>
+    </FormDialogContent>
   );
 }

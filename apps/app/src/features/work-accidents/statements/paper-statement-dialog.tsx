@@ -1,13 +1,5 @@
 import type { WorkAccidentRoute } from '@ssm-usor/contracts';
 import { Button } from '@ssm-usor/ui/components/button';
-import {
-  DialogBody,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@ssm-usor/ui/components/dialog';
 import { Input } from '@ssm-usor/ui/components/input';
 import { Label } from '@ssm-usor/ui/components/label';
 import { NativeSelect, NativeSelectOption } from '@ssm-usor/ui/components/native-select';
@@ -23,8 +15,11 @@ import {
 } from '@/api/generated/api';
 import { useApi } from '@/api/use-api';
 import { replayMask } from '@/app/observability/replay-masking';
-import { useHoldOpen } from '@/components/close-guard';
-import { FormDialog } from '@/components/form-dialog';
+import {
+  FormDialogCancel,
+  FormDialogContent,
+  ResponsiveFormDialog,
+} from '@/components/form-dialog';
 import { maskPeople } from '@/components/mask-people';
 import { Masked } from '@/components/replay';
 
@@ -58,9 +53,9 @@ export type PaperStatementDialogProps =
 
 export function PaperStatementDialog(props: PaperStatementDialogProps) {
   return (
-    <FormDialog open={props.open} onClose={props.onClose}>
+    <ResponsiveFormDialog open={props.open} onClose={props.onClose}>
       {props.open && <PaperForm {...props} />}
-    </FormDialog>
+    </ResponsiveFormDialog>
   );
 }
 
@@ -92,7 +87,7 @@ function PaperForm(props: PaperStatementDialogProps) {
         victimId: candidate.victimId,
       })),
   ];
-  const [whoValue, setWhoValue] = useState(() => {
+  const [initialWho] = useState(() => {
     const pending = requested.find((statement) => statement.employeeId === initialEmployeeId);
     if (pending) return `s:${pending.id}`;
     if (initialEmployeeId) return `e:${initialEmployeeId}`;
@@ -100,13 +95,14 @@ function PaperForm(props: PaperStatementDialogProps) {
   });
   const roleFor = (key: string): PaperRole =>
     options.find((option) => whoKey(option.who) === key)?.victimId ? 'victim' : 'witness';
-  const [role, setRole] = useState<PaperRole>(() => roleFor(whoValue));
+  const [whoValue, setWhoValue] = useState(initialWho);
+  const [initialRole] = useState<PaperRole>(() => roleFor(initialWho));
+  const [role, setRole] = useState(initialRole);
   const [text, setText] = useState('');
   const [pages, setPages] = useState('1');
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
-  useHoldOpen(busy);
 
   const chosen = options.find((option) => whoKey(option.who) === whoValue) ?? null;
   const pageCount = Number(pages);
@@ -220,33 +216,59 @@ function PaperForm(props: PaperStatementDialogProps) {
   }
 
   return (
-    <DialogContent
+    <FormDialogContent
       data-testid="paper-statement-dialog"
       className={declaration ? 'sm:max-w-lg' : 'sm:max-w-xl'}
+      title={
+        declaration ? (
+          <>
+            Declarația pe hârtie a lui <Masked>{declaration.victim.displayName}</Masked>
+          </>
+        ) : original ? (
+          maskPeople`Originalul declarației lui ${original.declarantName}`
+        ) : (
+          'Declarație pe hârtie'
+        )
+      }
+      description={
+        declaration
+          ? 'Încarcă scanarea declarației scrise și semnate de mână. Originalul se păstrează.'
+          : original
+            ? 'Încarcă scanarea declarației semnate de mână.'
+            : route === 'minor'
+              ? 'Scrie textul de pe declarația semnată de mână. Din el facem copia conformă pe care o certifică persoana care a luat declarația.'
+              : 'Scrie textul de pe declarația semnată de mână. Din el facem copia conformă pe care o certifică un membru al comisiei.'
+      }
+      dirty={
+        file !== null ||
+        text !== '' ||
+        pages !== '1' ||
+        whoValue !== initialWho ||
+        role !== initialRole
+      }
+      saving={busy}
+      error={
+        failure && (
+          <Notice variant="destructive" data-testid="paper-statement-error">
+            {failure}
+          </Notice>
+        )
+      }
+      footer={
+        <>
+          <FormDialogCancel disabled={busy} />
+          <Button
+            type="button"
+            data-testid="paper-statement-save"
+            disabled={busy || !valid}
+            onClick={() => void save()}
+          >
+            {busy ? 'Se salvează…' : 'Salvează'}
+          </Button>
+        </>
+      }
     >
-      <DialogHeader>
-        <DialogTitle>
-          {declaration ? (
-            <>
-              Declarația pe hârtie a lui <Masked>{declaration.victim.displayName}</Masked>
-            </>
-          ) : original ? (
-            maskPeople`Originalul declarației lui ${original.declarantName}`
-          ) : (
-            'Declarație pe hârtie'
-          )}
-        </DialogTitle>
-        <DialogDescription>
-          {declaration
-            ? 'Încarcă scanarea declarației scrise și semnate de mână. Originalul se păstrează.'
-            : original
-              ? 'Încarcă scanarea declarației semnate de mână.'
-              : route === 'minor'
-                ? 'Scrie textul de pe declarația semnată de mână. Din el facem copia conformă pe care o certifică persoana care a luat declarația.'
-                : 'Scrie textul de pe declarația semnată de mână. Din el facem copia conformă pe care o certifică un membru al comisiei.'}
-        </DialogDescription>
-      </DialogHeader>
-      <DialogBody className="grid gap-4">
+      <div className="grid gap-4">
         {!scanOnly && (
           <>
             <div className="grid gap-3 sm:grid-cols-[1fr_13rem]">
@@ -325,25 +347,7 @@ function PaperForm(props: PaperStatementDialogProps) {
             onChange={(event) => setFile(event.target.files?.[0] ?? null)}
           />
         </div>
-        {failure && (
-          <Notice variant="destructive" data-testid="paper-statement-error">
-            {failure}
-          </Notice>
-        )}
-      </DialogBody>
-      <DialogFooter>
-        <Button type="button" variant="outline" disabled={busy} onClick={onClose}>
-          Renunță
-        </Button>
-        <Button
-          type="button"
-          data-testid="paper-statement-save"
-          disabled={busy || !valid}
-          onClick={() => void save()}
-        >
-          {busy ? 'Se salvează…' : 'Salvează'}
-        </Button>
-      </DialogFooter>
-    </DialogContent>
+      </div>
+    </FormDialogContent>
   );
 }

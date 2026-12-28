@@ -3,14 +3,6 @@ import {
   type ReplaceWorkAccidentCommissionRequest,
 } from '@ssm-usor/contracts';
 import { Button } from '@ssm-usor/ui/components/button';
-import {
-  DialogBody,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@ssm-usor/ui/components/dialog';
 import { Input } from '@ssm-usor/ui/components/input';
 import { Label } from '@ssm-usor/ui/components/label';
 import { NativeSelect, NativeSelectOption } from '@ssm-usor/ui/components/native-select';
@@ -20,8 +12,11 @@ import { Plus, Trash2 } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 
 import { replayMask } from '@/app/observability/replay-masking';
-import { useHoldOpen } from '@/components/close-guard';
-import { FormDialog } from '@/components/form-dialog';
+import {
+  FormDialogCancel,
+  FormDialogContent,
+  ResponsiveFormDialog,
+} from '@/components/form-dialog';
 
 import type { OrganizationMember } from './commission-members';
 import type { AccidentCase } from './steps/step-parts';
@@ -112,9 +107,9 @@ export function CommissionDialog({
   onClose: () => void;
 }) {
   return (
-    <FormDialog open={open} onClose={onClose}>
+    <ResponsiveFormDialog open={open} onClose={onClose}>
       {open && <CommissionForm accident={accident} people={people} onClose={onClose} />}
-    </FormDialog>
+    </ResponsiveFormDialog>
   );
 }
 
@@ -138,7 +133,7 @@ function CommissionForm({
   const [error, setError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
   const errors = submitted ? rowErrors(rows, chair) : {};
-  useHoldOpen(busy);
+
   const filled = rows.filter((row) => !isBlank(row)).length;
 
   const change = (key: string, patch: Partial<Row>) =>
@@ -165,164 +160,162 @@ function CommissionForm({
   }
 
   return (
-    <DialogContent
-      showCloseButton={!busy}
+    <FormDialogContent
       data-testid="work-accident-commission-dialog"
       className="sm:max-w-2xl"
-    >
-      <form onSubmit={(event) => void save(event)} aria-busy={busy} noValidate>
-        <DialogHeader>
-          <DialogTitle>Comisia de cercetare</DialogTitle>
-          <DialogDescription>
-            Alege oameni din echipă sau scrie numele și funcția celor din afara ei.
-          </DialogDescription>
-        </DialogHeader>
-        <DialogBody className="mt-5 grid gap-3" {...replayMask}>
-          {rows.map((row, index) => (
-            <fieldset
-              key={row.key}
-              data-testid="commission-row"
-              aria-describedby={errors[row.key] ? `commission-error-${row.key}` : undefined}
-              className="grid gap-2 border-t border-row-rule pt-3 first:border-t-0 first:pt-0 sm:grid-cols-[10rem_minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end"
-            >
-              <legend className="sr-only">Membrul {index + 1}</legend>
-              <div className="grid gap-1">
-                <Label htmlFor={`commission-kind-${row.key}`}>Cine</Label>
-                <NativeSelect
-                  id={`commission-kind-${row.key}`}
-                  data-testid="commission-kind"
-                  value={row.kind}
-                  disabled={busy}
-                  onChange={(event) => change(row.key, { kind: event.target.value as Kind })}
-                >
-                  <NativeSelectOption value="organization_member">Din echipă</NativeSelectOption>
-                  <NativeSelectOption value="named">Altă persoană</NativeSelectOption>
-                </NativeSelect>
-              </div>
-              {row.kind === 'organization_member' ? (
-                <div className="grid gap-1 sm:col-span-2">
-                  <Label htmlFor={`commission-user-${row.key}`}>Persoana</Label>
-                  <NativeSelect
-                    id={`commission-user-${row.key}`}
-                    data-testid="commission-user"
-                    value={row.userId}
-                    disabled={busy}
-                    onChange={(event) => change(row.key, { userId: event.target.value })}
-                  >
-                    <NativeSelectOption value="">Alege din echipă</NativeSelectOption>
-                    {row.userId && !people.some(({ userId }) => userId === row.userId) && (
-                      <NativeSelectOption value={row.userId}>
-                        {(row.userId === row.savedUserId && row.savedName) || 'Membru al echipei'}
-                      </NativeSelectOption>
-                    )}
-                    {people.map((person) => (
-                      <NativeSelectOption key={person.userId} value={person.userId}>
-                        {person.fullName ?? person.email ?? person.userId}
-                        {person.professionalTitle ? `, ${person.professionalTitle}` : ''}
-                      </NativeSelectOption>
-                    ))}
-                  </NativeSelect>
-                </div>
-              ) : (
-                <>
-                  <div className="grid gap-1">
-                    <Label htmlFor={`commission-name-${row.key}`}>Nume și prenume</Label>
-                    <Input
-                      id={`commission-name-${row.key}`}
-                      data-testid="commission-name"
-                      autoComplete="off"
-                      value={row.name}
-                      disabled={busy}
-                      onChange={(event) => change(row.key, { name: event.target.value })}
-                    />
-                  </div>
-                  <div className="grid gap-1">
-                    <Label htmlFor={`commission-title-${row.key}`}>Funcția</Label>
-                    <Input
-                      id={`commission-title-${row.key}`}
-                      data-testid="commission-title"
-                      autoComplete="off"
-                      value={row.jobTitle}
-                      disabled={busy}
-                      onChange={(event) => change(row.key, { jobTitle: event.target.value })}
-                    />
-                  </div>
-                </>
-              )}
-              <div className="flex items-center gap-3 sm:h-9">
-                <Label className="flex cursor-pointer items-center gap-2 font-normal max-sm:min-h-11">
-                  <input
-                    type="radio"
-                    name="commission-chair"
-                    id={`commission-chair-${row.key}`}
-                    data-testid="commission-chair"
-                    className="size-4 accent-primary"
-                    checked={chair === row.key}
-                    disabled={busy}
-                    onChange={() => setChair(row.key)}
-                  />
-                  Președinte
-                </Label>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  data-testid="commission-remove"
-                  className="max-sm:size-11"
-                  aria-label={`Scoate membrul ${index + 1}`}
-                  disabled={busy}
-                  onClick={() => {
-                    setRows((previous) => previous.filter(({ key }) => key !== row.key));
-                    if (chair === row.key) setChair(null);
-                  }}
-                >
-                  <Trash2 aria-hidden="true" />
-                </Button>
-              </div>
-              {errors[row.key] && (
-                <p
-                  id={`commission-error-${row.key}`}
-                  className="text-sm text-destructive sm:col-span-4"
-                >
-                  {errors[row.key]}
-                </p>
-              )}
-            </fieldset>
-          ))}
-          <div>
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              data-testid="commission-add"
-              disabled={busy}
-              onClick={() => setRows((previous) => [...previous, emptyRow('named')])}
-            >
-              <Plus aria-hidden="true" />
-              Adaugă un membru
-            </Button>
-          </div>
-          {filled < minimumWorkAccidentCommissionSize && (
-            <p className="text-sm text-warning-foreground" data-testid="commission-too-small">
-              Art. 116 alin. (3) cere cel puțin {minimumWorkAccidentCommissionSize} persoane în
-              comisie.
-            </p>
-          )}
-        </DialogBody>
-        {error && (
-          <Notice variant="destructive" data-testid="commission-error" className="mt-4">
+      title="Comisia de cercetare"
+      description="Alege oameni din echipă sau scrie numele și funcția celor din afara ei."
+      form={{ onSubmit: (event) => void save(event) }}
+      dirty={chair !== initial.chair || JSON.stringify(rows) !== JSON.stringify(initial.rows)}
+      saving={busy}
+      error={
+        error && (
+          <Notice variant="destructive" data-testid="commission-error">
             {error}
           </Notice>
-        )}
-        <DialogFooter className="mt-6">
-          <Button type="button" variant="ghost" disabled={busy} onClick={onClose}>
-            Renunță
-          </Button>
+        )
+      }
+      footer={
+        <>
+          <FormDialogCancel disabled={busy} />
           <Button type="submit" data-testid="commission-save" disabled={busy}>
             {busy ? 'Se salvează…' : 'Salvează comisia'}
           </Button>
-        </DialogFooter>
-      </form>
-    </DialogContent>
+        </>
+      }
+    >
+      <div className="grid gap-3" {...replayMask}>
+        {rows.map((row, index) => (
+          <fieldset
+            key={row.key}
+            data-testid="commission-row"
+            aria-describedby={errors[row.key] ? `commission-error-${row.key}` : undefined}
+            className="grid gap-2 border-t border-row-rule pt-3 first:border-t-0 first:pt-0 sm:grid-cols-[10rem_minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end"
+          >
+            <legend className="sr-only">Membrul {index + 1}</legend>
+            <div className="grid gap-1">
+              <Label htmlFor={`commission-kind-${row.key}`}>Cine</Label>
+              <NativeSelect
+                id={`commission-kind-${row.key}`}
+                data-testid="commission-kind"
+                value={row.kind}
+                disabled={busy}
+                onChange={(event) => change(row.key, { kind: event.target.value as Kind })}
+              >
+                <NativeSelectOption value="organization_member">Din echipă</NativeSelectOption>
+                <NativeSelectOption value="named">Altă persoană</NativeSelectOption>
+              </NativeSelect>
+            </div>
+            {row.kind === 'organization_member' ? (
+              <div className="grid gap-1 sm:col-span-2">
+                <Label htmlFor={`commission-user-${row.key}`}>Persoana</Label>
+                <NativeSelect
+                  id={`commission-user-${row.key}`}
+                  data-testid="commission-user"
+                  value={row.userId}
+                  disabled={busy}
+                  onChange={(event) => change(row.key, { userId: event.target.value })}
+                >
+                  <NativeSelectOption value="">Alege din echipă</NativeSelectOption>
+                  {row.userId && !people.some(({ userId }) => userId === row.userId) && (
+                    <NativeSelectOption value={row.userId}>
+                      {(row.userId === row.savedUserId && row.savedName) || 'Membru al echipei'}
+                    </NativeSelectOption>
+                  )}
+                  {people.map((person) => (
+                    <NativeSelectOption key={person.userId} value={person.userId}>
+                      {person.fullName ?? person.email ?? person.userId}
+                      {person.professionalTitle ? `, ${person.professionalTitle}` : ''}
+                    </NativeSelectOption>
+                  ))}
+                </NativeSelect>
+              </div>
+            ) : (
+              <>
+                <div className="grid gap-1">
+                  <Label htmlFor={`commission-name-${row.key}`}>Nume și prenume</Label>
+                  <Input
+                    id={`commission-name-${row.key}`}
+                    data-testid="commission-name"
+                    autoComplete="off"
+                    value={row.name}
+                    disabled={busy}
+                    onChange={(event) => change(row.key, { name: event.target.value })}
+                  />
+                </div>
+                <div className="grid gap-1">
+                  <Label htmlFor={`commission-title-${row.key}`}>Funcția</Label>
+                  <Input
+                    id={`commission-title-${row.key}`}
+                    data-testid="commission-title"
+                    autoComplete="off"
+                    value={row.jobTitle}
+                    disabled={busy}
+                    onChange={(event) => change(row.key, { jobTitle: event.target.value })}
+                  />
+                </div>
+              </>
+            )}
+            <div className="flex items-center gap-3 sm:h-9">
+              <Label className="flex cursor-pointer items-center gap-2 font-normal max-sm:min-h-11">
+                <input
+                  type="radio"
+                  name="commission-chair"
+                  id={`commission-chair-${row.key}`}
+                  data-testid="commission-chair"
+                  className="size-4 accent-primary"
+                  checked={chair === row.key}
+                  disabled={busy}
+                  onChange={() => setChair(row.key)}
+                />
+                Președinte
+              </Label>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                data-testid="commission-remove"
+                className="max-sm:size-11"
+                aria-label={`Scoate membrul ${index + 1}`}
+                disabled={busy}
+                onClick={() => {
+                  setRows((previous) => previous.filter(({ key }) => key !== row.key));
+                  if (chair === row.key) setChair(null);
+                }}
+              >
+                <Trash2 aria-hidden="true" />
+              </Button>
+            </div>
+            {errors[row.key] && (
+              <p
+                id={`commission-error-${row.key}`}
+                className="text-sm text-destructive sm:col-span-4"
+              >
+                {errors[row.key]}
+              </p>
+            )}
+          </fieldset>
+        ))}
+        <div>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            data-testid="commission-add"
+            disabled={busy}
+            onClick={() => setRows((previous) => [...previous, emptyRow('named')])}
+          >
+            <Plus aria-hidden="true" />
+            Adaugă un membru
+          </Button>
+        </div>
+        {filled < minimumWorkAccidentCommissionSize && (
+          <p className="text-sm text-warning-foreground" data-testid="commission-too-small">
+            Art. 116 alin. (3) cere cel puțin {minimumWorkAccidentCommissionSize} persoane în
+            comisie.
+          </p>
+        )}
+      </div>
+    </FormDialogContent>
   );
 }

@@ -8,14 +8,6 @@ import {
 } from '@ssm-usor/contracts';
 import { Button } from '@ssm-usor/ui/components/button';
 import {
-  DialogBody,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@ssm-usor/ui/components/dialog';
-import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -45,12 +37,15 @@ import {
 } from '@/api/generated/api';
 import { useApi } from '@/api/use-api';
 import { replayMask } from '@/app/observability/replay-masking';
-import { useHoldOpen } from '@/components/close-guard';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { CellNote } from '@/components/data-table/cell-note';
 import { DatePicker } from '@/components/date-picker';
 import { FileLinkButton } from '@/components/file-link-button';
-import { FormDialog } from '@/components/form-dialog';
+import {
+  FormDialogCancel,
+  FormDialogContent,
+  ResponsiveFormDialog,
+} from '@/components/form-dialog';
 import { Field } from '@/components/form-field';
 import { SectionCard } from '@/components/section-card';
 import { clientFileAccept } from '@/features/client-files/client-file-format';
@@ -183,7 +178,7 @@ export function StepEvidence({
             <Upload aria-hidden="true" />
             {report ? 'Încarcă o versiune nouă' : uploadLabels[purpose]}
           </Button>
-          <FormDialog open={uploading} onClose={() => setUploading(false)}>
+          <ResponsiveFormDialog open={uploading} onClose={() => setUploading(false)}>
             {uploading && (
               <UploadForm
                 accident={accident}
@@ -192,7 +187,7 @@ export function StepEvidence({
                 onClose={() => setUploading(false)}
               />
             )}
-          </FormDialog>
+          </ResponsiveFormDialog>
         </div>
       )}
     </>
@@ -333,7 +328,7 @@ export function EvidenceSection({
           </TableBody>
         </Table>
       )}
-      <FormDialog open={uploading !== null} onClose={() => setUploading(null)}>
+      <ResponsiveFormDialog open={uploading !== null} onClose={() => setUploading(null)}>
         {uploading && (
           <UploadForm
             accident={accident}
@@ -341,7 +336,7 @@ export function EvidenceSection({
             onClose={() => setUploading(null)}
           />
         )}
-      </FormDialog>
+      </ResponsiveFormDialog>
       <ConfirmDialog
         open={deleting !== null}
         testId="work-accident-evidence-delete"
@@ -397,15 +392,16 @@ function UploadForm({
   const { request } = useApi();
   const actions = useCaseActions(accident);
   const [file, setFile] = useState<File | null>(null);
-  const [explanation, setExplanation] = useState(
+  const [initialExplanation] = useState(
     replaces?.explanation ??
       (purpose && purpose !== 'inspector_document' ? purposeLabels[purpose] : '')
   );
+  const [explanation, setExplanation] = useState(initialExplanation);
   const [reportNumber, setReportNumber] = useState(replaces?.reportNumber ?? '');
   const [reportReceivedOn, setReportReceivedOn] = useState(replaces?.reportReceivedOn ?? '');
   const [errors, setErrors] = useState<UploadErrors>({});
   const [busy, setBusy] = useState(false);
-  useHoldOpen(busy);
+
   const itmReport = purpose === 'itm_report';
   const firstDay = eventDay(accident);
 
@@ -474,124 +470,116 @@ function UploadForm({
   }
 
   return (
-    <DialogContent
-      showCloseButton={!busy}
+    <FormDialogContent
       data-testid="work-accident-evidence-dialog"
       className="sm:max-w-lg"
-    >
-      <form
-        onSubmit={(event) => {
+      title={
+        replaces ? 'Încarcă o versiune nouă' : purpose ? uploadLabels[purpose] : 'Încarcă un fișier'
+      }
+      description={replaces && <span {...replayMask}>{replaces.fileName}</span>}
+      form={{
+        onSubmit: (event) => {
           event.preventDefault();
           void submit();
-        }}
-        aria-busy={busy}
-        noValidate
-      >
-        <DialogHeader>
-          <DialogTitle>
-            {replaces
-              ? 'Încarcă o versiune nouă'
-              : purpose
-                ? uploadLabels[purpose]
-                : 'Încarcă un fișier'}
-          </DialogTitle>
-          {replaces && <DialogDescription {...replayMask}>{replaces.fileName}</DialogDescription>}
-        </DialogHeader>
-        <DialogBody className="mt-5 grid gap-5">
-          <Field
-            id="evidence-file"
-            label="Fișierul"
-            mark="required"
-            error={fieldError(errors.file)}
-          >
-            <Input
-              id="evidence-file"
-              data-testid="work-accident-evidence-file"
-              type="file"
-              accept={
-                purpose === 'minor_report' ? minorReportExtensions.join(',') : clientFileAccept
-              }
-              disabled={busy}
-              aria-invalid={Boolean(errors.file)}
-              aria-describedby={errors.file ? 'evidence-file-error' : undefined}
-              onChange={(event) => setFile(event.target.files?.[0] ?? null)}
-              {...replayMask}
-            />
-          </Field>
-          {itmReport && (
-            <>
-              <Field
-                id="evidence-number"
-                label="Numărul procesului-verbal"
-                mark="required"
-                error={fieldError(errors.reportNumber)}
-              >
-                <Input
-                  id="evidence-number"
-                  data-testid="work-accident-report-number"
-                  value={reportNumber}
-                  maxLength={150}
-                  disabled={busy}
-                  aria-invalid={Boolean(errors.reportNumber)}
-                  aria-describedby={errors.reportNumber ? 'evidence-number-error' : undefined}
-                  onChange={(event) => setReportNumber(event.target.value)}
-                  {...replayMask}
-                />
-              </Field>
-              <Field
-                id="evidence-date"
-                label="Data primirii"
-                mark="required"
-                error={fieldError(errors.reportReceivedOn)}
-              >
-                <DatePicker
-                  id="evidence-date"
-                  testId="work-accident-report-date"
-                  value={reportReceivedOn}
-                  min={firstDay}
-                  max={todayIso()}
-                  disabled={busy}
-                  invalid={Boolean(errors.reportReceivedOn)}
-                  describedBy={errors.reportReceivedOn ? 'evidence-date-error' : undefined}
-                  onChange={setReportReceivedOn}
-                  required
-                />
-              </Field>
-            </>
-          )}
-          <Field
-            id="evidence-explanation"
-            label="Ce arată"
-            mark="required"
-            error={fieldError(errors.explanation)}
-          >
-            <Textarea
-              id="evidence-explanation"
-              data-testid="work-accident-evidence-explanation"
-              rows={3}
-              disabled={busy}
-              aria-invalid={Boolean(errors.explanation)}
-              aria-describedby={errors.explanation ? 'evidence-explanation-error' : undefined}
-              value={explanation}
-              onChange={(event) => setExplanation(event.target.value)}
-              {...replayMask}
-            />
-          </Field>
-        </DialogBody>
-        {errors.server && (
-          <Notice variant="destructive" data-testid="work-accident-evidence-error" className="mt-4">
+        },
+      }}
+      dirty={
+        file !== null ||
+        explanation !== initialExplanation ||
+        reportNumber !== (replaces?.reportNumber ?? '') ||
+        reportReceivedOn !== (replaces?.reportReceivedOn ?? '')
+      }
+      saving={busy}
+      error={
+        errors.server && (
+          <Notice variant="destructive" data-testid="work-accident-evidence-error">
             {errors.server}
           </Notice>
-        )}
-        <DialogFooter className="mt-6">
-          <Button type="button" variant="ghost" disabled={busy} onClick={onClose}>
-            Renunță
-          </Button>
+        )
+      }
+      footer={
+        <>
+          <FormDialogCancel disabled={busy} />
           <Button type="submit" data-testid="work-accident-evidence-save" disabled={busy}>
             {busy ? 'Se încarcă…' : 'Încarcă'}
           </Button>
-        </DialogFooter>
-      </form>
-    </DialogContent>
+        </>
+      }
+    >
+      <div className="grid gap-5">
+        <Field id="evidence-file" label="Fișierul" mark="required" error={fieldError(errors.file)}>
+          <Input
+            id="evidence-file"
+            data-testid="work-accident-evidence-file"
+            type="file"
+            accept={purpose === 'minor_report' ? minorReportExtensions.join(',') : clientFileAccept}
+            disabled={busy}
+            aria-invalid={Boolean(errors.file)}
+            aria-describedby={errors.file ? 'evidence-file-error' : undefined}
+            onChange={(event) => setFile(event.target.files?.[0] ?? null)}
+            {...replayMask}
+          />
+        </Field>
+        {itmReport && (
+          <>
+            <Field
+              id="evidence-number"
+              label="Numărul procesului-verbal"
+              mark="required"
+              error={fieldError(errors.reportNumber)}
+            >
+              <Input
+                id="evidence-number"
+                data-testid="work-accident-report-number"
+                value={reportNumber}
+                maxLength={150}
+                disabled={busy}
+                aria-invalid={Boolean(errors.reportNumber)}
+                aria-describedby={errors.reportNumber ? 'evidence-number-error' : undefined}
+                onChange={(event) => setReportNumber(event.target.value)}
+                {...replayMask}
+              />
+            </Field>
+            <Field
+              id="evidence-date"
+              label="Data primirii"
+              mark="required"
+              error={fieldError(errors.reportReceivedOn)}
+            >
+              <DatePicker
+                id="evidence-date"
+                testId="work-accident-report-date"
+                value={reportReceivedOn}
+                min={firstDay}
+                max={todayIso()}
+                disabled={busy}
+                invalid={Boolean(errors.reportReceivedOn)}
+                describedBy={errors.reportReceivedOn ? 'evidence-date-error' : undefined}
+                onChange={setReportReceivedOn}
+                required
+              />
+            </Field>
+          </>
+        )}
+        <Field
+          id="evidence-explanation"
+          label="Ce arată"
+          mark="required"
+          error={fieldError(errors.explanation)}
+        >
+          <Textarea
+            id="evidence-explanation"
+            data-testid="work-accident-evidence-explanation"
+            rows={3}
+            disabled={busy}
+            aria-invalid={Boolean(errors.explanation)}
+            aria-describedby={errors.explanation ? 'evidence-explanation-error' : undefined}
+            value={explanation}
+            onChange={(event) => setExplanation(event.target.value)}
+            {...replayMask}
+          />
+        </Field>
+      </div>
+    </FormDialogContent>
   );
 }

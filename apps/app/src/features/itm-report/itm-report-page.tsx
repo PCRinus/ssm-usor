@@ -259,9 +259,7 @@ function Report({
           />
         </>
       )}
-      {report.state !== 'sent' && (
-        <MarkSentDialog report={report} open={dialog === 'sent'} onClose={closeDialog} />
-      )}
+      <MarkSentDialog report={report} open={dialog === 'sent'} onClose={closeDialog} />
       <UnsendDialog report={report} open={dialog === 'unsend'} onClose={closeDialog} />
     </>
   );

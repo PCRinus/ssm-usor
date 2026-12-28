@@ -7,14 +7,6 @@ import {
 } from '@ssm-usor/contracts';
 import { Button } from '@ssm-usor/ui/components/button';
 import { Checkbox } from '@ssm-usor/ui/components/checkbox';
-import {
-  DialogBody,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@ssm-usor/ui/components/dialog';
 import { Input } from '@ssm-usor/ui/components/input';
 import { Label } from '@ssm-usor/ui/components/label';
 import { NativeSelect, NativeSelectOption } from '@ssm-usor/ui/components/native-select';
@@ -25,9 +17,12 @@ import { Controller, useForm, type UseFormReturn, useWatch } from 'react-hook-fo
 import { z } from 'zod';
 
 import { replayMask } from '@/app/observability/replay-masking';
-import { useHoldOpen } from '@/components/close-guard';
 import { DatePicker } from '@/components/date-picker';
-import { FormDialog } from '@/components/form-dialog';
+import {
+  FormDialogCancel,
+  FormDialogContent,
+  ResponsiveFormDialog,
+} from '@/components/form-dialog';
 import { Field } from '@/components/form-field';
 import { LoadFailed } from '@/components/load-failed';
 import { useRevealErrors } from '@/components/use-reveal-errors';
@@ -111,11 +106,11 @@ export function SendingDialog({
   onClose: () => void;
 }) {
   return (
-    <FormDialog open={open} onClose={onClose}>
+    <ResponsiveFormDialog open={open} onClose={onClose}>
       {open && (
         <SendingForm accident={accident} step={step} recipient={recipient} onClose={onClose} />
       )}
-    </FormDialog>
+    </ResponsiveFormDialog>
   );
 }
 
@@ -166,7 +161,7 @@ function SendingForm({
   const formRef = useRevealErrors(form);
   const { errors, isSubmitting } = form.formState;
   const busy = isSubmitting || letterBusy;
-  useHoldOpen(busy);
+
   const chosen = useWatch({ control: form.control, name: 'evidenceFileIds' });
   const chosenDocuments = useWatch({ control: form.control, name: 'documentRevisionIds' });
   const recipientValue = useWatch({ control: form.control, name: 'recipient' });
@@ -244,225 +239,28 @@ function SendingForm({
   });
 
   return (
-    <DialogContent
-      showCloseButton={!busy}
+    <FormDialogContent
       data-testid="work-accident-sending"
       className="sm:max-w-xl"
-    >
-      <form ref={formRef} onSubmit={(event) => void onSubmit(event)} aria-busy={busy} noValidate>
-        <DialogHeader>
-          <DialogTitle>Înregistrează trimiterea</DialogTitle>
-          <DialogDescription {...replayMask}>{stepTitle(step, accident.victims)}</DialogDescription>
-        </DialogHeader>
-        <DialogBody className="mt-5 grid gap-5 sm:grid-cols-2">
-          <Field id="sending-sent-on" label="Data trimiterii" mark="required" error={errors.sentOn}>
-            <Controller
-              control={form.control}
-              name="sentOn"
-              render={({ field }) => (
-                <DatePicker
-                  id="sending-sent-on"
-                  testId="sending-sent-on"
-                  value={field.value}
-                  min={min}
-                  max={todayIso()}
-                  disabled={busy}
-                  invalid={Boolean(errors.sentOn)}
-                  describedBy={errors.sentOn ? 'sending-sent-on-error' : undefined}
-                  onChange={field.onChange}
-                  onBlur={field.onBlur}
-                  required
-                />
-              )}
-            />
-          </Field>
-          <Field id="sending-channel" label="Cum ai trimis" mark="required">
-            <NativeSelect
-              id="sending-channel"
-              data-testid="sending-channel"
-              disabled={busy}
-              {...form.register('channel')}
-            >
-              {workAccidentSendingChannels.map((value) => (
-                <NativeSelectOption key={value} value={value}>
-                  {channelLabels[value]}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
-          </Field>
-          <Field
-            id="sending-recipient"
-            label="Cui"
-            help={
-              step.step === 'fiam'
-                ? 'accidente.trimitere-fiam'
-                : step.step === 'communication' || step.step === 'dossier_to_itm'
-                  ? 'accidente.exemplare'
-                  : undefined
-            }
-            mark="required"
-            error={errors.recipient}
-            className="sm:col-span-2"
-          >
-            <Input
-              id="sending-recipient"
-              data-testid="sending-recipient"
-              autoComplete="off"
-              disabled={busy}
-              aria-invalid={Boolean(errors.recipient)}
-              aria-describedby={errors.recipient ? 'sending-recipient-error' : undefined}
-              {...form.register('recipient')}
-            />
-          </Field>
-          <SendingAnswerFields
-            form={form as unknown as UseFormReturn<SendingAnswerValues>}
-            idPrefix="sending"
-            busy={busy}
-            noteRows={1}
-            numberClassName="sm:col-span-2"
-          />
-          {caseDocuments.isError && (
-            <div className="sm:col-span-2">
-              <LoadFailed
-                testId="work-accident-documents-load-error"
-                size="sm"
-                retryClassName="max-sm:h-11"
-                error={caseDocuments.error}
-                onRetry={() => void caseDocuments.refetch()}
-              >
-                Nu am putut încărca documentele.
-              </LoadFailed>
-            </div>
-          )}
-          {caseDocuments.isPending && (
-            <p className="text-sm text-muted-foreground sm:col-span-2">Se încarcă documentele…</p>
-          )}
-          {caseDocuments.isSuccess && tickableDocuments.length > 0 && (
-            <fieldset className="grid gap-2 sm:col-span-2" data-testid="sending-documents">
-              <legend className="mb-1 text-sm font-medium">Documente trimise</legend>
-              {tickableDocuments.map(({ document, revision }) => (
-                <div key={revision.id} className="flex items-start gap-2 text-sm">
-                  <Checkbox
-                    id={`sending-document-${revision.id}`}
-                    data-testid="sending-document"
-                    checked={
-                      revision.id === currentLetter?.id
-                        ? Boolean(generated?.checked)
-                        : chosenDocuments.includes(revision.id)
-                    }
-                    disabled={busy}
-                    onCheckedChange={(checked) => {
-                      if (revision.id === currentLetter?.id && generated) {
-                        setGenerated({ ...generated, checked: checked === true });
-                        return;
-                      }
-                      form.setValue(
-                        'documentRevisionIds',
-                        checked === true
-                          ? [...chosenDocuments, revision.id]
-                          : chosenDocuments.filter((id) => id !== revision.id)
-                      );
-                    }}
-                  />
-                  <Label
-                    htmlFor={`sending-document-${revision.id}`}
-                    className="font-normal"
-                    {...replayMask}
-                  >
-                    <span>
-                      {document.title}
-                      {document.victimId &&
-                        fiamTypes.has(document.typeKey) &&
-                        ` – ${personName(accident, document.victimId)}`}
-                      <span className="text-muted-foreground">
-                        , emis pe {formatRoDateOf(revision.issuedAt ?? revision.createdAt)}
-                      </span>
-                    </span>
-                  </Label>
-                </div>
-              ))}
-            </fieldset>
-          )}
-          {caseDocuments.isSuccess && (
-            <CoverLetter
-              accident={accident}
-              letter={letter}
-              planned={planned}
-              currentDraft={currentDraft}
-              stale={staleLetter}
-              busy={busy}
-              onBusyChange={setLetterBusy}
-              onGenerated={(draftId, version) =>
-                setGenerated({ selection, draftId, version, checked: false })
-              }
-              onIssued={(issuedId) =>
-                setGenerated((previous) => previous && { ...previous, issuedId, checked: true })
-              }
-            />
-          )}
-          {files.length > 0 && (
-            <fieldset className="grid gap-2 sm:col-span-2">
-              <legend className="mb-1 text-sm font-medium">Probe trimise</legend>
-              {files.map((file) => (
-                <div key={file.id} className="flex items-start gap-2 text-sm">
-                  <Checkbox
-                    id={`sending-file-${file.id}`}
-                    data-testid="sending-file"
-                    checked={chosen.includes(file.id)}
-                    disabled={busy}
-                    onCheckedChange={(checked) =>
-                      form.setValue(
-                        'evidenceFileIds',
-                        checked === true
-                          ? [...chosen, file.id]
-                          : chosen.filter((id) => id !== file.id)
-                      )
-                    }
-                  />
-                  <Label
-                    htmlFor={`sending-file-${file.id}`}
-                    className="font-normal"
-                    {...replayMask}
-                  >
-                    {file.fileName}
-                  </Label>
-                </div>
-              ))}
-              {chosen.length > 0 && (
-                <p className="text-sm text-muted-foreground">
-                  Fișierele bifate nu se mai pot șterge după ce salvezi trimiterea.
-                </p>
-              )}
-            </fieldset>
-          )}
-          {step.state !== 'done' && (
-            <div className="flex items-center gap-2 sm:col-span-2">
-              <Controller
-                control={form.control}
-                name="complete"
-                render={({ field }) => (
-                  <Checkbox
-                    id="sending-complete"
-                    data-testid="sending-complete"
-                    checked={field.value}
-                    onCheckedChange={(checked) => field.onChange(checked === true)}
-                    disabled={busy}
-                  />
-                )}
-              />
-              <Label htmlFor="sending-complete">Marchează pasul ca făcut</Label>
-            </div>
-          )}
-        </DialogBody>
-        {errors.root?.server && (
-          <Notice variant="destructive" data-testid="sending-error" className="mt-4">
+      title="Înregistrează trimiterea"
+      description={
+        <>
+          <span {...replayMask}>{stepTitle(step, accident.victims)}</span>
+        </>
+      }
+      form={{ ref: formRef, onSubmit: (event) => void onSubmit(event) }}
+      dirty={form.formState.isDirty || Boolean(generated?.checked)}
+      saving={busy}
+      error={
+        errors.root?.server && (
+          <Notice variant="destructive" data-testid="sending-error">
             {errors.root.server.message}
           </Notice>
-        )}
-        <DialogFooter className="mt-6">
-          <Button type="button" variant="ghost" disabled={busy} onClick={onClose}>
-            Renunță
-          </Button>
+        )
+      }
+      footer={
+        <>
+          <FormDialogCancel disabled={busy} />
           <Button
             type="submit"
             data-testid="sending-save"
@@ -470,8 +268,207 @@ function SendingForm({
           >
             {isSubmitting ? 'Se salvează…' : 'Salvează trimiterea'}
           </Button>
-        </DialogFooter>
-      </form>
-    </DialogContent>
+        </>
+      }
+    >
+      <div className="grid gap-5 sm:grid-cols-2">
+        <Field id="sending-sent-on" label="Data trimiterii" mark="required" error={errors.sentOn}>
+          <Controller
+            control={form.control}
+            name="sentOn"
+            render={({ field }) => (
+              <DatePicker
+                id="sending-sent-on"
+                testId="sending-sent-on"
+                value={field.value}
+                min={min}
+                max={todayIso()}
+                disabled={busy}
+                invalid={Boolean(errors.sentOn)}
+                describedBy={errors.sentOn ? 'sending-sent-on-error' : undefined}
+                onChange={field.onChange}
+                onBlur={field.onBlur}
+                required
+              />
+            )}
+          />
+        </Field>
+        <Field id="sending-channel" label="Cum ai trimis" mark="required">
+          <NativeSelect
+            id="sending-channel"
+            data-testid="sending-channel"
+            disabled={busy}
+            {...form.register('channel')}
+          >
+            {workAccidentSendingChannels.map((value) => (
+              <NativeSelectOption key={value} value={value}>
+                {channelLabels[value]}
+              </NativeSelectOption>
+            ))}
+          </NativeSelect>
+        </Field>
+        <Field
+          id="sending-recipient"
+          label="Cui"
+          help={
+            step.step === 'fiam'
+              ? 'accidente.trimitere-fiam'
+              : step.step === 'communication' || step.step === 'dossier_to_itm'
+                ? 'accidente.exemplare'
+                : undefined
+          }
+          mark="required"
+          error={errors.recipient}
+          className="sm:col-span-2"
+        >
+          <Input
+            id="sending-recipient"
+            data-testid="sending-recipient"
+            autoComplete="off"
+            disabled={busy}
+            aria-invalid={Boolean(errors.recipient)}
+            aria-describedby={errors.recipient ? 'sending-recipient-error' : undefined}
+            {...form.register('recipient')}
+          />
+        </Field>
+        <SendingAnswerFields
+          form={form as unknown as UseFormReturn<SendingAnswerValues>}
+          idPrefix="sending"
+          busy={busy}
+          noteRows={1}
+          numberClassName="sm:col-span-2"
+        />
+        {caseDocuments.isError && (
+          <div className="sm:col-span-2">
+            <LoadFailed
+              testId="work-accident-documents-load-error"
+              size="sm"
+              retryClassName="max-sm:h-11"
+              error={caseDocuments.error}
+              onRetry={() => void caseDocuments.refetch()}
+            >
+              Nu am putut încărca documentele.
+            </LoadFailed>
+          </div>
+        )}
+        {caseDocuments.isPending && (
+          <p className="text-sm text-muted-foreground sm:col-span-2">Se încarcă documentele…</p>
+        )}
+        {caseDocuments.isSuccess && tickableDocuments.length > 0 && (
+          <fieldset className="grid gap-2 sm:col-span-2" data-testid="sending-documents">
+            <legend className="mb-1 text-sm font-medium">Documente trimise</legend>
+            {tickableDocuments.map(({ document, revision }) => (
+              <div key={revision.id} className="flex items-start gap-2 text-sm">
+                <Checkbox
+                  id={`sending-document-${revision.id}`}
+                  data-testid="sending-document"
+                  checked={
+                    revision.id === currentLetter?.id
+                      ? Boolean(generated?.checked)
+                      : chosenDocuments.includes(revision.id)
+                  }
+                  disabled={busy}
+                  onCheckedChange={(checked) => {
+                    if (revision.id === currentLetter?.id && generated) {
+                      setGenerated({ ...generated, checked: checked === true });
+                      return;
+                    }
+                    form.setValue(
+                      'documentRevisionIds',
+                      checked === true
+                        ? [...chosenDocuments, revision.id]
+                        : chosenDocuments.filter((id) => id !== revision.id),
+                      { shouldDirty: true }
+                    );
+                  }}
+                />
+                <Label
+                  htmlFor={`sending-document-${revision.id}`}
+                  className="font-normal"
+                  {...replayMask}
+                >
+                  <span>
+                    {document.title}
+                    {document.victimId &&
+                      fiamTypes.has(document.typeKey) &&
+                      ` – ${personName(accident, document.victimId)}`}
+                    <span className="text-muted-foreground">
+                      , emis pe {formatRoDateOf(revision.issuedAt ?? revision.createdAt)}
+                    </span>
+                  </span>
+                </Label>
+              </div>
+            ))}
+          </fieldset>
+        )}
+        {caseDocuments.isSuccess && (
+          <CoverLetter
+            accident={accident}
+            letter={letter}
+            planned={planned}
+            currentDraft={currentDraft}
+            stale={staleLetter}
+            busy={busy}
+            onBusyChange={setLetterBusy}
+            onGenerated={(draftId, version) =>
+              setGenerated({ selection, draftId, version, checked: false })
+            }
+            onIssued={(issuedId) =>
+              setGenerated((previous) => previous && { ...previous, issuedId, checked: true })
+            }
+          />
+        )}
+        {files.length > 0 && (
+          <fieldset className="grid gap-2 sm:col-span-2">
+            <legend className="mb-1 text-sm font-medium">Probe trimise</legend>
+            {files.map((file) => (
+              <div key={file.id} className="flex items-start gap-2 text-sm">
+                <Checkbox
+                  id={`sending-file-${file.id}`}
+                  data-testid="sending-file"
+                  checked={chosen.includes(file.id)}
+                  disabled={busy}
+                  onCheckedChange={(checked) =>
+                    form.setValue(
+                      'evidenceFileIds',
+                      checked === true
+                        ? [...chosen, file.id]
+                        : chosen.filter((id) => id !== file.id),
+                      { shouldDirty: true }
+                    )
+                  }
+                />
+                <Label htmlFor={`sending-file-${file.id}`} className="font-normal" {...replayMask}>
+                  {file.fileName}
+                </Label>
+              </div>
+            ))}
+            {chosen.length > 0 && (
+              <p className="text-sm text-muted-foreground">
+                Fișierele bifate nu se mai pot șterge după ce salvezi trimiterea.
+              </p>
+            )}
+          </fieldset>
+        )}
+        {step.state !== 'done' && (
+          <div className="flex items-center gap-2 sm:col-span-2">
+            <Controller
+              control={form.control}
+              name="complete"
+              render={({ field }) => (
+                <Checkbox
+                  id="sending-complete"
+                  data-testid="sending-complete"
+                  checked={field.value}
+                  onCheckedChange={(checked) => field.onChange(checked === true)}
+                  disabled={busy}
+                />
+              )}
+            />
+            <Label htmlFor="sending-complete">Marchează pasul ca făcut</Label>
+          </div>
+        )}
+      </div>
+    </FormDialogContent>
   );
 }

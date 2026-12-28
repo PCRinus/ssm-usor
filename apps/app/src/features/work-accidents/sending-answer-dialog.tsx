@@ -1,14 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { workAccidentSendingAnswers } from '@ssm-usor/contracts';
 import { Button } from '@ssm-usor/ui/components/button';
-import {
-  DialogBody,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@ssm-usor/ui/components/dialog';
 import { Input } from '@ssm-usor/ui/components/input';
 import { NativeSelect, NativeSelectOption } from '@ssm-usor/ui/components/native-select';
 import { Notice } from '@ssm-usor/ui/components/notice';
@@ -17,8 +9,11 @@ import { toast } from '@ssm-usor/ui/lib/toast';
 import { useForm, type UseFormReturn } from 'react-hook-form';
 
 import { replayMask } from '@/app/observability/replay-masking';
-import { useHoldOpen } from '@/components/close-guard';
-import { FormDialog } from '@/components/form-dialog';
+import {
+  FormDialogCancel,
+  FormDialogContent,
+  ResponsiveFormDialog,
+} from '@/components/form-dialog';
 import { Field } from '@/components/form-field';
 import { useRevealErrors } from '@/components/use-reveal-errors';
 
@@ -101,9 +96,9 @@ export function SendingAnswerDialog({
   onClose: () => void;
 }) {
   return (
-    <FormDialog open={sending !== null} onClose={onClose}>
+    <ResponsiveFormDialog open={sending !== null} onClose={onClose}>
       {sending && <AnswerForm accident={accident} sending={sending} onClose={onClose} />}
-    </FormDialog>
+    </ResponsiveFormDialog>
   );
 }
 
@@ -127,7 +122,6 @@ function AnswerForm({
   });
   const formRef = useRevealErrors(form);
   const { errors, isSubmitting: busy } = form.formState;
-  useHoldOpen(busy);
 
   const onSubmit = form.handleSubmit(async (values) => {
     try {
@@ -142,35 +136,39 @@ function AnswerForm({
   });
 
   return (
-    <DialogContent
-      showCloseButton={!busy}
+    <FormDialogContent
       data-testid="work-accident-answer"
       className="sm:max-w-lg"
-    >
-      <form ref={formRef} onSubmit={(event) => void onSubmit(event)} aria-busy={busy} noValidate>
-        <DialogHeader>
-          <DialogTitle>Răspunsul la trimitere</DialogTitle>
-          <DialogDescription {...replayMask}>
+      title="Răspunsul la trimitere"
+      description={
+        <>
+          <span {...replayMask}>
             {stepTitle(sending, accident.victims)} · {sending.recipient}
-          </DialogDescription>
-        </DialogHeader>
-        <DialogBody className="mt-5 grid gap-5">
-          <SendingAnswerFields form={form} idPrefix="answer" busy={busy} noteRows={3} />
-        </DialogBody>
-        {errors.root?.server && (
-          <Notice variant="destructive" data-testid="answer-error" className="mt-4">
+          </span>
+        </>
+      }
+      form={{ ref: formRef, onSubmit: (event) => void onSubmit(event) }}
+      dirty={form.formState.isDirty}
+      saving={busy}
+      error={
+        errors.root?.server && (
+          <Notice variant="destructive" data-testid="answer-error">
             {errors.root.server.message}
           </Notice>
-        )}
-        <DialogFooter className="mt-6">
-          <Button type="button" variant="ghost" disabled={busy} onClick={onClose}>
-            Renunță
-          </Button>
+        )
+      }
+      footer={
+        <>
+          <FormDialogCancel disabled={busy} />
           <Button type="submit" data-testid="answer-save" disabled={busy}>
             {busy ? 'Se salvează…' : 'Salvează'}
           </Button>
-        </DialogFooter>
-      </form>
-    </DialogContent>
+        </>
+      }
+    >
+      <div className="grid gap-5">
+        <SendingAnswerFields form={form} idPrefix="answer" busy={busy} noteRows={3} />
+      </div>
+    </FormDialogContent>
   );
 }

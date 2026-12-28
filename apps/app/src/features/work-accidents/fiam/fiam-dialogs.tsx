@@ -1,7 +1,6 @@
-import { DialogContent, DialogTitle } from '@ssm-usor/ui/components/dialog';
 import { lazy, Suspense } from 'react';
 
-import { FormDialog } from '@/components/form-dialog';
+import { FormDialogContent, ResponsiveFormDialog } from '@/components/form-dialog';
 import { LoadFailed } from '@/components/load-failed';
 
 import type { AccidentCase } from '../steps/step-parts';
@@ -12,9 +11,13 @@ const FiamForm = lazy(() => import('./fiam-dialog'));
 
 function Loading() {
   return (
-    <DialogContent data-testid="fiam-dialog-loading" className="sm:max-w-xl">
-      <DialogTitle>Se încarcă…</DialogTitle>
-    </DialogContent>
+    <FormDialogContent
+      data-testid="fiam-dialog-loading"
+      className="sm:max-w-xl"
+      title="Se încarcă…"
+    >
+      {null}
+    </FormDialogContent>
   );
 }
 
@@ -34,8 +37,7 @@ function FiamContent({
   const data = useFiamData(accident, victim.id);
   if (data.isError) {
     return (
-      <DialogContent className="sm:max-w-xl">
-        <DialogTitle>Datele FIAM</DialogTitle>
+      <FormDialogContent className="sm:max-w-xl" title="Datele FIAM">
         <LoadFailed
           error={data.error}
           onRetry={() => void data.refetch()}
@@ -43,7 +45,7 @@ function FiamContent({
         >
           Nu am putut încărca datele FIAM.
         </LoadFailed>
-      </DialogContent>
+      </FormDialogContent>
     );
   }
   if (!data.data) return <Loading />;
@@ -77,7 +79,7 @@ export function FiamDialog({
   onClose: () => void;
 }) {
   return (
-    <FormDialog open={open} onClose={onClose}>
+    <ResponsiveFormDialog open={open} onClose={onClose}>
       {open && (
         <FiamContent
           kind={kind}
@@ -87,6 +89,6 @@ export function FiamDialog({
           onClose={onClose}
         />
       )}
-    </FormDialog>
+    </ResponsiveFormDialog>
   );
 }

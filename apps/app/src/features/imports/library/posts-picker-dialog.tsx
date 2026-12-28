@@ -1,15 +1,12 @@
 import { Button } from '@ssm-usor/ui/components/button';
 import { Checkbox } from '@ssm-usor/ui/components/checkbox';
-import {
-  Dialog,
-  DialogBody,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@ssm-usor/ui/components/dialog';
 import { useState } from 'react';
+
+import {
+  FormDialogCancel,
+  FormDialogContent,
+  ResponsiveFormDialog,
+} from '@/components/form-dialog';
 
 import { Tag } from '../review-parts';
 import { type LibraryPost, samePostIds } from './library-model';
@@ -40,7 +37,7 @@ export function PostsPickerDialog({
   onClose: () => void;
 }) {
   return (
-    <Dialog open={request !== null} onOpenChange={(open) => !open && onClose()}>
+    <ResponsiveFormDialog open={request !== null} onClose={onClose}>
       {request && (
         <PickerContent
           key={request.key}
@@ -51,10 +48,9 @@ export function PostsPickerDialog({
             onSave(request.key, chosen);
             onClose();
           }}
-          onClose={onClose}
         />
       )}
-    </Dialog>
+    </ResponsiveFormDialog>
   );
 }
 
@@ -63,13 +59,11 @@ function PickerContent({
   posts,
   undecided,
   onSave,
-  onClose,
 }: {
   request: PostsRequest;
   posts: LibraryPost[];
   undecided: Map<string, UndecidedNote[]>;
   onSave: (posts: string[] | null) => void;
-  onClose: () => void;
 }) {
   const [chosen, setChosen] = useState(() => new Set(request.selected));
   const toggle = (id: string, checked: boolean) =>
@@ -85,15 +79,42 @@ function PickerContent({
   ];
 
   return (
-    <DialogContent data-testid="library-posts-dialog" className="sm:max-w-xl">
-      <DialogHeader>
-        <DialogTitle>Posturile pentru „{request.title}”</DialogTitle>
-        <DialogDescription>
-          {request.description ??
-            'Bifează posturile la care se aplică instrucțiunea. Posturile pe care tematica nu le-a putut decide sunt primele, cu ce scrie în tematică.'}
-        </DialogDescription>
-      </DialogHeader>
-      <DialogBody className="mt-4 grid max-h-[60svh] gap-2 overflow-y-auto pr-1">
+    <FormDialogContent
+      data-testid="library-posts-dialog"
+      className="sm:max-w-xl"
+      title={<>Posturile pentru „{request.title}”</>}
+      description={
+        request.description ??
+        'Bifează posturile la care se aplică instrucțiunea. Posturile pe care tematica nu le-a putut decide sunt primele, cu ce scrie în tematică.'
+      }
+      dirty={!samePostIds([...chosen], request.selected)}
+      saving={false}
+      footer={
+        <>
+          {!samePostIds([...chosen], request.themes) && (
+            <Button
+              variant="ghost"
+              className="sm:mr-auto"
+              data-testid="library-posts-reset"
+              onClick={() => onSave(null)}
+            >
+              {request.resetLabel ?? 'Ca în tematică'}
+            </Button>
+          )}
+          <FormDialogCancel />
+          <Button
+            data-testid="library-posts-save"
+            onClick={() => {
+              const next = posts.filter((post) => chosen.has(post.id)).map((post) => post.id);
+              onSave(samePostIds(next, request.themes) ? null : next);
+            }}
+          >
+            Salvează
+          </Button>
+        </>
+      }
+    >
+      <div className="grid gap-2">
         {ordered.length === 0 && (
           <p className="text-sm text-muted-foreground">Clientul nu are niciun post.</p>
         )}
@@ -134,31 +155,7 @@ function PickerContent({
             </label>
           );
         })}
-      </DialogBody>
-      <DialogFooter className="mt-4">
-        {!samePostIds([...chosen], request.themes) && (
-          <Button
-            variant="ghost"
-            className="sm:mr-auto"
-            data-testid="library-posts-reset"
-            onClick={() => onSave(null)}
-          >
-            {request.resetLabel ?? 'Ca în tematică'}
-          </Button>
-        )}
-        <Button variant="outline" onClick={onClose}>
-          Renunță
-        </Button>
-        <Button
-          data-testid="library-posts-save"
-          onClick={() => {
-            const next = posts.filter((post) => chosen.has(post.id)).map((post) => post.id);
-            onSave(samePostIds(next, request.themes) ? null : next);
-          }}
-        >
-          Salvează
-        </Button>
-      </DialogFooter>
-    </DialogContent>
+      </div>
+    </FormDialogContent>
   );
 }

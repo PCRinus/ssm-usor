@@ -1,14 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { countOf, maritalStatuses, type WorkerFacts } from '@ssm-usor/contracts';
 import { Button } from '@ssm-usor/ui/components/button';
-import {
-  DialogBody,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@ssm-usor/ui/components/dialog';
 import { Input } from '@ssm-usor/ui/components/input';
 import { NativeSelect, NativeSelectOption } from '@ssm-usor/ui/components/native-select';
 import { Notice } from '@ssm-usor/ui/components/notice';
@@ -25,9 +17,12 @@ import {
 } from '@/api/generated/api';
 import { useApi } from '@/api/use-api';
 import { replayMask } from '@/app/observability/replay-masking';
-import { useHoldOpen } from '@/components/close-guard';
 import { DatePicker } from '@/components/date-picker';
-import { FormDialog } from '@/components/form-dialog';
+import {
+  FormDialogCancel,
+  FormDialogContent,
+  ResponsiveFormDialog,
+} from '@/components/form-dialog';
 import { Field } from '@/components/form-field';
 import { useRevealErrors } from '@/components/use-reveal-errors';
 import { SummaryList, SummaryNote, SummaryRow } from '@/features/clients/details/summary-list';
@@ -108,11 +103,11 @@ export function WorkerFactsBlock({
           </section>
         );
       })}
-      <FormDialog open={editing !== null} onClose={() => setEditing(null)}>
+      <ResponsiveFormDialog open={editing !== null} onClose={() => setEditing(null)}>
         {editing && (
           <WorkerFactsForm accident={accident} victim={editing} onClose={() => setEditing(null)} />
         )}
-      </FormDialog>
+      </ResponsiveFormDialog>
     </div>
   );
 }
@@ -195,7 +190,7 @@ function WorkerFactsForm({
   });
   const formRef = useRevealErrors(form);
   const { errors, isSubmitting: busy } = form.formState;
-  useHoldOpen(busy);
+
   const [target, setTarget] = useState<'worker' | 'case'>(employeeId ? 'worker' : 'case');
 
   const onSubmit = form.handleSubmit(async (values) => {
@@ -292,79 +287,83 @@ function WorkerFactsForm({
   );
 
   return (
-    <DialogContent
-      showCloseButton={!busy}
+    <FormDialogContent
       data-testid="worker-facts-dialog"
       className="sm:max-w-xl"
-    >
-      <form ref={formRef} onSubmit={(event) => void onSubmit(event)} aria-busy={busy} noValidate>
-        <DialogHeader>
-          <DialogTitle>Datele persoanei</DialogTitle>
-          <DialogDescription {...replayMask}>{victim.displayName}</DialogDescription>
-        </DialogHeader>
-        <DialogBody className="mt-5 grid gap-5 sm:grid-cols-2">
-          {textField('corCode', true)}
-          {textField('citizenship')}
-          {dateField('firstEmploymentOn')}
-          {dateField('occupationStartedOn')}
-          <Field id="facts-maritalStatus" label={factLabels.maritalStatus}>
-            <NativeSelect
-              id="facts-maritalStatus"
-              data-testid="facts-maritalStatus"
-              disabled={busy}
-              {...form.register('maritalStatus')}
-            >
-              <NativeSelectOption value="">Necompletat</NativeSelectOption>
-              {maritalStatuses.map((value) => (
-                <NativeSelectOption key={value} value={value}>
-                  {maritalStatusLabels[value]}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
-          </Field>
-          {textField('childrenInCare', true)}
-          {textField('minorChildrenInCare', true)}
-          {textField('otherDependants', true)}
-          {employeeId && (
-            <fieldset className="grid gap-2 sm:col-span-2">
-              <legend className="mb-1 text-sm font-medium">Unde se salvează</legend>
-              {(
-                [
-                  ['worker', 'La lucrător, pentru toate documentele lui'],
-                  ['case', 'Doar în acest dosar, ca la data accidentului'],
-                ] as const
-              ).map(([value, label]) => (
-                <label key={value} className="flex items-center gap-3 text-sm">
-                  <input
-                    type="radio"
-                    name="facts-target"
-                    value={value}
-                    data-testid={`facts-target-${value}`}
-                    checked={target === value}
-                    disabled={busy}
-                    onChange={() => setTarget(value)}
-                    className="size-4 shrink-0 accent-primary"
-                  />
-                  {label}
-                </label>
-              ))}
-            </fieldset>
-          )}
-        </DialogBody>
-        {errors.root?.server && (
-          <Notice variant="destructive" data-testid="worker-facts-error" className="mt-4">
+      title="Datele persoanei"
+      description={
+        <>
+          <span {...replayMask}>{victim.displayName}</span>
+        </>
+      }
+      form={{ ref: formRef, onSubmit: (event) => void onSubmit(event) }}
+      dirty={form.formState.isDirty || target !== (employeeId ? 'worker' : 'case')}
+      saving={busy}
+      error={
+        errors.root?.server && (
+          <Notice variant="destructive" data-testid="worker-facts-error">
             {errors.root.server.message}
           </Notice>
-        )}
-        <DialogFooter className="mt-6">
-          <Button type="button" variant="ghost" disabled={busy} onClick={onClose}>
-            Renunță
-          </Button>
+        )
+      }
+      footer={
+        <>
+          <FormDialogCancel disabled={busy} />
           <Button type="submit" data-testid="worker-facts-save" disabled={busy}>
             {busy ? 'Se salvează…' : 'Salvează'}
           </Button>
-        </DialogFooter>
-      </form>
-    </DialogContent>
+        </>
+      }
+    >
+      <div className="grid gap-5 sm:grid-cols-2">
+        {textField('corCode', true)}
+        {textField('citizenship')}
+        {dateField('firstEmploymentOn')}
+        {dateField('occupationStartedOn')}
+        <Field id="facts-maritalStatus" label={factLabels.maritalStatus}>
+          <NativeSelect
+            id="facts-maritalStatus"
+            data-testid="facts-maritalStatus"
+            disabled={busy}
+            {...form.register('maritalStatus')}
+          >
+            <NativeSelectOption value="">Necompletat</NativeSelectOption>
+            {maritalStatuses.map((value) => (
+              <NativeSelectOption key={value} value={value}>
+                {maritalStatusLabels[value]}
+              </NativeSelectOption>
+            ))}
+          </NativeSelect>
+        </Field>
+        {textField('childrenInCare', true)}
+        {textField('minorChildrenInCare', true)}
+        {textField('otherDependants', true)}
+        {employeeId && (
+          <fieldset className="grid gap-2 sm:col-span-2">
+            <legend className="mb-1 text-sm font-medium">Unde se salvează</legend>
+            {(
+              [
+                ['worker', 'La lucrător, pentru toate documentele lui'],
+                ['case', 'Doar în acest dosar, ca la data accidentului'],
+              ] as const
+            ).map(([value, label]) => (
+              <label key={value} className="flex items-center gap-3 text-sm">
+                <input
+                  type="radio"
+                  name="facts-target"
+                  value={value}
+                  data-testid={`facts-target-${value}`}
+                  checked={target === value}
+                  disabled={busy}
+                  onChange={() => setTarget(value)}
+                  className="size-4 shrink-0 accent-primary"
+                />
+                {label}
+              </label>
+            ))}
+          </fieldset>
+        )}
+      </div>
+    </FormDialogContent>
   );
 }

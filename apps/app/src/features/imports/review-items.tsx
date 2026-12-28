@@ -49,6 +49,7 @@ import {
 import { type ReactNode, useId, useState } from 'react';
 
 import { replayMask } from '@/app/observability/replay-masking';
+import { ResponsiveFormDialog } from '@/components/form-dialog';
 import { Masked } from '@/components/replay';
 import { WorkplaceDialog, type WorkplaceDraft } from '@/features/clients/workplace-dialog';
 import { emptyWorkplaceForm, type WorkplaceFormValues } from '@/features/clients/workplace-schema';
@@ -1277,36 +1278,40 @@ function useItemDialog(context: ItemsContext) {
   const [editing, setEditing] = useState<{ state: ItemState; fields: ItemDialogField[] } | null>(
     null
   );
-  const dialog = editing && (
-    <ItemEditDialog
-      title={
-        <>
-          Modifică:{' '}
-          <span {...(personalLists.has(editing.state.list) && replayMask)}>
-            {itemName(editing.state.list, editing.state.values)}
-          </span>
-        </>
-      }
-      personal={personalLists.has(editing.state.list)}
-      fields={editing.fields}
-      values={editing.state.values}
-      aside={quoteAside(editing.state.item.sources, () =>
-        context.openSource(
-          itemName(editing.state.list, editing.state.values),
-          itemSources(editing.state)
-        )
+  const dialog = (
+    <ResponsiveFormDialog open={editing !== null} onClose={() => setEditing(null)}>
+      {editing && (
+        <ItemEditDialog
+          title={
+            <>
+              Modifică:{' '}
+              <span {...(personalLists.has(editing.state.list) && replayMask)}>
+                {itemName(editing.state.list, editing.state.values)}
+              </span>
+            </>
+          }
+          personal={personalLists.has(editing.state.list)}
+          fields={editing.fields}
+          values={editing.state.values}
+          aside={quoteAside(editing.state.item.sources, () =>
+            context.openSource(
+              itemName(editing.state.list, editing.state.values),
+              itemSources(editing.state)
+            )
+          )}
+          onClose={() => setEditing(null)}
+          onSave={(next) =>
+            context.review.setItem(editing.state.item.id, (current) => ({
+              ...current,
+              values: changedValues(editing.state, next, current.values) as Record<
+                string,
+                string | number | boolean | null | string[]
+              >,
+            }))
+          }
+        />
       )}
-      onClose={() => setEditing(null)}
-      onSave={(next) =>
-        context.review.setItem(editing.state.item.id, (current) => ({
-          ...current,
-          values: changedValues(editing.state, next, current.values) as Record<
-            string,
-            string | number | boolean | null | string[]
-          >,
-        }))
-      }
-    />
+    </ResponsiveFormDialog>
   );
   return {
     open: (state: ItemState, fields: ItemDialogField[]) => setEditing({ state, fields }),

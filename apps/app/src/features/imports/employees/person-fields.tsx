@@ -1,14 +1,5 @@
 import { bloodGroups, commuteMeansKey, parseCommuteMeansKey, rhFactors } from '@ssm-usor/contracts';
 import { Button } from '@ssm-usor/ui/components/button';
-import {
-  Dialog,
-  DialogBody,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@ssm-usor/ui/components/dialog';
 import { Input } from '@ssm-usor/ui/components/input';
 import { NativeSelect, NativeSelectOption } from '@ssm-usor/ui/components/native-select';
 import { Textarea } from '@ssm-usor/ui/components/textarea';
@@ -19,12 +10,18 @@ import {
   type FormEvent,
   type KeyboardEvent,
   type ReactNode,
+  useCallback,
   useLayoutEffect,
   useRef,
   useState,
 } from 'react';
 
 import { DatePicker } from '@/components/date-picker';
+import {
+  FormDialogCancel,
+  FormDialogContent,
+  ResponsiveFormDialog,
+} from '@/components/form-dialog';
 import { Field } from '@/components/form-field';
 import { Masked } from '@/components/replay';
 import { CommuteMeansCombobox } from '@/features/employees/commute-means-combobox';
@@ -346,17 +343,19 @@ function FieldGroupBlock({
           />
         ))}
       </dl>
-      {editing && (
-        <FieldsDialog
-          context={context}
-          person={person}
-          title={title}
-          names={names}
-          focus={editing === 'all' ? undefined : editing}
-          onClose={() => setEditing(null)}
-          onSave={(values) => onChange((current) => withFields(current, person.id, values))}
-        />
-      )}
+      <ResponsiveFormDialog open={Boolean(editing)} onClose={() => setEditing(null)}>
+        {editing && (
+          <FieldsDialog
+            context={context}
+            person={person}
+            title={title}
+            names={names}
+            focus={editing === 'all' ? undefined : editing}
+            onClose={() => setEditing(null)}
+            onSave={(values) => onChange((current) => withFields(current, person.id, values))}
+          />
+        )}
+      </ResponsiveFormDialog>
     </div>
   );
 }
@@ -610,6 +609,12 @@ function FieldsDialog({
     })
   ) as Record<FieldName, string>;
   const [values, setValues] = useState(initial);
+  const focusField = useCallback(
+    (element: HTMLFormElement | null) => {
+      if (element && focus) element.querySelector<HTMLElement>(`#person-field-${focus}`)?.focus();
+    },
+    [focus]
+  );
   const problems = Object.fromEntries(
     names.map((name) => [name, fieldProblem(name, values[name], initial[name])])
   ) as Record<FieldName, string | null>;
@@ -660,60 +665,49 @@ function FieldsDialog({
   }
 
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent
-        className="sm:max-w-lg"
-        data-testid="person-fields-dialog"
-        onOpenAutoFocus={(event) => {
-          const target = focus && document.getElementById(`person-field-${focus}`);
-          if (!target) return;
-          event.preventDefault();
-          target.focus();
-        }}
-      >
-        <form onSubmit={submit} noValidate>
-          <DialogHeader>
-            <DialogTitle>{title}</DialogTitle>
-            <DialogDescription>
-              Ce scrii aici înlocuiește valoarea citită de pe fișă.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogBody className="mt-4 grid gap-4">
-            {dialogRowsFor(names).map((row) => {
-              if ('full' in row) return field(row.full);
-              if ('half' in row) {
-                return (
-                  <div key={row.half} className="grid gap-x-4 sm:grid-cols-2">
-                    {field(row.half)}
-                  </div>
-                );
+    <FormDialogContent
+      className="sm:max-w-lg"
+      data-testid="person-fields-dialog"
+      title={title}
+      description="Ce scrii aici înlocuiește valoarea citită de pe fișă."
+      form={{ ref: focusField, onSubmit: submit }}
+      dirty={names.some((name) => values[name] !== initial[name])}
+      saving={false}
+      footer={
+        <>
+          <FormDialogCancel />
+          <Button type="submit" data-testid="person-fields-save">
+            Salvează
+          </Button>
+        </>
+      }
+    >
+      <div className="grid gap-4">
+        {dialogRowsFor(names).map((row) => {
+          if ('full' in row) return field(row.full);
+          if ('half' in row) {
+            return (
+              <div key={row.half} className="grid gap-x-4 sm:grid-cols-2">
+                {field(row.half)}
+              </div>
+            );
+          }
+          const subgrid = row.onPhone === 'paired' ? 'always' : 'sm';
+          return (
+            <div
+              key={row.pair.join('-')}
+              className={
+                subgrid === 'always'
+                  ? 'grid grid-cols-2 gap-x-4'
+                  : 'grid gap-x-4 gap-y-4 sm:grid-cols-2 sm:gap-y-0'
               }
-              const subgrid = row.onPhone === 'paired' ? 'always' : 'sm';
-              return (
-                <div
-                  key={row.pair.join('-')}
-                  className={
-                    subgrid === 'always'
-                      ? 'grid grid-cols-2 gap-x-4'
-                      : 'grid gap-x-4 gap-y-4 sm:grid-cols-2 sm:gap-y-0'
-                  }
-                >
-                  {row.pair.map((name) => field(name, subgrid))}
-                </div>
-              );
-            })}
-          </DialogBody>
-          <DialogFooter className="mt-6">
-            <Button type="button" variant="outline" onClick={onClose}>
-              Renunță
-            </Button>
-            <Button type="submit" data-testid="person-fields-save">
-              Salvează
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+            >
+              {row.pair.map((name) => field(name, subgrid))}
+            </div>
+          );
+        })}
+      </div>
+    </FormDialogContent>
   );
 }
 
@@ -769,17 +763,19 @@ export function ExistingComparison({
             />
           ))}
         </dl>
-        {editing === 'added' && (
-          <FieldsDialog
-            context={context}
-            person={person}
-            title="Se adaugă"
-            names={added.map(({ name }) => name)}
-            focus={focus}
-            onClose={() => setEditing(null)}
-            onSave={(values) => onChange((current) => withFields(current, person.id, values))}
-          />
-        )}
+        <ResponsiveFormDialog open={editing === 'added'} onClose={() => setEditing(null)}>
+          {editing === 'added' && (
+            <FieldsDialog
+              context={context}
+              person={person}
+              title="Se adaugă"
+              names={added.map(({ name }) => name)}
+              focus={focus}
+              onClose={() => setEditing(null)}
+              onSave={(values) => onChange((current) => withFields(current, person.id, values))}
+            />
+          )}
+        </ResponsiveFormDialog>
       </div>
     );
   }
@@ -794,16 +790,18 @@ export function ExistingComparison({
             setEditing('differs');
           }}
         />
-        {editing === 'differs' && (
-          <FieldsDialog
-            context={context}
-            person={person}
-            title="Diferă de aplicație"
-            names={differs.map(({ name }) => name)}
-            onClose={() => setEditing(null)}
-            onSave={(values) => onChange((current) => withFields(current, person.id, values))}
-          />
-        )}
+        <ResponsiveFormDialog open={editing === 'differs'} onClose={() => setEditing(null)}>
+          {editing === 'differs' && (
+            <FieldsDialog
+              context={context}
+              person={person}
+              title="Diferă de aplicație"
+              names={differs.map(({ name }) => name)}
+              onClose={() => setEditing(null)}
+              onSave={(values) => onChange((current) => withFields(current, person.id, values))}
+            />
+          )}
+        </ResponsiveFormDialog>
         <p className="pb-1 text-[13px] text-muted-foreground">
           Lucrătorul are deja o valoare, iar fișa scrie alta. Păstrăm valoarea ta dacă nu alegi
           altfel.
