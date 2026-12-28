@@ -7,6 +7,7 @@ import { ArrowLeft, ChevronRight, CircleCheck, X } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 
 import {
+  getGetClientOverviewQueryKey,
   getGetDocumentReadinessQueryKey,
   getListClientDocumentsQueryKey,
   useGetDocumentReadiness,
@@ -19,6 +20,11 @@ import { useAuth } from '@/features/auth/auth-context';
 import { setParams } from '@/features/documents/document-sets';
 import { buildReadinessSections } from '@/features/documents/readiness-sections';
 import { opensSettings } from '@/features/settings/settings-search';
+import {
+  guideDesktopClearance,
+  guidePhoneBarClearance,
+  useGuideFootprint,
+} from '@/features/setup-guide/toast-offset';
 
 import type { MissingRow, MissingTarget } from './missing-rows';
 import { showWayBackBar, wayBackSavedToastId, wayBackTarget } from './saved-toast';
@@ -28,6 +34,26 @@ import { setWayBackBarVisible } from './way-back-footprint';
 type ActionableRow = MissingRow & { target: MissingTarget };
 
 const normalizeHash = (hash: string) => hash.replace(/^#/, '');
+
+const normalizeSearch = (searchStr: string) => {
+  const params = new URLSearchParams(searchStr);
+  params.sort();
+  return params.toString();
+};
+
+function barAriaLabel(wayBack: WayBack): string {
+  switch (wayBack.to) {
+    case 'documents':
+    case 'fire-safety-documents':
+    case 'document':
+      return 'Revenire la documentație';
+    case 'client-contract':
+    case 'lead-contract':
+      return 'Revenire la contract';
+    case 'training-sheet':
+      return wayBack.domain === 'su' ? 'Revenire la fișa SU' : 'Revenire la fișa SSM';
+  }
+}
 
 function originTitle(wayBack: WayBack): string {
   switch (wayBack.to) {
@@ -68,7 +94,8 @@ export function WayBackBar() {
   const { session } = useAuth();
   const me = useMe();
   const isOwner = me.data?.membership?.role === 'owner';
-  const { request, ready, key } = useApi();
+  const { request, ready, key, queryClient } = useApi();
+  const guide = useGuideFootprint();
   const router = useRouter();
   const navigate = useNavigate();
   const location = useLocation();
@@ -99,6 +126,21 @@ export function WayBackBar() {
     setWayBackBarVisible(active);
     return () => setWayBackBarVisible(false);
   }, [active]);
+
+  // Refreshes the remaining count after mutations that do not call `useSavedToast()` (such as
+  // archiving a workplace or deleting equipment or a job position).
+  useEffect(() => {
+    if (!isDocSet || !ready || !clientId) return;
+    return queryClient.getMutationCache().subscribe((event) => {
+      if (event.type !== 'updated' || event.action.type !== 'success') return;
+      void queryClient.invalidateQueries({
+        queryKey: getGetDocumentReadinessQueryKey(clientId),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: getGetClientOverviewQueryKey(clientId),
+      });
+    });
+  }, [clientId, isDocSet, queryClient, ready]);
 
   useEffect(
     () => () => {
@@ -145,14 +187,25 @@ export function WayBackBar() {
       currentIndex >= 0
         ? [...actionableRows.slice(currentIndex + 1), ...actionableRows.slice(0, currentIndex)]
         : actionableRows;
+    const targetSignature = (target: MissingTarget) => {
+      const built = router.buildLocation(target);
+      return `${built.pathname}?${normalizeSearch(built.searchStr)}#${normalizeHash(built.hash)}`;
+    };
+    const currentRowSignature =
+      currentIndex >= 0 ? targetSignature(actionableRows[currentIndex]!.target) : null;
+    const currentSearch = normalizeSearch(location.searchStr);
     const currentHash = normalizeHash(location.hash);
     const isDifferentTarget = (row: ActionableRow) => {
       if (row.key === wayBack.currentKey) return false;
+      if (currentRowSignature !== null && targetSignature(row.target) === currentRowSignature) {
+        return false;
+      }
       const built = router.buildLocation(row.target);
+      const targetSearch = normalizeSearch(built.searchStr);
       const targetHash = normalizeHash(built.hash);
       return (
         built.pathname !== location.pathname ||
-        built.searchStr !== '' ||
+        targetSearch !== currentSearch ||
         (targetHash !== '' && targetHash !== currentHash)
       );
     };
@@ -224,77 +277,97 @@ export function WayBackBar() {
     });
   }
 
+  const desktopGuideReserve = guide && !guide.phone ? guideDesktopClearance(guide.view) : null;
+  const phoneGuideClearance = Boolean(guide && guide.phone && guide.view === 'collapsed');
+
   return (
     <aside
-      aria-label="Revenire la documentație"
+      aria-label={barAriaLabel(wayBack)}
       data-testid="way-back-bar"
-      className="sticky bottom-3 z-20 mx-auto w-full max-w-7xl px-4 pb-3 sm:bottom-4 sm:px-8 sm:pb-4 lg:px-10"
+      data-guide-offset={
+        desktopGuideReserve !== null ? 'desktop' : phoneGuideClearance ? 'phone' : undefined
+      }
+      style={
+        desktopGuideReserve !== null
+          ? { paddingRight: desktopGuideReserve }
+          : phoneGuideClearance
+            ? { bottom: guidePhoneBarClearance }
+            : undefined
+      }
+      className="sticky bottom-3 z-20 w-full pb-3 sm:bottom-4 sm:pb-4"
     >
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2.5 rounded-xl bg-primary px-4 py-3 text-primary-foreground shadow-sm sm:flex sm:flex-wrap sm:justify-between sm:gap-x-4">
-        <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 text-sm sm:flex-1">
-          <span data-testid="way-back-origin" className="font-semibold">
-            {originTitle(wayBack)}
-          </span>
-          {totalRemaining !== null && (
-            <>
-              <span aria-hidden="true" className="text-primary-foreground/45">
-                ·
-              </span>
-              {allReady ? (
-                <span
-                  data-testid="way-back-remaining"
-                  className="inline-flex items-center gap-1.5 font-medium text-brand-lime"
-                >
-                  <CircleCheck aria-hidden="true" className="size-4 shrink-0" />
-                  Toate datele sunt completate
+      <div
+        className={cn(
+          'mx-auto w-full max-w-7xl px-4 sm:px-8 lg:px-10',
+          desktopGuideReserve !== null && 'pr-0 sm:pr-0 lg:pr-0'
+        )}
+      >
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2.5 rounded-xl bg-primary px-4 py-3 text-primary-foreground shadow-sm sm:flex sm:flex-wrap sm:justify-between sm:gap-x-4">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 text-sm sm:flex-1">
+            <span data-testid="way-back-origin" className="font-semibold">
+              {originTitle(wayBack)}
+            </span>
+            {totalRemaining !== null && (
+              <>
+                <span aria-hidden="true" className="text-primary-foreground/45">
+                  ·
                 </span>
-              ) : (
-                <span data-testid="way-back-remaining" className="text-primary-foreground/85">
-                  {countOf(totalRemaining, 'dată rămasă', 'date rămase')}
-                </span>
-              )}
-            </>
-          )}
-        </div>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          data-testid="way-back-dismiss"
-          aria-label="Închide bara de revenire"
-          onClick={endWayBack}
-          className="text-primary-foreground/75 hover:bg-primary-foreground/15 hover:text-primary-foreground sm:order-3"
-        >
-          <X aria-hidden="true" className="size-4" />
-        </Button>
-        <div className="col-span-2 grid gap-2 sm:order-2 sm:flex sm:flex-wrap sm:items-center">
+                {allReady ? (
+                  <span
+                    data-testid="way-back-remaining"
+                    className="inline-flex items-center gap-1.5 font-medium text-brand-lime"
+                  >
+                    <CircleCheck aria-hidden="true" className="size-4 shrink-0" />
+                    Toate datele sunt completate
+                  </span>
+                ) : (
+                  <span data-testid="way-back-remaining" className="text-primary-foreground/85">
+                    {countOf(totalRemaining, 'dată rămasă', 'date rămase')}
+                  </span>
+                )}
+              </>
+            )}
+          </div>
           <Button
             type="button"
-            size="sm"
-            data-testid="way-back-return"
-            onClick={() => void returnToOrigin()}
-            className={cn(
-              'max-sm:h-10 max-sm:w-full',
-              nextRow
-                ? 'bg-primary-foreground/15 text-primary-foreground hover:bg-primary-foreground/25'
-                : 'bg-card text-foreground hover:bg-card/90'
-            )}
+            variant="ghost"
+            size="icon-sm"
+            data-testid="way-back-dismiss"
+            aria-label="Închide bara de revenire"
+            onClick={endWayBack}
+            className="text-primary-foreground/75 hover:bg-primary-foreground/15 hover:text-primary-foreground sm:order-3"
           >
-            <ArrowLeft aria-hidden="true" className="size-4" />
-            {returnButtonLabel(wayBack)}
+            <X aria-hidden="true" className="size-4" />
           </Button>
-          {nextRow && (
+          <div className="col-span-2 grid gap-2 sm:order-2 sm:flex sm:flex-wrap sm:items-center">
             <Button
               type="button"
               size="sm"
-              data-testid="way-back-next"
-              onClick={() => void goToNext()}
-              className="bg-card text-foreground hover:bg-card/90 max-sm:h-10 max-sm:w-full"
+              data-testid="way-back-return"
+              onClick={() => void returnToOrigin()}
+              className={cn(
+                'max-sm:h-10 max-sm:w-full',
+                nextRow
+                  ? 'bg-primary-foreground/15 text-primary-foreground hover:bg-primary-foreground/25'
+                  : 'bg-card text-foreground hover:bg-card/90'
+              )}
             >
-              Următoarea dată
-              <ChevronRight aria-hidden="true" className="size-4" />
+              <ArrowLeft aria-hidden="true" className="size-4" />
+              {returnButtonLabel(wayBack)}
             </Button>
-          )}
+            {nextRow && (
+              <Button
+                type="button"
+                size="sm"
+                data-testid="way-back-next"
+                onClick={() => void goToNext()}
+                className="bg-card text-foreground hover:bg-card/90 max-sm:h-10 max-sm:w-full"
+              >
+                Următoarea dată
+                <ChevronRight aria-hidden="true" className="size-4" />
+              </Button>
+            )}
+          </div>
         </div>
       </div>
     </aside>

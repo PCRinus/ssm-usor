@@ -22,20 +22,8 @@ export default function App({ runtime }: { runtime: AppRuntime }) {
     () => router.history.location.pathname
   );
   const isAuthFreeRoute = pathname === '/plan-de-evacuare' || pathname === '/plan-de-evacuare/';
-  const guideOffset = useToasterOffset();
   const wayBackBarVisible = useWayBackBarVisible();
-  const toasterOffset = wayBackBarVisible
-    ? {
-        offset: {
-          ...(typeof guideOffset.offset === 'object' ? guideOffset.offset : {}),
-          bottom: 'calc(5.25rem + env(safe-area-inset-bottom, 0px))',
-        },
-        mobileOffset: {
-          ...(typeof guideOffset.mobileOffset === 'object' ? guideOffset.mobileOffset : {}),
-          bottom: 'calc(10.5rem + env(safe-area-inset-bottom, 0px))',
-        },
-      }
-    : guideOffset;
+  const toasterOffset = useToasterOffset(wayBackBarVisible);
   const reloadPage = useMemo(
     () => ({
       page: () => `${router.state.location.pathname}${router.state.location.searchStr}`,

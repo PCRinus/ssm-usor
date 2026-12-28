@@ -31,12 +31,15 @@ function RiskZonesNoneButton({ clientId }: { clientId: string }) {
         zoneFailure(cause, 'Nu am putut salva declarația. Verifică conexiunea și încearcă din nou.')
       );
     } finally {
-      setPending(false);
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: getListRiskZonesQueryKey(clientId) }),
-        queryClient.invalidateQueries({ queryKey: getGetDocumentReadinessQueryKey(clientId) }),
-        queryClient.invalidateQueries({ queryKey: getGetClientOverviewQueryKey(clientId) }),
-      ]);
+      try {
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: getListRiskZonesQueryKey(clientId) }),
+          queryClient.invalidateQueries({ queryKey: getGetDocumentReadinessQueryKey(clientId) }),
+          queryClient.invalidateQueries({ queryKey: getGetClientOverviewQueryKey(clientId) }),
+        ]);
+      } finally {
+        setPending(false);
+      }
     }
   }
 
@@ -74,12 +77,15 @@ function FireSubstancesNoneButton({ clientId }: { clientId: string }) {
             : 'Nu am putut salva alegerea. Verifică conexiunea și încearcă din nou.')
       );
     } finally {
-      setPending(false);
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: getListFireSubstancesQueryKey(clientId) }),
-        queryClient.invalidateQueries({ queryKey: getGetDocumentReadinessQueryKey(clientId) }),
-        queryClient.invalidateQueries({ queryKey: getGetClientOverviewQueryKey(clientId) }),
-      ]);
+      try {
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: getListFireSubstancesQueryKey(clientId) }),
+          queryClient.invalidateQueries({ queryKey: getGetDocumentReadinessQueryKey(clientId) }),
+          queryClient.invalidateQueries({ queryKey: getGetClientOverviewQueryKey(clientId) }),
+        ]);
+      } finally {
+        setPending(false);
+      }
     }
   }
 

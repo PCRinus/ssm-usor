@@ -920,8 +920,10 @@ their tab bars read.
   opening the missing-data dialog (`trainingSheetMissingGroups` in `missing-rows.ts`). On an
   archived client (`readOnly`), the warning stays without edit links or buttons. Following a
   direct button or dialog row starts the way back with `to: 'training-sheet'`, the employee and
-  the domain; the save's toast on the edit form then offers "Înapoi la fișă", which opens that
-  training tab. Saving the employee also reloads the sheets' readiness. On the training tab,
+  the domain; `WayBackBar` on the employee's detail and edit pages then offers "Înapoi la Fișa SSM"
+  or "Înapoi la Fișa SU", which opens that training tab (the save toast itself only carries a
+  return action on pages where the bar stays hidden: Settings, `/instructiuni/*`, and client
+  imports). Saving the employee also reloads the sheets' readiness. On the training tab,
   "Înregistrează o instruire" stays in `training-tab-actions` as the single dark primary button
   even when the worker has zero trainings recorded, while the empty state carries a secondary
   button.
@@ -1132,8 +1134,9 @@ their tab bars read.
   the same rows as in the form and the rest of the readiness list none; regenerating the PSI
   themes 3.1 without a generated IPSU names `documents.fire_own_instructions`, a row under
   "Documentația PSI" to the IPSU's section of the PSI tab). Following a row starts
-  the way back with `to: 'document'` and the type key, and the toast of the save offers
-  "Înapoi la document", which opens that document's row, pointed at.
+  the way back with `to: 'document'` and the type key, and `WayBackBar` on destination pages offers
+  "Înapoi la document" (falling back to the save toast's return action where the bar stays hidden:
+  Settings, `/instructiuni/*`, and client imports), which opens that document's row, pointed at.
   The section on show is the `section` search param, set by the contents' links, so the
   browser's back and forward move between sections. Inside `GenerateDocumentsDialog` (and
   `DocumentMissingRows`), `MissingDataList` offers 1-click inline declarations (`Nu există grupuri
@@ -1141,11 +1144,13 @@ sensibile`, `Nu există zone` when there are neither zones nor pending suggestio
 utilizează substanțe`) and a specialist `"Copiază ce lipsește"` button with a selectable text
   fallback on admin-only organization fields. Following a row starts a `way-back` trip tracked by
   `WayBackBar` in `AppShell`, which stays visible on destination pages (excluding Settings and pages
-  with their own sticky action bar such as `/instructiuni/*` and client imports) with a live
-  remaining count, one return button (`"Înapoi la …"`), `"Următoarea dată ›"` chaining, a dismiss
-  button, and a matching bottom offset for Sonner toasts; while the bar is visible, `useSavedToast()`
-  invalidates the trip's readiness and overview and shows a plain confirmation toast without a
-  duplicate return button. `focus` takes `generate` (open the dialog) or a type key of the set, the
+  with their own sticky action bar such as `/instructiuni/*` and client imports), clears the setup
+  guide footprint from `toast-offset.ts`, subscribes to `MutationCache` successes to refresh
+  readiness after saves, deletes or archives, and shows a live remaining count, one return button
+  (`"Înapoi la …"`), `"Următoarea dată ›"` chaining, a dismiss button, and a combined bottom offset
+  for Sonner toasts; while the bar is visible, `useSavedToast()` invalidates the trip's readiness
+  and overview and shows a plain confirmation toast (`wayBackSavedToastId`) dismissed on bar
+  navigation. `focus` takes `generate` (open the dialog) or a type key of the set, the
   way the missing-data rows lead to a field (`missing-data/focus.ts`): once the list has loaded, the
   row of that document (its id is `document-{typeKey}`) is scrolled to the middle of the window and
   pointed at with the

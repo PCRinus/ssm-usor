@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -7,6 +7,12 @@ import type {
   FireInstallationListResponse,
   ImportListResponse,
 } from '@/api/generated/api';
+import {
+  combineToasterOffset,
+  guideDesktopClearance,
+  guidePhoneBarClearance,
+  setGuideFootprint,
+} from '@/features/setup-guide/toast-offset';
 import { installFetchMock, mockApi as mockRoutes } from '@/test/api';
 import { authFixture, makeSession } from '@/test/auth-fixture';
 import { mountApp } from '@/test/mount';
@@ -113,6 +119,33 @@ function mockApi({
       };
       return Response.json({ workplace: workplaces[0] });
     }
+    if (pathname.startsWith(`/clients/${clientId}/workplaces/`) && method === 'DELETE') {
+      currentReadiness = {
+        ...currentReadiness,
+        missing: [],
+        waitingDocuments: [],
+        ready: true,
+      };
+      return new Response(null, { status: 204 });
+    }
+    if (pathname === '/organization/members') {
+      return Response.json({ items: [] });
+    }
+    if (pathname === '/organization/authorizations') {
+      return Response.json({
+        authorizations: {
+          certificateNumber: null,
+          certificateIssuedOn: null,
+          certificateIssuer: null,
+          fireSafetyTechnicianName: null,
+          fireSafetyTechnicianCertificate: null,
+          riskEvaluatorName: null,
+          riskEvaluatorTitle: null,
+          headOfServiceName: null,
+          headOfServiceTitle: null,
+        },
+      });
+    }
     if (pathname === `/clients/${clientId}/responsible-persons`) {
       return Response.json({ items: [] });
     }
@@ -153,6 +186,7 @@ function mockApi({
 
 afterEach(() => {
   endWayBack();
+  setGuideFootprint(null);
   vi.restoreAllMocks();
 });
 
@@ -365,6 +399,106 @@ describe('persistent contextual return bar', () => {
     expect(await screen.findByText('Punctul de lucru a fost salvat.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Înapoi la generare' })).toBeNull();
     const bar = await screen.findByTestId('way-back-bar');
+    await waitFor(() =>
+      expect(within(bar).getByTestId('way-back-remaining').textContent).toBe(
+        'Toate datele sunt completate'
+      )
+    );
+  });
+
+  it('clears the setup guide footprint on desktop and phone and combines toaster offsets', async () => {
+    mockApi();
+    startWayBack({ userId: 'user-one', clientId, to: 'documents' });
+    mountApp(authFixture(makeSession()).client, `/clienti/${clientId}/detalii`);
+
+    const bar = await screen.findByTestId('way-back-bar');
+    expect(bar.getAttribute('data-guide-offset')).toBeNull();
+
+    act(() => setGuideFootprint({ view: 'collapsed', phone: false }));
+    expect(bar.getAttribute('data-guide-offset')).toBe('desktop');
+    expect(bar.style.paddingRight).toBe(`${guideDesktopClearance('collapsed')}px`);
+
+    act(() => setGuideFootprint({ view: 'expanded', phone: false }));
+    expect(bar.style.paddingRight).toBe(`${guideDesktopClearance('expanded')}px`);
+
+    act(() => setGuideFootprint({ view: 'collapsed', phone: true }));
+    expect(bar.getAttribute('data-guide-offset')).toBe('phone');
+    expect(bar.style.bottom).toBe(guidePhoneBarClearance);
+
+    expect(combineToasterOffset(null, true)).toEqual({
+      offset: { bottom: 'calc(5.25rem + env(safe-area-inset-bottom, 0px))' },
+      mobileOffset: { bottom: 'calc(12.25rem + env(safe-area-inset-bottom, 0px))' },
+    });
+    expect(combineToasterOffset({ view: 'expanded', phone: false }, true)).toEqual({
+      offset: {
+        right: guideDesktopClearance('expanded'),
+        bottom: 'calc(5.25rem + env(safe-area-inset-bottom, 0px))',
+      },
+      mobileOffset: { bottom: 'calc(12.25rem + env(safe-area-inset-bottom, 0px))' },
+    });
+    expect(combineToasterOffset({ view: 'collapsed', phone: true }, true)).toEqual({
+      offset: { bottom: 'calc(21.75rem + env(safe-area-inset-bottom, 0px))' },
+      mobileOffset: { bottom: 'calc(21.75rem + env(safe-area-inset-bottom, 0px))' },
+    });
+  });
+
+  it('does not loop onto a second missing row that shares the same focus target', async () => {
+    mockApi({
+      readiness: {
+        ready: false,
+        missing: ['provider.fireSafetyTechnician', 'provider.fireSafetyTechnicianCertificate'],
+        incompleteRiskEvaluations: [],
+        waitingDocuments: [],
+      },
+    });
+    startWayBack({
+      userId: 'user-one',
+      clientId,
+      to: 'fire-safety-documents',
+      currentKey: 'provider.fireSafetyTechnician',
+    });
+    mountApp(authFixture(makeSession()).client, '/organizatie/abilitari');
+
+    const bar = await screen.findByTestId('way-back-bar');
+    await waitFor(() =>
+      expect(within(bar).getByTestId('way-back-remaining').textContent).toBe('2 date rămase')
+    );
+    expect(within(bar).queryByTestId('way-back-next')).toBeNull();
+  });
+
+  it('uses a trip-accurate aria-label and refreshes remaining count after archiving a workplace', async () => {
+    const branchId = '55555555-5555-4555-8555-555555555555';
+    mockApi({
+      readiness: {
+        ready: false,
+        missing: ['fire.workplaces'],
+        incompleteRiskEvaluations: [],
+        waitingDocuments: [],
+      },
+      workplaces: [
+        workplaceListItem({ isRegisteredOffice: true, name: 'Sediu' }),
+        workplaceListItem({ id: branchId, isRegisteredOffice: false, name: 'Depozit Sud' }),
+      ],
+    });
+    startWayBack({ userId: 'user-one', clientId, to: 'client-contract' });
+    mountApp(authFixture(makeSession()).client, `/clienti/${clientId}/detalii`);
+
+    const contractBar = await screen.findByTestId('way-back-bar');
+    expect(contractBar.getAttribute('aria-label')).toBe('Revenire la contract');
+
+    act(() => startWayBack({ userId: 'user-one', clientId, to: 'fire-safety-documents' }));
+    const bar = await screen.findByTestId('way-back-bar');
+    expect(bar.getAttribute('aria-label')).toBe('Revenire la documentație');
+    await waitFor(() =>
+      expect(within(bar).getByTestId('way-back-remaining').textContent).toBe('1 dată rămasă')
+    );
+
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Acțiuni pentru Depozit Sud' }));
+    await user.click(await screen.findByTestId('workplace-archive'));
+    const confirmDialog = await screen.findByRole('dialog');
+    await user.click(within(confirmDialog).getByRole('button', { name: 'Arhivează' }));
+
     await waitFor(() =>
       expect(within(bar).getByTestId('way-back-remaining').textContent).toBe(
         'Toate datele sunt completate'

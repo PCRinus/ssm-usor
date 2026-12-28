@@ -40,6 +40,7 @@ sources:
   - apps/app/src/features/clients/client-form-schema.ts
   - apps/app/src/features/clients/document-details/document-details-schema.ts
   - apps/app/src/features/missing-data/missing-rows.ts
+  - apps/app/src/features/missing-data/way-back-bar.tsx
   - supabase/migrations/20261022100000_legal_representative_employee.sql
 ---
 
@@ -94,4 +95,4 @@ Lista datelor lipsă la generare te aduce direct la câmpul care lipsește pentr
 - adresa sediului, telefonul persoanei de contact, reprezentantul legal și, pentru fișa de solicitare, codul CAEN, la fișa lucrătorului pentru examenul medical;
 - numărul din Registrul Comerțului, adresa sediului și reprezentantul legal cu funcția lui, la [contractul de prestări servicii](/clienti/contract/#datele-cerute-la-generare).
 
-După salvare, apasă **Înapoi la generare** sau **Înapoi la contract** ca să revii de unde ai plecat.
+După salvare, apasă în bara de jos **Înapoi la Documentație SSM**, **Înapoi la Documentație SU** sau **Înapoi la contract**.
