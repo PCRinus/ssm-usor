@@ -218,9 +218,10 @@ function CellForm({
             {failure}
           </Notice>
         )}
-        <DialogFooter className="mt-6 sm:justify-between">
-          {cell.overridden ? (
+        <DialogFooter className="mt-6">
+          {cell.overridden && (
             <Button
+              className="sm:mr-auto"
               type="button"
               variant="bordered"
               data-testid="itm-report-cell-reset"
@@ -236,17 +237,13 @@ function CellForm({
                 'Revino la gol'
               )}
             </Button>
-          ) : (
-            <span />
           )}
-          <div className="flex flex-col-reverse gap-2 sm:flex-row">
-            <Button type="button" variant="ghost" disabled={busy} onClick={onClose}>
-              Renunță
-            </Button>
-            <Button type="submit" data-testid="itm-report-cell-save" disabled={busy}>
-              {busy ? 'Se salvează…' : 'Salvează'}
-            </Button>
-          </div>
+          <Button type="button" variant="ghost" disabled={busy} onClick={onClose}>
+            Renunță
+          </Button>
+          <Button type="submit" data-testid="itm-report-cell-save" disabled={busy}>
+            {busy ? 'Se salvează…' : 'Salvează'}
+          </Button>
         </DialogFooter>
       </form>
     </DialogContent>

@@ -26,7 +26,11 @@ import {
 } from '@/api/generated/api';
 import { useApi } from '@/api/use-api';
 import { replayShow } from '@/app/observability/replay-masking';
-import { FormDialogContent, ResponsiveFormDialog } from '@/components/form-dialog';
+import {
+  FormDialogCancel,
+  FormDialogContent,
+  ResponsiveFormDialog,
+} from '@/components/form-dialog';
 import { Field } from '@/components/form-field';
 import { useRevealErrors } from '@/components/use-reveal-errors';
 import { useSavedToast } from '@/features/missing-data/saved-toast';
@@ -209,7 +213,7 @@ function RiskFactorForm({
   const title = factor ? 'Modifică factorul' : 'Factor nou';
   const addAnotherBox = !factor && (
     <Label
-      className="w-fit font-normal max-sm:order-1 max-sm:py-1.5 sm:mr-2"
+      className="w-fit font-normal max-sm:order-1 max-sm:basis-full max-sm:py-1.5 sm:mr-2"
       title="Formularul se golește după salvare; componenta și grupa rămân."
     >
       <Checkbox
@@ -607,19 +611,12 @@ function RiskFactorForm({
       bodyRef={bodyRef}
       title={title}
       description={context}
+      dirty={form.formState.isDirty}
       saving={busy}
       form={{ ...replayShow, ref: formRef, onSubmit: (event) => void onSubmit(event) }}
       footer={
         <>
-          <Button
-            type="button"
-            variant="ghost"
-            className="mr-auto max-sm:hidden"
-            disabled={busy}
-            onClick={onClose}
-          >
-            Renunță
-          </Button>
+          <FormDialogCancel className="sm:mr-auto" disabled={busy} />
           {addAnotherBox}
           {submit}
         </>

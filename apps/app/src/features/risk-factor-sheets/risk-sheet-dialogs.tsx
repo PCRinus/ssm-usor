@@ -18,7 +18,11 @@ import { Notice } from '@ssm-usor/ui/components/notice';
 import { type FormEvent, useState } from 'react';
 
 import { replayShow } from '@/app/observability/replay-masking';
-import { FormDialogContent, ResponsiveFormDialog } from '@/components/form-dialog';
+import {
+  FormDialogCancel,
+  FormDialogContent,
+  ResponsiveFormDialog,
+} from '@/components/form-dialog';
 import { HelpLink } from '@/components/help-link';
 
 import { RiskSheetField } from './risk-sheet-field';
@@ -93,6 +97,7 @@ function AnswerForm({
   const [saving, setSaving] = useState(false);
   const busy = saving || state.pending !== null;
 
+  const { body, errors: found } = requestOf(saved, edits);
   const merged = mergedAnswers(saved, edits);
   const draft = draftFor(saved, edits);
   const questions = shownQuestions(opened, saved, merged);
@@ -149,7 +154,7 @@ function AnswerForm({
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
     event.stopPropagation();
-    const { body, errors: found } = requestOf(saved, edits);
+
     setErrors(found);
     if (Object.keys(found).length > 0) return;
     if (Object.keys(body).length === 0) {
@@ -186,6 +191,7 @@ function AnswerForm({
           </>
         )
       }
+      dirty={Object.keys(body).length > 0 || Object.keys(found).length > 0}
       saving={busy}
       form={{ ...replayShow, onSubmit: (event) => void onSubmit(event) }}
       error={
@@ -197,9 +203,7 @@ function AnswerForm({
       }
       footer={
         <>
-          <Button type="button" variant="ghost" disabled={busy} onClick={onClose}>
-            Renunță
-          </Button>
+          <FormDialogCancel disabled={busy} />
           <Button type="submit" data-testid="risk-sheet-dialog-save" disabled={busy}>
             {saving ? 'Se salvează…' : 'Salvează'}
           </Button>

@@ -35,7 +35,11 @@ import { apiErrorBody, ApiHttpError } from '@/api/http';
 import { useApi } from '@/api/use-api';
 import { replayMask, replayShow } from '@/app/observability/replay-masking';
 import { DatePicker } from '@/components/date-picker';
-import { FormDialogContent, ResponsiveFormDialog } from '@/components/form-dialog';
+import {
+  FormDialogCancel,
+  FormDialogContent,
+  ResponsiveFormDialog,
+} from '@/components/form-dialog';
 import { Field } from '@/components/form-field';
 import { HelpLink } from '@/components/help-link';
 import { LoadFailed } from '@/components/load-failed';
@@ -388,13 +392,12 @@ function TrainingForm({
       className="sm:max-w-3xl"
       title={training ? 'Modifică instruirea' : 'Înregistrează o instruire'}
       description="Fiecare participant primește instruirea în fișa lui individuală."
+      dirty={form.formState.isDirty}
       saving={busy}
       form={{ ref: formRef, onSubmit: (event) => void onSubmit(event) }}
       footer={
         <>
-          <Button type="button" variant="ghost" disabled={busy} onClick={onClose}>
-            Renunță
-          </Button>
+          <FormDialogCancel disabled={busy} />
           <Button type="submit" data-testid="training-save" disabled={busy}>
             {busy ? 'Se salvează…' : training ? 'Salvează' : 'Înregistrează'}
           </Button>

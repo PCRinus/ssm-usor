@@ -46,15 +46,20 @@ export function LeaveSigningDialog({ signing }: { signing: boolean }) {
             )}
           </DialogDescription>
         </DialogHeader>
-        <DialogFooter className="flex-col sm:flex-row-reverse sm:justify-start">
-          <Button data-replay-copy data-testid="signing-leave-stay" className="h-12" onClick={stay}>
+        <DialogFooter className="flex-col flex-nowrap sm:flex-row-reverse sm:justify-start">
+          <Button
+            data-replay-copy
+            data-testid="signing-leave-stay"
+            className="min-h-12"
+            onClick={stay}
+          >
             <Trans>Rămân aici</Trans>
           </Button>
           <Button
             data-replay-copy
             data-testid="signing-leave-go"
             variant="bordered"
-            className="h-12"
+            className="min-h-12"
             onClick={() => blocker.proceed?.()}
           >
             <Trans>Plec</Trans>

@@ -347,16 +347,15 @@ function FilterSheet<Key extends string>({
     onClose();
   };
   const footer = (
-    <DrawerFooter className="flex bg-card">
+    <DrawerFooter className="bg-card">
       <Button
         variant="outline"
-        size="lg"
         data-testid={`${testId}-clear`}
         onClick={() => setDraft(noFilters<Key>())}
       >
         Șterge filtrele
       </Button>
-      <Button size="lg" className="flex-1" data-testid={`${testId}-apply`} onClick={apply}>
+      <Button data-testid={`${testId}-apply`} onClick={apply}>
         <span aria-live="polite">{applyLabel(pending)}</span>
       </Button>
     </DrawerFooter>

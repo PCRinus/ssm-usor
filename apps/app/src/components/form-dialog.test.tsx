@@ -7,7 +7,12 @@ import { useEffect, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { useCloseGuard, useHoldOpen } from './close-guard';
-import { FormDialog, FormDialogContent, ResponsiveFormDialog } from './form-dialog';
+import {
+  FormDialog,
+  FormDialogCancel,
+  FormDialogContent,
+  ResponsiveFormDialog,
+} from './form-dialog';
 
 function SaveForm({ save }: { save: () => Promise<void> }) {
   const [busy, setBusy] = useState(false);
@@ -236,6 +241,75 @@ describe.each([
   { phone: false, kind: 'dialog' },
   { phone: true, kind: 'drawer' },
 ])('ResponsiveFormDialog as a $kind', ({ phone, kind }) => {
+  it.each(['Escape', 'Închide', 'Renunță', 'backdrop'])(
+    'confirms a dirty dismissal via %s and keeps the draft on cancel',
+    async (action) => {
+      setPhoneScreen(phone);
+      const user = userEvent.setup();
+      const onClose = vi.fn();
+      function Editor() {
+        const [name, setName] = useState('');
+        return (
+          <ResponsiveFormDialog open onClose={onClose}>
+            <FormDialogContent title="Zonă nouă" dirty={name !== ''} footer={<FormDialogCancel />}>
+              <input
+                aria-label="Denumire"
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+              />
+            </FormDialogContent>
+          </ResponsiveFormDialog>
+        );
+      }
+      render(<Editor />);
+      await user.type(await screen.findByRole('textbox'), 'Atelier');
+      const dialog = screen.getByRole('dialog');
+      if (action === 'Escape') await user.keyboard('{Escape}');
+      else if (action === 'backdrop')
+        await user.click(document.querySelector(`[data-slot="${kind}-overlay"]`)!);
+      else await user.click(screen.getByRole('button', { name: action }));
+      await user.click(await screen.findByRole('button', { name: 'Rămâi' }));
+      await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true));
+      expect(screen.getByDisplayValue('Atelier')).toBeTruthy();
+      expect(onClose).not.toHaveBeenCalled();
+      await user.click(screen.getByRole('button', { name: 'Renunță' }));
+      await user.click(await screen.findByRole('button', { name: 'Închide fără salvare' }));
+      expect(onClose).toHaveBeenCalledOnce();
+    }
+  );
+
+  it('lets a successful submit close a dirty form directly', async () => {
+    setPhoneScreen(phone);
+    const user = userEvent.setup();
+    function Editor() {
+      const [open, setOpen] = useState(true);
+      const close = () => setOpen(false);
+      return (
+        <ResponsiveFormDialog open={open} onClose={close}>
+          {open && (
+            <FormDialogContent
+              title="Zonă nouă"
+              dirty
+              form={{
+                onSubmit: (event) => {
+                  event.preventDefault();
+                  close();
+                },
+              }}
+              footer={<Button type="submit">Salvează</Button>}
+            >
+              <input defaultValue="Atelier" />
+            </FormDialogContent>
+          )}
+        </ResponsiveFormDialog>
+      );
+    }
+    render(<Editor />);
+    await user.click(await screen.findByRole('button', { name: 'Salvează' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(screen.queryByTestId('discard-changes-dialog')).toBeNull();
+  });
+
   it('keeps the title and actions outside the scrolling body and guards dismissal during a save', async () => {
     setPhoneScreen(phone);
     const onClose = vi.fn();
@@ -244,6 +318,7 @@ describe.each([
         <FormDialogContent
           title="Zonă nouă"
           description="Atelier"
+          dirty={saving}
           saving={saving}
           className="sm:max-w-3xl"
           footer={<Button>Adaugă zona</Button>}
@@ -274,6 +349,7 @@ describe.each([
     else expect(close).toBeNull();
     expect(onClose).not.toHaveBeenCalled();
 
+    expect(screen.queryByTestId('discard-changes-dialog')).toBeNull();
     rerender(view(false));
     await user.click(screen.getByRole('button', { name: 'Închide' }));
     expect(onClose).toHaveBeenCalledOnce();

@@ -968,6 +968,7 @@ describe("a client's trainings held", () => {
     );
     expect(await within(dialog).findByTestId('training-error')).toBeTruthy();
     await user.keyboard('{Escape}');
+    await user.click(await screen.findByRole('button', { name: 'Închide fără salvare' }));
     await waitFor(() => expect(screen.queryByTestId('training-dialog')).toBeNull());
   });
 

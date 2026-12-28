@@ -3,14 +3,14 @@ import { createContext, type RefObject, use, useCallback, useLayoutEffect, useRe
 export const SavingContext = createContext<RefObject<boolean> | null>(null);
 
 // Closing while a save runs would unmount the form, and with it the failure message it shows.
-export function useCloseGuard(onClose: () => void) {
+export function useCloseGuard(onClose: (details?: { cancel: () => void }) => void) {
   const savingRef = useRef(false);
   const onOpenChange = useCallback(
     (next: boolean, details?: { cancel: () => void }) => {
       if (next) return;
       // A drawer swiped shut stays shut on screen unless the change itself is cancelled.
       if (savingRef.current) details?.cancel();
-      else onClose();
+      else onClose(details);
     },
     [onClose]
   );

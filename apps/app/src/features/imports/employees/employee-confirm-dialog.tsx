@@ -428,6 +428,7 @@ export function EmployeeConfirmDialog({
             Înapoi la verificare
           </Button>
           <Button
+            className="h-auto whitespace-normal max-sm:min-w-full max-sm:leading-tight"
             data-testid="employee-confirm-submit"
             disabled={sending || writtenCount === 0}
             onClick={() => void confirm()}

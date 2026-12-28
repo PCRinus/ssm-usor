@@ -356,8 +356,8 @@ function UnplacedContent({
           </fieldset>
         </div>
       </div>
-      <DialogFooter className="flex-wrap sm:justify-between">
-        <span className="flex gap-2">
+      <DialogFooter>
+        <span className="flex min-w-0 flex-wrap gap-2 max-sm:basis-full max-sm:[&>button]:h-11 max-sm:[&>button]:flex-1 sm:mr-auto">
           <Button
             type="button"
             variant="outline"
@@ -371,11 +371,12 @@ function UnplacedContent({
             type="button"
             variant="outline"
             size="sm"
+            className="min-w-0"
             disabled={index >= pages.length - 1}
             onClick={() => onIndex(index + 1)}
           >
             {index < pages.length - 1 ? (
-              <span>
+              <span className="truncate">
                 Următoarea: <Masked>{pageFileName(pages[index + 1]!)}</Masked>
               </span>
             ) : (
@@ -383,22 +384,20 @@ function UnplacedContent({
             )}
           </Button>
         </span>
-        <span className="flex gap-2">
-          <Button type="button" variant="outline" onClick={() => onIndex(null)}>
-            Renunță
-          </Button>
-          <Button
-            type="button"
-            data-testid="employee-unplaced-save"
-            disabled={choice === 'person' && !personId}
-            onClick={() => {
-              onSave(page.id, choice === 'person' ? personId : null);
-              onIndex(index < pages.length - 1 ? index + 1 : null);
-            }}
-          >
-            Salvează
-          </Button>
-        </span>
+        <Button type="button" variant="ghost" onClick={() => onIndex(null)}>
+          Renunță
+        </Button>
+        <Button
+          type="button"
+          data-testid="employee-unplaced-save"
+          disabled={choice === 'person' && !personId}
+          onClick={() => {
+            onSave(page.id, choice === 'person' ? personId : null);
+            onIndex(index < pages.length - 1 ? index + 1 : null);
+          }}
+        >
+          Salvează
+        </Button>
       </DialogFooter>
     </DialogContent>
   );

@@ -37,7 +37,11 @@ import { apiErrorReason, ApiHttpError } from '@/api/http';
 import { useApi } from '@/api/use-api';
 import { openedHere } from '@/app/opener';
 import { EmptyState } from '@/components/empty-state';
-import { FormDialogContent, ResponsiveFormDialog } from '@/components/form-dialog';
+import {
+  FormDialogCancel,
+  FormDialogContent,
+  ResponsiveFormDialog,
+} from '@/components/form-dialog';
 import { Field } from '@/components/form-field';
 import { LoadFailed } from '@/components/load-failed';
 import { SectionCard } from '@/components/section-card';
@@ -421,6 +425,7 @@ function PickInstructionsDialog({
         className="sm:max-w-xl"
         title={words.pickTitle(position.name)}
         description={words.pickDescription}
+        dirty={changed}
         saving={apply.isPending}
         toolbar={
           <div className="grid gap-4">
@@ -453,9 +458,7 @@ function PickInstructionsDialog({
         }
         footer={
           <>
-            <Button variant="ghost" disabled={apply.isPending} onClick={close}>
-              Renunță
-            </Button>
+            <FormDialogCancel disabled={apply.isPending} />
             <Button
               data-testid={testId('pick-save')}
               disabled={apply.isPending || modules.isPending}

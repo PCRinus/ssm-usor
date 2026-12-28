@@ -8,7 +8,11 @@ import {
   useListEvaluationProfileChoices,
 } from '@/api/generated/api';
 import { useApi } from '@/api/use-api';
-import { FormDialogContent, ResponsiveFormDialog } from '@/components/form-dialog';
+import {
+  FormDialogCancel,
+  FormDialogContent,
+  ResponsiveFormDialog,
+} from '@/components/form-dialog';
 import { useSavedToast } from '@/features/missing-data/saved-toast';
 import { evaluationFailure } from '@/features/risk-evaluations/evaluation-failure';
 import {
@@ -100,6 +104,7 @@ export function ApplyProfileDialog({
             Ajustează apoi clasele la acest client.
           </>
         }
+        dirty={selected !== ''}
         saving={apply.isPending}
         error={
           error && (
@@ -110,9 +115,7 @@ export function ApplyProfileDialog({
         }
         footer={
           <>
-            <Button type="button" variant="ghost" disabled={apply.isPending} onClick={close}>
-              Renunță
-            </Button>
+            <FormDialogCancel disabled={apply.isPending} />
             <Button
               type="button"
               data-testid="apply-profile-confirm"

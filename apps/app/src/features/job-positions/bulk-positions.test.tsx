@@ -150,6 +150,7 @@ describe('the posts chosen together', () => {
     const [first] = await dialog.findAllByTestId('bulk-instructions-pick-option');
     await user.click(first!);
     await user.click(dialog.getByRole('button', { name: 'Renunță' }));
+    await user.click(await screen.findByRole('button', { name: 'Închide fără salvare' }));
     await waitFor(() => expect(screen.queryByTestId('bulk-instructions-dialog')).toBeNull());
 
     dialog = await open();

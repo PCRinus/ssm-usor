@@ -8,6 +8,7 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogTitle,
 } from '@ssm-usor/ui/components/dialog';
 import { Notice } from '@ssm-usor/ui/components/notice';
@@ -146,9 +147,13 @@ function BodyEditContent({
           }}
         />
       </div>
-      <div className="flex flex-wrap items-center gap-2 border-t px-5 py-3">
+      <DialogFooter className="items-center border-t px-5 py-3 sm:flex-wrap">
         {error && (
-          <Notice variant="destructive" className="basis-full" data-testid="library-body-error">
+          <Notice
+            variant="destructive"
+            className="basis-full max-sm:order-1"
+            data-testid="library-body-error"
+          >
             {error}
           </Notice>
         )}
@@ -168,7 +173,7 @@ function BodyEditContent({
         <Button data-testid="library-body-save" onClick={save}>
           Păstrează textul
         </Button>
-      </div>
+      </DialogFooter>
       <PasteTextDialog
         open={pasting}
         title={request.title}
