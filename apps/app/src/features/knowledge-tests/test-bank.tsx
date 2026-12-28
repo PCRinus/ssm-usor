@@ -142,13 +142,11 @@ export function TestBank({ domain, test }: { domain: TrainingDomain; test: Knowl
       </ol>
       <QuestionDialog
         editing={editing}
-        onClose={() => setEditing(null)}
-        onCloseAutoFocus={(event) => {
+        onClose={() => {
+          setEditing(null);
           const target = returnFocus.current;
           returnFocus.current = null;
-          if (!target?.isConnected) return;
-          event.preventDefault();
-          target.focus({ preventScroll: true });
+          if (target) requestAnimationFrame(() => target.focus({ preventScroll: true }));
         }}
       />
       <QuestionPreviewDialog

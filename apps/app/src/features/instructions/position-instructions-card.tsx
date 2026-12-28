@@ -1,14 +1,6 @@
 import type { InstructionDomain } from '@ssm-usor/contracts';
 import { Badge } from '@ssm-usor/ui/components/badge';
 import { Button } from '@ssm-usor/ui/components/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@ssm-usor/ui/components/dialog';
 import { NativeSelect, NativeSelectOption } from '@ssm-usor/ui/components/native-select';
 import { Notice } from '@ssm-usor/ui/components/notice';
 import { Skeleton } from '@ssm-usor/ui/components/skeleton';
@@ -321,14 +313,17 @@ export function PositionInstructionsCard({
         onClose={() => setPicking(false)}
         onApplied={refresh}
       />
-      <CopyInstructionsDialog
-        domain={domain}
-        clientId={clientId}
-        position={position}
-        open={copying}
-        onClose={() => setCopying(false)}
-        onCopied={refresh}
-      />
+      <ResponsiveFormDialog open={copying} onClose={() => setCopying(false)}>
+        {copying && (
+          <CopyInstructionsForm
+            domain={domain}
+            clientId={clientId}
+            position={position}
+            onClose={() => setCopying(false)}
+            onCopied={refresh}
+          />
+        )}
+      </ResponsiveFormDialog>
     </SectionCard>
   );
 }
@@ -404,10 +399,10 @@ function PickInstructionsDialog({
     }
   }
 
-  if (starting) {
-    return (
+  return (
+    <>
       <InstructionStartDialog
-        open
+        open={starting}
         initial={{ domain }}
         unsavedSelection={changed}
         onClose={() => setStarting(false)}
@@ -415,90 +410,85 @@ function PickInstructionsDialog({
           void navigate({ to: '/instructiuni/nou', search: values, state: openedHere });
         }}
       />
-    );
-  }
-
-  return (
-    <ResponsiveFormDialog open={open} onClose={close}>
-      <FormDialogContent
-        data-testid={testId('pick-dialog')}
-        className="sm:max-w-xl"
-        title={words.pickTitle(position.name)}
-        description={words.pickDescription}
-        dirty={changed}
-        saving={apply.isPending}
-        toolbar={
-          <div className="grid gap-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span role="status" className="text-sm text-muted-foreground">
-                {moduleCountLabel(selected.size)} {selected.size <= 1 ? 'aleasă' : 'alese'}
-              </span>
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                disabled={apply.isPending}
-                onClick={() => setStarting(true)}
-              >
-                <PenLine aria-hidden="true" />
-                Scrie o instrucțiune
-              </Button>
+      <ResponsiveFormDialog open={open && !starting} onClose={close}>
+        <FormDialogContent
+          data-testid={testId('pick-dialog')}
+          className="sm:max-w-xl"
+          title={words.pickTitle(position.name)}
+          description={words.pickDescription}
+          dirty={changed}
+          saving={apply.isPending}
+          toolbar={
+            <div className="grid gap-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span role="status" className="text-sm text-muted-foreground">
+                  {moduleCountLabel(selected.size)} {selected.size <= 1 ? 'aleasă' : 'alese'}
+                </span>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  disabled={apply.isPending}
+                  onClick={() => setStarting(true)}
+                >
+                  <PenLine aria-hidden="true" />
+                  Scrie o instrucțiune
+                </Button>
+              </div>
+              {Boolean(modules.data?.items.length) && (
+                <ModuleSearch testId={testId} value={query} onChange={setQuery} />
+              )}
             </div>
-            {Boolean(modules.data?.items.length) && (
-              <ModuleSearch testId={testId} value={query} onChange={setQuery} />
-            )}
-          </div>
-        }
-        error={
-          error && (
-            <Notice variant="destructive" data-testid={testId('pick-error')}>
-              {error}
-            </Notice>
-          )
-        }
-        footer={
-          <>
-            <FormDialogCancel disabled={apply.isPending} />
-            <Button
-              data-testid={testId('pick-save')}
-              disabled={apply.isPending || modules.isPending}
-              onClick={() => void save()}
-            >
-              {apply.isPending ? 'Se salvează…' : 'Salvează'}
-            </Button>
-          </>
-        }
-      >
-        <ModuleChecklist
-          modules={modules}
-          query={query}
-          selected={selected}
-          disabled={apply.isPending}
-          testId={testId}
-          empty={
-            <Notice variant="info" data-testid={testId('pick-empty')}>
-              {words.libraryEmpty}
-            </Notice>
           }
-          onToggle={toggle}
-        />
-      </FormDialogContent>
-    </ResponsiveFormDialog>
+          error={
+            error && (
+              <Notice variant="destructive" data-testid={testId('pick-error')}>
+                {error}
+              </Notice>
+            )
+          }
+          footer={
+            <>
+              <FormDialogCancel disabled={apply.isPending} />
+              <Button
+                data-testid={testId('pick-save')}
+                disabled={apply.isPending || modules.isPending}
+                onClick={() => void save()}
+              >
+                {apply.isPending ? 'Se salvează…' : 'Salvează'}
+              </Button>
+            </>
+          }
+        >
+          <ModuleChecklist
+            modules={modules}
+            query={query}
+            selected={selected}
+            disabled={apply.isPending}
+            testId={testId}
+            empty={
+              <Notice variant="info" data-testid={testId('pick-empty')}>
+                {words.libraryEmpty}
+              </Notice>
+            }
+            onToggle={toggle}
+          />
+        </FormDialogContent>
+      </ResponsiveFormDialog>
+    </>
   );
 }
 
-function CopyInstructionsDialog({
+function CopyInstructionsForm({
   domain,
   clientId,
   position,
-  open,
   onClose,
   onCopied,
 }: {
   domain: InstructionDomain;
   clientId: string;
   position: JobPosition;
-  open: boolean;
   onClose: () => void;
   onCopied: () => Promise<unknown>;
 }) {
@@ -508,9 +498,12 @@ function CopyInstructionsDialog({
   const testId = (suffix: string) => `${words.testId}-${suffix}`;
   const positions = useListJobPositions(clientId, {
     request,
-    query: { queryKey: key(getListJobPositionsQueryKey(clientId)), enabled: open },
+    query: { queryKey: key(getListJobPositionsQueryKey(clientId)) },
   });
-  const copy = useCopyPositionInstructions({ request });
+  const copy = useCopyPositionInstructions({
+    request,
+    mutation: { onSuccess: onCopied },
+  });
   const [source, setSource] = useState('');
   const [error, setError] = useState<string | null>(null);
   const sources = (positions.data?.items ?? []).filter(
@@ -525,7 +518,6 @@ function CopyInstructionsDialog({
         jobPositionId: position.id,
         data: { domain, fromJobPositionId: source },
       });
-      await onCopied();
       savedToast(`Postul aplică acum ${moduleCountLabel(result.items.length).toLowerCase()}.`);
       onClose();
     } catch (cause) {
@@ -539,41 +531,17 @@ function CopyInstructionsDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={(isOpen) => !isOpen && !copy.isPending && onClose()}>
-      <DialogContent data-testid={testId('copy-dialog')} className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>{words.copyTitle}</DialogTitle>
-          <DialogDescription>{words.copyDescription}</DialogDescription>
-        </DialogHeader>
-        <div className="mt-4 grid gap-4">
-          {error && <Notice variant="destructive">{error}</Notice>}
-          {positions.isSuccess && sources.length === 0 ? (
-            <Notice variant="info" data-testid={testId('copy-empty')}>
-              {words.copyEmpty}
-            </Notice>
-          ) : (
-            <Field id={testId('copy-source')} label="Postul de la care copiezi" mark="required">
-              <NativeSelect
-                id={testId('copy-source')}
-                data-testid={testId('copy-source')}
-                value={source}
-                disabled={copy.isPending || positions.isPending}
-                onChange={(event) => setSource(event.target.value)}
-              >
-                <NativeSelectOption value="">Alege un post…</NativeSelectOption>
-                {sources.map((candidate) => (
-                  <NativeSelectOption key={candidate.id} value={candidate.id}>
-                    {`${candidate.name} (${moduleCountLabel(instructionCountOf(candidate, domain)).toLowerCase()})`}
-                  </NativeSelectOption>
-                ))}
-              </NativeSelect>
-            </Field>
-          )}
-        </div>
-        <DialogFooter className="mt-4">
-          <Button variant="ghost" disabled={copy.isPending} onClick={onClose}>
-            Renunță
-          </Button>
+    <FormDialogContent
+      data-testid={testId('copy-dialog')}
+      className="sm:max-w-md"
+      title={words.copyTitle}
+      description={words.copyDescription}
+      saving={copy.isPending}
+      dirty={source !== ''}
+      error={error && <Notice variant="destructive">{error}</Notice>}
+      footer={
+        <>
+          <FormDialogCancel disabled={copy.isPending} />
           <Button
             data-testid={testId('copy-confirm')}
             disabled={!source || copy.isPending}
@@ -581,8 +549,33 @@ function CopyInstructionsDialog({
           >
             {copy.isPending ? 'Se copiază…' : 'Copiază'}
           </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </>
+      }
+    >
+      <div className="grid gap-4">
+        {positions.isSuccess && sources.length === 0 ? (
+          <Notice variant="info" data-testid={testId('copy-empty')}>
+            {words.copyEmpty}
+          </Notice>
+        ) : (
+          <Field id={testId('copy-source')} label="Postul de la care copiezi" mark="required">
+            <NativeSelect
+              id={testId('copy-source')}
+              data-testid={testId('copy-source')}
+              value={source}
+              disabled={copy.isPending || positions.isPending}
+              onChange={(event) => setSource(event.target.value)}
+            >
+              <NativeSelectOption value="">Alege un post…</NativeSelectOption>
+              {sources.map((candidate) => (
+                <NativeSelectOption key={candidate.id} value={candidate.id}>
+                  {`${candidate.name} (${moduleCountLabel(instructionCountOf(candidate, domain)).toLowerCase()})`}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+          </Field>
+        )}
+      </div>
+    </FormDialogContent>
   );
 }

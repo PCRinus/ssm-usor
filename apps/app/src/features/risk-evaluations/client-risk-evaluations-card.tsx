@@ -1,13 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { SensitiveGroupsState } from '@ssm-usor/contracts';
 import { Button } from '@ssm-usor/ui/components/button';
-import {
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@ssm-usor/ui/components/dialog';
 import { Input } from '@ssm-usor/ui/components/input';
 import { Notice } from '@ssm-usor/ui/components/notice';
 import { Skeleton } from '@ssm-usor/ui/components/skeleton';
@@ -19,8 +12,11 @@ import { z } from 'zod';
 import { getListRiskEvaluationsQueryKey, useListRiskEvaluations } from '@/api/generated/api';
 import { useApi } from '@/api/use-api';
 import { replayShow } from '@/app/observability/replay-masking';
-import { useHoldOpen } from '@/components/close-guard';
-import { FormDialog } from '@/components/form-dialog';
+import {
+  FormDialogCancel,
+  FormDialogContent,
+  ResponsiveFormDialog,
+} from '@/components/form-dialog';
 import { Field } from '@/components/form-field';
 import { LoadFailed } from '@/components/load-failed';
 import { SectionCard } from '@/components/section-card';
@@ -277,15 +273,14 @@ function AddEvaluationDialog({
   onClose: () => void;
 }) {
   return (
-    <FormDialog open={open} onClose={onClose}>
-      {open && <AddEvaluationForm clientId={clientId} onClose={onClose} />}
-    </FormDialog>
+    <ResponsiveFormDialog open={open} onClose={onClose}>
+      {open && <AddEvaluationForm clientId={clientId} />}
+    </ResponsiveFormDialog>
   );
 }
 
-function AddEvaluationForm({ clientId, onClose }: { clientId: string; onClose: () => void }) {
+function AddEvaluationForm({ clientId }: { clientId: string }) {
   const { start, pending, failure } = useStartEvaluation(clientId);
-  useHoldOpen(pending);
   const form = useForm<z.infer<typeof nameFormSchema>>({
     resolver: zodResolver(nameFormSchema),
     defaultValues: { name: '' },
@@ -300,61 +295,53 @@ function AddEvaluationForm({ clientId, onClose }: { clientId: string; onClose: (
     errors.name ?? (failure?.nameTaken ? { type: 'server', message: failure.message } : undefined);
 
   return (
-    <DialogContent
+    <FormDialogContent
       data-testid="client-risk-evaluation-dialog"
       className="sm:max-w-md"
-      showCloseButton={!pending}
-    >
-      <form
-        {...replayShow}
-        ref={formRef}
-        onSubmit={(event) => void onSubmit(event)}
-        aria-busy={pending}
-        noValidate
-      >
-        <DialogHeader>
-          <DialogTitle>Adaugă o fișă de evaluare a riscurilor</DialogTitle>
-          <DialogDescription>
-            Pentru persoane expuse care nu ocupă un post al clientului. Grupurile sensibile au fișa
-            lor.
-          </DialogDescription>
-        </DialogHeader>
-        <div className="mt-5 grid gap-4">
-          <Field
-            id="client-risk-evaluation-name"
-            label="Denumire"
-            mark="required"
-            hint="„Vizitatori”, „Personalul firmelor de curățenie”."
-            error={nameError}
-          >
-            <Input
-              id="client-risk-evaluation-name"
-              data-testid="client-risk-evaluation-name"
-              autoComplete="off"
-              maxLength={160}
-              disabled={pending}
-              aria-invalid={Boolean(nameError)}
-              aria-describedby={
-                nameError ? 'client-risk-evaluation-name-error' : 'client-risk-evaluation-name-hint'
-              }
-              {...form.register('name')}
-            />
-          </Field>
-          {failure && !failure.nameTaken && (
-            <Notice variant="destructive" data-testid="client-risk-evaluation-dialog-error">
-              {failure.message}
-            </Notice>
-          )}
-        </div>
-        <DialogFooter className="mt-6">
-          <Button type="button" variant="ghost" disabled={pending} onClick={onClose}>
-            Renunță
-          </Button>
+      title="Adaugă o fișă de evaluare a riscurilor"
+      description="Pentru persoane expuse care nu ocupă un post al clientului. Grupurile sensibile au fișa lor."
+      form={{ ...replayShow, ref: formRef, onSubmit: (event) => void onSubmit(event) }}
+      saving={pending}
+      dirty={form.formState.isDirty}
+      error={
+        failure &&
+        !failure.nameTaken && (
+          <Notice variant="destructive" data-testid="client-risk-evaluation-dialog-error">
+            {failure.message}
+          </Notice>
+        )
+      }
+      footer={
+        <>
+          <FormDialogCancel disabled={pending} />
           <Button type="submit" data-testid="client-risk-evaluation-save" disabled={pending}>
             {pending ? 'Se adaugă…' : 'Adaugă și deschide'}
           </Button>
-        </DialogFooter>
-      </form>
-    </DialogContent>
+        </>
+      }
+    >
+      <div className="grid gap-4">
+        <Field
+          id="client-risk-evaluation-name"
+          label="Denumire"
+          mark="required"
+          hint="„Vizitatori”, „Personalul firmelor de curățenie”."
+          error={nameError}
+        >
+          <Input
+            id="client-risk-evaluation-name"
+            data-testid="client-risk-evaluation-name"
+            autoComplete="off"
+            maxLength={160}
+            disabled={pending}
+            aria-invalid={Boolean(nameError)}
+            aria-describedby={
+              nameError ? 'client-risk-evaluation-name-error' : 'client-risk-evaluation-name-hint'
+            }
+            {...form.register('name')}
+          />
+        </Field>
+      </div>
+    </FormDialogContent>
   );
 }

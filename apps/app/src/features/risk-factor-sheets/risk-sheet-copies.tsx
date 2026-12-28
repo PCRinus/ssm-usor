@@ -12,13 +12,6 @@ import {
 } from '@ssm-usor/contracts';
 import { Button } from '@ssm-usor/ui/components/button';
 import { Checkbox } from '@ssm-usor/ui/components/checkbox';
-import {
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@ssm-usor/ui/components/dialog';
 import { Input } from '@ssm-usor/ui/components/input';
 import { Label } from '@ssm-usor/ui/components/label';
 import { Notice } from '@ssm-usor/ui/components/notice';
@@ -41,8 +34,11 @@ import { apiErrorBody, apiErrorReason } from '@/api/http';
 import { useApi } from '@/api/use-api';
 import { replayMask, replayShow } from '@/app/observability/replay-masking';
 import { openedHere } from '@/app/opener';
-import { useHoldOpen } from '@/components/close-guard';
-import { FormDialog } from '@/components/form-dialog';
+import {
+  FormDialogCancel,
+  FormDialogContent,
+  ResponsiveFormDialog,
+} from '@/components/form-dialog';
 import { Field } from '@/components/form-field';
 import { HelpLink } from '@/components/help-link';
 import { LoadFailed } from '@/components/load-failed';
@@ -400,7 +396,7 @@ export function EmployeeRiskSheetCopyCard({
       ) : (
         !readOnly && action
       )}
-      <FormDialog open={open} onClose={() => setOpen(false)}>
+      <ResponsiveFormDialog open={open} onClose={() => setOpen(false)}>
         {open && data && (
           <EmployeeCopyForm
             clientId={clientId}
@@ -413,7 +409,7 @@ export function EmployeeRiskSheetCopyCard({
             onClose={() => setOpen(false)}
           />
         )}
-      </FormDialog>
+      </ResponsiveFormDialog>
     </section>
   );
 }
@@ -447,7 +443,6 @@ function EmployeeCopyForm({
   const [commuteError, setCommuteError] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  useHoldOpen(busy);
   const withExamRequest = includesExamRequest({ exam, withRequest });
   const requestBlocked = withExamRequest && requestReasons.length > 0;
 
@@ -534,76 +529,25 @@ function EmployeeCopyForm({
   }
 
   return (
-    <DialogContent showCloseButton={!busy} data-testid="employee-risk-sheet-copy-dialog">
-      <form {...replayShow} onSubmit={(event) => void onSubmit(event)} aria-busy={busy} noValidate>
-        <DialogHeader>
-          <DialogTitle>Fișa pentru medicina muncii</DialogTitle>
-          <DialogDescription>
-            Fișa postului lucrătorului, cu datele lui, pentru examenul la medicul de medicina
-            muncii.
-          </DialogDescription>
-        </DialogHeader>
-        <div className="mt-5 grid gap-5">
-          {failure && (
-            <Notice variant="destructive" data-testid="employee-risk-sheet-copy-error">
-              {failure}
-            </Notice>
-          )}
-          {ionizing && (
-            <Notice variant="info" data-testid="employee-risk-sheet-copy-ionizing">
-              Postul lucrătorului are radiații ionizante: {ionizingNote}
-            </Notice>
-          )}
-          <ExamChoice value={exam} disabled={busy} onPick={setExam} />
-          {asksCnp && (
-            <Field
-              id="risk-sheet-copy-cnp"
-              label="CNP"
-              mark="required"
-              hint="Se salvează și în datele lucrătorului."
-              error={cnpError ? { type: 'validate', message: cnpError } : undefined}
-            >
-              <Input
-                id="risk-sheet-copy-cnp"
-                data-testid="risk-sheet-copy-cnp"
-                inputMode="numeric"
-                autoComplete="off"
-                maxLength={20}
-                value={cnp}
-                disabled={busy}
-                aria-invalid={Boolean(cnpError)}
-                aria-describedby={
-                  cnpError ? 'risk-sheet-copy-cnp-error' : 'risk-sheet-copy-cnp-hint'
-                }
-                onChange={(event) => setCnp(event.target.value)}
-                {...replayMask}
-              />
-            </Field>
-          )}
-          {asksCommute && (
-            <CommuteChoice
-              commutes={commutes}
-              minutes={minutes}
-              error={commuteError}
-              disabled={busy}
-              onCommutes={setCommutes}
-              onMinutes={setMinutes}
-            />
-          )}
-          <RequestChoice
-            exam={exam}
-            checked={withRequest}
-            disabled={busy}
-            onChange={setWithRequest}
-          />
-          {requestBlocked && (
-            <RequestBlocked clientId={clientId} reasons={requestReasons} readOnly={readOnly} />
-          )}
-        </div>
-        <DialogFooter className="mt-6">
-          <Button type="button" variant="outline" disabled={busy} onClick={onClose}>
-            Renunță
-          </Button>
+    <FormDialogContent
+      data-testid="employee-risk-sheet-copy-dialog"
+      title="Fișa pentru medicina muncii"
+      description="Fișa postului lucrătorului, cu datele lui, pentru examenul la medicul de medicina muncii."
+      form={{ ...replayShow, onSubmit: (event) => void onSubmit(event) }}
+      saving={busy}
+      dirty={
+        exam !== 'periodic' || withRequest || cnp !== '' || commutes !== null || minutes !== ''
+      }
+      error={
+        failure && (
+          <Notice variant="destructive" data-testid="employee-risk-sheet-copy-error">
+            {failure}
+          </Notice>
+        )
+      }
+      footer={
+        <>
+          <FormDialogCancel disabled={busy} />
           <Button
             type="submit"
             data-testid="employee-risk-sheet-copy-download"
@@ -612,9 +556,60 @@ function EmployeeCopyForm({
             {busy && <LoaderCircle aria-hidden="true" className="animate-spin" />}
             Descarcă
           </Button>
-        </DialogFooter>
-      </form>
-    </DialogContent>
+        </>
+      }
+    >
+      <div className="grid gap-5">
+        {ionizing && (
+          <Notice variant="info" data-testid="employee-risk-sheet-copy-ionizing">
+            Postul lucrătorului are radiații ionizante: {ionizingNote}
+          </Notice>
+        )}
+        <ExamChoice value={exam} disabled={busy} onPick={setExam} />
+        {asksCnp && (
+          <Field
+            id="risk-sheet-copy-cnp"
+            label="CNP"
+            mark="required"
+            hint="Se salvează și în datele lucrătorului."
+            error={cnpError ? { type: 'validate', message: cnpError } : undefined}
+          >
+            <Input
+              id="risk-sheet-copy-cnp"
+              data-testid="risk-sheet-copy-cnp"
+              inputMode="numeric"
+              autoComplete="off"
+              maxLength={20}
+              value={cnp}
+              disabled={busy}
+              aria-invalid={Boolean(cnpError)}
+              aria-describedby={cnpError ? 'risk-sheet-copy-cnp-error' : 'risk-sheet-copy-cnp-hint'}
+              onChange={(event) => setCnp(event.target.value)}
+              {...replayMask}
+            />
+          </Field>
+        )}
+        {asksCommute && (
+          <CommuteChoice
+            commutes={commutes}
+            minutes={minutes}
+            error={commuteError}
+            disabled={busy}
+            onCommutes={setCommutes}
+            onMinutes={setMinutes}
+          />
+        )}
+        <RequestChoice
+          exam={exam}
+          checked={withRequest}
+          disabled={busy}
+          onChange={setWithRequest}
+        />
+        {requestBlocked && (
+          <RequestBlocked clientId={clientId} reasons={requestReasons} readOnly={readOnly} />
+        )}
+      </div>
+    </FormDialogContent>
   );
 }
 
@@ -706,9 +701,9 @@ export function ClientRiskSheetCopiesDialog({
   onClose: () => void;
 }) {
   return (
-    <FormDialog open={open} onClose={onClose}>
+    <ResponsiveFormDialog open={open} onClose={onClose}>
       {open && <ClientCopiesForm clientId={clientId} onClose={onClose} />}
-    </FormDialog>
+    </ResponsiveFormDialog>
   );
 }
 
@@ -725,7 +720,6 @@ function ClientCopiesForm({ clientId, onClose }: { clientId: string; onClose: ()
   const [withRequest, setWithRequest] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  useHoldOpen(busy);
   const data = copies.data;
   const requestBlocked = withRequest && (data?.requestReasons.length ?? 0) > 0;
 
@@ -748,31 +742,52 @@ function ClientCopiesForm({ clientId, onClose }: { clientId: string; onClose: ()
   }
 
   return (
-    <DialogContent
-      showCloseButton={!busy}
+    <FormDialogContent
       className="sm:max-w-xl"
       data-testid="client-risk-sheet-copies-dialog"
-    >
-      <DialogHeader>
-        <DialogTitle>
+      title={
+        <>
           Fișele pentru controlul medical periodic
           <HelpLink
             topic="medicina-muncii.control-periodic"
             label="Ajutor: Fișele pentru controlul medical periodic"
             className="ml-1"
           />
-        </DialogTitle>
-        <DialogDescription>
+        </>
+      }
+      description={
+        <>
           Câte o fișă pentru fiecare lucrător actual, din documentul 14 emis
           {data?.issueDate ? ` la ${formatDate(data.issueDate)}` : ''}.
-        </DialogDescription>
-      </DialogHeader>
-      <div className="mt-5 grid gap-5">
-        {failure && (
+        </>
+      }
+      saving={busy}
+      dirty={false}
+      error={
+        failure && (
           <Notice variant="destructive" data-testid="client-risk-sheet-copies-error">
             {failure}
           </Notice>
-        )}
+        )
+      }
+      footer={
+        <>
+          <FormDialogCancel disabled={busy} />
+          <Button
+            type="button"
+            data-testid="client-risk-sheet-copies-download"
+            disabled={busy || !data || data.readyCount === 0 || requestBlocked}
+            onClick={() => void download()}
+          >
+            {busy && <LoaderCircle aria-hidden="true" className="animate-spin" />}
+            {data && data.readyCount > 0
+              ? `Descarcă ${data.readyCount === 1 ? 'o fișă' : `${data.readyCount} fișe`}`
+              : 'Descarcă'}
+          </Button>
+        </>
+      }
+    >
+      <div className="grid gap-5">
         {copies.isPending ? (
           <Skeleton className="h-16 w-full" />
         ) : copies.isError || !data ? (
@@ -874,22 +889,6 @@ function ClientCopiesForm({ clientId, onClose }: { clientId: string; onClose: ()
           </>
         )}
       </div>
-      <DialogFooter className="mt-6">
-        <Button type="button" variant="outline" disabled={busy} onClick={onClose}>
-          Renunță
-        </Button>
-        <Button
-          type="button"
-          data-testid="client-risk-sheet-copies-download"
-          disabled={busy || !data || data.readyCount === 0 || requestBlocked}
-          onClick={() => void download()}
-        >
-          {busy && <LoaderCircle aria-hidden="true" className="animate-spin" />}
-          {data && data.readyCount > 0
-            ? `Descarcă ${data.readyCount === 1 ? 'o fișă' : `${data.readyCount} fișe`}`
-            : 'Descarcă'}
-        </Button>
-      </DialogFooter>
-    </DialogContent>
+    </FormDialogContent>
   );
 }

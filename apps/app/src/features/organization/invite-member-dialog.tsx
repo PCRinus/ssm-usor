@@ -1,13 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { billingPlans } from '@ssm-usor/contracts';
 import { Button } from '@ssm-usor/ui/components/button';
-import {
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@ssm-usor/ui/components/dialog';
 import { Input } from '@ssm-usor/ui/components/input';
 import { NativeSelect, NativeSelectOption } from '@ssm-usor/ui/components/native-select';
 import { Notice } from '@ssm-usor/ui/components/notice';
@@ -20,8 +13,11 @@ import { apiErrorBody, apiErrorReason, ApiHttpError } from '@/api/http';
 import { useApi } from '@/api/use-api';
 import { replayShow } from '@/app/observability/replay-masking';
 import { openedHere } from '@/app/opener';
-import { useHoldOpen } from '@/components/close-guard';
-import { FormDialog } from '@/components/form-dialog';
+import {
+  FormDialogCancel,
+  FormDialogContent,
+  ResponsiveFormDialog,
+} from '@/components/form-dialog';
 import { Field } from '@/components/form-field';
 import { useRevealErrors } from '@/components/use-reveal-errors';
 import { wordingRefusalHere } from '@/features/impersonation/refusal';
@@ -69,7 +65,7 @@ export function InviteMemberDialog({
   onClose: () => void;
 }) {
   return (
-    <FormDialog open={open} onClose={onClose}>
+    <ResponsiveFormDialog open={open} onClose={onClose}>
       {/* Mounted per opening, so a reopened dialog starts empty. */}
       {open &&
         (seats?.full ? (
@@ -77,37 +73,44 @@ export function InviteMemberDialog({
         ) : (
           <InviteForm onClose={onClose} />
         ))}
-    </FormDialog>
+    </ResponsiveFormDialog>
   );
 }
 
 // Before an address is typed: the API would refuse any new one.
 function PlanFull({ seats, onClose }: { seats: MemberSeats; onClose: () => void }) {
   return (
-    <DialogContent data-testid="invite-dialog" className="sm:max-w-md">
-      <DialogHeader>
-        <DialogTitle>Invită un membru</DialogTitle>
-        <DialogDescription data-testid="invite-plan-full">
+    <FormDialogContent
+      data-testid="invite-dialog"
+      className="sm:max-w-md"
+      title="Invită un membru"
+      description={
+        <span data-testid="invite-plan-full">
           Planul are {userNoun(seats.limit ?? seats.taken)} și toți sunt ocupați de membri sau de
           invitații în așteptare.{' '}
           {seats.upgrade
             ? `Pentru un coleg nou, treci pe Profesional, care are ${billingPlans.profesional.members}, sau revocă o invitație în așteptare.`
             : `Poți revoca o invitație în așteptare. Pentru mai mulți utilizatori, scrie-ne la ${contactEmail}.`}
-        </DialogDescription>
-      </DialogHeader>
-      <DialogFooter className="mt-6">
-        <Button type="button" variant="ghost" onClick={onClose}>
-          {seats.upgrade ? 'Renunță' : 'Închide'}
-        </Button>
-        {seats.upgrade && (
-          <Button asChild data-testid="invite-upgrade">
-            <Link to="/organizatie/abonament/alege" state={openedHere} search={upgradeSearch}>
-              Treci pe Profesional
-            </Link>
+        </span>
+      }
+      dirty={false}
+      footer={
+        <>
+          <Button type="button" variant="ghost" onClick={onClose}>
+            {seats.upgrade ? 'Renunță' : 'Închide'}
           </Button>
-        )}
-      </DialogFooter>
-    </DialogContent>
+          {seats.upgrade && (
+            <Button asChild data-testid="invite-upgrade">
+              <Link to="/organizatie/abonament/alege" state={openedHere} search={upgradeSearch}>
+                Treci pe Profesional
+              </Link>
+            </Button>
+          )}
+        </>
+      }
+    >
+      {null}
+    </FormDialogContent>
   );
 }
 
@@ -119,9 +122,7 @@ function InviteForm({ onClose }: { onClose: () => void }) {
     defaultValues: { email: '', role: 'specialist' },
   });
   const formRef = useRevealErrors(form);
-  const { errors } = form.formState;
-  const busy = create.isPending;
-  useHoldOpen(busy);
+  const { errors, isSubmitting: busy } = form.formState;
 
   const onSubmit = form.handleSubmit(async (values) => {
     try {
@@ -142,62 +143,63 @@ function InviteForm({ onClose }: { onClose: () => void }) {
   });
 
   return (
-    <DialogContent data-testid="invite-dialog" className="sm:max-w-md" showCloseButton={!busy}>
-      <form ref={formRef} onSubmit={(event) => void onSubmit(event)} aria-busy={busy} noValidate>
-        <DialogHeader>
-          <DialogTitle>Invită un membru</DialogTitle>
-          <DialogDescription>
-            Trimitem pe email un link valabil 7 zile. Persoana își creează contul sau, dacă are deja
-            unul, intră cu el în organizație.
-          </DialogDescription>
-        </DialogHeader>
-        <div className="mt-5 grid gap-5">
-          <Field id="invite-email" label="Adresa de email" mark="required" error={errors.email}>
-            <Input
-              id="invite-email"
-              data-testid="invite-email"
-              type="email"
-              autoComplete="off"
-              placeholder="nume@firma.ro"
-              disabled={busy}
-              aria-invalid={Boolean(errors.email)}
-              aria-describedby={errors.email ? 'invite-email-error' : undefined}
-              {...form.register('email')}
-            />
-          </Field>
-          <Field
-            id="invite-role"
-            label="Rol"
-            mark="required"
-            help="organizatie.roluri"
-            error={errors.role}
-          >
-            <NativeSelect
-              id="invite-role"
-              data-testid="invite-role"
-              {...replayShow}
-              disabled={busy}
-              {...form.register('role')}
-            >
-              <NativeSelectOption value="specialist">{roleLabels.specialist}</NativeSelectOption>
-              <NativeSelectOption value="owner">{roleLabels.owner}</NativeSelectOption>
-            </NativeSelect>
-          </Field>
-        </div>
-        {errors.root?.server && (
-          <Notice variant="destructive" data-testid="invite-error" className="mt-4">
+    <FormDialogContent
+      data-testid="invite-dialog"
+      className="sm:max-w-md"
+      title="Invită un membru"
+      description="Trimitem pe email un link valabil 7 zile. Persoana își creează contul sau, dacă are deja unul, intră cu el în organizație."
+      form={{ ref: formRef, onSubmit: (event) => void onSubmit(event) }}
+      saving={busy}
+      dirty={form.formState.isDirty}
+      error={
+        errors.root?.server && (
+          <Notice variant="destructive" data-testid="invite-error">
             {errors.root.server.message}
           </Notice>
-        )}
-        <DialogFooter className="mt-6">
-          <Button type="button" variant="ghost" disabled={busy} onClick={onClose}>
-            Renunță
-          </Button>
+        )
+      }
+      footer={
+        <>
+          <FormDialogCancel disabled={busy} />
           <Button type="submit" data-testid="invite-submit" disabled={busy}>
             {busy ? 'Se trimite…' : 'Trimite invitația'}
           </Button>
-        </DialogFooter>
-      </form>
-    </DialogContent>
+        </>
+      }
+    >
+      <div className="grid gap-5">
+        <Field id="invite-email" label="Adresa de email" mark="required" error={errors.email}>
+          <Input
+            id="invite-email"
+            data-testid="invite-email"
+            type="email"
+            autoComplete="off"
+            placeholder="nume@firma.ro"
+            disabled={busy}
+            aria-invalid={Boolean(errors.email)}
+            aria-describedby={errors.email ? 'invite-email-error' : undefined}
+            {...form.register('email')}
+          />
+        </Field>
+        <Field
+          id="invite-role"
+          label="Rol"
+          mark="required"
+          help="organizatie.roluri"
+          error={errors.role}
+        >
+          <NativeSelect
+            id="invite-role"
+            data-testid="invite-role"
+            {...replayShow}
+            disabled={busy}
+            {...form.register('role')}
+          >
+            <NativeSelectOption value="specialist">{roleLabels.specialist}</NativeSelectOption>
+            <NativeSelectOption value="owner">{roleLabels.owner}</NativeSelectOption>
+          </NativeSelect>
+        </Field>
+      </div>
+    </FormDialogContent>
   );
 }

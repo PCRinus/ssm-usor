@@ -7,15 +7,6 @@ import {
   type InstructionModuleGroup,
 } from '@ssm-usor/contracts';
 import { Button } from '@ssm-usor/ui/components/button';
-import {
-  Dialog,
-  DialogBody,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@ssm-usor/ui/components/dialog';
 import { Input } from '@ssm-usor/ui/components/input';
 import { NativeSelect, NativeSelectOption } from '@ssm-usor/ui/components/native-select';
 import { Notice } from '@ssm-usor/ui/components/notice';
@@ -29,6 +20,11 @@ import {
 } from '@/api/generated/api';
 import { useApi } from '@/api/use-api';
 import { replayShow } from '@/app/observability/replay-masking';
+import {
+  FormDialogCancel,
+  FormDialogContent,
+  ResponsiveFormDialog,
+} from '@/components/form-dialog';
 import { Field } from '@/components/form-field';
 import { useRevealErrors } from '@/components/use-reveal-errors';
 
@@ -71,17 +67,16 @@ export function InstructionStartDialog({
   onSubmit: (values: StartValues) => void;
 }) {
   return (
-    <Dialog open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
+    <ResponsiveFormDialog open={open} onClose={onClose}>
       {open && (
         <StartContent
           initial={initial}
           unsavedSelection={unsavedSelection}
           editing={editing}
-          onClose={onClose}
           onSubmit={onSubmit}
         />
       )}
-    </Dialog>
+    </ResponsiveFormDialog>
   );
 }
 
@@ -89,13 +84,11 @@ function StartContent({
   initial,
   editing,
   unsavedSelection,
-  onClose,
   onSubmit,
 }: {
   initial: Partial<StartValues> & { domain: InstructionDomain };
   editing: boolean;
   unsavedSelection: boolean;
-  onClose: () => void;
   onSubmit: (values: StartValues) => void;
 }) {
   const { request, key } = useApi();
@@ -122,14 +115,14 @@ function StartContent({
 
   useEffect(() => {
     if (!categoryFitsDomain(group, domain)) {
-      form.setValue('group', instructionCategoriesByDomain[domain][0]);
+      form.setValue('group', instructionCategoriesByDomain[domain][0], { shouldDirty: true });
     }
   }, [form, group, domain]);
 
   useEffect(() => {
     const source = modules.find((module) => module.id === from);
-    if (source && source.domain !== domain) form.setValue('from', guided);
-    else if (source) form.setValue('group', source.group);
+    if (source && source.domain !== domain) form.setValue('from', guided, { shouldDirty: true });
+    else if (source) form.setValue('group', source.group, { shouldDirty: true });
   }, [form, modules, from, domain]);
 
   const submit = form.handleSubmit((values) => {
@@ -154,113 +147,113 @@ function StartContent({
   });
 
   return (
-    <DialogContent data-testid="instruction-start-dialog" className="sm:max-w-lg">
-      <form {...replayShow} ref={formRef} onSubmit={(event) => void submit(event)} noValidate>
-        <DialogHeader>
-          <DialogTitle>
-            {editing ? 'Titlu, categorie și domeniu' : 'Scrie o instrucțiune'}
-          </DialogTitle>
-          <DialogDescription>
-            {editing
-              ? 'Textul scris rămâne cum este. Instrucțiunea se adaugă în bibliotecă la prima salvare.'
-              : 'Instrucțiunea pornește de la secțiunile propuse pentru categoria ei, fiecare cu un îndemn și un exemplu. Se adaugă în bibliotecă la prima salvare.'}
-          </DialogDescription>
-        </DialogHeader>
-        {unsavedSelection && (
-          <Notice variant="warning" className="mt-4 shrink-0">
-            Dacă începi să scrii, pierzi modificările nesalvate din lista postului. Apasă „Renunță”
-            ca să revii la listă și să le salvezi.
-          </Notice>
-        )}
-        <DialogBody className="mt-5 grid gap-5">
-          <Field id="instruction-start-title" label="Titlu" mark="required" error={errors.title}>
-            <Input
-              id="instruction-start-title"
-              data-testid="instruction-start-title"
-              autoComplete="off"
-              placeholder="Scări metalice, Activități de birou, Aparat de sudură…"
-              aria-invalid={Boolean(errors.title)}
-              aria-describedby={errors.title ? 'instruction-start-title-error' : undefined}
-              {...form.register('title')}
-            />
-          </Field>
-          <Field
-            id="instruction-start-domain"
-            label="Domeniu"
-            mark="required"
-            hint={domainHints[domain]}
-          >
-            <NativeSelect
-              id="instruction-start-domain"
-              data-testid="instruction-start-domain"
-              aria-describedby="instruction-start-domain-hint"
-              {...form.register('domain')}
-            >
-              {instructionDomains.map((each) => (
-                <NativeSelectOption key={each} value={each}>
-                  {domainLabels[each]}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
-          </Field>
-          <Field
-            id="instruction-start-group"
-            label="Categoria instrucțiunii"
-            mark="required"
-            hint={groupHint(group)}
-          >
-            <NativeSelect
-              id="instruction-start-group"
-              data-testid="instruction-start-group"
-              aria-describedby="instruction-start-group-hint"
-              {...form.register('group')}
-            >
-              {instructionCategoriesByDomain[domain].map((each) => (
-                <NativeSelectOption key={each} value={each}>
-                  {groupLabels[each]}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
-          </Field>
-          {!editing && (
-            <Field
-              id="instruction-start-from"
-              label="Pornește de la"
-              hint={
-                from
-                  ? 'Textul ei se copiază în instrucțiunea nouă, ca să-l adaptezi. Instrucțiunea din bibliotecă rămâne cum este.'
-                  : 'Secțiunile propuse pentru categorie, cu un îndemn la fiecare.'
-              }
-            >
-              <NativeSelect
-                id="instruction-start-from"
-                data-testid="instruction-start-from"
-                aria-describedby="instruction-start-from-hint"
-                {...form.register('from')}
-              >
-                <NativeSelectOption value={guided}>Structura propusă</NativeSelectOption>
-                {sources.length > 0 && (
-                  <optgroup label="O instrucțiune existentă">
-                    {sources.map((module) => (
-                      <NativeSelectOption key={module.id} value={module.id}>
-                        {module.title}
-                      </NativeSelectOption>
-                    ))}
-                  </optgroup>
-                )}
-              </NativeSelect>
-            </Field>
-          )}
-        </DialogBody>
-        <DialogFooter className="mt-6 shrink-0">
-          <Button type="button" variant="ghost" onClick={onClose}>
-            Renunță
-          </Button>
+    <FormDialogContent
+      data-testid="instruction-start-dialog"
+      className="sm:max-w-lg"
+      title={editing ? 'Titlu, categorie și domeniu' : 'Scrie o instrucțiune'}
+      description={
+        editing
+          ? 'Textul scris rămâne cum este. Instrucțiunea se adaugă în bibliotecă la prima salvare.'
+          : 'Instrucțiunea pornește de la secțiunile propuse pentru categoria ei, fiecare cu un îndemn și un exemplu. Se adaugă în bibliotecă la prima salvare.'
+      }
+      form={{ ...replayShow, ref: formRef, onSubmit: (event) => void submit(event) }}
+      saving={form.formState.isSubmitting}
+      dirty={form.formState.isDirty}
+      footer={
+        <>
+          <FormDialogCancel disabled={form.formState.isSubmitting} />
           <Button type="submit" data-testid="instruction-start-submit">
             {editing ? 'Aplică' : 'Începe să scrii'}
           </Button>
-        </DialogFooter>
-      </form>
-    </DialogContent>
+        </>
+      }
+    >
+      {unsavedSelection && (
+        <Notice variant="warning" className="mb-5 shrink-0">
+          Dacă începi să scrii, pierzi modificările nesalvate din lista postului. Apasă „Renunță” ca
+          să revii la listă și să le salvezi.
+        </Notice>
+      )}
+      <div className="grid gap-5">
+        <Field id="instruction-start-title" label="Titlu" mark="required" error={errors.title}>
+          <Input
+            id="instruction-start-title"
+            data-testid="instruction-start-title"
+            autoComplete="off"
+            placeholder="Scări metalice, Activități de birou, Aparat de sudură…"
+            aria-invalid={Boolean(errors.title)}
+            aria-describedby={errors.title ? 'instruction-start-title-error' : undefined}
+            {...form.register('title')}
+          />
+        </Field>
+        <Field
+          id="instruction-start-domain"
+          label="Domeniu"
+          mark="required"
+          hint={domainHints[domain]}
+        >
+          <NativeSelect
+            id="instruction-start-domain"
+            data-testid="instruction-start-domain"
+            aria-describedby="instruction-start-domain-hint"
+            {...form.register('domain')}
+          >
+            {instructionDomains.map((each) => (
+              <NativeSelectOption key={each} value={each}>
+                {domainLabels[each]}
+              </NativeSelectOption>
+            ))}
+          </NativeSelect>
+        </Field>
+        <Field
+          id="instruction-start-group"
+          label="Categoria instrucțiunii"
+          mark="required"
+          hint={groupHint(group)}
+        >
+          <NativeSelect
+            id="instruction-start-group"
+            data-testid="instruction-start-group"
+            aria-describedby="instruction-start-group-hint"
+            {...form.register('group')}
+          >
+            {instructionCategoriesByDomain[domain].map((each) => (
+              <NativeSelectOption key={each} value={each}>
+                {groupLabels[each]}
+              </NativeSelectOption>
+            ))}
+          </NativeSelect>
+        </Field>
+        {!editing && (
+          <Field
+            id="instruction-start-from"
+            label="Pornește de la"
+            hint={
+              from
+                ? 'Textul ei se copiază în instrucțiunea nouă, ca să-l adaptezi. Instrucțiunea din bibliotecă rămâne cum este.'
+                : 'Secțiunile propuse pentru categorie, cu un îndemn la fiecare.'
+            }
+          >
+            <NativeSelect
+              id="instruction-start-from"
+              data-testid="instruction-start-from"
+              aria-describedby="instruction-start-from-hint"
+              {...form.register('from')}
+            >
+              <NativeSelectOption value={guided}>Structura propusă</NativeSelectOption>
+              {sources.length > 0 && (
+                <optgroup label="O instrucțiune existentă">
+                  {sources.map((module) => (
+                    <NativeSelectOption key={module.id} value={module.id}>
+                      {module.title}
+                    </NativeSelectOption>
+                  ))}
+                </optgroup>
+              )}
+            </NativeSelect>
+          </Field>
+        )}
+      </div>
+    </FormDialogContent>
   );
 }

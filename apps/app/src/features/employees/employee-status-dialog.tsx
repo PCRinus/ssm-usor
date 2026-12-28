@@ -5,13 +5,6 @@ import {
   formatEmployeeName,
 } from '@ssm-usor/contracts';
 import { Button } from '@ssm-usor/ui/components/button';
-import {
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@ssm-usor/ui/components/dialog';
 import { Notice } from '@ssm-usor/ui/components/notice';
 import { toast } from '@ssm-usor/ui/lib/toast';
 import { type FormEvent, useState } from 'react';
@@ -20,9 +13,12 @@ import { type EmployeeListResponse, useUpdateEmployeeStatus } from '@/api/genera
 import { apiErrorBody, ApiHttpError } from '@/api/http';
 import { useApi } from '@/api/use-api';
 import { replayMask } from '@/app/observability/replay-masking';
-import { useHoldOpen } from '@/components/close-guard';
 import { DatePicker } from '@/components/date-picker';
-import { FormDialog } from '@/components/form-dialog';
+import {
+  FormDialogCancel,
+  FormDialogContent,
+  ResponsiveFormDialog,
+} from '@/components/form-dialog';
 import { Field } from '@/components/form-field';
 import { HelpLink } from '@/components/help-link';
 import { maskPeople } from '@/components/mask-people';
@@ -86,7 +82,7 @@ export function EmployeeStatusDialog({
   onClose: () => void;
 }) {
   return (
-    <FormDialog open={change !== null} onClose={onClose}>
+    <ResponsiveFormDialog open={change !== null} onClose={onClose}>
       {change && (
         <StatusForm
           key={`${change.employee.id}-${change.action}`}
@@ -95,7 +91,7 @@ export function EmployeeStatusDialog({
           {...change}
         />
       )}
-    </FormDialog>
+    </ResponsiveFormDialog>
   );
 }
 
@@ -106,13 +102,18 @@ function StatusForm({
   onClose,
 }: EmployeeStatusChange & { clientId: string; onClose: () => void }) {
   const { request, queryClient } = useApi();
-  const update = useUpdateEmployeeStatus({ request });
-  const [terminatedAt, setTerminatedAt] = useState(todayIso);
+  const update = useUpdateEmployeeStatus({
+    request,
+    mutation: {
+      onSuccess: () => refreshWorkforce(queryClient, clientId, { employeeId: employee.id }),
+    },
+  });
+  const [initialDate] = useState(todayIso);
+  const [terminatedAt, setTerminatedAt] = useState(initialDate);
   const [dateError, setDateError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const name = formatEmployeeName(employee);
   const busy = update.isPending;
-  useHoldOpen(busy);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -131,7 +132,6 @@ function StatusForm({
         data:
           action === 'terminate' ? { status: 'terminated', terminatedAt } : { status: 'active' },
       });
-      await refreshWorkforce(queryClient, clientId, { employeeId: employee.id });
       toast.success(
         action === 'terminate'
           ? maskPeople`${name} a trecut la foști lucrători.`
@@ -147,68 +147,44 @@ function StatusForm({
   }
 
   return (
-    <DialogContent
+    <FormDialogContent
       data-testid="employee-status-dialog"
       className="sm:max-w-md"
-      showCloseButton={!busy}
-    >
-      <form onSubmit={(event) => void submit(event)} aria-busy={busy} noValidate>
-        <DialogHeader>
-          <DialogTitle>
-            {action === 'terminate' ? 'Trece la foști lucrători' : 'Anulezi trecerea la foști?'}
-          </DialogTitle>
-          <DialogDescription>
-            {action === 'terminate' ? (
-              <>
-                <span className="font-medium text-foreground" {...replayMask}>
-                  {name}
-                </span>{' '}
-                trece la foști lucrători din ziua încetării. Instruirile, fișele și fișierele rămân
-                la dosar.
-              </>
-            ) : (
-              <>
-                <span className="font-medium text-foreground" {...replayMask}>
-                  {name}
-                </span>{' '}
-                redevine lucrător actual și data încetării
-                {employee.terminatedAt && `, ${formatDate(employee.terminatedAt)},`} se șterge.
-                Folosește asta doar ca să corectezi o greșeală; cine revine după o pauză se adaugă
-                ca lucrător nou. <HelpLink topic="angajati.reactivare">Află mai mult</HelpLink>
-              </>
-            )}
-          </DialogDescription>
-        </DialogHeader>
-        {action === 'terminate' && (
-          <Field
-            id="terminatedAt"
-            label="Data încetării"
-            hint={`Angajat din ${formatDate(employee.hiredAt)}.`}
-            error={dateError ? { type: 'manual', message: dateError } : undefined}
-            className="mt-5"
-          >
-            <DatePicker
-              id="terminatedAt"
-              testId="employee-terminated-at"
-              value={terminatedAt}
-              min={employee.hiredAt}
-              disabled={busy}
-              invalid={Boolean(dateError)}
-              describedBy={dateError ? 'terminatedAt-error' : 'terminatedAt-hint'}
-              onChange={setTerminatedAt}
-              required
-            />
-          </Field>
-        )}
-        {error && (
-          <Notice variant="destructive" data-testid="employee-status-error" className="mt-4">
+      title={action === 'terminate' ? 'Trece la foști lucrători' : 'Anulezi trecerea la foști?'}
+      description={
+        action === 'terminate' ? (
+          <>
+            <span className="font-medium text-foreground" {...replayMask}>
+              {name}
+            </span>{' '}
+            trece la foști lucrători din ziua încetării. Instruirile, fișele și fișierele rămân la
+            dosar.
+          </>
+        ) : (
+          <>
+            <span className="font-medium text-foreground" {...replayMask}>
+              {name}
+            </span>{' '}
+            redevine lucrător actual și data încetării
+            {employee.terminatedAt && `, ${formatDate(employee.terminatedAt)},`} se șterge.
+            Folosește asta doar ca să corectezi o greșeală; cine revine după o pauză se adaugă ca
+            lucrător nou. <HelpLink topic="angajati.reactivare">Află mai mult</HelpLink>
+          </>
+        )
+      }
+      form={{ onSubmit: (event) => void submit(event) }}
+      saving={busy}
+      dirty={terminatedAt !== initialDate}
+      error={
+        error && (
+          <Notice variant="destructive" data-testid="employee-status-error">
             {error}
           </Notice>
-        )}
-        <DialogFooter className="mt-6">
-          <Button type="button" variant="ghost" disabled={busy} onClick={onClose}>
-            Renunță
-          </Button>
+        )
+      }
+      footer={
+        <>
+          <FormDialogCancel disabled={busy} />
           <Button
             type="submit"
             variant={action === 'terminate' ? 'destructive-soft' : 'default'}
@@ -221,8 +197,29 @@ function StatusForm({
                 ? 'Trece la foști'
                 : 'Anulează trecerea'}
           </Button>
-        </DialogFooter>
-      </form>
-    </DialogContent>
+        </>
+      }
+    >
+      {action === 'terminate' && (
+        <Field
+          id="terminatedAt"
+          label="Data încetării"
+          hint={`Angajat din ${formatDate(employee.hiredAt)}.`}
+          error={dateError ? { type: 'manual', message: dateError } : undefined}
+        >
+          <DatePicker
+            id="terminatedAt"
+            testId="employee-terminated-at"
+            value={terminatedAt}
+            min={employee.hiredAt}
+            disabled={busy}
+            invalid={Boolean(dateError)}
+            describedBy={dateError ? 'terminatedAt-error' : 'terminatedAt-hint'}
+            onChange={setTerminatedAt}
+            required
+          />
+        </Field>
+      )}
+    </FormDialogContent>
   );
 }

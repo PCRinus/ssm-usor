@@ -282,6 +282,27 @@ describe('client workplaces', () => {
     );
   });
 
+  it('keeps unsaved workplace details until discarded and reopens with a fresh draft', async () => {
+    mockApi({ items: [] });
+    mount();
+    const user = userEvent.setup();
+    const add = await screen.findByTestId('workplace-add');
+    await user.click(add);
+    const dialog = await screen.findByTestId('workplace-dialog');
+    const address = within(dialog).getByTestId<HTMLInputElement>('workplace-address');
+    await user.type(address, 'Strada Florilor');
+    await user.click(within(dialog).getByRole('button', { name: 'Renunță' }));
+    await user.click(await screen.findByRole('button', { name: 'Rămâi' }));
+    expect(address.value).toBe('Strada Florilor');
+    await user.keyboard('{Escape}');
+    await user.click(await screen.findByTestId('discard-changes-confirm'));
+    await user.click(add);
+    expect((await screen.findByTestId<HTMLInputElement>('workplace-address')).value).toBe('');
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByTestId('workplace-dialog')).toBeNull());
+    expect(requests(listPath, 'POST')).toEqual([]);
+  });
+
   it('adds a workplace, confirms with a toast, and refreshes the list', async () => {
     mockApi({ items: [] });
     mount();

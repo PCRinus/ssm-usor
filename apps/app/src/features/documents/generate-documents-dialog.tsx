@@ -6,13 +6,6 @@ import {
   isDatedDocumentType,
 } from '@ssm-usor/contracts';
 import { Button } from '@ssm-usor/ui/components/button';
-import {
-  DialogBody,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@ssm-usor/ui/components/dialog';
 import { Input } from '@ssm-usor/ui/components/input';
 import { NativeSelect, NativeSelectOption } from '@ssm-usor/ui/components/native-select';
 import { Notice } from '@ssm-usor/ui/components/notice';
@@ -33,9 +26,12 @@ import {
 import { apiErrorBody, ApiHttpError } from '@/api/http';
 import { useApi } from '@/api/use-api';
 import { replayShow } from '@/app/observability/replay-masking';
-import { useHoldOpen } from '@/components/close-guard';
 import { DatePicker } from '@/components/date-picker';
-import { FormDialog } from '@/components/form-dialog';
+import {
+  FormDialogCancel,
+  FormDialogContent,
+  ResponsiveFormDialog,
+} from '@/components/form-dialog';
 import { Field } from '@/components/form-field';
 import { LoadFailed } from '@/components/load-failed';
 import { useRevealErrors } from '@/components/use-reveal-errors';
@@ -86,7 +82,7 @@ export function GenerateDocumentsDialog({
   onClose: () => void;
 }) {
   return (
-    <FormDialog open={open} onClose={onClose}>
+    <ResponsiveFormDialog open={open} onClose={onClose}>
       {open && (
         <GenerateDocumentsForm
           set={set}
@@ -99,7 +95,7 @@ export function GenerateDocumentsDialog({
           onClose={onClose}
         />
       )}
-    </FormDialog>
+    </ResponsiveFormDialog>
   );
 }
 
@@ -146,9 +142,7 @@ function GenerateDocumentsForm({
     },
   });
   const formRef = useRevealErrors(form);
-  const { errors } = form.formState;
-  const busy = generate.isPending;
-  useHoldOpen(busy);
+  const { errors, isSubmitting: busy } = form.formState;
   const needsRiskZonesCheck = hasRiskZonesDecidedGap(readiness.data, generatedTypeKeys);
   const riskZones = useListRiskZones(clientId, {
     request,
@@ -228,89 +222,232 @@ function GenerateDocumentsForm({
   });
 
   return (
-    <DialogContent
-      showCloseButton={!busy}
+    <FormDialogContent
       data-testid="generate-documents-dialog"
       className="sm:max-w-2xl"
-      aria-describedby={undefined}
-    >
-      <form ref={formRef} onSubmit={(event) => void onSubmit(event)} aria-busy={busy} noValidate>
-        <DialogHeader>
-          <DialogTitle>Generează documentația</DialogTitle>
-        </DialogHeader>
-        <DialogBody className="mt-4 grid gap-5">
-          {checking ? (
-            <Skeleton className="h-28 w-full" />
-          ) : readiness.isError ? (
-            <LoadFailed
-              error={readiness.error}
-              busy={readiness.isFetching}
-              onRetry={() => void readiness.refetch()}
-            >
-              Nu am putut verifica datele clientului.
-            </LoadFailed>
+      title="Generează documentația"
+      form={{ ref: formRef, onSubmit: (event) => void onSubmit(event) }}
+      saving={busy}
+      dirty={form.formState.isDirty}
+      error={
+        errors.root?.server && (
+          <Notice variant="destructive" data-testid="generate-error">
+            {errors.root.server.message}
+          </Notice>
+        )
+      }
+      footer={
+        <>
+          {canGenerate || form.formState.isDirty ? (
+            <FormDialogCancel disabled={busy} />
           ) : (
-            <Notice variant="info" data-testid="generate-headcount">
-              {occupationalSafety
-                ? workersRepresentativesRule(
-                    readiness.data.currentEmployeeCount,
-                    generatedTypeKeys.includes('decision_workers_representative')
-                  )
-                : fireSafetyHeadcountRule(
-                    readiness.data.currentEmployeeCount,
-                    generatedTypeKeys,
-                    notApplicable
-                  )}
-            </Notice>
+            <Button type="button" variant="ghost" disabled={busy} onClick={onClose}>
+              Închide
+            </Button>
           )}
-          {fiftyWorkersGap && (
-            <Notice variant="warning" data-testid="generate-from-fifty-workers">
-              {fiftyWorkersGap}
-            </Notice>
+          {canGenerate && (
+            <Button type="submit" data-testid="generate-submit" disabled={busy}>
+              {busy ? 'Se generează…' : 'Generează'}
+            </Button>
           )}
-          {canGenerate && evaluatorHint && (
-            <Notice
-              variant="info"
-              data-testid="generate-evaluator-hint"
-              action={
-                isOwner && (
-                  <Button asChild variant="outline" size="sm">
-                    <Link
-                      to="/organizatie/abilitari"
-                      search={{ focus: 'risk-evaluator' }}
-                      onClick={() => startWayBack({ userId, clientId, to: 'documents' })}
-                    >
-                      Completează evaluatorul
-                    </Link>
-                  </Button>
+        </>
+      }
+    >
+      <div className="grid gap-5">
+        {checking ? (
+          <Skeleton className="h-28 w-full" />
+        ) : readiness.isError ? (
+          <LoadFailed
+            error={readiness.error}
+            busy={readiness.isFetching}
+            onRetry={() => void readiness.refetch()}
+          >
+            Nu am putut verifica datele clientului.
+          </LoadFailed>
+        ) : (
+          <Notice variant="info" data-testid="generate-headcount">
+            {occupationalSafety
+              ? workersRepresentativesRule(
+                  readiness.data.currentEmployeeCount,
+                  generatedTypeKeys.includes('decision_workers_representative')
                 )
-              }
+              : fireSafetyHeadcountRule(
+                  readiness.data.currentEmployeeCount,
+                  generatedTypeKeys,
+                  notApplicable
+                )}
+          </Notice>
+        )}
+        {fiftyWorkersGap && (
+          <Notice variant="warning" data-testid="generate-from-fifty-workers">
+            {fiftyWorkersGap}
+          </Notice>
+        )}
+        {canGenerate && evaluatorHint && (
+          <Notice
+            variant="info"
+            data-testid="generate-evaluator-hint"
+            action={
+              isOwner && (
+                <Button asChild variant="outline" size="sm">
+                  <Link
+                    to="/organizatie/abilitari"
+                    search={{ focus: 'risk-evaluator' }}
+                    onClick={() => startWayBack({ userId, clientId, to: 'documents' })}
+                  >
+                    Completează evaluatorul
+                  </Link>
+                </Button>
+              )
+            }
+          >
+            Niciun evaluator de riscuri în Abilitări: decizia privind echipa de evaluare și
+            evaluarea riscurilor te numesc pe tine coordonator, cu titlul din profilul tău.
+            {isOwner ? '' : ' Un admin al organizației poate completa evaluatorul.'}
+          </Notice>
+        )}
+        {canGenerate && ionizingHint && (
+          <Notice variant="info" data-testid="generate-ionizing-hint">
+            Un post lucrează cu radiații ionizante: partea specială a fișei lui din documentul 14
+            rămâne necompletată. O completezi de mână, din evidența dozimetrică individuală a
+            lucrătorului, înainte de semnare.
+          </Notice>
+        )}
+        {checking || !readiness.data || (onlyWaiting && ready) ? null : !ready ? (
+          <div data-testid="generate-missing" className="grid gap-4">
+            <p className="text-sm">
+              <strong data-testid="generate-missing-count" className="font-semibold">
+                {missingCountLabel(countRows(missing))}
+              </strong>{' '}
+              <span className="text-muted-foreground">
+                înainte de generare: documentele nu lasă niciun câmp gol.
+              </span>
+            </p>
+            <MissingDataList
+              groups={missing}
+              testId="generate-missing"
+              onFollow={(row) => {
+                startWayBack({
+                  userId,
+                  clientId,
+                  to: occupationalSafety ? 'documents' : 'fire-safety-documents',
+                  currentKey: row.key,
+                });
+                onClose();
+              }}
+              renderAction={(action) => <MissingRowAction clientId={clientId} action={action} />}
+            />
+          </div>
+        ) : (
+          <div className="grid gap-5 sm:grid-cols-2">
+            <Field
+              id="generate-issue-date"
+              label="Data documentelor"
+              mark="required"
+              hint="De obicei data de început a contractului de prestări servicii cu acest client, nu a contractelor de muncă."
+              error={errors.issueDate}
             >
-              Niciun evaluator de riscuri în Abilitări: decizia privind echipa de evaluare și
-              evaluarea riscurilor te numesc pe tine coordonator, cu titlul din profilul tău.
-              {isOwner ? '' : ' Un admin al organizației poate completa evaluatorul.'}
-            </Notice>
-          )}
-          {canGenerate && ionizingHint && (
-            <Notice variant="info" data-testid="generate-ionizing-hint">
-              Un post lucrează cu radiații ionizante: partea specială a fișei lui din documentul 14
-              rămâne necompletată. O completezi de mână, din evidența dozimetrică individuală a
-              lucrătorului, înainte de semnare.
-            </Notice>
-          )}
-          {checking || !readiness.data || (onlyWaiting && ready) ? null : !ready ? (
-            <div data-testid="generate-missing" className="grid gap-4">
+              <Controller
+                control={form.control}
+                name="issueDate"
+                render={({ field }) => (
+                  <DatePicker
+                    id="generate-issue-date"
+                    testId="generate-issue-date"
+                    value={field.value}
+                    onChange={field.onChange}
+                    onBlur={field.onBlur}
+                    disabled={busy}
+                    required
+                    invalid={Boolean(errors.issueDate)}
+                    describedBy={
+                      errors.issueDate ? 'generate-issue-date-error' : 'generate-issue-date-hint'
+                    }
+                  />
+                )}
+              />
+            </Field>
+            <Field
+              id="generate-first-number"
+              label={occupationalSafety ? 'Numărul primei decizii' : 'Numărul primei decizii SU'}
+              mark="required"
+              hint={
+                occupationalSafety
+                  ? 'Deciziile primesc numere consecutive.'
+                  : 'Celelalte decizii primesc numere după locul lor în biblioraft.'
+              }
+              error={errors.firstDecisionNumber}
+            >
+              <Input
+                id="generate-first-number"
+                data-testid="generate-first-number"
+                {...replayShow}
+                inputMode="numeric"
+                autoComplete="off"
+                disabled={busy}
+                aria-invalid={Boolean(errors.firstDecisionNumber)}
+                aria-describedby={
+                  errors.firstDecisionNumber
+                    ? 'generate-first-number-error'
+                    : 'generate-first-number-hint'
+                }
+                {...form.register('firstDecisionNumber')}
+              />
+            </Field>
+            {asksPeriod && (
+              <>
+                <Field
+                  id="generate-period-half"
+                  label="Semestrul de referință"
+                  mark="required"
+                  hint={periodHint(datedTypeKeys)}
+                >
+                  <NativeSelect
+                    id="generate-period-half"
+                    data-testid="generate-period-half"
+                    {...replayShow}
+                    disabled={busy}
+                    aria-describedby="generate-period-half-hint"
+                    {...form.register('periodHalf')}
+                  >
+                    <NativeSelectOption value="1">
+                      Semestrul I (ianuarie – iunie)
+                    </NativeSelectOption>
+                    <NativeSelectOption value="2">
+                      Semestrul II (iulie – decembrie)
+                    </NativeSelectOption>
+                  </NativeSelect>
+                </Field>
+                <Field id="generate-period" label="Anul" mark="required" error={errors.periodYear}>
+                  <Input
+                    id="generate-period"
+                    data-testid="generate-period"
+                    {...replayShow}
+                    inputMode="numeric"
+                    autoComplete="off"
+                    disabled={busy}
+                    aria-invalid={Boolean(errors.periodYear)}
+                    aria-describedby={errors.periodYear ? 'generate-period-error' : undefined}
+                    {...form.register('periodYear')}
+                  />
+                </Field>
+              </>
+            )}
+          </div>
+        )}
+        {!checking &&
+          waiting.map((each) => (
+            <div key={each.typeKey} data-testid="generate-waiting" className="grid gap-3">
               <p className="text-sm">
-                <strong data-testid="generate-missing-count" className="font-semibold">
-                  {missingCountLabel(countRows(missing))}
-                </strong>{' '}
+                <strong className="font-semibold">{each.title}</strong>{' '}
                 <span className="text-muted-foreground">
-                  înainte de generare: documentele nu lasă niciun câmp gol.
+                  se generează după ce completezi ce lipsește mai jos.
+                  {onlyWaiting ? '' : ' Celelalte documente nu o așteaptă.'}
                 </span>
               </p>
               <MissingDataList
-                groups={missing}
-                testId="generate-missing"
+                groups={each.groups}
+                testId="generate-waiting"
                 onFollow={(row) => {
                   startWayBack({
                     userId,
@@ -323,153 +460,8 @@ function GenerateDocumentsForm({
                 renderAction={(action) => <MissingRowAction clientId={clientId} action={action} />}
               />
             </div>
-          ) : (
-            <div className="grid gap-5 sm:grid-cols-2">
-              <Field
-                id="generate-issue-date"
-                label="Data documentelor"
-                mark="required"
-                hint="De obicei data de început a contractului de prestări servicii cu acest client, nu a contractelor de muncă."
-                error={errors.issueDate}
-              >
-                <Controller
-                  control={form.control}
-                  name="issueDate"
-                  render={({ field }) => (
-                    <DatePicker
-                      id="generate-issue-date"
-                      testId="generate-issue-date"
-                      value={field.value}
-                      onChange={field.onChange}
-                      onBlur={field.onBlur}
-                      disabled={busy}
-                      required
-                      invalid={Boolean(errors.issueDate)}
-                      describedBy={
-                        errors.issueDate ? 'generate-issue-date-error' : 'generate-issue-date-hint'
-                      }
-                    />
-                  )}
-                />
-              </Field>
-              <Field
-                id="generate-first-number"
-                label={occupationalSafety ? 'Numărul primei decizii' : 'Numărul primei decizii SU'}
-                mark="required"
-                hint={
-                  occupationalSafety
-                    ? 'Deciziile primesc numere consecutive.'
-                    : 'Celelalte decizii primesc numere după locul lor în biblioraft.'
-                }
-                error={errors.firstDecisionNumber}
-              >
-                <Input
-                  id="generate-first-number"
-                  data-testid="generate-first-number"
-                  {...replayShow}
-                  inputMode="numeric"
-                  autoComplete="off"
-                  disabled={busy}
-                  aria-invalid={Boolean(errors.firstDecisionNumber)}
-                  aria-describedby={
-                    errors.firstDecisionNumber
-                      ? 'generate-first-number-error'
-                      : 'generate-first-number-hint'
-                  }
-                  {...form.register('firstDecisionNumber')}
-                />
-              </Field>
-              {asksPeriod && (
-                <>
-                  <Field
-                    id="generate-period-half"
-                    label="Semestrul de referință"
-                    mark="required"
-                    hint={periodHint(datedTypeKeys)}
-                  >
-                    <NativeSelect
-                      id="generate-period-half"
-                      data-testid="generate-period-half"
-                      {...replayShow}
-                      disabled={busy}
-                      aria-describedby="generate-period-half-hint"
-                      {...form.register('periodHalf')}
-                    >
-                      <NativeSelectOption value="1">
-                        Semestrul I (ianuarie – iunie)
-                      </NativeSelectOption>
-                      <NativeSelectOption value="2">
-                        Semestrul II (iulie – decembrie)
-                      </NativeSelectOption>
-                    </NativeSelect>
-                  </Field>
-                  <Field
-                    id="generate-period"
-                    label="Anul"
-                    mark="required"
-                    error={errors.periodYear}
-                  >
-                    <Input
-                      id="generate-period"
-                      data-testid="generate-period"
-                      {...replayShow}
-                      inputMode="numeric"
-                      autoComplete="off"
-                      disabled={busy}
-                      aria-invalid={Boolean(errors.periodYear)}
-                      aria-describedby={errors.periodYear ? 'generate-period-error' : undefined}
-                      {...form.register('periodYear')}
-                    />
-                  </Field>
-                </>
-              )}
-            </div>
-          )}
-          {!checking &&
-            waiting.map((each) => (
-              <div key={each.typeKey} data-testid="generate-waiting" className="grid gap-3">
-                <p className="text-sm">
-                  <strong className="font-semibold">{each.title}</strong>{' '}
-                  <span className="text-muted-foreground">
-                    se generează după ce completezi ce lipsește mai jos.
-                    {onlyWaiting ? '' : ' Celelalte documente nu o așteaptă.'}
-                  </span>
-                </p>
-                <MissingDataList
-                  groups={each.groups}
-                  testId="generate-waiting"
-                  onFollow={(row) => {
-                    startWayBack({
-                      userId,
-                      clientId,
-                      to: occupationalSafety ? 'documents' : 'fire-safety-documents',
-                      currentKey: row.key,
-                    });
-                    onClose();
-                  }}
-                  renderAction={(action) => (
-                    <MissingRowAction clientId={clientId} action={action} />
-                  )}
-                />
-              </div>
-            ))}
-          {errors.root?.server && (
-            <Notice variant="destructive" data-testid="generate-error">
-              {errors.root.server.message}
-            </Notice>
-          )}
-        </DialogBody>
-        <DialogFooter className="mt-6">
-          <Button type="button" variant="ghost" disabled={busy} onClick={onClose}>
-            {canGenerate ? 'Renunță' : 'Închide'}
-          </Button>
-          {canGenerate && (
-            <Button type="submit" data-testid="generate-submit" disabled={busy}>
-              {busy ? 'Se generează…' : 'Generează'}
-            </Button>
-          )}
-        </DialogFooter>
-      </form>
-    </DialogContent>
+          ))}
+      </div>
+    </FormDialogContent>
   );
 }
