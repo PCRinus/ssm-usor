@@ -1062,7 +1062,17 @@ their tab bars read.
   `notApplicable` is no part of the pack, and a section left with nothing is left out. Under the
   heading, a bar and a legend count the states over the pack, with "N de documente în M secțiuni"
   (`pack-labels.ts` holds the wording and the "de" rule). The card
-  (`PackLayout`) has two views, chosen by the route's `?section=`. Without it, the overview: the
+  (`PackLayout`) has two views, chosen by the route's `?section=`. Both SSM and SU read
+  readiness in either view for active clients. Above the overview, `DocumentReadinessStrip`
+  counts only the rows blocking the base set, grouped by page. "Vezi lista" opens the generation
+  dialog. "Începe completarea" starts the way back at the first editable row, making generation
+  and bulk actions secondary. Only admin gaps for a specialist leave just "Vezi lista".
+  With no blockers or a failed check the strip stays hidden.
+  A missing document waiting for its own data still counts as missing in the pack. Its folder
+  marks its share of the small bar in amber and names the wait. Inside, "Așteaptă date" and
+  the list below the table cover only that folder's waiting documents, with the same links,
+  declarations and copy action as in the dialog. Generated documents lose these cues.
+  Without a section, the overview shows the
   bar, the legend, "Descarcă documentația" and the generate button over a grid of folders
   (`PackFolders`), one link per section with its number, "N documente · N anexe", a small bar of
   its states and a caption such as "3 din 5 emise · 1 de actualizat". When documents need updating

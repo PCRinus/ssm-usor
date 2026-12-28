@@ -1,6 +1,7 @@
 import { countNoun, countOf, type DocumentSet } from '@ssm-usor/contracts';
 
 import { keepOpener } from '@/app/opener';
+import { countRows } from '@/features/missing-data/missing-rows';
 
 import type { SectionIdOf } from './document-sections';
 import { documentsLink } from './document-sets';
@@ -67,6 +68,17 @@ const singleStatus: Record<DocumentStatus, CaptionPart> = {
 
 export function sectionCaption(section: PackSection): CaptionPart[] {
   const { counts } = section;
+  if (section.waiting.length) {
+    const waiting = section.waiting;
+    const label =
+      waiting.length === 1 && waiting[0]?.typeKey === 'risk_zones_record'
+        ? '9.2 așteaptă zonele cu risc'
+        : `Așteaptă ${countRows(waiting.flatMap((doc) => doc.groups))} de completat`;
+    const states = statusOrder
+      .filter((status) => status !== 'missing' && counts[status] > 0)
+      .map((status) => statusCountLabel(status, counts[status]));
+    return [{ text: [...states, label].join(' · '), tone: 'warning' }];
+  }
   const total = totalOf(counts);
   if (total === 1) return [singleStatus[statusOrder.find((status) => counts[status] > 0)!]];
   if (counts.missing === total) return [{ text: 'Negenerate', tone: 'plain' }];

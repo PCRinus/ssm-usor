@@ -13,14 +13,17 @@ import { statusTone } from './pack-styles';
 
 export function PackBar({
   counts,
+  waiting = 0,
   size = 'full',
   className,
 }: {
   counts: StatusCounts;
+  waiting?: number;
   size?: 'full' | 'mini';
   className?: string;
 }) {
-  const shown = statusOrder.filter((status) => counts[status] > 0);
+  const segments = { ...counts, missing: counts.missing - waiting };
+  const shown = statusOrder.filter((status) => segments[status] > 0);
   return (
     <span
       data-testid={size === 'full' ? 'pack-bar' : 'pack-mini-bar'}
@@ -30,17 +33,25 @@ export function PackBar({
       className={cn(
         'flex w-full gap-0.5 overflow-hidden rounded-full',
         size === 'full' ? 'h-2.5' : 'h-1',
-        shown.length === 0 && statusTone.missing,
+        shown.length === 0 && !waiting && statusTone.missing,
         className
       )}
     >
+      {waiting > 0 && (
+        <span
+          data-testid="pack-bar-segment"
+          data-status="waiting"
+          className="order-1 basis-0 bg-warning-border"
+          style={{ flexGrow: waiting }}
+        />
+      )}
       {shown.map((status) => (
         <span
           key={status}
           data-testid="pack-bar-segment"
           data-status={status}
-          className={cn('basis-0', statusTone[status])}
-          style={{ flexGrow: counts[status] }}
+          className={cn('basis-0', statusTone[status], status === 'missing' && 'order-2')}
+          style={{ flexGrow: segments[status] }}
         />
       ))}
     </span>

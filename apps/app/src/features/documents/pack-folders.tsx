@@ -74,12 +74,18 @@ export function PackFolders({
               {...sectionLink(set, clientId, section)}
               data-testid="pack-folder"
               data-section={section.id}
-              className={folderLink}
+              className={cn(
+                folderLink,
+                section.waiting.length > 0 && 'sm:border-warning-border sm:before:bg-warning-border'
+              )}
             >
               <SectionNumber
                 number={section.number}
                 size="tile"
-                className="row-span-3 bg-muted sm:row-span-1 sm:bg-card"
+                className={cn(
+                  'row-span-3 bg-muted sm:row-span-1 sm:bg-card',
+                  section.waiting.length > 0 && 'max-sm:bg-warning max-sm:text-warning-foreground'
+                )}
               />
               <span className="col-start-2 row-start-1 grid min-w-0 gap-0.5">
                 <span className="leading-snug font-medium sm:text-[0.9375rem] sm:leading-5 sm:font-semibold sm:tracking-[-0.01em]">
@@ -95,6 +101,7 @@ export function PackFolders({
               </span>
               <PackBar
                 counts={section.counts}
+                waiting={section.waiting.length}
                 size="mini"
                 className="col-start-2 row-start-2 sm:col-span-2 sm:col-start-1 sm:row-start-3 sm:mt-1"
               />

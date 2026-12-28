@@ -114,6 +114,7 @@ function mockApi({
   fireItems = [] as unknown[],
   ssmItems = [] as unknown[],
   readiness = { ready: true, missing: [] as string[] },
+  waitingDocuments = [] as { typeKey: string; missing: string[] }[],
   notApplicable = [] as string[],
   currentEmployeeCount = 12,
   generate = (() =>
@@ -159,7 +160,7 @@ function mockApi({
           workersRepresentativeClash: null,
           undecidedJobPositions: [],
           incompleteRiskEvaluations: [],
-          waitingDocuments: [],
+          waitingDocuments,
           unansweredRiskSheets: { positions: [], workplaces: [] },
           incompleteFireSubstances: [],
           workplacesWithoutExtinguisher: [],
@@ -328,6 +329,35 @@ afterEach(() => {
 installFetchMock();
 
 describe('client fire-safety documents', () => {
+  it('places a waiting SU document and its declaration in its own folder', async () => {
+    mockApi({
+      waitingDocuments: [{ typeKey: 'fire_own_instructions', missing: ['fire.substances'] }],
+    });
+    mount();
+    const user = userEvent.setup();
+    await screen.findByText('Așteaptă 1 de completat');
+    expect(await summaryOf('2')).toBe('Așteaptă 1 de completat');
+    expect(screen.queryByTestId('document-readiness')).toBeNull();
+    await openSection(user, '2');
+    const list = await screen.findByTestId('folder-waiting');
+    expect(within(list).getByRole('button', { name: 'Nu se utilizează substanțe' })).toBeTruthy();
+  });
+
+  it('starts completion from the SU overview and returns to the SU generation dialog', async () => {
+    mockApi({
+      role: 'specialist',
+      readiness: { ready: false, missing: ['client.representativeRole'] },
+    });
+    const runtime = mount();
+    const user = userEvent.setup();
+    const strip = await screen.findByTestId('document-readiness');
+    await user.click(within(strip).getByRole('link', { name: 'Începe completarea' }));
+    await screen.findByTestId('details-representative-role');
+    await user.click(await screen.findByTestId('way-back-return'));
+    expect(await screen.findByTestId('generate-documents-dialog')).toBeTruthy();
+    expect(runtime.router.state.location.pathname).toBe(firePath);
+  });
+
   it('is a section of the client right after the SSM documents, with a set of its own', async () => {
     mockApi();
     mount();

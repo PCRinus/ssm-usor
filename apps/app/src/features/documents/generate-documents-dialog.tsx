@@ -16,12 +16,8 @@ import { Controller, useForm } from 'react-hook-form';
 
 import {
   type ClientDocumentListResponse,
-  getGetDocumentReadinessQueryKey,
   getListClientDocumentsQueryKey,
-  getListRiskZonesQueryKey,
   useGenerateClientDocuments,
-  useGetDocumentReadiness,
-  useListRiskZones,
 } from '@/api/generated/api';
 import { apiErrorBody, ApiHttpError } from '@/api/http';
 import { useApi } from '@/api/use-api';
@@ -35,7 +31,6 @@ import {
 import { Field } from '@/components/form-field';
 import { LoadFailed } from '@/components/load-failed';
 import { useRevealErrors } from '@/components/use-reveal-errors';
-import { useMe } from '@/features/account/use-me';
 import { MissingDataList } from '@/features/missing-data/missing-data-list';
 import { countRows, missingCountLabel } from '@/features/missing-data/missing-rows';
 import { useStartWayBack } from '@/features/missing-data/way-back';
@@ -57,7 +52,8 @@ import {
   toGenerateDocumentsRequest,
 } from './generate-documents-schema';
 import { MissingRowAction } from './missing-row-action';
-import { buildReadinessSections, hasRiskZonesDecidedGap } from './readiness-sections';
+import { usePackReadiness } from './use-pack-readiness';
+import { WaitingDocument } from './waiting-document';
 
 export function GenerateDocumentsDialog({
   set,
@@ -118,20 +114,16 @@ function GenerateDocumentsForm({
   notApplicable: readonly string[];
   onClose: () => void;
 }) {
-  const { request, queryClient, key } = useApi();
-  // Asked again every time the form opens: the data is filled in on other pages.
-  const readiness = useGetDocumentReadiness(clientId, setParams(set), {
-    request,
-    query: {
-      queryKey: key(getGetDocumentReadinessQueryKey(clientId, setParams(set))),
-      staleTime: 0,
-    },
-  });
+  const { request, queryClient } = useApi();
+  const {
+    readiness,
+    isOwner,
+    blocking: missing,
+    waiting,
+  } = usePackReadiness(clientId, set, generatedTypeKeys);
   const occupationalSafety = set === 'occupational_safety';
   const { templatesUnavailable } = documentSetCopy[set];
   const generate = useGenerateClientDocuments({ request });
-  // Only an owner can fill in the organization's details; a specialist is told whom to ask.
-  const isOwner = useMe().data?.membership?.role === 'owner';
   const startWayBack = useStartWayBack();
   const form = useForm<GenerateDocumentsFormValues>({
     resolver: zodResolver(generateDocumentsFormSchema(set)),
@@ -143,35 +135,13 @@ function GenerateDocumentsForm({
   });
   const formRef = useRevealErrors(form);
   const { errors, isSubmitting: busy } = form.formState;
-  const needsRiskZonesCheck = hasRiskZonesDecidedGap(readiness.data, generatedTypeKeys);
-  const riskZones = useListRiskZones(clientId, {
-    request,
-    query: {
-      queryKey: key(getListRiskZonesQueryKey(clientId)),
-      enabled: needsRiskZonesCheck,
-    },
-  });
-  const canDeclareNoRiskZones = Boolean(
-    riskZones.data &&
-    riskZones.data.state === 'undecided' &&
-    riskZones.data.zones.length === 0 &&
-    riskZones.data.suggestions.length === 0
-  );
-  const { blocking: missing, waiting } = buildReadinessSections({
-    readiness: readiness.data,
-    clientId,
-    set,
-    canEditOrganization: isOwner,
-    canDeclareNoRiskZones,
-    generatedTypeKeys,
-  });
   // The cached answer predates what was filled in since, so it waits for the one asked above.
   const checking = readiness.isPending || (readiness.isFetching && !readiness.isFetchedAfterMount);
   const fiftyWorkersGap =
     !checking && !readiness.isError && occupationalSafety && readiness.data
       ? fromFiftyWorkersGap(readiness.data.currentEmployeeCount)
       : null;
-  const ready = !checking && readiness.data?.ready === true;
+  const ready = !checking && readiness.isSuccess && readiness.data.ready === true;
   const evaluatorHint = readiness.data?.hints.includes('provider.riskEvaluator') === true;
   const ionizingHint =
     readiness.data?.hints.includes('risk_factor_sheets.ionizing_radiation') === true;
@@ -313,7 +283,7 @@ function GenerateDocumentsForm({
             lucrătorului, înainte de semnare.
           </Notice>
         )}
-        {checking || !readiness.data || (onlyWaiting && ready) ? null : !ready ? (
+        {checking || !readiness.isSuccess || (onlyWaiting && ready) ? null : !ready ? (
           <div data-testid="generate-missing" className="grid gap-4">
             <p className="text-sm">
               <strong data-testid="generate-missing-count" className="font-semibold">
@@ -437,29 +407,15 @@ function GenerateDocumentsForm({
         )}
         {!checking &&
           waiting.map((each) => (
-            <div key={each.typeKey} data-testid="generate-waiting" className="grid gap-3">
-              <p className="text-sm">
-                <strong className="font-semibold">{each.title}</strong>{' '}
-                <span className="text-muted-foreground">
-                  se generează după ce completezi ce lipsește mai jos.
-                  {onlyWaiting ? '' : ' Celelalte documente nu o așteaptă.'}
-                </span>
-              </p>
-              <MissingDataList
-                groups={each.groups}
-                testId="generate-waiting"
-                onFollow={(row) => {
-                  startWayBack({
-                    userId,
-                    clientId,
-                    to: occupationalSafety ? 'documents' : 'fire-safety-documents',
-                    currentKey: row.key,
-                  });
-                  onClose();
-                }}
-                renderAction={(action) => <MissingRowAction clientId={clientId} action={action} />}
-              />
-            </div>
+            <WaitingDocument
+              key={each.typeKey}
+              document={each}
+              clientId={clientId}
+              userId={userId}
+              set={set}
+              onClose={onClose}
+              onlyWaiting={onlyWaiting}
+            />
           ))}
       </div>
     </FormDialogContent>

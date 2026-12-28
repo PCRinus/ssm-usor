@@ -4,9 +4,8 @@ import { type HistoryState, Link, type ParsedLocation } from '@tanstack/react-ro
 import { Check, ChevronRight, Copy } from 'lucide-react';
 import { type ReactNode, useEffect, useId, useState } from 'react';
 
-import { keepOpener, openedHere } from '@/app/opener';
-
 import type { MissingAction, MissingGroup, MissingRow, MissingTarget } from './missing-rows';
+import { rowOpening } from './row-opening';
 
 const rowClass = 'flex min-h-12 items-center gap-3 px-4 py-2.5';
 
@@ -63,12 +62,6 @@ function CopyMissingButton({
     </Button>
   );
 }
-
-// The rows mostly lead to another place of the same record, which keeps where the record was
-// opened from; a position and its sheets are records of their own, opened from the row. A list
-// shown on another record says how its rows open.
-const rowOpening = (target: MissingTarget) =>
-  target.to.startsWith('/clienti/$clientId/posturi/') ? openedHere : keepOpener;
 
 export function MissingDataList({
   groups,

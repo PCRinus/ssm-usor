@@ -104,6 +104,7 @@ export function PackBulkSteps({
   clientId,
   summary,
   runningJob,
+  secondary,
   afterUnfilledSkip,
   onStart,
 }: {
@@ -111,6 +112,7 @@ export function PackBulkSteps({
   clientId: string;
   summary: PackBulkSummary;
   runningJob: ClientDocumentJob | null;
+  secondary?: boolean;
   afterUnfilledSkip: boolean;
   onStart: (action: ClientDocumentJobAction) => void;
 }) {
@@ -144,7 +146,7 @@ export function PackBulkSteps({
           </div>
           {hasActionableUpdate ? (
             <Button
-              variant="default"
+              variant={secondary ? 'secondary' : 'default'}
               size="sm"
               data-testid="pack-bulk-update"
               className="max-sm:h-11 max-sm:w-full"
@@ -189,7 +191,7 @@ export function PackBulkSteps({
             </p>
           </div>
           <Button
-            variant={hasActionableUpdate ? 'secondary' : 'default'}
+            variant={secondary || hasActionableUpdate ? 'secondary' : 'default'}
             size="sm"
             data-testid="pack-bulk-issue"
             className="max-sm:h-11 max-sm:w-full"

@@ -50,6 +50,7 @@ function section(
     id,
     number,
     title,
+    waiting: [],
     rows: statuses.map((status, index) => row(`${id}-${index}`, status)),
     counts: countsOf(statuses),
     annexes,
