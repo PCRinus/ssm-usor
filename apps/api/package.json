@@ -47,7 +47,7 @@
     "@ssm-usor/legislation-check": "workspace:*",
     "@supabase/supabase-js": "^2.118.0",
     "fflate": "^0.8.3",
-    "hono": "^4.13.16",
+    "hono": "^4.13.26",
     "pdf-lib": "1.17.1",
     "reflect-metadata": "0.2.2",
     "stripe": "23.0.1",
