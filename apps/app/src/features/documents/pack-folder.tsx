@@ -112,7 +112,12 @@ export function PackFolder({
               >
                 {section.title}
               </h2>
-              <PackBar counts={section.counts} size="mini" className="sm:hidden" />
+              <PackBar
+                counts={section.counts}
+                waiting={section.waiting.length}
+                size="mini"
+                className="sm:hidden"
+              />
               <span className="flex flex-wrap gap-x-2 text-[0.8125rem] text-muted-foreground">
                 <SectionCaption section={section} className="text-[0.8125rem]" />
                 <span className="sm:hidden">{positionLabel}</span>

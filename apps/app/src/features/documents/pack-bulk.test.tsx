@@ -132,6 +132,18 @@ const behindForDoc3 = [
   },
 ];
 
+const readyPack = () =>
+  Response.json({
+    ready: true,
+    missing: [],
+    waitingDocuments: [],
+    currentEmployeeCount: 12,
+    hints: [],
+    workersRepresentativeClash: null,
+    undecidedJobPositions: [],
+    incompleteRiskEvaluations: [],
+  });
+
 installFetchMock();
 
 afterEach(() => {
@@ -184,6 +196,7 @@ function setupRoutes({
         currentEmployeeCount: 12,
       });
     }
+    if (pathname === `/clients/${clientId}/documents/readiness`) return readyPack();
     if (pathname === `/clients/${clientId}/documents/jobs/current`) {
       return Response.json({ job: currentJob });
     }
@@ -876,6 +889,7 @@ describe('per-client bulk document actions (Proposal B)', () => {
       if (pathname === '/documents/behind/summary') {
         return Response.json({ counts: { occupational_safety: 0, fire_safety: 0 }, running: [] });
       }
+      if (pathname === `/clients/${clientId}/documents/readiness`) return readyPack();
       if (pathname === `/clients/${clientId}/documents/jobs/current`) {
         return Response.json({ job: null });
       }
@@ -913,6 +927,7 @@ describe('per-client bulk document actions (Proposal B)', () => {
       if (pathname === '/documents/behind/summary') {
         return Response.json({ counts: { occupational_safety: 0, fire_safety: 0 }, running: [] });
       }
+      if (pathname === `/clients/${clientId}/documents/readiness`) return readyPack();
       if (pathname === `/clients/${clientId}/documents/jobs/current`) {
         return Response.json({ job: null });
       }

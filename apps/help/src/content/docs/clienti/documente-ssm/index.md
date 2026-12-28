@@ -17,6 +17,10 @@ sources:
   - apps/api/src/modules/documents/risk-factor-sheets.ts
   - apps/api/src/modules/documents/archive.ts
   - apps/app/src/features/documents/documents-card.tsx
+  - apps/app/src/features/documents/document-readiness-strip.tsx
+  - apps/app/src/features/documents/use-pack-readiness.ts
+  - apps/app/src/features/documents/waiting-document.tsx
+  - apps/app/src/features/documents/pack-rows.tsx
   - apps/app/src/features/documents/document-sections.ts
   - apps/app/src/features/documents/document-labels.ts
   - apps/app/src/features/documents/pack-status.ts
@@ -112,16 +116,24 @@ Poți părăsi pagina cât timp rulează operațiunea. Dacă vreun document nu a
 
 ## Generarea
 
-Apasă **Generează documentația** sau **Generează documentele lipsă** și scrie data documentelor, de obicei data de început a contractului de prestări servicii, și numărul primei decizii.
+Dacă lipsesc date pentru setul de bază, apasă **Începe completarea** deasupra secțiunilor. Completează primul câmp, apoi apasă **Următorul pas** sau revino din bara de jos.
 
-Dacă lipsesc date, fereastra le listează pe secțiuni. Apasă un rând ca să deschizi câmpul, apoi revino din bara de jos sau apasă **Următorul pas**. Pentru grupurile sensibile, zonele cu risc fără sugestii și substanțele periculoase poți declara direct din listă că nu există. Dacă nu ești admin și lipsesc date ale organizației, apasă **Copiază ce lipsește**.
+Apasă **Vezi lista**. Dacă nu ești admin, apasă **Copiază ce lipsește** pentru datele organizației.
 
-Două documente nu opresc generarea celorlalte:
+În listă poți declara că nu există grupuri sensibile sau substanțe periculoase. **Nu există zone** apare dacă nu ai nici zone, nici sugestii.
 
-- **9.2**, cât timp clientul nu are zone adăugate și nici declarația că nu are (vezi [Ce cer documentele 9.1, 9.2 și 10](/evaluari-de-risc/#ce-cer-documentele-91-92-și-10));
-- **14**, cât timp un post sau un punct de lucru are întrebări fără răspuns ori lipsesc adresa sediului sau telefonul de contact.
+Apasă **Generează documentația**. Scrie numărul primei decizii și data documentelor, de obicei data de început a contractului de prestări servicii.
 
-După ce completezi, generează-le cu **Generează documentele lipsă**.
+### Documente care așteaptă date
+
+Deschide secțiunea documentului. Sub tabel vezi ce lipsește pentru fiecare document marcat **Așteaptă date**.
+
+Poți genera restul setului fără:
+
+- **9.2**, până adaugi [zonele cu risc](/evaluari-de-risc/#ce-cer-documentele-91-92-și-10) sau declari că nu există;
+- **14**, dacă lipsesc răspunsuri pentru posturi sau puncte de lucru, adresa sediului ori telefonul de contact.
+
+După completare, apasă **Generează documentele lipsă**.
 
 ## Descărcarea documentației
 

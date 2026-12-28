@@ -13,14 +13,17 @@ import { statusTone } from './pack-styles';
 
 export function PackBar({
   counts,
+  waiting = 0,
   size = 'full',
   className,
 }: {
   counts: StatusCounts;
+  waiting?: number;
   size?: 'full' | 'mini';
   className?: string;
 }) {
-  const shown = statusOrder.filter((status) => counts[status] > 0);
+  const segments = { ...counts, missing: counts.missing - waiting };
+  const shown = statusOrder.filter((status) => segments[status] > 0);
   return (
     <span
       data-testid={size === 'full' ? 'pack-bar' : 'pack-mini-bar'}
@@ -30,17 +33,25 @@ export function PackBar({
       className={cn(
         'flex w-full gap-0.5 overflow-hidden rounded-full',
         size === 'full' ? 'h-2.5' : 'h-1',
-        shown.length === 0 && statusTone.missing,
+        shown.length === 0 && !waiting && statusTone.missing,
         className
       )}
     >
+      {waiting > 0 && (
+        <span
+          data-testid="pack-bar-segment"
+          data-status="waiting"
+          className="order-1 basis-0 bg-warning-border"
+          style={{ flexGrow: waiting }}
+        />
+      )}
       {shown.map((status) => (
         <span
           key={status}
           data-testid="pack-bar-segment"
           data-status={status}
-          className={cn('basis-0', statusTone[status])}
-          style={{ flexGrow: counts[status] }}
+          className={cn('basis-0', statusTone[status], status === 'missing' && 'order-2')}
+          style={{ flexGrow: segments[status] }}
         />
       ))}
     </span>
@@ -101,10 +112,15 @@ export function SectionCaption({
       data-testid="pack-section-caption"
       className={cn('flex flex-wrap gap-x-2 text-xs text-muted-foreground', className)}
     >
-      {sectionCaption(section).map((part) => (
+      {sectionCaption(section).map((part, index) => (
         <span
           key={part.text}
-          className={cn(part.tone === 'warning' && 'font-medium text-warning-foreground')}
+          className={cn(
+            part.tone === 'warning' && 'font-medium text-warning-foreground',
+            index > 0 &&
+              section.waiting.length > 0 &&
+              "before:mr-2 before:text-muted-foreground before:content-['·']"
+          )}
         >
           {part.text}
         </span>

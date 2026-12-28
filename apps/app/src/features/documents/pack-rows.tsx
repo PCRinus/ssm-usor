@@ -55,8 +55,10 @@ export function NumberedTitle({
 
 export function MissingDocumentRow({
   row,
+  waiting,
   className,
 }: {
+  waiting: boolean;
   row: Extract<PackRow, { kind: 'missing' }>;
   className?: string;
 }) {
@@ -68,9 +70,15 @@ export function MissingDocumentRow({
         </NumberedTitle>
       </TableCell>
       <TableCell className={packCells.status}>
-        <Badge variant="outline" className="border-dashed text-muted-foreground">
-          Negenerat
-        </Badge>
+        {waiting ? (
+          <span className="text-sm font-medium whitespace-nowrap text-warning-foreground">
+            Așteaptă date
+          </span>
+        ) : (
+          <Badge variant="outline" className="border-dashed text-muted-foreground">
+            Negenerat
+          </Badge>
+        )}
       </TableCell>
       <TableCell className={packCells.date}>—</TableCell>
       <TableCell className={packCells.actions} />

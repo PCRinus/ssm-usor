@@ -8,6 +8,7 @@ import {
 
 import { type ClientDocument, datedTitle, notGeneratedTitles } from './document-labels';
 import { setSections } from './document-sections';
+import type { WaitingDocumentGroups } from './readiness-sections';
 
 /**
  * A document counts once, under its most pressing state: to update (its draft's data changed, or
@@ -43,6 +44,7 @@ export type PackSection = {
   number: string | null;
   title: string;
   rows: PackRow[];
+  waiting: WaitingDocumentGroups[];
   counts: StatusCounts;
   // The annexes the current revisions of its documents carry: the own instructions' modules.
   annexes: number;
@@ -59,6 +61,7 @@ export type BuildPackInput = {
   notApplicable: readonly string[];
   isBehind: (document: ClientDocument) => boolean;
   today: string;
+  waiting?: WaitingDocumentGroups[];
 };
 
 export function documentStatus(
@@ -93,7 +96,14 @@ export function madeForNow(document: Pick<ClientDocument, 'typeKey' | 'period'>,
   );
 }
 
-export function buildPack({ set, items, notApplicable, isBehind, today }: BuildPackInput): Pack {
+export function buildPack({
+  set,
+  items,
+  notApplicable,
+  isBehind,
+  today,
+  waiting = [],
+}: BuildPackInput): Pack {
   const { sections, other } = setSections[set];
   const documentRow = (
     document: ClientDocument,
@@ -147,6 +157,9 @@ export function buildPack({ set, items, notApplicable, isBehind, today }: BuildP
     number,
     title,
     rows,
+    waiting: waiting.filter((doc) =>
+      rows.some((row) => row.kind === 'missing' && row.key === doc.typeKey)
+    ),
     counts: countRows(rows),
     annexes: countAnnexes(rows),
   });

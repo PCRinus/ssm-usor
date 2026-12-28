@@ -1,6 +1,7 @@
 import { countNoun, countOf, type DocumentSet } from '@ssm-usor/contracts';
 
 import { keepOpener } from '@/app/opener';
+import { countRows } from '@/features/missing-data/missing-rows';
 
 import type { SectionIdOf } from './document-sections';
 import { documentsLink } from './document-sets';
@@ -67,6 +68,24 @@ const singleStatus: Record<DocumentStatus, CaptionPart> = {
 
 export function sectionCaption(section: PackSection): CaptionPart[] {
   const { counts } = section;
+  if (section.waiting.length) {
+    const groups = section.waiting.flatMap((doc) => doc.groups);
+    let label = `Așteaptă ${countRows(groups)} de completat`;
+    if (section.waiting.length === 1 && section.waiting[0]?.typeKey === 'risk_zones_record') {
+      const keys = new Set(groups.flatMap((group) => group.rows.map((row) => row.key)));
+      label =
+        keys.has('risk_zones.measures') && !keys.has('risk_zones.decided')
+          ? '9.2 așteaptă măsuri pentru zonele cu risc'
+          : '9.2 așteaptă zonele cu risc';
+    }
+    const states = statusOrder
+      .filter((status) => status !== 'missing' && counts[status] > 0)
+      .map((status) => statusCountLabel(status, counts[status]));
+    return [
+      ...(states.length ? [{ text: states.join(' · '), tone: 'plain' as const }] : []),
+      { text: label, tone: 'warning' },
+    ];
+  }
   const total = totalOf(counts);
   if (total === 1) return [singleStatus[statusOrder.find((status) => counts[status] > 0)!]];
   if (counts.missing === total) return [{ text: 'Negenerate', tone: 'plain' }];

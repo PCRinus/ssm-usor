@@ -257,6 +257,143 @@ afterEach(() => {
 installFetchMock();
 
 describe('client documents', () => {
+  const waitingDocuments = [
+    { typeKey: 'risk_zones_record', missing: ['risk_zones.decided'] },
+    { typeKey: 'risk_factor_sheets', missing: ['client.address', 'client.phone'] },
+  ];
+
+  it('counts only core gaps and starts with the first field a specialist can edit', async () => {
+    mockApi({
+      role: 'specialist',
+      readiness: {
+        ready: false,
+        missing: ['provider.legalName', 'client.representativeRole', 'responsible.first_aid'],
+        waitingDocuments,
+      },
+    });
+    mount();
+    const user = userEvent.setup();
+    const strip = await screen.findByTestId('document-readiness');
+    expect(strip.textContent).toContain('3 de completat pentru setul de bază');
+    expect(strip.textContent).toContain('Firmă și puncte de lucru (1)');
+    expect(screen.getByTestId('documents-generate').dataset.variant).toBe('bordered');
+    const start = within(strip).getByRole('link', { name: 'Începe completarea' });
+    expect(start.dataset.variant).toBe('default');
+    await user.click(start);
+    expect(await screen.findByTestId('details-representative-role')).toBeTruthy();
+    expect(await screen.findByTestId('way-back-next')).toBeTruthy();
+    expect(JSON.parse(sessionStorage.getItem('ssm-usor:way-back')!)).toMatchObject({
+      to: 'documents',
+      currentKey: 'client.representativeRole',
+      clientId,
+    });
+  });
+
+  it('opens the full list for admin-only data without offering an unreachable first step', async () => {
+    mockApi({ role: 'specialist', readiness: { ready: false, missing: ['provider.legalName'] } });
+    mount();
+    const strip = await screen.findByTestId('document-readiness');
+    expect(strip.textContent).toContain('1 de completat pentru setul de bază');
+    expect(within(strip).queryByRole('link')).toBeNull();
+    expect(screen.getByTestId('documents-generate').dataset.variant).toBe('default');
+    await userEvent.click(within(strip).getByRole('button', { name: 'Vezi lista' }));
+    expect(await screen.findByTestId('generate-missing-copy')).toBeTruthy();
+  });
+
+  it('marks only waiting folders and isolates each document’s gaps and actions', async () => {
+    mockApi({ readiness: { ready: true, missing: [], waitingDocuments } });
+    mount();
+    const user = userEvent.setup();
+    await screen.findByText('9.2 așteaptă zonele cu risc');
+    expect(screen.queryByTestId('document-readiness')).toBeNull();
+    expect(screen.getByTestId('documents-generate').dataset.variant).toBe('default');
+    expect(await summaryOf('14')).toBe('Așteaptă 2 de completat');
+    expect(
+      screen
+        .getAllByTestId('pack-folder')
+        .filter((tile) => tile.querySelector('[data-status="waiting"]'))
+    ).toEqual([await folderOf('9'), await folderOf('14')]);
+    await openSection(user, '14');
+    expect(screen.getAllByTestId('folder-waiting-row').map((row) => row.textContent)).toEqual([
+      expect.stringContaining('Adresa sediului'),
+      expect.stringContaining('Telefonul persoanei de contact'),
+    ]);
+    expect(screen.queryByTestId('risk-zones-none-inline')).toBeNull();
+    await openSection(user, '9');
+    expect(screen.getByTestId('folder-waiting-row').getAttribute('href')).toBe(
+      `/clienti/${clientId}/posturi#risk-zones`
+    );
+    expect(screen.getByText('Așteaptă date')).toBeTruthy();
+    await user.click(await screen.findByRole('button', { name: 'Nu există zone' }));
+    await waitFor(() => expect(screen.queryByTestId('folder-waiting')).toBeNull());
+    expect(requests('/risk-zones-state', 'PUT')).toHaveLength(1);
+  });
+
+  it('returns from a waiting field to generation for the same client', async () => {
+    mockApi({ role: 'specialist', readiness: { ready: true, missing: [], waitingDocuments } });
+    const runtime = mount();
+    const user = userEvent.setup();
+    await openSection(user, '14');
+    await user.click((await screen.findAllByTestId('folder-waiting-row'))[0]!);
+    await user.click(await screen.findByTestId('way-back-return'));
+    expect(await screen.findByTestId('generate-documents-dialog')).toBeTruthy();
+    expect(runtime.router.state.location.pathname).toBe(`/clienti/${clientId}/documente-ssm`);
+  });
+
+  it('keeps the zone link without the declaration when suggestions await review', async () => {
+    mockApi({
+      readiness: { ready: false, missing: ['client.representativeRole'], waitingDocuments },
+      riskZones: {
+        state: 'undecided',
+        zones: [],
+        factors: [],
+        suggestions: [{ name: 'Tablou electric' }],
+        ignoredSuggestions: [],
+      },
+    });
+    mount();
+    await screen.findByTestId('document-readiness');
+    await openSection(userEvent.setup(), '9');
+    expect(screen.queryByTestId('document-readiness')).toBeNull();
+    expect(screen.getByTestId('folder-waiting-row')).toBeTruthy();
+    expect(screen.queryByTestId('risk-zones-none-inline')).toBeNull();
+  });
+
+  it('keeps issued progress alongside the waiting cue and omits generated sheets', async () => {
+    mockApi({
+      items: [
+        {
+          ...report,
+          typeKey: 'risk_assessment',
+          draft: null,
+          issued: revision({ status: 'issued' }),
+        },
+        { ...firstAid, typeKey: 'risk_factor_sheets' },
+      ],
+      readiness: { ready: true, missing: [], waitingDocuments },
+    });
+    mount();
+    await screen.findByText('9.2 așteaptă zonele cu risc');
+    expect(await summaryOf('9')).toBe('1 emis · 9.2 așteaptă zonele cu risc');
+    expect(screen.getByText('1 emis').className).not.toContain('text-warning-foreground');
+    expect(await summaryOf('14')).toBe('Ciornă');
+    expect(screen.queryByTestId('document-readiness')).toBeNull();
+  });
+
+  it('skips readiness for archived clients even when their pack has gaps', async () => {
+    mockApi({
+      client: { ...sampleClient, archivedAt: '2026-09-18T10:00:00+00:00' },
+      items: [firstAid],
+      readiness: { ready: false, missing: ['client.phone'], waitingDocuments },
+    });
+    mount();
+    expect(await summaryOf('9')).toBe('Negenerate');
+    expect(screen.queryByTestId('document-readiness')).toBeNull();
+    await openSection(userEvent.setup(), '9');
+    expect(screen.queryByTestId('folder-waiting')).toBeNull();
+    expect(requests('/documents/readiness', 'GET')).toHaveLength(0);
+  });
+
   it('is a section of the client, after the data the documents print', async () => {
     mockApi();
     mount();
@@ -265,6 +402,7 @@ describe('client documents', () => {
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Documentație SSM');
     expect(screen.getAllByTestId('client-section-next')[0]!.textContent).toBe('Documentație SU');
     expect(await screen.findByTestId('documents-empty')).toBeTruthy();
+    expect(screen.queryByTestId('document-readiness')).toBeNull();
     expect(screen.getByTestId('documents-generate').textContent).toContain(
       'Generează documentația'
     );
@@ -519,6 +657,48 @@ describe('client documents', () => {
     expect(within(place!).getByRole('link').getAttribute('href')).toBe(
       '/organizatie/date-firma?focus=legal-name'
     );
+  });
+
+  it('names missing measures for zones already decided', async () => {
+    mockApi({
+      readiness: {
+        ready: true,
+        missing: [],
+        waitingDocuments: [{ typeKey: 'risk_zones_record', missing: ['risk_zones.measures'] }],
+      },
+    });
+    mount();
+    expect(await screen.findByText('9.2 așteaptă măsuri pentru zonele cu risc')).toBeTruthy();
+  });
+
+  it('offers only close after resolving the last gap in a fully generated pack', async () => {
+    mockApi({
+      items: documentTypeKeys.map((typeKey) => ({ ...report, id: crypto.randomUUID(), typeKey })),
+      readiness: {
+        ready: false,
+        missing: ['risk_evaluations.sensitive_groups'],
+        incompleteRiskEvaluations: [
+          {
+            evaluationId: null,
+            kind: 'sensitive_groups',
+            jobPositionId: null,
+            name: 'Grupuri sensibile',
+            missing: ['factors'],
+          },
+        ],
+      },
+    });
+    mount();
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Vezi lista' }));
+    await user.click(await screen.findByTestId('sensitive-groups-none'));
+    const dialog = within(screen.getByTestId('generate-documents-dialog'));
+    await dialog.findByText('Toate documentele din acest set sunt deja generate.');
+    expect(dialog.queryByTestId('generate-submit')).toBeNull();
+    expect(dialog.queryByTestId('generate-issue-date')).toBeNull();
+    expect(dialog.queryByTestId('generate-first-number')).toBeNull();
+    await user.click(dialog.getByText('Închide', { selector: 'button' }));
+    expect(requests('/documents/generate', 'POST')).toHaveLength(0);
   });
 
   it('has nothing to generate once every document the client needs exists', async () => {

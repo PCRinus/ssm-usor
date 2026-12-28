@@ -12,7 +12,6 @@ const searchSchema = focusSearch(occupationalSafetyDocumentsFocus).extend({
 });
 
 export const Route = createFileRoute('/_authenticated/clienti/$clientId/documente-ssm/')({
-  staticData: { tabBlock: true },
   validateSearch: searchSchema,
   component: DocumentsPage,
 });

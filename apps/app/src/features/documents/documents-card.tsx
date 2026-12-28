@@ -19,7 +19,7 @@ import { Skeleton } from '@ssm-usor/ui/components/skeleton';
 import { TableCell, TableRow } from '@ssm-usor/ui/components/table';
 import { cn } from '@ssm-usor/ui/lib/utils';
 import { ChevronDown, ChevronRight, Download, Sparkles } from 'lucide-react';
-import { Fragment, useRef, useState } from 'react';
+import { Fragment, type ReactNode, useRef, useState } from 'react';
 
 import {
   getListClientDocumentsQueryKey,
@@ -29,6 +29,7 @@ import {
 } from '@/api/generated/api';
 import { useApi } from '@/api/use-api';
 import { LoadFailed } from '@/components/load-failed';
+import { whiteBlock } from '@/components/page-spacing';
 import { useFocusRequest } from '@/features/missing-data/focus';
 import { endWayBack } from '@/features/missing-data/way-back';
 import { todayIso } from '@/lib/dates';
@@ -40,6 +41,7 @@ import { BulkResultNotice } from './bulk-result-notice';
 import { DocumentConfirmDialog } from './document-confirm-dialog';
 import { appliesAt, type ClientDocument, datedTitle } from './document-labels';
 import { DocumentMissingRows } from './document-missing-rows';
+import { DocumentReadinessStrip } from './document-readiness-strip';
 import { type BehindRow, DocumentRow } from './document-row';
 import type { SectionIdOf } from './document-sections';
 import { documentRowId, setParams } from './document-sets';
@@ -51,6 +53,8 @@ import { MissingDocumentRow, PackTable } from './pack-rows';
 import { buildPack, madeForNow, type PackRow, type PackSection } from './pack-status';
 import { useClientDocumentJob } from './use-client-document-job';
 import { useDocumentActions } from './use-document-actions';
+import { usePackReadiness } from './use-pack-readiness';
+import { WaitingDocument } from './waiting-document';
 
 // `readOnly` is an archived client: what exists can still be downloaded.
 export function DocumentsCard<Set extends DocumentSet>({
@@ -60,6 +64,7 @@ export function DocumentsCard<Set extends DocumentSet>({
   readOnly,
   section,
   focus,
+  children,
   planCount = 0,
 }: {
   set: Set;
@@ -67,6 +72,7 @@ export function DocumentsCard<Set extends DocumentSet>({
   userId: string;
   readOnly: boolean;
   section: SectionIdOf<Set> | undefined;
+  children?: ReactNode;
   planCount?: number;
   focus?: 'generate' | BuiltInDocumentTypeKey;
 }) {
@@ -96,6 +102,14 @@ export function DocumentsCard<Set extends DocumentSet>({
   const [unfoldedTypes, setUnfoldedTypes] = useState<ReadonlySet<string>>(new Set());
 
   const items = documents.data?.items ?? [];
+  const generatedTypeKeys = items
+    .filter((item) => item.draft || item.issued)
+    .map((item) => item.typeKey);
+  const { blocking, waiting } = usePackReadiness(clientId, set, generatedTypeKeys, !readOnly);
+  const showStrip = documents.isSuccess && !readOnly && !section && blocking.length > 0;
+  const firstActionable = showStrip
+    ? blocking.flatMap((group) => group.rows).find((row) => row.target)
+    : undefined;
   const behindTypes = behind.data?.items ?? [];
   const behindRows = new Map<string, BehindRow>(
     behindTypes.flatMap((type) =>
@@ -139,6 +153,7 @@ export function DocumentsCard<Set extends DocumentSet>({
     ? buildPack({
         set,
         items,
+        waiting,
         notApplicable: documents.data.notApplicable,
         isBehind: (document) => {
           const behindRow = behindRows.get(document.id);
@@ -219,18 +234,31 @@ export function DocumentsCard<Set extends DocumentSet>({
 
   function sectionRows(shown: PackSection) {
     return (
-      <PackTable>
-        {shown.rows.map((row) => (
-          <Fragment key={row.document?.id ?? row.key}>
-            {row.kind === 'missing' ? (
-              <MissingDocumentRow row={row} />
-            ) : (
-              documentRow(row.document, row.title, documentRowId(row.document.typeKey))
-            )}
-            {earlierRows(row)}
-          </Fragment>
+      <>
+        <PackTable>
+          {shown.rows.map((row) => (
+            <Fragment key={row.document?.id ?? row.key}>
+              {row.kind === 'missing' ? (
+                <MissingDocumentRow
+                  row={row}
+                  waiting={shown.waiting.some((doc) => doc.typeKey === row.key)}
+                />
+              ) : (
+                documentRow(row.document, row.title, documentRowId(row.document.typeKey))
+              )}
+              {earlierRows(row)}
+            </Fragment>
+          ))}
+        </PackTable>
+        {shown.waiting.map((doc) => (
+          <div
+            key={doc.typeKey}
+            className="border-t border-row-rule bg-background/50 px-4 py-4 sm:px-6"
+          >
+            <WaitingDocument document={doc} set={set} userId={userId} clientId={clientId} />
+          </div>
         ))}
-      </PackTable>
+      </>
     );
   }
 
@@ -243,11 +271,17 @@ export function DocumentsCard<Set extends DocumentSet>({
   const generateButton = canGenerate && (
     <Button
       ref={generateRef}
-      variant={!empty && (hasPrimaryBulkStep || bulkRunning) ? 'secondary' : 'default'}
+      variant={
+        empty && firstActionable
+          ? 'bordered'
+          : firstActionable || (!empty && (hasPrimaryBulkStep || bulkRunning))
+            ? 'secondary'
+            : 'default'
+      }
       data-testid="documents-generate"
       size={empty ? 'lg' : 'default'}
       disabled={bulkRunning}
-      className={cn(empty && 'max-sm:h-12 max-sm:w-full')}
+      className={cn(empty && 'max-sm:h-12 max-sm:w-full', empty && firstActionable && 'bg-card')}
       onClick={openGenerate}
     >
       <Sparkles aria-hidden="true" />
@@ -345,6 +379,7 @@ export function DocumentsCard<Set extends DocumentSet>({
   const packSteps =
     !readOnly && bulkSummary ? (
       <PackBulkSteps
+        secondary={!!firstActionable}
         set={set}
         clientId={clientId}
         summary={bulkSummary}
@@ -414,82 +449,97 @@ export function DocumentsCard<Set extends DocumentSet>({
   }
 
   return (
-    <div data-testid="documents-card" className="flex flex-col">
-      {empty && planCount > 0 && (
-        <div className="px-4 pt-4 sm:px-6">
-          <Button
-            variant="secondary"
-            disabled={archiving}
-            onClick={() => void actions.downloadArchive('pdf')}
-          >
-            <Download />
-            Descarcă arhiva PDF
-          </Button>
-        </div>
+    <>
+      {showStrip && (
+        <DocumentReadinessStrip
+          clientId={clientId}
+          userId={userId}
+          set={set}
+          groups={blocking}
+          firstActionable={firstActionable}
+          onShow={openGenerate}
+        />
       )}
-      {pack ? (
-        <PackLayout
+      <div
+        data-testid="documents-card"
+        data-slot="tab-block"
+        className={cn(whiteBlock, 'flex min-w-0 flex-col overflow-clip')}
+      >
+        {children}
+        {empty && planCount > 0 && (
+          <div className="px-4 pt-4 sm:px-6">
+            <Button
+              variant="secondary"
+              disabled={archiving}
+              onClick={() => void actions.downloadArchive('pdf')}
+            >
+              <Download />
+              Descarcă arhiva PDF
+            </Button>
+          </div>
+        )}
+        {pack ? (
+          <PackLayout
+            set={set}
+            clientId={clientId}
+            pack={pack}
+            sectionId={section}
+            readOnly={readOnly}
+            actions={packActions || undefined}
+            steps={packSteps}
+            sectionActions={sectionBulkActions}
+            sectionProgress={sectionBulkProgress}
+            generate={empty ? generateButton : undefined}
+            notices={notices}
+          >
+            {sectionRows}
+          </PackLayout>
+        ) : (
+          <div className="px-4 py-6 sm:px-6">
+            {documents.isError ? (
+              <LoadFailed
+                error={documents.error}
+                busy={documents.isFetching}
+                onRetry={() => void documents.refetch()}
+              >
+                Nu am putut încărca documentele.
+              </LoadFailed>
+            ) : (
+              <Skeleton className="h-40 w-full" />
+            )}
+          </div>
+        )}
+        <GenerateDocumentsDialog
           set={set}
           clientId={clientId}
-          pack={pack}
-          sectionId={section}
-          readOnly={readOnly}
-          actions={packActions || undefined}
-          steps={packSteps}
-          sectionActions={sectionBulkActions}
-          sectionProgress={sectionBulkProgress}
-          generate={empty ? generateButton : undefined}
-          notices={notices}
-        >
-          {sectionRows}
-        </PackLayout>
-      ) : (
-        <div className="px-4 py-6 sm:px-6">
-          {documents.isError ? (
-            <LoadFailed
-              error={documents.error}
-              busy={documents.isFetching}
-              onRetry={() => void documents.refetch()}
-            >
-              Nu am putut încărca documentele.
-            </LoadFailed>
-          ) : (
-            <Skeleton className="h-40 w-full" />
-          )}
-        </div>
-      )}
-      <GenerateDocumentsDialog
-        set={set}
-        clientId={clientId}
-        userId={userId}
-        open={generating}
-        lastGeneration={documents.data?.lastGeneration ?? null}
-        generatedTypeKeys={items
-          .filter((item) => item.draft || item.issued)
-          .map((item) => item.typeKey)}
-        lackingTypeKeys={lackingTypeKeys}
-        notApplicable={documents.data?.notApplicable ?? []}
-        onClose={() => setGenerating(false)}
-      />
-      {confirming && (
-        <DocumentConfirmDialog
-          confirming={confirming}
-          busy={busy}
-          onConfirm={() => run(confirming)}
-          onClose={() => setConfirming(null)}
+          userId={userId}
+          open={generating}
+          lastGeneration={documents.data?.lastGeneration ?? null}
+          generatedTypeKeys={generatedTypeKeys}
+          lackingTypeKeys={lackingTypeKeys}
+          notApplicable={documents.data?.notApplicable ?? []}
+          onClose={() => setGenerating(false)}
         />
-      )}
-      {confirmTargetSummary && (
-        <BulkConfirmDialog
-          action={visibleConfirm?.action ?? null}
-          set={set}
-          summary={confirmTargetSummary}
-          sectionTitle={confirmSectionTitle}
-          starting={bulkJob.starting}
-          onCancel={() => setBulkConfirming(null)}
-          onConfirm={(action) => void confirmBulk(action)}
-        />
-      )}
-    </div>
+        {confirming && (
+          <DocumentConfirmDialog
+            confirming={confirming}
+            busy={busy}
+            onConfirm={() => run(confirming)}
+            onClose={() => setConfirming(null)}
+          />
+        )}
+        {confirmTargetSummary && (
+          <BulkConfirmDialog
+            action={visibleConfirm?.action ?? null}
+            set={set}
+            summary={confirmTargetSummary}
+            sectionTitle={confirmSectionTitle}
+            starting={bulkJob.starting}
+            onCancel={() => setBulkConfirming(null)}
+            onConfirm={(action) => void confirmBulk(action)}
+          />
+        )}
+      </div>
+    </>
   );
 }
