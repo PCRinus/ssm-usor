@@ -282,6 +282,13 @@ function WorkForm({
         </>
       }
       saving={saving}
+      error={
+        failure && (
+          <Notice variant="destructive" data-testid="risk-sheet-work-error">
+            {failure}
+          </Notice>
+        )
+      }
       footer={
         <>
           <Button type="button" variant="ghost" disabled={saving} onClick={onClose}>
@@ -314,11 +321,6 @@ function WorkForm({
           }}
         />
         <div className="grid content-start gap-4" aria-live="polite">
-          {failure && (
-            <Notice variant="destructive" data-testid="risk-sheet-work-error">
-              {failure}
-            </Notice>
-          )}
           {isChoiceEmpty(choice) ? (
             <p className="text-sm text-muted-foreground">
               Bifează ce face lucrătorul ca să vezi răspunsurile.

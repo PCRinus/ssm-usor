@@ -3,7 +3,7 @@ import { DialogContent, DialogTitle } from '@ssm-usor/ui/components/dialog';
 import { Popover, PopoverContent, PopoverTrigger } from '@ssm-usor/ui/components/popover';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { useCloseGuard, useHoldOpen } from './close-guard';
@@ -120,6 +120,58 @@ function setPhoneScreen(phone: boolean) {
   }));
 }
 
+function Draft({ onUnmount }: { onUnmount?: () => void }) {
+  useEffect(() => onUnmount, [onUnmount]);
+  const [name, setName] = useState('');
+  return (
+    <FormDialogContent title="Zonă nouă">
+      <input aria-label="Denumire" value={name} onChange={(event) => setName(event.target.value)} />
+    </FormDialogContent>
+  );
+}
+
+async function closeDuringTransition() {
+  setPhoneScreen(true);
+  const onUnmount = vi.fn();
+  const onClose = vi.fn();
+  const view = (open: boolean) => (
+    <ResponsiveFormDialog open={open} onClose={onClose}>
+      {open && <Draft key="new" onUnmount={onUnmount} />}
+    </ResponsiveFormDialog>
+  );
+  const { rerender } = render(view(true));
+  const user = userEvent.setup();
+  await user.type(await screen.findByRole('textbox'), 'Atelier');
+  const drawer = screen.getByRole('dialog');
+  let finish!: () => void;
+  const finished = new Promise<void>((resolve) => {
+    finish = resolve;
+  });
+  // jsdom has no CSS transitions. Base UI waits for the popup's finite animations.
+  const getAnimations = vi.fn(() => [{ finished }]);
+  Object.defineProperty(drawer, 'getAnimations', { value: getAnimations });
+  rerender(view(false));
+  await waitFor(() => expect(getAnimations).toHaveBeenCalled());
+  expect(drawer.hasAttribute('data-ending-style')).toBe(true);
+  expect(screen.getByDisplayValue('Atelier')).toBeTruthy();
+  expect(onUnmount).not.toHaveBeenCalled();
+  return { finish, onUnmount, reopen: () => rerender(view(true)) };
+}
+
+it('keeps the form mounted until the drawer finishes sliding out', async () => {
+  const { finish, onUnmount } = await closeDuringTransition();
+  finish();
+  await waitFor(() => expect(onUnmount).toHaveBeenCalledOnce());
+  expect(screen.queryByDisplayValue('Atelier')).toBeNull();
+});
+
+it('starts a new draft when the same editor reopens during its exit transition', async () => {
+  const { finish, reopen } = await closeDuringTransition();
+  reopen();
+  finish();
+  expect((await screen.findByRole<HTMLInputElement>('textbox')).value).toBe('');
+});
+
 it('preserves the form draft when crossing the phone breakpoint in either direction', async () => {
   const media = window.matchMedia;
   const changes = new EventTarget();
@@ -135,18 +187,6 @@ it('preserves the form draft when crossing the phone breakpoint in either direct
         }
       : media(query)
   );
-  function Draft() {
-    const [name, setName] = useState('');
-    return (
-      <FormDialogContent title="Zonă nouă">
-        <input
-          aria-label="Denumire"
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-        />
-      </FormDialogContent>
-    );
-  }
   const onClose = vi.fn();
   render(
     <ResponsiveFormDialog open onClose={onClose}>

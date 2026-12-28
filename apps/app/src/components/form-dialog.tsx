@@ -72,6 +72,14 @@ export function ResponsiveFormDialog({
 }: ComponentProps<typeof FormDialog>) {
   const { savingRef, onOpenChange } = useCloseGuard(onClose);
   const phone = useIsPhone();
+  // Reopening during the exit slide must start a fresh draft, even for the same editing target.
+  const [opening, setOpening] = useState(0);
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) setOpening((count) => count + 1);
+  }
+
   // Callers drop the editing target on close. The drawer still needs it until the exit transition ends.
   const [shown, setShown] = useState<ReactNode>(null);
   if (phone && open && shown !== children) setShown(children);
@@ -93,7 +101,7 @@ export function ResponsiveFormDialog({
           onOpenChange(next, details);
         }}
       >
-        <ResponsiveContext value={{ phone, open, onOpenChange }}>
+        <ResponsiveContext key={opening} value={{ phone, open, onOpenChange }}>
           {phone && !open ? shown : children}
         </ResponsiveContext>
       </Drawer>

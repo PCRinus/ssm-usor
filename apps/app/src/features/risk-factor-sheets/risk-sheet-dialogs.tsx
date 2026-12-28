@@ -188,6 +188,13 @@ function AnswerForm({
       }
       saving={busy}
       form={{ ...replayShow, onSubmit: (event) => void onSubmit(event) }}
+      error={
+        failure && (
+          <Notice variant="destructive" data-testid="risk-sheet-dialog-error">
+            {failure}
+          </Notice>
+        )
+      }
       footer={
         <>
           <Button type="button" variant="ghost" disabled={busy} onClick={onClose}>
@@ -200,11 +207,6 @@ function AnswerForm({
       }
     >
       <div className="grid gap-6">
-        {failure && (
-          <Notice variant="destructive" data-testid="risk-sheet-dialog-error">
-            {failure}
-          </Notice>
-        )}
         {group === 'load' && (
           <div className="grid gap-2 rounded-md bg-secondary p-3">
             <div className="text-sm leading-none">

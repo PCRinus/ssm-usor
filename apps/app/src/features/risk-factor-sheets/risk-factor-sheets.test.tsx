@@ -99,10 +99,12 @@ function mockSheetApi(
   sheet: RiskSheetResponse,
   {
     baker: bakerSheet,
+    save,
     workplace = shop,
     workplaces = () => Response.json({ items: [workplace], unassignedEmployeeCount: 0 }),
   }: {
     baker?: RiskSheetResponse;
+    save?: () => Response;
     workplace?: typeof shop;
     workplaces?: () => Response | Promise<Response>;
   } = {}
@@ -139,6 +141,7 @@ function mockSheetApi(
     }
     if (pathname === sheetPath && method === 'GET') return Response.json(current);
     if (pathname === sheetPath && method === 'PATCH') {
+      if (save) return save();
       const body = JSON.parse(String(init?.body)) as Partial<RiskSheetAnswers>;
       current = sheetOf(
         { ...current.riskSheet.answers, ...body },
@@ -187,6 +190,41 @@ const tickedRows = (changes: HTMLElement) =>
   );
 
 describe("a post's risk-factor sheet", () => {
+  const refuseSave = () =>
+    Response.json({ error: 'conflict', reason: 'client_archived' }, { status: 409 });
+
+  it('shows a failed save outside the scrolling work preview', async () => {
+    mockSheetApi(sheetOf(emptyRiskSheetAnswers, { started: false }), { save: refuseSave });
+    mount();
+    const user = userEvent.setup();
+    await screen.findByTestId('risk-sheet-empty');
+    await user.click(byId('risk-sheet-kind-office'));
+    await user.click(screen.getByTestId('risk-sheet-see-answers'));
+    const dialog = within(await screen.findByTestId('risk-sheet-work-dialog'));
+    const body = dialog.getByTestId('risk-sheet-work-preview').closest('[data-slot=dialog-body]');
+    expect(body).toBeTruthy();
+    await user.click(dialog.getByTestId('risk-sheet-work-apply'));
+    const error = await dialog.findByTestId('risk-sheet-work-error');
+    expect(error.textContent).toContain('Clientul este arhivat');
+    expect(body?.contains(error)).toBe(false);
+  });
+
+  it('shows a failed save outside the scrolling answers', async () => {
+    mockSheetApi(sheetOf(answered(officeAnswers)), { save: refuseSave });
+    mount();
+    const user = userEvent.setup();
+    await user.click(await screen.findByTestId('risk-sheet-edit-load'));
+    const dialog = within(await screen.findByTestId('risk-sheet-dialog-load'));
+    const preset = dialog.getByTestId('risk-sheet-load-preset');
+    const body = preset.closest('[data-slot=dialog-body]');
+    expect(body).toBeTruthy();
+    await user.selectOptions(preset, 'warehouse');
+    await user.click(dialog.getByTestId('risk-sheet-dialog-save'));
+    const error = await dialog.findByTestId('risk-sheet-dialog-error');
+    expect(error.textContent).toContain('Clientul este arhivat');
+    expect(body?.contains(error)).toBe(false);
+  });
+
   it('starts from the kinds of work ticked, shows the answers, and saves them with what the client is asked', async () => {
     mockSheetApi(sheetOf(emptyRiskSheetAnswers, { started: false }));
     mount();
