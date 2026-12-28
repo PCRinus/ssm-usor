@@ -100,10 +100,20 @@ const isoDate = z.string().refine(isOptionalIsoDate, 'Alege o dată validă.');
 const laterThan = (last: string, next: string) =>
   !isoToDate(last) || !isoToDate(next) || last <= next;
 
+const maxUnitsAdded = 20;
+
 // Form values are strings so inputs stay controlled; the API request is derived on submit.
 export const equipmentFormSchema = z
   .object({
-    workplaceId: z.string().min(1, 'Alege locul de muncă.'),
+    workplaceId: z.string().min(1, 'Alege punctul de lucru.'),
+    // How many identical units a new entry stands for; each is saved as its own.
+    count: z
+      .string()
+      .trim()
+      .refine(
+        (value) => /^[0-9]+$/.test(value) && Number(value) >= 1 && Number(value) <= maxUnitsAdded,
+        `Introdu un număr întreg de la 1 la ${maxUnitsAdded}.`
+      ),
     kind: z.enum(fireEquipmentKinds),
     agent: z.string(),
     capacity: z.string().trim(),
@@ -154,6 +164,7 @@ export type EquipmentFormValues = z.infer<typeof equipmentFormSchema>;
 export function newEquipmentForm(workplaceId: string): EquipmentFormValues {
   return {
     workplaceId,
+    count: '1',
     kind: 'extinguisher',
     agent: '',
     capacity: '',
@@ -170,6 +181,7 @@ export function newEquipmentForm(workplaceId: string): EquipmentFormValues {
 export function toEquipmentForm(unit: FireEquipment): EquipmentFormValues {
   return {
     workplaceId: unit.workplaceId,
+    count: '1',
     kind: unit.kind,
     agent: unit.agent ?? '',
     capacity: unit.capacity?.toString() ?? '',
@@ -181,6 +193,11 @@ export function toEquipmentForm(unit: FireEquipment): EquipmentFormValues {
     nextServiceOn: unit.nextServiceOn ?? '',
     maintainer: unit.maintainer ?? '',
   };
+}
+
+// The inventory number and the spot are the unit's own; the rest is usually the same for the next.
+export function copiedEquipmentForm(unit: FireEquipment): EquipmentFormValues {
+  return { ...toEquipmentForm(unit), label: '', location: '' };
 }
 
 export function toEquipmentRequest(values: EquipmentFormValues): FireEquipmentRequest {
@@ -202,7 +219,7 @@ export function toEquipmentRequest(values: EquipmentFormValues): FireEquipmentRe
 
 export const installationFormSchema = z
   .object({
-    workplaceId: z.string().min(1, 'Alege locul de muncă.'),
+    workplaceId: z.string().min(1, 'Alege punctul de lucru.'),
     kind: z
       .string()
       .refine(
@@ -275,7 +292,7 @@ const requiredText = (min: number, max: number, empty: string, what: string) =>
     .max(max, `${what} are cel mult ${max} de caractere.`);
 
 export const maintenanceItemFormSchema = z.object({
-  workplaceId: z.string().min(1, 'Alege locul de muncă.'),
+  workplaceId: z.string().min(1, 'Alege punctul de lucru.'),
   subject: requiredText(2, 160, 'Scrie ce se verifică.', 'Descrierea'),
   intervalLabel: requiredText(2, 60, 'Scrie cât de des se verifică.', 'Periodicitatea'),
   checkedBy: requiredText(2, 160, 'Scrie cine efectuează verificarea.', 'Numele'),

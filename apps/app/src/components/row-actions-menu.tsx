@@ -14,6 +14,7 @@ export function RowActionsMenu({
   deleteTestId = `${testId}-delete`,
   className,
   onEdit,
+  onDuplicate,
   onDelete,
 }: {
   name: string;
@@ -21,6 +22,7 @@ export function RowActionsMenu({
   deleteTestId?: string;
   className?: string;
   onEdit: () => void;
+  onDuplicate?: () => void;
   onDelete: () => void;
 }) {
   return (
@@ -40,6 +42,11 @@ export function RowActionsMenu({
         <DropdownMenuItem data-testid={`${testId}-edit`} onSelect={onEdit}>
           Modifică
         </DropdownMenuItem>
+        {onDuplicate && (
+          <DropdownMenuItem data-testid={`${testId}-duplicate`} onSelect={onDuplicate}>
+            Duplică
+          </DropdownMenuItem>
+        )}
         <DropdownMenuSeparator />
         <DropdownMenuItem data-testid={deleteTestId} variant="destructive" onSelect={onDelete}>
           Șterge

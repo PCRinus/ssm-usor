@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
+  countOf,
   extinguisherCode,
   fireEquipmentKindLabels,
   fireEquipmentKinds,
@@ -42,6 +43,7 @@ import { useSavedToast } from '@/features/missing-data/saved-toast';
 import { ExtinguisherCode } from './extinguisher-code';
 import {
   capacityUnits,
+  copiedEquipmentForm,
   equipmentFormSchema,
   type EquipmentFormValues,
   type FireEquipment,
@@ -52,7 +54,12 @@ import {
 import { saveFailure } from './save-failure';
 
 // `null` is closed; otherwise the workplace whose card asked, and the unit to edit or null.
-export type EquipmentEditing = { workplaceId: string; unit: FireEquipment | null } | null;
+// `copyOf` fills a new entry from a unit already there.
+export type EquipmentEditing = {
+  workplaceId: string;
+  unit: FireEquipment | null;
+  copyOf?: FireEquipment;
+} | null;
 
 export function EquipmentDialog({
   clientId,
@@ -69,11 +76,12 @@ export function EquipmentDialog({
     <FormDialog open={editing !== null} onClose={onClose}>
       {editing && (
         <EquipmentForm
-          key={editing.unit?.id ?? `new-${editing.workplaceId}`}
+          key={editing.unit?.id ?? `new-${editing.copyOf?.id ?? editing.workplaceId}`}
           clientId={clientId}
           workplaces={workplaces}
           workplaceId={editing.workplaceId}
           unit={editing.unit}
+          copyOf={editing.copyOf}
           onClose={onClose}
         />
       )}
@@ -86,12 +94,14 @@ function EquipmentForm({
   workplaces,
   workplaceId,
   unit,
+  copyOf,
   onClose,
 }: {
   clientId: string;
   workplaces: readonly Workplace[];
   workplaceId: string;
   unit: FireEquipment | null;
+  copyOf?: FireEquipment;
   onClose: () => void;
 }) {
   const { request, queryClient } = useApi();
@@ -100,16 +110,22 @@ function EquipmentForm({
   const update = useUpdateFireEquipment({ request });
   const form = useForm<EquipmentFormValues>({
     resolver: zodResolver(equipmentFormSchema),
-    defaultValues: unit ? toEquipmentForm(unit) : newEquipmentForm(workplaceId),
+    defaultValues: unit
+      ? toEquipmentForm(unit)
+      : copyOf
+        ? copiedEquipmentForm(copyOf)
+        : newEquipmentForm(workplaceId),
   });
   const formRef = useRevealErrors(form);
   const { errors } = form.formState;
-  const busy = create.isPending || update.isPending;
+  const busy = create.isPending || update.isPending || form.formState.isSubmitting;
   useHoldOpen(busy);
-  const [kind, agent, capacity] = useWatch({
+  const [kind, agent, capacity, count] = useWatch({
     control: form.control,
-    name: ['kind', 'agent', 'capacity'],
+    name: ['kind', 'agent', 'capacity', 'count'],
   });
+  // Several units cannot share one inventory number.
+  const several = !unit && Number(count) > 1;
   const extinguisher = kind === 'extinguisher';
   const chosenAgent = (fireExtinguishingAgents as readonly string[]).includes(agent)
     ? (agent as FireExtinguishingAgent)
@@ -121,19 +137,36 @@ function EquipmentForm({
       : null;
 
   const onSubmit = form.handleSubmit(async (values) => {
-    const data = toEquipmentRequest(values);
+    const total = unit ? 1 : Number(values.count);
+    const data = toEquipmentRequest(total > 1 ? { ...values, label: '' } : values);
+    let added = 0;
     try {
       if (unit) await update.mutateAsync({ clientId, equipmentId: unit.id, data });
-      else await create.mutateAsync({ clientId, data });
+      else for (; added < total; added += 1) await create.mutateAsync({ clientId, data });
       await queryClient.invalidateQueries({ queryKey: getListFireEquipmentQueryKey(clientId) });
-      savedToast(unit ? 'Echipamentul a fost salvat.' : 'Echipamentul a fost adăugat.');
+      savedToast(
+        unit
+          ? 'Echipamentul a fost salvat.'
+          : total > 1
+            ? `Am adăugat ${countOf(total, 'echipament', 'echipamente')}.`
+            : 'Echipamentul a fost adăugat.'
+      );
       onClose();
     } catch (cause) {
       const failure = saveFailure(cause, 'echipamentul');
       if (failure.field === 'workplaceId') {
         await queryClient.invalidateQueries({ queryKey: getListWorkplacesQueryKey(clientId) });
       }
-      form.setError(failure.field ?? 'root.server', { message: failure.message });
+      if (added === 0) {
+        form.setError(failure.field ?? 'root.server', { message: failure.message });
+        return;
+      }
+      await queryClient.invalidateQueries({ queryKey: getListFireEquipmentQueryKey(clientId) });
+      // Trying again adds only what is still missing.
+      form.setValue('count', String(total - added));
+      form.setError('root.server', {
+        message: `Am adăugat ${added} din ${total}. ${failure.message}`,
+      });
     }
   });
 
@@ -141,12 +174,19 @@ function EquipmentForm({
     name: 'label' | 'location' | 'manufacturedYear' | 'maintainer',
     id: string,
     label: string,
-    extra: { placeholder?: string; numeric?: boolean; wide?: boolean } = {}
+    extra: {
+      placeholder?: string;
+      numeric?: boolean;
+      wide?: boolean;
+      disabled?: boolean;
+      hint?: string;
+    } = {}
   ) => (
     <Field
       id={id}
       label={label}
       mark="optional"
+      hint={extra.hint}
       error={errors[name]}
       className={extra.wide ? 'sm:col-span-2' : undefined}
     >
@@ -156,9 +196,9 @@ function EquipmentForm({
         autoComplete="off"
         inputMode={extra.numeric ? 'numeric' : undefined}
         placeholder={extra.placeholder}
-        disabled={busy}
+        disabled={busy || extra.disabled}
         aria-invalid={Boolean(errors[name])}
-        aria-describedby={errors[name] ? `${id}-error` : undefined}
+        aria-describedby={errors[name] ? `${id}-error` : extra.hint ? `${id}-hint` : undefined}
         {...form.register(name)}
       />
     </Field>
@@ -210,7 +250,7 @@ function EquipmentForm({
           {workplaces.length > 1 && (
             <Field
               id="fire-equipment-workplace"
-              label="Loc de muncă"
+              label="Punct de lucru"
               mark="required"
               error={errors.workplaceId}
               className="sm:col-span-2"
@@ -236,7 +276,12 @@ function EquipmentForm({
               {errors.workplaceId.message}
             </Notice>
           )}
-          <Field id="fire-equipment-kind" label="Tipul" mark="required" className="sm:col-span-2">
+          <Field
+            id="fire-equipment-kind"
+            label="Tipul"
+            mark="required"
+            className={unit ? 'sm:col-span-2' : undefined}
+          >
             <NativeSelect
               id="fire-equipment-kind"
               data-testid="fire-equipment-kind"
@@ -250,6 +295,32 @@ function EquipmentForm({
               ))}
             </NativeSelect>
           </Field>
+          {!unit && (
+            <Field
+              id="fire-equipment-count"
+              label="Câte bucăți"
+              mark="required"
+              error={errors.count}
+              hint={several ? 'Fiecare bucată se trece separat, cu aceleași date.' : undefined}
+            >
+              <Input
+                id="fire-equipment-count"
+                data-testid="fire-equipment-count"
+                inputMode="numeric"
+                autoComplete="off"
+                disabled={busy}
+                aria-invalid={Boolean(errors.count)}
+                aria-describedby={
+                  errors.count
+                    ? 'fire-equipment-count-error'
+                    : several
+                      ? 'fire-equipment-count-hint'
+                      : undefined
+                }
+                {...form.register('count')}
+              />
+            </Field>
+          )}
           {extinguisher && (
             <fieldset
               data-testid="fire-equipment-extinguisher"
@@ -330,7 +401,10 @@ function EquipmentForm({
               </div>
             </fieldset>
           )}
-          {text('label', 'fire-equipment-label', 'Numărul de inventar')}
+          {text('label', 'fire-equipment-label', 'Numărul de inventar', {
+            disabled: several,
+            hint: several ? 'Îl treci apoi la fiecare bucată, din Modifică.' : undefined,
+          })}
           {text('manufacturedYear', 'fire-equipment-year', 'Anul fabricației', {
             numeric: true,
           })}
@@ -352,7 +426,13 @@ function EquipmentForm({
             Renunță
           </Button>
           <Button type="submit" data-testid="fire-equipment-save" disabled={busy}>
-            {busy ? 'Se salvează…' : unit ? 'Salvează' : 'Adaugă'}
+            {busy
+              ? 'Se salvează…'
+              : unit
+                ? 'Salvează'
+                : several && Number(count) <= 20
+                  ? `Adaugă ${countOf(Number(count), 'bucată', 'bucăți')}`
+                  : 'Adaugă'}
           </Button>
         </DialogFooter>
       </form>

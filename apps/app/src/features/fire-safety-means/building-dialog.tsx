@@ -127,8 +127,8 @@ function BuildingForm({
         form.setError('root.server', {
           message:
             status === 404
-              ? 'Locul de muncă a fost arhivat între timp.'
-              : 'Locul de muncă a devenit un șantier temporar sau mobil, care nu are clădire.',
+              ? 'Punctul de lucru a fost arhivat între timp.'
+              : 'Punctul de lucru a devenit un șantier temporar sau mobil, care nu are clădire.',
         });
         return;
       }

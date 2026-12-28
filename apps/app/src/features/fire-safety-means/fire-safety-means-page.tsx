@@ -258,14 +258,14 @@ export function FireSafetyMeansPage({
                       search={{ focus: 'add-workplace' }}
                       state={keepOpener}
                     >
-                      Adaugă un loc de muncă
+                      Adaugă un punct de lucru
                     </Link>
                   </Button>
                 )
               }
             >
-              Stingătoarele și instalațiile se trec pe locuri de muncă. Clientul nu are încă niciun
-              loc de muncă; îl adaugi pe pagina Firmă și puncte de lucru.
+              Stingătoarele și instalațiile se trec pe puncte de lucru. Clientul nu are încă niciun
+              punct de lucru; îl adaugi pe pagina Firmă și puncte de lucru.
             </EmptyState>
           </CardContent>
         </Card>
@@ -331,6 +331,9 @@ export function FireSafetyMeansPage({
           readOnly={readOnly}
           onAddEquipment={() => setEquipmentEditing({ workplaceId: workplace.id, unit: null })}
           onEditEquipment={(unit) => setEquipmentEditing({ workplaceId: workplace.id, unit })}
+          onDuplicateEquipment={(unit) =>
+            setEquipmentEditing({ workplaceId: workplace.id, unit: null, copyOf: unit })
+          }
           onDeleteEquipment={(unit) => setDeleting({ what: 'equipment', unit })}
           onAddInstallation={() =>
             setInstallationEditing({ workplaceId: workplace.id, installation: null })
@@ -396,7 +399,7 @@ export function FireSafetyMeansPage({
           {deletingWorkplace && ` de la ${deletingWorkplace.name}`} nu va mai apărea în documentele
           SU generate de acum înainte.
           {lastExtinguisher &&
-            ' Este singurul stingător al locului de muncă: fără el, documentele SU nu se pot genera.'}
+            ' Este singurul stingător al punctului de lucru: fără el, documentele SU nu se pot genera.'}
         </ConfirmDialog>
       )}
     </div>
