@@ -100,6 +100,14 @@ function mockApi({
     waitingDocuments?: { typeKey: string; missing: string[] }[];
     unansweredRiskSheets?: Record<'positions' | 'workplaces', { id: string; name: string }[]>;
   },
+  readinessResponse = undefined as (() => Response) | undefined,
+  riskZones = {
+    state: 'undecided',
+    zones: [] as unknown[],
+    factors: [] as unknown[],
+    suggestions: [] as unknown[],
+    ignoredSuggestions: [] as unknown[],
+  },
   currentEmployeeCount = 6,
   generate = (() =>
     Response.json({ created: [firstAid, report], skipped: [] }, { status: 201 })) as Route,
@@ -134,6 +142,7 @@ function mockApi({
         return Response.json({ job: null });
       }
       if (pathname === `/clients/${clientId}/documents/readiness`) {
+        if (readinessResponse) return readinessResponse();
         return Response.json({
           currentEmployeeCount,
           hints: [],
@@ -143,6 +152,9 @@ function mockApi({
           waitingDocuments: [],
           ...readiness,
         });
+      }
+      if (pathname === `/clients/${clientId}/risk-zones`) {
+        return Response.json(riskZones);
       }
       if (pathname === `/clients/${clientId}/sensitive-groups-state`) {
         readiness = { ready: true, missing: [] };
@@ -785,8 +797,9 @@ describe('client documents', () => {
     await user.type(role, 'Administrator');
     await user.click(screen.getByTestId('legal-representative-save'));
     expect(await screen.findByText('Reprezentantul legal a fost salvat.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Înapoi la generare' })).toBeNull();
     const asked = requests('/documents/readiness', 'GET').length;
-    await user.click(screen.getByRole('button', { name: 'Înapoi la generare' }));
+    await user.click(screen.getByTestId('way-back-return'));
     expect(await screen.findByTestId('generate-documents-dialog')).toBeTruthy();
     await waitFor(() =>
       expect(runtime.router.state.location.pathname).toBe(`/clienti/${clientId}/documente-ssm`)
@@ -823,6 +836,7 @@ describe('client documents', () => {
   it('offers the way back only while the person came from the form', async () => {
     mockApi({ role: 'specialist' });
     await saveRepresentative(`/clienti/${clientId}/detalii`);
+    expect(screen.queryByTestId('way-back-bar')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Înapoi la generare' })).toBeNull();
   });
 
@@ -830,6 +844,7 @@ describe('client documents', () => {
     mockApi({ role: 'specialist' });
     wayBackOf({ startedAt: Date.now() - 61 * 60 * 1000 });
     await saveRepresentative(`/clienti/${clientId}/detalii`);
+    expect(screen.queryByTestId('way-back-bar')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Înapoi la generare' })).toBeNull();
   });
 
@@ -841,16 +856,16 @@ describe('client documents', () => {
     await waitFor(() => expect(sessionStorage.getItem('ssm-usor:way-back')).toBeNull());
   });
 
-  it('offers the way back from a save while the trip is on, for longer than a plain toast', async () => {
+  it('keeps a single return control in the bar and shows a plain save toast while the trip is on', async () => {
     mockApi({ role: 'specialist' });
     wayBackOf();
     const success = vi.spyOn(toast, 'success');
     await saveRepresentative(`/clienti/${clientId}/detalii`);
-    expect(screen.getByRole('button', { name: 'Înapoi la generare' })).toBeTruthy();
-    expect(success).toHaveBeenCalledWith(
-      'Reprezentantul legal a fost salvat.',
-      expect.objectContaining({ duration: 10_000 })
-    );
+    expect(screen.getByTestId('way-back-return')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Înapoi la generare' })).toBeNull();
+    expect(success).toHaveBeenCalledWith('Reprezentantul legal a fost salvat.', {
+      position: undefined,
+    });
   });
 
   it('opens the form when the address asks for it, once', async () => {
@@ -1998,11 +2013,79 @@ describe('client documents', () => {
     );
 
     const waitingSection = within(readinessBlock).getByTestId('readiness-waiting-section');
-    await user.click(within(waitingSection).getByTestId('risk-zones-none-inline'));
+    await user.click(await within(waitingSection).findByTestId('risk-zones-none-inline'));
     await waitFor(() =>
       expect(within(readinessBlock).queryByTestId('readiness-waiting-section')).toBeNull()
     );
     expect(requests('/risk-zones-state', 'PUT')).toHaveLength(1);
+  });
+
+  it('hides inline "Nu există zone" when the client has pending risk zone suggestions', async () => {
+    mockApi({
+      readiness: {
+        ready: true,
+        missing: [],
+        waitingDocuments: [{ typeKey: 'risk_zones_record', missing: ['risk_zones.decided'] }],
+      },
+      riskZones: {
+        state: 'undecided',
+        zones: [],
+        factors: [],
+        suggestions: [{ name: 'Tablou electric', existingZoneId: null, factors: [] }],
+        ignoredSuggestions: [],
+      },
+    });
+    mount();
+
+    const waitingSection = await screen.findByTestId('readiness-waiting-section');
+    await waitFor(() => expect(requests('/risk-zones', 'GET').length).toBeGreaterThan(0));
+    expect(within(waitingSection).queryByTestId('risk-zones-none-inline')).toBeNull();
+    expect(within(waitingSection).getByTestId('readiness-waiting-row').getAttribute('href')).toBe(
+      `/clienti/${clientId}/posturi#risk-zones`
+    );
+  });
+
+  it('renders a selectable text fallback when clipboard copy fails', async () => {
+    mockApi({
+      role: 'specialist',
+      readiness: { ready: false, missing: ['provider.legalName'] },
+    });
+    mount();
+    const user = userEvent.setup();
+    vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValueOnce(new Error('denied'));
+
+    await user.click(await screen.findByTestId('readiness-missing-copy'));
+    const fallback = await screen.findByTestId('readiness-missing-copy-fallback');
+    expect((within(fallback).getByRole('textbox') as HTMLTextAreaElement).value).toContain(
+      '- Denumirea legală'
+    );
+  });
+
+  it('shows a retryable failure state when readiness fails to load', async () => {
+    let fail = true;
+    mockApi({
+      readinessResponse: () =>
+        fail
+          ? Response.json({ error: 'internal_error', message: 'boom' }, { status: 500 })
+          : Response.json({
+              currentEmployeeCount: 6,
+              ready: false,
+              missing: ['responsible.first_aid'],
+              hints: [],
+              workersRepresentativeClash: null,
+              undecidedJobPositions: [],
+              incompleteRiskEvaluations: [],
+              waitingDocuments: [],
+            }),
+    });
+    mount();
+    const user = userEvent.setup();
+
+    const readinessBlock = await screen.findByTestId('documents-readiness');
+    expect(readinessBlock.textContent).toContain('Nu am putut verifica datele clientului.');
+    fail = false;
+    await user.click(within(readinessBlock).getByRole('button', { name: 'Încearcă din nou' }));
+    expect(await within(readinessBlock).findByTestId('readiness-missing-count')).toBeTruthy();
   });
 
   it('hides the on-page readiness section once everything is complete', async () => {

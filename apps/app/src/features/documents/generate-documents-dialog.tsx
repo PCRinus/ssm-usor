@@ -25,8 +25,10 @@ import {
   type ClientDocumentListResponse,
   getGetDocumentReadinessQueryKey,
   getListClientDocumentsQueryKey,
+  getListRiskZonesQueryKey,
   useGenerateClientDocuments,
   useGetDocumentReadiness,
+  useListRiskZones,
 } from '@/api/generated/api';
 import { apiErrorBody, ApiHttpError } from '@/api/http';
 import { useApi } from '@/api/use-api';
@@ -59,7 +61,7 @@ import {
   toGenerateDocumentsRequest,
 } from './generate-documents-schema';
 import { MissingRowAction } from './missing-row-action';
-import { buildReadinessSections } from './readiness-sections';
+import { buildReadinessSections, hasRiskZonesDecidedGap } from './readiness-sections';
 
 export function GenerateDocumentsDialog({
   set,
@@ -147,11 +149,26 @@ function GenerateDocumentsForm({
   const { errors } = form.formState;
   const busy = generate.isPending;
   useHoldOpen(busy);
+  const needsRiskZonesCheck = hasRiskZonesDecidedGap(readiness.data, generatedTypeKeys);
+  const riskZones = useListRiskZones(clientId, {
+    request,
+    query: {
+      queryKey: key(getListRiskZonesQueryKey(clientId)),
+      enabled: needsRiskZonesCheck,
+    },
+  });
+  const canDeclareNoRiskZones = Boolean(
+    riskZones.data &&
+    riskZones.data.state === 'undecided' &&
+    riskZones.data.zones.length === 0 &&
+    riskZones.data.suggestions.length === 0
+  );
   const { blocking: missing, waiting } = buildReadinessSections({
     readiness: readiness.data,
     clientId,
     set,
     canEditOrganization: isOwner,
+    canDeclareNoRiskZones,
     generatedTypeKeys,
   });
   // The cached answer predates what was filled in since, so it waits for the one asked above.
@@ -300,6 +317,7 @@ function GenerateDocumentsForm({
                     clientId,
                     to: occupationalSafety ? 'documents' : 'fire-safety-documents',
                     currentKey: row.key,
+                    fromDialog: true,
                   });
                   onClose();
                 }}
@@ -427,6 +445,7 @@ function GenerateDocumentsForm({
                       clientId,
                       to: occupationalSafety ? 'documents' : 'fire-safety-documents',
                       currentKey: row.key,
+                      fromDialog: true,
                     });
                     onClose();
                   }}

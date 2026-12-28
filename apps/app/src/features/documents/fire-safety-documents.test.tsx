@@ -674,7 +674,7 @@ describe('client fire-safety documents', () => {
     await waitFor(() => expect(document.activeElement).toBe(role));
     await user.type(role, 'Administrator');
     await user.click(screen.getByTestId('legal-representative-save'));
-    await user.click(await screen.findByRole('button', { name: 'Înapoi la generare' }));
+    await user.click(await screen.findByTestId('way-back-return'));
 
     expect(await screen.findByTestId('generate-documents-dialog')).toBeTruthy();
     await waitFor(() => expect(runtime.router.state.location.pathname).toBe(firePath));

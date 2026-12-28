@@ -3,12 +3,13 @@ import { Button } from '@ssm-usor/ui/components/button';
 import { cn } from '@ssm-usor/ui/lib/utils';
 import { linkOptions, useLocation, useNavigate, useRouter } from '@tanstack/react-router';
 import { ArrowLeft, ChevronRight, CircleCheck, X } from 'lucide-react';
+import { useEffect, useRef } from 'react';
 
 import {
-  type ClientDocumentListResponse,
   getGetDocumentReadinessQueryKey,
   getListClientDocumentsQueryKey,
   useGetDocumentReadiness,
+  useListClientDocuments,
 } from '@/api/generated/api';
 import { useApi } from '@/api/use-api';
 import { keepOpener, openedHere, stepsBackToOpener } from '@/app/opener';
@@ -19,10 +20,13 @@ import { buildReadinessSections } from '@/features/documents/readiness-sections'
 import { opensSettings } from '@/features/settings/settings-search';
 
 import type { MissingRow, MissingTarget } from './missing-rows';
-import { fixedHere, wayBackTarget } from './saved-toast';
+import { showWayBackBar, wayBackTarget } from './saved-toast';
 import { endWayBack, startWayBack, useWayBack, type WayBack } from './way-back';
+import { setWayBackBarVisible } from './way-back-footprint';
 
 type ActionableRow = MissingRow & { target: MissingTarget };
+
+const normalizeHash = (hash: string) => hash.replace(/^#/, '');
 
 function originTitle(wayBack: WayBack): string {
   switch (wayBack.to) {
@@ -50,13 +54,10 @@ function returnButtonLabel(wayBack: WayBack): string {
     case 'fire-safety-documents':
       return 'Înapoi la Documentație SU';
     case 'document':
-      return wayBack.typeKey && documentSetOf(wayBack.typeKey) === 'fire_safety'
-        ? 'Înapoi la Documentație SU'
-        : 'Înapoi la Documentație SSM';
+      return 'Înapoi la document';
     case 'client-contract':
-      return 'Înapoi la contractul clientului';
     case 'lead-contract':
-      return 'Înapoi la ofertă';
+      return 'Înapoi la contract';
     case 'training-sheet':
       return wayBack.domain === 'su' ? 'Înapoi la Fișa SU' : 'Înapoi la Fișa SSM';
   }
@@ -67,14 +68,14 @@ function barReturnTarget(wayBack: WayBack, allReady: boolean) {
     return linkOptions({
       to: '/clienti/$clientId/documente-ssm',
       params: { clientId: wayBack.clientId },
-      search: { focus: allReady ? 'generate' : 'missing-data' },
+      search: { focus: wayBack.fromDialog || allReady ? 'generate' : 'missing-data' },
     });
   }
   if (wayBack.to === 'fire-safety-documents') {
     return linkOptions({
       to: '/clienti/$clientId/documente-su',
       params: { clientId: wayBack.clientId },
-      search: { focus: allReady ? 'generate' : 'missing-data' },
+      search: { focus: wayBack.fromDialog || allReady ? 'generate' : 'missing-data' },
     });
   }
   return wayBackTarget(wayBack);
@@ -84,41 +85,54 @@ export function WayBackBar() {
   const { session } = useAuth();
   const me = useMe();
   const isOwner = me.data?.membership?.role === 'owner';
-  const { request, ready, key, queryClient } = useApi();
+  const { request, ready, key } = useApi();
   const router = useRouter();
   const navigate = useNavigate();
   const location = useLocation();
   const wayBack = useWayBack(session?.user.id);
   const inSettings = opensSettings(location);
-  const active = wayBack !== null && fixedHere(location.pathname, inSettings, wayBack);
+  const active = wayBack !== null && showWayBackBar(location.pathname, inSettings, wayBack);
   const isDocSet = active && (wayBack.to === 'documents' || wayBack.to === 'fire-safety-documents');
   const set: DocumentSet =
     wayBack?.to === 'fire-safety-documents' ? 'fire_safety' : 'occupational_safety';
   const clientId = wayBack?.clientId ?? '';
-  const readinessQueryKey = key(getGetDocumentReadinessQueryKey(clientId, setParams(set)));
-  const hasCachedReadiness = isDocSet && queryClient.getQueryData(readinessQueryKey) !== undefined;
   const readiness = useGetDocumentReadiness(clientId, setParams(set), {
     request,
     query: {
-      queryKey: readinessQueryKey,
-      enabled: isDocSet && ready && (!inSettings || hasCachedReadiness),
+      queryKey: key(getGetDocumentReadinessQueryKey(clientId, setParams(set))),
+      enabled: isDocSet && ready,
     },
   });
+  const documents = useListClientDocuments(clientId, setParams(set), {
+    request,
+    query: {
+      queryKey: key(getListClientDocumentsQueryKey(clientId, setParams(set))),
+      enabled: isDocSet && ready,
+    },
+  });
+  const pendingBackCleanup = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    setWayBackBarVisible(active);
+    return () => setWayBackBarVisible(false);
+  }, [active]);
+
+  useEffect(
+    () => () => {
+      pendingBackCleanup.current?.();
+      pendingBackCleanup.current = null;
+    },
+    []
+  );
 
   if (!active) return null;
 
-  const cachedDocuments = isDocSet
-    ? queryClient.getQueryData<ClientDocumentListResponse>(
-        key(getListClientDocumentsQueryKey(clientId, setParams(set)))
-      )
-    : undefined;
   const generatedTypeKeys =
-    cachedDocuments?.items
-      .filter((item) => item.draft || item.issued)
-      .map((item) => item.typeKey) ?? [];
+    documents.data?.items.filter((item) => item.draft || item.issued).map((item) => item.typeKey) ??
+    [];
 
   const sections =
-    isDocSet && readiness.data
+    isDocSet && readiness.data && documents.data
       ? buildReadinessSections({
           readiness: readiness.data,
           clientId,
@@ -148,14 +162,15 @@ export function WayBackBar() {
       currentIndex >= 0
         ? [...actionableRows.slice(currentIndex + 1), ...actionableRows.slice(0, currentIndex)]
         : actionableRows;
-    const currentHash = location.hash ? `#${location.hash}` : '';
+    const currentHash = normalizeHash(location.hash);
     const isDifferentTarget = (row: ActionableRow) => {
       if (row.key === wayBack.currentKey) return false;
       const built = router.buildLocation(row.target);
+      const targetHash = normalizeHash(built.hash);
       return (
         built.pathname !== location.pathname ||
         built.searchStr !== '' ||
-        (built.hash !== '' && built.hash !== currentHash)
+        (targetHash !== '' && targetHash !== currentHash)
       );
     };
     return ordered.find(isDifferentTarget) ?? null;
@@ -164,33 +179,53 @@ export function WayBackBar() {
   const nextRow = pickNextRow();
   const allReady = totalRemaining === 0;
 
-  function returnToOrigin() {
+  async function returnToOrigin() {
     if (!wayBack) return;
     const target = barReturnTarget(wayBack, allReady);
-    endWayBack();
-    if (opensSettings(router.state.location)) {
-      void navigate({ ...target, state: keepOpener, replace: true });
-      return;
-    }
+    const expected = router.buildLocation(target);
     const state = router.history.location.state;
     const { from } = wayBack;
     const steps =
-      from && state.opener === from.index && router.buildLocation(target).pathname === from.pathname
+      from && state.opener === from.index && expected.pathname === from.pathname
         ? stepsBackToOpener(state)
         : null;
     if (steps === null) {
-      void navigate({ ...target, state: keepOpener });
+      await navigate({ ...target, state: keepOpener });
+      if (router.state.location.pathname === expected.pathname) {
+        endWayBack();
+      }
       return;
     }
+    pendingBackCleanup.current?.();
     const stop = router.subscribe('onResolved', () => {
       stop();
+      pendingBackCleanup.current = null;
+      if (router.state.location.pathname !== expected.pathname) return;
+      endWayBack();
       void navigate({ ...target, state: keepOpener, replace: true, resetScroll: false });
     });
+    pendingBackCleanup.current = stop;
     router.history.go(steps);
   }
 
-  function goToNext() {
+  async function goToNext() {
     if (!wayBack || !nextRow) return;
+    const beforeHref = router.state.location.href;
+    const beforeKey = router.state.location.state.__TSR_key;
+    const expected = router.buildLocation(nextRow.target);
+    const opening = nextRow.target.to.startsWith('/clienti/$clientId/posturi/')
+      ? openedHere
+      : keepOpener;
+    await navigate({
+      ...nextRow.target,
+      state: nextRow.target.to === '.' ? nextRow.target.state : opening,
+    });
+    const after = router.state.location;
+    const moved =
+      after.pathname === expected.pathname &&
+      normalizeHash(after.hash) === normalizeHash(expected.hash) &&
+      (after.href !== beforeHref || after.state.__TSR_key !== beforeKey);
+    if (!moved) return;
     startWayBack({
       userId: wayBack.userId,
       clientId: wayBack.clientId,
@@ -199,14 +234,8 @@ export function WayBackBar() {
       ...(wayBack.employeeId ? { employeeId: wayBack.employeeId } : {}),
       ...(wayBack.domain ? { domain: wayBack.domain } : {}),
       ...(wayBack.from ? { from: wayBack.from } : {}),
+      ...(wayBack.fromDialog ? { fromDialog: wayBack.fromDialog } : {}),
       currentKey: nextRow.key,
-    });
-    const opening = nextRow.target.to.startsWith('/clienti/$clientId/posturi/')
-      ? openedHere
-      : keepOpener;
-    void navigate({
-      ...nextRow.target,
-      state: nextRow.target.to === '.' ? nextRow.target.state : opening,
     });
   }
 
@@ -258,7 +287,7 @@ export function WayBackBar() {
             type="button"
             size="sm"
             data-testid="way-back-return"
-            onClick={returnToOrigin}
+            onClick={() => void returnToOrigin()}
             className={cn(
               'max-sm:h-10 max-sm:w-full',
               nextRow
@@ -274,7 +303,7 @@ export function WayBackBar() {
               type="button"
               size="sm"
               data-testid="way-back-next"
-              onClick={goToNext}
+              onClick={() => void goToNext()}
               className="bg-card text-foreground hover:bg-card/90 max-sm:h-10 max-sm:w-full"
             >
               Următoarea dată

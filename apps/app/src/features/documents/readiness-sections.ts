@@ -11,17 +11,31 @@ export type WaitingDocumentGroups = {
   groups: MissingGroup[];
 };
 
+export function hasRiskZonesDecidedGap(
+  readiness: DocumentReadinessResponse | undefined,
+  generatedTypeKeys: readonly string[] = []
+) {
+  if (!readiness) return false;
+  if (readiness.missing.includes('risk_zones.decided')) return true;
+  return (readiness.waitingDocuments ?? []).some(
+    (each) =>
+      !generatedTypeKeys.includes(each.typeKey) && each.missing.includes('risk_zones.decided')
+  );
+}
+
 export function buildReadinessSections({
   readiness,
   clientId,
   set,
   canEditOrganization,
+  canDeclareNoRiskZones = false,
   generatedTypeKeys = [],
 }: {
   readiness: DocumentReadinessResponse | undefined;
   clientId: string;
   set: DocumentSet;
   canEditOrganization: boolean;
+  canDeclareNoRiskZones?: boolean;
   generatedTypeKeys?: readonly string[];
 }): {
   blocking: MissingGroup[];
@@ -38,6 +52,7 @@ export function buildReadinessSections({
     incompleteFireSubstances: readiness.incompleteFireSubstances,
     workplacesWithoutExtinguisher: readiness.workplacesWithoutExtinguisher,
     canEditOrganization,
+    canDeclareNoRiskZones,
     set,
   });
   // A document that exists is not generated with the set, whatever it waits for.
@@ -53,6 +68,7 @@ export function buildReadinessSections({
         undecidedJobPositions: [],
         unansweredRiskSheets: readiness.unansweredRiskSheets,
         canEditOrganization,
+        canDeclareNoRiskZones,
         set,
       }),
     }))

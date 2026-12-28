@@ -2,6 +2,7 @@ import type { DocumentSet } from '@ssm-usor/contracts';
 import { cn } from '@ssm-usor/ui/lib/utils';
 import { useId } from 'react';
 
+import { LoadFailed } from '@/components/load-failed';
 import { whiteBlock } from '@/components/page-spacing';
 import { MissingDataList } from '@/features/missing-data/missing-data-list';
 import {
@@ -24,6 +25,10 @@ export function DocumentReadinessCard({
   blocking,
   waiting,
   onlyWaiting,
+  isError = false,
+  isFetching = false,
+  error,
+  onRetry,
 }: {
   set: DocumentSet;
   clientId: string;
@@ -31,6 +36,10 @@ export function DocumentReadinessCard({
   blocking: readonly MissingGroup[];
   waiting: readonly WaitingDocumentGroups[];
   onlyWaiting: boolean;
+  isError?: boolean;
+  isFetching?: boolean;
+  error?: unknown;
+  onRetry?: () => void;
 }) {
   const headingId = useId();
   const startWayBack = useStartWayBack();
@@ -38,7 +47,28 @@ export function DocumentReadinessCard({
   const hasBlocking = blockingCount > 0;
   const hasWaiting = waiting.length > 0;
 
-  if (!hasBlocking && !hasWaiting) return null;
+  if (!hasBlocking && !hasWaiting && !isError) return null;
+
+  if (isError && !hasBlocking && !hasWaiting) {
+    return (
+      <section
+        id={missingDataSectionId}
+        tabIndex={-1}
+        aria-labelledby={headingId}
+        data-testid="documents-readiness"
+        className="grid min-w-0 scroll-mt-24 gap-3 outline-none"
+      >
+        <h2 id={headingId} className="text-lg leading-snug font-semibold">
+          Ce lipsește înainte de generare
+        </h2>
+        <div className={cn(whiteBlock, 'p-4 sm:p-6')}>
+          <LoadFailed error={error} busy={isFetching} onRetry={onRetry ?? (() => {})}>
+            Nu am putut verifica datele clientului.
+          </LoadFailed>
+        </div>
+      </section>
+    );
+  }
 
   const destination = set === 'occupational_safety' ? 'documents' : 'fire-safety-documents';
   const onFollow = (row: MissingRow) =>

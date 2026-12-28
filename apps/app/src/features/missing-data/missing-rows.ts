@@ -577,6 +577,7 @@ export function documentMissingGroups({
   unansweredRiskSheets = noUnansweredRiskSheets,
   currentEmployeeCount,
   canEditOrganization,
+  canDeclareNoRiskZones = false,
   set = 'occupational_safety',
 }: {
   missing: readonly MissingDocumentData[];
@@ -589,6 +590,7 @@ export function documentMissingGroups({
   workplacesWithoutExtinguisher?: readonly { name: string }[];
   unansweredRiskSheets?: UnansweredRiskSheets;
   canEditOrganization: boolean;
+  canDeclareNoRiskZones?: boolean;
   set?: DocumentSet;
 }): MissingGroup[] {
   const context = {
@@ -603,7 +605,7 @@ export function documentMissingGroups({
   const rowOf = (code: MissingDocumentData): MissingRow => {
     const entry = documentMissingData[code];
     const action: MissingAction | undefined =
-      code === 'risk_zones.decided'
+      code === 'risk_zones.decided' && canDeclareNoRiskZones
         ? 'declare_no_risk_zones'
         : code === 'fire.substances' && incompleteFireSubstances.length === 0
           ? 'declare_no_fire_substances'

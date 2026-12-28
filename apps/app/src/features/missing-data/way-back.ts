@@ -8,7 +8,7 @@ import { z } from 'zod';
 // are not under the client, still have to know which client to go back to.
 const storageKey = 'ssm-usor:way-back';
 
-// Nothing dismisses it by hand, so an old trip must not offer a way back to a form long closed.
+// An old trip left open expires on its own, even if the user never dismissed the return bar.
 export const wayBackLifetime = 60 * 60 * 1000;
 
 // `document` goes back to one document of the client, the one generating again was refused for;
@@ -34,6 +34,8 @@ const wayBackSchema = z
     // The missing-data row that started or continued this trip, so the return bar skips it
     // when jumping to the next missing item.
     currentKey: z.string().optional(),
+    // True when the trip left from the generate dialog rather than the on-page readiness list.
+    fromDialog: z.boolean().optional(),
     startedAt: z.number(),
   })
   .refine((wayBack) => wayBack.to !== 'document' || wayBack.typeKey !== undefined)

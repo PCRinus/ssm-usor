@@ -257,9 +257,9 @@ export function scrollAndFocus(element: HTMLElement) {
   );
 }
 
-function focusField(element: HTMLElement) {
-  if (!inView(element)) {
-    element.scrollIntoView({ block: 'center', behavior: stillMotion() ? 'auto' : 'smooth' });
+function focusField(element: HTMLElement, block: 'center' | 'start' = 'center') {
+  if (block === 'start' || !inView(element)) {
+    element.scrollIntoView({ block, behavior: stillMotion() ? 'auto' : 'smooth' });
   }
   element.focus({ preventScroll: true });
   point(element);
@@ -275,12 +275,14 @@ export function useFocusRequest(
     anchor,
     open,
     field,
+    block = 'center',
     param = 'focus',
   }: {
     ready?: boolean;
     anchor?: () => HTMLElement | null;
     open?: () => void;
     field?: string;
+    block?: 'center' | 'start';
     param?: string;
   }
 ) {
@@ -310,7 +312,7 @@ export function useFocusRequest(
       stopLooking = whenPresent(
         field,
         (element) => {
-          focusField(element);
+          focusField(element, block);
           done();
         },
         done

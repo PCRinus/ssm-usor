@@ -20,7 +20,7 @@ import { AuthContext } from '@/features/auth/auth-context';
 import type { AuthStore } from '@/features/auth/auth-store';
 import { makeSession } from '@/test/auth-fixture';
 
-import { fixedHere, useSavedToast } from './saved-toast';
+import { fixedHere, showWayBackBar, useSavedToast } from './saved-toast';
 import { currentWayBack, endWayBack, useStartWayBack, type WayBack } from './way-back';
 
 const clientId = 'a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d';
@@ -143,7 +143,7 @@ describe('the way back offered after a save', () => {
     expect(currentWayBack('user-one')).toBeNull();
   });
 
-  it('treats /instructiuni/* and /evaluari-de-risc/* as fix destinations', () => {
+  it('treats /instructiuni/* and /evaluari-de-risc/* as fix destinations, while keeping WayBackBar off sticky-bar pages', () => {
     const trip: WayBack = {
       userId: 'user-one',
       clientId,
@@ -154,5 +154,12 @@ describe('the way back offered after a save', () => {
     expect(fixedHere('/instructiuni/mod-1', false, trip)).toBe(true);
     expect(fixedHere('/evaluari-de-risc/prof-1', false, trip)).toBe(true);
     expect(fixedHere(`/clienti/${clientId}/documente-ssm`, false, trip)).toBe(false);
+
+    expect(showWayBackBar('/instructiuni/nou', false, trip)).toBe(false);
+    expect(showWayBackBar(`/clienti/${clientId}/import`, false, trip)).toBe(false);
+    expect(showWayBackBar(`/clienti/${clientId}/angajati/import/imp-1`, false, trip)).toBe(false);
+    expect(showWayBackBar(`/clienti/${clientId}/detalii`, true, trip)).toBe(false);
+    expect(showWayBackBar(`/clienti/${clientId}/detalii`, false, trip)).toBe(true);
+    expect(showWayBackBar('/evaluari-de-risc/prof-1', false, trip)).toBe(true);
   });
 });

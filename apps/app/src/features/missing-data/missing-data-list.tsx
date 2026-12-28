@@ -23,7 +23,15 @@ function RowText({ row }: { row: MissingRow }) {
   );
 }
 
-function CopyMissingButton({ text, testId }: { text: string; testId: string }) {
+function CopyMissingButton({
+  text,
+  testId,
+  onFallback,
+}: {
+  text: string;
+  testId: string;
+  onFallback: () => void;
+}) {
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -34,11 +42,13 @@ function CopyMissingButton({ text, testId }: { text: string; testId: string }) {
 
   async function copy() {
     try {
+      if (!navigator.clipboard?.writeText) throw new Error('clipboard unavailable');
       await navigator.clipboard.writeText(text);
       setCopied(true);
       toast.success('Lista datelor lipsă a fost copiată.');
     } catch {
-      toast.error('Nu am putut copia lista în clipboard.');
+      onFallback();
+      toast.error('Copierea automată nu a mers. Selectează și copiază textul de mai jos.');
     }
   }
 
@@ -83,6 +93,7 @@ export function MissingDataList({
   // Unique per list: a page can show one list per client.
   const id = useId();
   const [toggled, setToggled] = useState<ReadonlyMap<string, boolean>>(new Map());
+  const [manualCopyPlaces, setManualCopyPlaces] = useState<ReadonlySet<string>>(new Set());
   const flat = variant === 'flat';
   const rowClass = flat ? flatRowClass : boxedRowClass;
 
@@ -153,8 +164,50 @@ export function MissingDataList({
                   </p>
                 )}
               </div>
-              {group.copyText && <CopyMissingButton text={group.copyText} testId={testId} />}
+              {group.copyText && (
+                <CopyMissingButton
+                  text={group.copyText}
+                  testId={testId}
+                  onFallback={() =>
+                    setManualCopyPlaces((current) => new Set(current).add(group.place))
+                  }
+                />
+              )}
             </div>
+            {group.copyText && manualCopyPlaces.has(group.place) && (
+              <div
+                data-testid={`${testId}-copy-fallback`}
+                className="grid gap-1.5 rounded-lg border bg-muted/40 p-3"
+              >
+                <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                  <label htmlFor={`${id}-${group.place}-copy-text`}>
+                    Copiază manual textul de mai jos:
+                  </label>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() =>
+                      setManualCopyPlaces((current) => {
+                        const next = new Set(current);
+                        next.delete(group.place);
+                        return next;
+                      })
+                    }
+                  >
+                    Ascunde
+                  </Button>
+                </div>
+                <textarea
+                  id={`${id}-${group.place}-copy-text`}
+                  readOnly
+                  rows={Math.min(6, group.copyText.split('\n').length + 1)}
+                  value={group.copyText}
+                  onFocus={(event) => event.currentTarget.select()}
+                  className="w-full rounded-md border border-input bg-card px-3 py-2 text-sm"
+                />
+              </div>
+            )}
             {expanded && (
               <ul
                 id={listId}
@@ -191,7 +244,7 @@ export function MissingDataList({
                         <div
                           data-testid={`${testId}-row-action`}
                           className={cn(
-                            'flex justify-end pb-3 sm:py-0 sm:pl-0',
+                            'flex justify-end pb-3 max-sm:w-full sm:py-0 sm:pl-0',
                             flat ? 'px-2 sm:px-3' : 'px-4'
                           )}
                         >

@@ -25,9 +25,11 @@ import {
   getGetDocumentReadinessQueryKey,
   getListClientDocumentsQueryKey,
   getListDocumentsBehindQueryKey,
+  getListRiskZonesQueryKey,
   useGetDocumentReadiness,
   useListClientDocuments,
   useListDocumentsBehind,
+  useListRiskZones,
 } from '@/api/generated/api';
 import { useApi } from '@/api/use-api';
 import { useScrollToHash } from '@/app/use-scroll-to-hash';
@@ -55,7 +57,7 @@ import { isEmptyPack, openSection } from './pack-labels';
 import { PackLayout } from './pack-layout';
 import { MissingDocumentRow, PackTable } from './pack-rows';
 import { buildPack, madeForNow, type PackRow, type PackSection } from './pack-status';
-import { buildReadinessSections } from './readiness-sections';
+import { buildReadinessSections, hasRiskZonesDecidedGap } from './readiness-sections';
 import { useClientDocumentJob } from './use-client-document-job';
 import { useDocumentActions } from './use-document-actions';
 
@@ -140,14 +142,31 @@ export function DocumentsCard<Set extends DocumentSet>({
   const generatedTypeKeys = items
     .filter((item) => item.draft || item.issued)
     .map((item) => item.typeKey);
+  const needsRiskZonesCheck =
+    !readOnly && !section && hasRiskZonesDecidedGap(readiness.data, generatedTypeKeys);
+  const riskZones = useListRiskZones(clientId, {
+    request,
+    query: {
+      queryKey: userKey(getListRiskZonesQueryKey(clientId)),
+      enabled: needsRiskZonesCheck,
+    },
+  });
+  const canDeclareNoRiskZones = Boolean(
+    riskZones.data &&
+    riskZones.data.state === 'undecided' &&
+    riskZones.data.zones.length === 0 &&
+    riskZones.data.suggestions.length === 0
+  );
   const { blocking: readinessBlocking, waiting: readinessWaiting } = buildReadinessSections({
     readiness: !readOnly && !section ? readiness.data : undefined,
     clientId,
     set,
     canEditOrganization: isOwner,
+    canDeclareNoRiskZones,
     generatedTypeKeys,
   });
-  const hasOnPageReadiness = readinessBlocking.length > 0 || readinessWaiting.length > 0;
+  const hasOnPageReadiness =
+    readinessBlocking.length > 0 || readinessWaiting.length > 0 || readiness.isError;
   const onlyWaiting =
     !dated &&
     lackingTypeKeys.length > 0 &&
@@ -167,6 +186,7 @@ export function DocumentsCard<Set extends DocumentSet>({
   useFocusRequest(focus === 'missing-data', {
     ready: !documents.isPending && (readOnly || Boolean(section) || !readiness.isPending),
     field: hasOnPageReadiness ? missingDataSectionId : undefined,
+    block: 'start',
   });
   useScrollToHash(!documents.isPending && (readOnly || Boolean(section) || !readiness.isPending));
   const focusedType = focus === 'generate' || focus === 'missing-data' ? undefined : focus;
@@ -462,6 +482,10 @@ export function DocumentsCard<Set extends DocumentSet>({
           blocking={readinessBlocking}
           waiting={readinessWaiting}
           onlyWaiting={onlyWaiting}
+          isError={readiness.isError}
+          isFetching={readiness.isFetching}
+          error={readiness.error}
+          onRetry={() => void readiness.refetch()}
         />
       )}
       <div className={cn(whiteBlock, 'flex flex-col overflow-clip')}>

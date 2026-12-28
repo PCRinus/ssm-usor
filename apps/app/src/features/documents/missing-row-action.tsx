@@ -46,6 +46,7 @@ function RiskZonesNoneButton({ clientId }: { clientId: string }) {
       variant="secondary"
       size="sm"
       data-testid="risk-zones-none-inline"
+      className="max-sm:w-full"
       disabled={pending}
       onClick={() => void declareNone()}
     >
@@ -88,6 +89,7 @@ function FireSubstancesNoneButton({ clientId }: { clientId: string }) {
       variant="secondary"
       size="sm"
       data-testid="fire-substances-none-inline"
+      className="max-sm:w-full"
       disabled={pending}
       onClick={() => void declareNone()}
     >

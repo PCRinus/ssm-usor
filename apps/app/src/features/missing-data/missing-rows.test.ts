@@ -400,15 +400,25 @@ describe('the rows of the generation form', () => {
     expect(profile!.rows[0]!.target).not.toBeNull();
   });
 
-  it('attaches 1-click inline actions for risk_zones.decided and undecided/empty fire.substances', () => {
-    const [zonesGroup] = documentMissingGroups({
+  it('attaches 1-click inline actions for risk_zones.decided (only when allowed) and undecided/empty fire.substances', () => {
+    const [zonesBlocked] = documentMissingGroups({
       missing: ['risk_zones.decided'],
       clientId,
       clash: null,
       undecidedJobPositions: [],
       canEditOrganization: true,
     });
-    expect(zonesGroup!.rows[0]!.action).toBe('declare_no_risk_zones');
+    expect(zonesBlocked!.rows[0]!.action).toBeUndefined();
+
+    const [zonesAllowed] = documentMissingGroups({
+      missing: ['risk_zones.decided'],
+      clientId,
+      clash: null,
+      undecidedJobPositions: [],
+      canEditOrganization: true,
+      canDeclareNoRiskZones: true,
+    });
+    expect(zonesAllowed!.rows[0]!.action).toBe('declare_no_risk_zones');
 
     const [emptySubstances] = documentMissingGroups({
       missing: ['fire.substances'],

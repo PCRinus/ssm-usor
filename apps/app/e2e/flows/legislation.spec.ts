@@ -135,7 +135,7 @@ test('a client whose decision prints missing data fails the regeneration with ro
   await page.getByTestId('training-program-save').click();
   await expect(page.getByText('Programul de instruire a fost salvat.')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Înapoi la document' }).click();
+  await page.getByTestId('way-back-return').click();
   await expect(page).toHaveURL(
     new RegExp(`/clienti/${clientId}/documente-ssm\\?section=decisions`)
   );

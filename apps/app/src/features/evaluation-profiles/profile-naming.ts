@@ -1,8 +1,8 @@
-import { toast } from '@ssm-usor/ui/lib/toast';
 import type { ReactNode } from 'react';
 
 import { useUpdateEvaluationProfile } from '@/api/generated/api';
 import { useApi } from '@/api/use-api';
+import { useSavedToast } from '@/features/missing-data/saved-toast';
 
 import { useProfileCache } from './use-profile-cache';
 
@@ -19,6 +19,7 @@ export interface ProfileNaming {
 
 export function useProfileRenaming() {
   const { request } = useApi();
+  const savedToast = useSavedToast();
   const cache = useProfileCache();
   const rename = useUpdateEvaluationProfile({ request });
   return (profile: { id: string; name: string }): ProfileNaming => ({
@@ -31,7 +32,7 @@ export function useProfileRenaming() {
     submit: async (name) => {
       const result = await rename.mutateAsync({ profileId: profile.id, data: { name } });
       await Promise.all([cache.saved(result.profile), cache.linksChanged(profile.id)]);
-      toast.success('Evaluarea a fost redenumită.');
+      savedToast('Evaluarea a fost redenumită.');
     },
   });
 }

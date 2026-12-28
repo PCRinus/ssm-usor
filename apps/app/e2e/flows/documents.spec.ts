@@ -87,7 +87,7 @@ test('generating waits for the data the documents print, and says where it is fi
   ]);
   await expect(page.getByTestId('generate-submit')).toHaveCount(0);
 
-  await page.getByTestId('sensitive-groups-none').click();
+  await page.getByTestId('generate-documents-dialog').getByTestId('sensitive-groups-none').click();
   await expect(
     page.getByText('Am notat că clientul nu are lucrători din grupurile sensibile.')
   ).toBeVisible();
@@ -153,7 +153,7 @@ test('with a gap elsewhere in the set the cover is generated again, and a decisi
   await page.getByTestId('training-program-save').click();
   await expect(page.getByText('Programul de instruire a fost salvat.')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Înapoi la document' }).click();
+  await page.getByTestId('way-back-return').click();
   await expect(page).toHaveURL(
     new RegExp(`/clienti/${clientId}/documente-ssm\\?section=decisions`)
   );
@@ -187,7 +187,7 @@ test('a row leads to its field and back, and the client then gets its whole docu
   await page.getByTestId('legal-representative-save').click();
   await expect(page.getByText('Reprezentantul legal a fost salvat.')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Înapoi la generare' }).click();
+  await page.getByTestId('way-back-return').click();
   await expect(page).toHaveURL(new RegExp(`/clienti/${clientId}/documente-ssm$`));
   await expect(page.getByTestId('generate-waiting')).toContainText(
     '9.2 Evidența zonelor cu risc ridicat și specific'
@@ -538,7 +538,7 @@ test("from 10 employees the set includes the decision on the workers' representa
   await page.getByTestId('equipment-duration').fill('12');
   await page.getByTestId('equipment-save').click();
   await expect(page.getByText('Articolul a fost adăugat.')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Înapoi la generare' })).toBeVisible();
+  await expect(page.getByTestId('way-back-return')).toBeVisible();
   await expect(page.getByTestId('equipment-state')).toHaveText('1 articol');
   // The same page decides the instruction modules the post applies (ADR 012).
   await page.getByTestId('instructions-pick').click();

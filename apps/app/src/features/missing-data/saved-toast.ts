@@ -1,13 +1,17 @@
 import { documentSetOf } from '@ssm-usor/contracts';
 import { toast } from '@ssm-usor/ui/lib/toast';
+import { QueryClientContext } from '@tanstack/react-query';
 import { linkOptions, useNavigate, useRouter } from '@tanstack/react-router';
+import { useContext } from 'react';
 
+import { getGetClientOverviewQueryKey, getGetDocumentReadinessQueryKey } from '@/api/generated/api';
 import { keepOpener, stepsBackToOpener } from '@/app/opener';
 import { useAuth } from '@/features/auth/auth-context';
 import { documentRowLink } from '@/features/documents/document-sets';
 import { opensSettings } from '@/features/settings/settings-search';
 
 import { currentWayBack, endWayBack, type WayBack } from './way-back';
+import { isWayBackBarVisible } from './way-back-footprint';
 
 export const wayBackToastDuration = 10_000;
 
@@ -21,11 +25,36 @@ function clientSection({ to, typeKey }: WayBack) {
   return to;
 }
 
+function isClientImportPage(pathname: string, clientId: string) {
+  return (
+    pathname.startsWith(`/clienti/${clientId}/import`) ||
+    pathname.startsWith(`/clienti/${clientId}/angajati/import`)
+  );
+}
+
+function isTrainingSheetDestination(pathname: string, wayBack: WayBack) {
+  const employeeBase = `/clienti/${wayBack.clientId}/angajati/${wayBack.employeeId}`;
+  return pathname === employeeBase || pathname === `${employeeBase}/editare`;
+}
+
+// Pages that own a sticky bottom action bar (such as /instructiuni/* and client imports) or the
+// settings overlay keep the bar out of the way and rely on the save toast instead.
+export const showWayBackBar = (pathname: string, inSettings: boolean, wayBack: WayBack) =>
+  !inSettings &&
+  (wayBack.to === 'training-sheet'
+    ? isTrainingSheetDestination(pathname, wayBack)
+    : pathname.startsWith('/organizatie') ||
+      pathname.startsWith('/evaluari-de-risc') ||
+      (wayBack.to !== 'lead-contract' &&
+        pathname.startsWith(`/clienti/${wayBack.clientId}/`) &&
+        !pathname.startsWith(`/clienti/${wayBack.clientId}/${clientSection(wayBack)}`) &&
+        !isClientImportPage(pathname, wayBack.clientId)));
+
 // A same-page fix on the lead page needs no way back: the contract is right there.
 export const fixedHere = (pathname: string, inSettings: boolean, wayBack: WayBack) =>
   inSettings ||
   (wayBack.to === 'training-sheet'
-    ? pathname === `/clienti/${wayBack.clientId}/angajati/${wayBack.employeeId}/editare`
+    ? isTrainingSheetDestination(pathname, wayBack)
     : pathname.startsWith('/organizatie') ||
       pathname.startsWith('/instructiuni') ||
       pathname.startsWith('/evaluari-de-risc') ||
@@ -88,6 +117,7 @@ export function useSavedToast() {
   const { session } = useAuth();
   const router = useRouter();
   const navigate = useNavigate();
+  const queryClient = useContext(QueryClientContext);
 
   const stepsToStart = (wayBack: WayBack, target: ReturnType<typeof wayBackTarget>) => {
     const state = router.history.location.state;
@@ -101,13 +131,31 @@ export function useSavedToast() {
   return (message: string, { position, returning = false }: SavedToastOptions = {}) => {
     const wayBack = currentWayBack(session?.user.id);
     const { location } = router.state;
-    if (!wayBack || !fixedHere(location.pathname, opensSettings(location), wayBack)) {
+    const inSettings = opensSettings(location);
+    if (!wayBack || !fixedHere(location.pathname, inSettings, wayBack)) {
       toast.success(message, { position });
       return;
+    }
+    if (
+      queryClient &&
+      (wayBack.to === 'documents' ||
+        wayBack.to === 'fire-safety-documents' ||
+        wayBack.to === 'document')
+    ) {
+      void queryClient.invalidateQueries({
+        queryKey: getGetDocumentReadinessQueryKey(wayBack.clientId),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: getGetClientOverviewQueryKey(wayBack.clientId),
+      });
     }
     const target = wayBackTarget(wayBack);
     if (returning && stepsToStart(wayBack, target) !== null) {
       endWayBack();
+      toast.success(message, { position });
+      return;
+    }
+    if (isWayBackBarVisible() && showWayBackBar(location.pathname, inSettings, wayBack)) {
       toast.success(message, { position });
       return;
     }

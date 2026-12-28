@@ -15,22 +15,44 @@ import {
   clientRecord,
   documentDetailsRecord,
   fireSafetyRecord,
+  jobPositionId,
+  jobPositionRecord,
   workplaceListItem,
 } from '@/test/records';
 
-import { currentWayBack, endWayBack } from './way-back';
+import { currentWayBack, endWayBack, startWayBack } from './way-back';
 
 const sampleClient = clientRecord({
   tradeRegisterNumber: 'J40/1234/2019',
   addressLine: 'Calea Victoriei 122A',
 });
 
+const evaluationId = '8a7b6c5d-4e3f-4a2b-8c1d-0e9f8a7b6c5d';
+
 function mockApi({
   readiness = {
     ready: false,
     missing: ['client.representativeRole', 'responsible.first_aid'] as string[],
+    incompleteRiskEvaluations: [] as {
+      evaluationId: string | null;
+      kind: string;
+      jobPositionId: string | null;
+      name: string;
+      missing: string[];
+    }[],
     waitingDocuments: [] as { typeKey: string; missing: string[] }[],
   },
+  documents = [] as {
+    id: string;
+    clientId: string;
+    typeKey: string;
+    title: string;
+    decisionNumber: number | null;
+    period: number | null;
+    editable: boolean;
+    draft: unknown;
+    issued: unknown;
+  }[],
   workplaces = [workplaceListItem()],
 } = {}) {
   let currentReadiness = readiness;
@@ -39,7 +61,7 @@ function mockApi({
     if (pathname === `/clients/${clientId}`) return Response.json({ client: sampleClient });
     if (pathname === `/clients/${clientId}/documents`) {
       return Response.json({
-        items: [],
+        items: documents,
         lastGeneration: null,
         notApplicable: [],
         currentEmployeeCount: 6,
@@ -54,7 +76,6 @@ function mockApi({
         hints: [],
         workersRepresentativeClash: null,
         undecidedJobPositions: [],
-        incompleteRiskEvaluations: [],
         unansweredRiskSheets: { positions: [], workplaces: [] },
         incompleteFireSubstances: [],
         workplacesWithoutExtinguisher: [],
@@ -69,7 +90,9 @@ function mockApi({
           missing: currentReadiness.missing.filter((code) => code !== 'client.representativeRole'),
         };
       }
-      return Response.json({ documentDetails: documentDetailsRecord() });
+      return Response.json({
+        documentDetails: documentDetailsRecord({ legalRepresentativeName: 'Maria Popescu' }),
+      });
     }
     if (pathname === `/clients/${clientId}/fire-safety`) {
       return Response.json({ fireSafety: fireSafetyRecord(), exists: false });
@@ -84,13 +107,37 @@ function mockApi({
       return Response.json({ items: workplaces });
     }
     if (pathname.startsWith(`/clients/${clientId}/workplaces/`) && method === 'PUT') {
+      currentReadiness = {
+        ...currentReadiness,
+        waitingDocuments: [],
+      };
       return Response.json({ workplace: workplaces[0] });
     }
     if (pathname === `/clients/${clientId}/responsible-persons`) {
       return Response.json({ items: [] });
     }
     if (pathname === `/clients/${clientId}/job-positions`) {
-      return Response.json({ items: [] });
+      return Response.json({ items: [jobPositionRecord()] });
+    }
+    if (pathname === `/clients/${clientId}/job-positions/${jobPositionId}/risk-evaluation`) {
+      return Response.json({
+        evaluation: {
+          id: evaluationId,
+          clientId,
+          kind: 'job_position',
+          jobPosition: { id: jobPositionId, name: 'Barista', archived: false },
+          name: null,
+          meansOfProduction: null,
+          workEnvironment: null,
+          exposure: '8 ore / zi',
+          workTask: null,
+          exposedPersons: null,
+          globalRiskLevel: 4,
+          factors: [],
+          createdAt: '2026-09-17T10:00:00+00:00',
+          updatedAt: '2026-09-17T10:00:00+00:00',
+        },
+      });
     }
     if (pathname === `/clients/${clientId}/employees`) {
       return Response.json({ items: [], page: 1, pageSize: 25, total: 0 });
@@ -112,7 +159,7 @@ afterEach(() => {
 installFetchMock();
 
 describe('persistent contextual return bar', () => {
-  it('stays hidden on the source page, shows on destinations, chains to the next item, and returns', async () => {
+  it('stays hidden on the source page, updates live after a save, chains to the next item, and returns', async () => {
     mockApi();
     const runtime = mountApp(
       authFixture(makeSession()).client,
@@ -137,6 +184,16 @@ describe('persistent contextual return bar', () => {
     );
     expect(within(bar).getByTestId('way-back-next').textContent).toContain('Următoarea dată');
 
+    // Saving a legal representative field centrally invalidates readiness and drops the bar count.
+    const roleInput = await screen.findByTestId('details-representative-role');
+    await user.type(roleInput, 'Administrator');
+    await user.click(screen.getByTestId('legal-representative-save'));
+    expect(await screen.findByText('Reprezentantul legal a fost salvat.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Înapoi la generare' })).toBeNull();
+    await waitFor(() =>
+      expect(within(bar).getByTestId('way-back-remaining').textContent).toBe('1 dată rămasă')
+    );
+
     await user.click(within(bar).getByTestId('way-back-next'));
     await waitFor(() =>
       expect(runtime.router.state.location.pathname).toBe(`/clienti/${clientId}/instruire`)
@@ -151,6 +208,117 @@ describe('persistent contextual return bar', () => {
     );
     expect(currentWayBack('user-one')).toBeNull();
     expect(screen.queryByTestId('way-back-bar')).toBeNull();
+  });
+
+  it('does not treat two gaps on the same risk evaluation hash as a different next target', async () => {
+    mockApi({
+      readiness: {
+        ready: false,
+        missing: ['risk_evaluations.measures', 'risk_evaluations.plan'],
+        incompleteRiskEvaluations: [
+          {
+            evaluationId,
+            kind: 'job_position',
+            jobPositionId,
+            name: 'Barista',
+            missing: ['measures', 'plan'],
+          },
+        ],
+        waitingDocuments: [],
+      },
+    });
+    startWayBack({
+      userId: 'user-one',
+      clientId,
+      to: 'documents',
+      currentKey: `${evaluationId}:measures`,
+    });
+    mountApp(
+      authFixture(makeSession()).client,
+      `/clienti/${clientId}/posturi/${jobPositionId}/fisa-de-evaluare#factors`
+    );
+
+    const bar = await screen.findByTestId('way-back-bar');
+    await waitFor(() =>
+      expect(within(bar).getByTestId('way-back-remaining').textContent).toBe('2 date rămase')
+    );
+    expect(within(bar).queryByTestId('way-back-next')).toBeNull();
+  });
+
+  it('excludes already-generated waiting documents from the bar count even after reload', async () => {
+    mockApi({
+      readiness: {
+        ready: true,
+        missing: [],
+        incompleteRiskEvaluations: [],
+        waitingDocuments: [{ typeKey: 'risk_zones_record', missing: ['risk_zones.decided'] }],
+      },
+      documents: [
+        {
+          id: '11111111-1111-4111-8111-111111111111',
+          clientId,
+          typeKey: 'risk_zones_record',
+          title: 'Evidența zonelor',
+          decisionNumber: null,
+          period: null,
+          editable: true,
+          draft: null,
+          issued: {
+            id: '22222222-2222-4222-8222-222222222222',
+            revision: 1,
+            status: 'issued',
+            issueDate: '2026-01-19',
+            dataChanged: false,
+            editedAt: null,
+            issuedAt: '2026-01-19T10:00:00+00:00',
+            hasPdf: true,
+            hasSignedCopy: false,
+            receivedCopy: null,
+            templateVersion: null,
+            annexes: [],
+            createdAt: '2026-01-19T10:00:00+00:00',
+          },
+        },
+      ],
+    });
+    startWayBack({ userId: 'user-one', clientId, to: 'documents' });
+    mountApp(authFixture(makeSession()).client, `/clienti/${clientId}/detalii`);
+
+    const bar = await screen.findByTestId('way-back-bar');
+    await waitFor(() =>
+      expect(within(bar).getByTestId('way-back-remaining').textContent).toBe(
+        'Toate datele sunt completate'
+      )
+    );
+  });
+
+  it('keeps the trip intact if navigation is cancelled by an unsaved-changes blocker', async () => {
+    mockApi();
+    startWayBack({
+      userId: 'user-one',
+      clientId,
+      to: 'documents',
+      currentKey: 'client.representativeRole',
+    });
+    const runtime = mountApp(authFixture(makeSession()).client, `/clienti/${clientId}/detalii`);
+    const user = userEvent.setup();
+
+    const bar = await screen.findByTestId('way-back-bar');
+    await waitFor(() => expect(within(bar).getByTestId('way-back-next')).toBeTruthy());
+
+    // Simulate a route blocker cancelling both return and next navigation.
+    const unblock = runtime.router.history.block({
+      blockerFn: () => true,
+      enableBeforeUnload: false,
+    });
+    await user.click(within(bar).getByTestId('way-back-next'));
+    expect(currentWayBack('user-one')?.currentKey).toBe('client.representativeRole');
+    expect(screen.getByTestId('way-back-bar')).toBeTruthy();
+
+    await user.click(within(bar).getByTestId('way-back-return'));
+    expect(currentWayBack('user-one')).not.toBeNull();
+    expect(screen.getByTestId('way-back-bar')).toBeTruthy();
+    unblock();
   });
 
   it('can be dismissed with X and stays gone', async () => {
@@ -168,11 +336,12 @@ describe('persistent contextual return bar', () => {
     expect(currentWayBack('user-one')).toBeNull();
   });
 
-  it('offers the return toast when saving a workplace during a way-back trip', async () => {
+  it('updates readiness live when saving a workplace during a way-back trip without a duplicate toast button', async () => {
     mockApi({
       readiness: {
         ready: true,
         missing: [],
+        incompleteRiskEvaluations: [],
         waitingDocuments: [
           { typeKey: 'risk_factor_sheets', missing: ['risk_factor_sheets.workplaces'] },
         ],
@@ -188,6 +357,12 @@ describe('persistent contextual return bar', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Salvează' }));
 
     expect(await screen.findByText('Punctul de lucru a fost salvat.')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Înapoi la generare' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Înapoi la generare' })).toBeNull();
+    const bar = await screen.findByTestId('way-back-bar');
+    await waitFor(() =>
+      expect(within(bar).getByTestId('way-back-remaining').textContent).toBe(
+        'Toate datele sunt completate'
+      )
+    );
   });
 });

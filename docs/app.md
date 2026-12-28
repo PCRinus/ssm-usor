@@ -1139,15 +1139,19 @@ their tab bars read.
   documents (`9.2` and `14`) exist on the overview of an active client, `DocumentReadinessCard`
   (`#ce-lipseste`) renders directly above the pack card with collapsible destination groups
   (`collapseOver={4}`), 1-click inline declarations (`Nu există grupuri sensibile`,
-  `Nu există zone`, `Nu se utilizează substanțe`), and a specialist `"Copiază ce lipsește"` button
-  on admin-only organization fields; it hides once everything is ready. Following a row starts a
-  `way-back` trip tracked by `WayBackBar` in `AppShell`, which stays visible on destination pages
-  (including `/organizatie/*`, `/instructiuni/*`, `/evaluari-de-risc/*`, and Settings) with a live
-  remaining count, `"Înapoi la …"`, `"Următoarea dată ›"` chaining, and a dismiss button, alongside
-  `useSavedToast()`. `focus` takes `generate` (open the dialog), `missing-data` (scroll to and
-  focus `#ce-lipseste`), or a type key of the set, the way the missing-data rows lead to a field
-  (`missing-data/focus.ts`): once the list has loaded, the row of that document (its id is
-  `document-{typeKey}`) is scrolled to the middle of the window and pointed at with the
+  `Nu există zone` when there are neither zones nor pending suggestions, `Nu se utilizează
+substanțe`), a specialist `"Copiază ce lipsește"` button with a selectable text fallback on
+  admin-only organization fields, and a retryable `LoadFailed` state on error; it hides once
+  everything is ready. Following a row starts a `way-back` trip tracked by `WayBackBar` in
+  `AppShell`, which stays visible on destination pages (excluding Settings and pages with their
+  own sticky action bar such as `/instructiuni/*` and client imports) with a live remaining count,
+  one return button (`"Înapoi la …"`), `"Următoarea dată ›"` chaining, a dismiss button, and a
+  matching bottom offset for Sonner toasts; while the bar is visible, `useSavedToast()` invalidates
+  the trip's readiness and overview and shows a plain confirmation toast without a duplicate return
+  button. `focus` takes `generate` (open the dialog), `missing-data` (scroll `#ce-lipseste` to the
+  top of the viewport and focus it), or a type key of the set, the way the missing-data rows lead
+  to a field (`missing-data/focus.ts`): once the list has loaded, the row of that document (its id
+  is `document-{typeKey}`) is scrolled to the middle of the window and pointed at with the
   `data-pointed` ring, drawn inside a table row; then `focus` leaves the address with a
   replace. A type with no document any more only opens its section. `documentRowLink` builds
   the address with both params; the fire-safety tab below takes the same.
