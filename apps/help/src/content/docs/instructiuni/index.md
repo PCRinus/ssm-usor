@@ -76,7 +76,7 @@ O instrucțiune din bibliotecă se aplică la mai mulți clienți. Dacă textul 
 
 ## Aplicarea la posturi
 
-Pe pagina postului, alege **Instrucțiuni specifice SSM** sau **Instrucțiuni specifice SU**. Apasă **Alege instrucțiunile** sau **Copiază de la alt post**.
+Pe pagina postului, în secțiunea **Instrucțiuni specifice SSM** sau **Instrucțiuni specifice SU**, apasă **Alege instrucțiunile** sau **Copiază de la alt post**.
 
 Dacă lipsește o instrucțiune din listă, apasă **Scrie o instrucțiune**. După ce o salvezi, revino la post și bifeaz-o în **Alege instrucțiunile**.
 

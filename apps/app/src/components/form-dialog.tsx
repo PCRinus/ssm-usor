@@ -19,7 +19,14 @@ import {
 } from '@ssm-usor/ui/components/drawer';
 import { useIsPhone } from '@ssm-usor/ui/hooks/use-mobile';
 import { X } from 'lucide-react';
-import { type ComponentProps, createContext, type ReactNode, type RefObject, use } from 'react';
+import {
+  type ComponentProps,
+  createContext,
+  type ReactNode,
+  type RefObject,
+  use,
+  useState,
+} from 'react';
 
 import { SavingContext, useCloseGuard, useHoldOpen } from './close-guard';
 
@@ -53,6 +60,7 @@ export function FormDialog({
 
 // Keep the form's state above the two different portal trees when the viewport changes.
 const ResponsiveContext = createContext<{
+  phone: boolean;
   open: boolean;
   onOpenChange: ReturnType<typeof useCloseGuard>['onOpenChange'];
 } | null>(null);
@@ -63,9 +71,32 @@ export function ResponsiveFormDialog({
   children,
 }: ComponentProps<typeof FormDialog>) {
   const { savingRef, onOpenChange } = useCloseGuard(onClose);
+  const phone = useIsPhone();
+  // Callers drop the editing target on close. The drawer still needs it until the exit transition ends.
+  const [shown, setShown] = useState<ReactNode>(null);
+  if (phone && open && shown !== children) setShown(children);
+  if (!phone && shown !== null) setShown(null);
+
   return (
     <CloseGuard savingRef={savingRef}>
-      <ResponsiveContext value={{ open, onOpenChange }}>{children}</ResponsiveContext>
+      <Drawer
+        open={phone && open}
+        onOpenChangeComplete={(next) => {
+          if (!next) setShown(null);
+        }}
+        onOpenChange={(next, details) => {
+          // A Radix popover handles Escape in capture, before the drawer sees the same key.
+          if (details.reason === 'escape-key' && details.event.defaultPrevented) {
+            details.cancel();
+            return;
+          }
+          onOpenChange(next, details);
+        }}
+      >
+        <ResponsiveContext value={{ phone, open, onOpenChange }}>
+          {phone && !open ? shown : children}
+        </ResponsiveContext>
+      </Drawer>
     </CloseGuard>
   );
 }
@@ -74,6 +105,8 @@ export function FormDialogContent({
   title,
   description,
   children,
+  toolbar,
+  error,
   footer,
   form,
   saving = false,
@@ -84,6 +117,8 @@ export function FormDialogContent({
   title: ReactNode;
   description?: ReactNode;
   children: ReactNode;
+  toolbar?: ReactNode;
+  error?: ReactNode;
   footer?: ReactNode;
   form?: ComponentProps<'form'>;
   saving?: boolean;
@@ -92,10 +127,10 @@ export function FormDialogContent({
   'data-testid'?: string;
 }) {
   const root = use(ResponsiveContext);
-  const phone = useIsPhone();
   useHoldOpen(saving);
   if (!root) throw new Error('FormDialogContent needs a ResponsiveFormDialog.');
 
+  const { phone, open, onOpenChange } = root;
   const content = phone ? (
     <>
       <DrawerHeader className="items-start">
@@ -112,9 +147,11 @@ export function FormDialogContent({
           <X aria-hidden="true" className="size-5" />
         </DrawerClose>
       </DrawerHeader>
+      {toolbar && <div className="shrink-0 px-4 py-2">{toolbar}</div>}
       <DrawerBody ref={bodyRef} className="flex-auto pt-2 pb-5">
         {children}
       </DrawerBody>
+      {error && <div className="shrink-0 px-4 pb-3">{error}</div>}
       {footer && (
         <DrawerFooter className="flex flex-col-reverse [&>button]:h-11">{footer}</DrawerFooter>
       )}
@@ -125,9 +162,11 @@ export function FormDialogContent({
         <DialogTitle className="leading-snug">{title}</DialogTitle>
         {description && <DialogDescription>{description}</DialogDescription>}
       </DialogHeader>
+      {toolbar && <div className="shrink-0">{toolbar}</div>}
       <DialogBody ref={bodyRef} className="overscroll-contain">
         {children}
       </DialogBody>
+      {error && <div className="shrink-0">{error}</div>}
       {footer && <DialogFooter className="shrink-0 items-center">{footer}</DialogFooter>}
     </>
   );
@@ -141,27 +180,16 @@ export function FormDialogContent({
 
   if (phone) {
     return (
-      <Drawer
-        open={root.open}
-        onOpenChange={(next, details) => {
-          // A Radix popover handles Escape in capture, before the drawer sees the same key.
-          if (details.reason === 'escape-key' && details.event.defaultPrevented) {
-            details.cancel();
-            return;
-          }
-          root.onOpenChange(next, details);
-        }}
-      >
-        <DrawerContent data-testid={testId} className="h-auto max-h-[92dvh]">
-          {wrapped}
-        </DrawerContent>
-      </Drawer>
+      <DrawerContent data-testid={testId} className="h-auto max-h-[92dvh]">
+        {wrapped}
+      </DrawerContent>
     );
   }
   return (
-    <Dialog {...root}>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         data-testid={testId}
+        showCloseButton={!saving}
         className={className}
         {...(description ? {} : { 'aria-describedby': undefined })}
       >

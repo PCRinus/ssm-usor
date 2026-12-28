@@ -1434,6 +1434,52 @@ describe("a job position's instructions", () => {
     expect(screen.getAllByTestId('instructions-pick')).toHaveLength(1);
   });
 
+  it('keeps search, selection count and a failed save outside the scrolling instructions', async () => {
+    mockInstructionsApi({
+      apply: () =>
+        Response.json(
+          { error: 'conflict', message: 'no', reason: 'instruction_module_archived' },
+          { status: 409 }
+        ),
+    });
+    mount(`${positionsPage}/${welder.id}`);
+    const user = userEvent.setup();
+    await user.click(await screen.findByTestId('instructions-pick'));
+    const dialog = within(await screen.findByTestId('instructions-pick-dialog'));
+    const [option] = await dialog.findAllByTestId('instructions-pick-option');
+    const body = option!.closest('[data-slot=dialog-body]');
+    expect(body).toBeTruthy();
+    await user.click(option!);
+    await user.click(dialog.getByTestId('instructions-pick-save'));
+    const error = await dialog.findByRole('alert');
+    expect(error.textContent).toContain('arhivată');
+    expect(body?.contains(error)).toBe(false);
+    expect(body?.contains(dialog.getByRole('searchbox'))).toBe(false);
+    expect(body?.contains(dialog.getByRole('status'))).toBe(false);
+  });
+
+  it('warns before leaving unsaved choices, including an empty selection, and lets the specialist return', async () => {
+    mockInstructionsApi();
+    mount(`${positionsPage}/${welder.id}`);
+    const user = userEvent.setup();
+    await user.click(await screen.findByTestId('instructions-pick'));
+    const search = await screen.findByRole('searchbox', { name: 'Caută o instrucțiune' });
+    await user.type(search, 'scari');
+    await user.click(screen.getByTestId('instructions-pick-option'));
+    const start = () => user.click(screen.getByRole('button', { name: 'Scrie o instrucțiune' }));
+    await start();
+    expect(await screen.findByText(/pierzi modificările nesalvate/)).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Renunță' }));
+    expect(await screen.findByDisplayValue('scari')).toBeTruthy();
+    const option = screen.getByTestId('instructions-pick-option');
+    expect(option.getAttribute('aria-checked')).toBe('false');
+    await user.click(option);
+    await start();
+    await screen.findByTestId('instruction-start-dialog');
+    expect(screen.queryByText(/pierzi modificările nesalvate/)).toBeNull();
+    expect(bodiesOf(`${positionsPath}/${welder.id}/instructions`, 'PUT')).toHaveLength(0);
+  });
+
   it('starts a new instruction from the picker in the selected domain', async () => {
     mockInstructionsApi();
     const runtime = mount(`${positionsPage}/${fitter.id}`);

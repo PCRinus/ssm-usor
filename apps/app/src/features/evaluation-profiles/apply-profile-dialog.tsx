@@ -105,6 +105,13 @@ export function ApplyProfileDialog({
           </>
         }
         saving={apply.isPending}
+        error={
+          error && (
+            <Notice variant="destructive" data-testid="apply-profile-error">
+              {error}
+            </Notice>
+          )
+        }
         footer={
           <>
             <Button type="button" variant="ghost" disabled={apply.isPending} onClick={close}>
@@ -122,11 +129,6 @@ export function ApplyProfileDialog({
         }
       >
         <div className="grid gap-4">
-          {error && (
-            <Notice variant="destructive" data-testid="apply-profile-error">
-              {error}
-            </Notice>
-          )}
           {profiles.isPending ? (
             <Skeleton className="h-24 w-full" />
           ) : profiles.isError ? (

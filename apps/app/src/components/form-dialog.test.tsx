@@ -1,7 +1,7 @@
 import { Button } from '@ssm-usor/ui/components/button';
 import { DialogContent, DialogTitle } from '@ssm-usor/ui/components/dialog';
 import { Popover, PopoverContent, PopoverTrigger } from '@ssm-usor/ui/components/popover';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -120,6 +120,52 @@ function setPhoneScreen(phone: boolean) {
   }));
 }
 
+it('preserves the form draft when crossing the phone breakpoint in either direction', async () => {
+  const media = window.matchMedia;
+  const changes = new EventTarget();
+  let phone = false;
+  vi.stubGlobal('matchMedia', (query: string) =>
+    query === '(width < 40rem)'
+      ? {
+          get matches() {
+            return phone;
+          },
+          addEventListener: changes.addEventListener.bind(changes),
+          removeEventListener: changes.removeEventListener.bind(changes),
+        }
+      : media(query)
+  );
+  function Draft() {
+    const [name, setName] = useState('');
+    return (
+      <FormDialogContent title="Zonă nouă">
+        <input
+          aria-label="Denumire"
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+        />
+      </FormDialogContent>
+    );
+  }
+  const onClose = vi.fn();
+  render(
+    <ResponsiveFormDialog open onClose={onClose}>
+      <Draft />
+    </ResponsiveFormDialog>
+  );
+  const user = userEvent.setup();
+  await user.type(screen.getByRole('textbox'), 'Atelier');
+  for (const kind of ['drawer', 'dialog']) {
+    act(() => {
+      phone = kind === 'drawer';
+      changes.dispatchEvent(new Event('change'));
+    });
+    expect((await screen.findByRole('dialog')).dataset.slot).toBe(`${kind}-content`);
+    expect(screen.getByDisplayValue('Atelier')).toBeTruthy();
+  }
+  expect(onClose).not.toHaveBeenCalled();
+});
+
 it('lets Escape close a Radix popover without dismissing the drawer underneath', async () => {
   setPhoneScreen(true);
   const onClose = vi.fn();
@@ -183,7 +229,9 @@ describe.each([
     const overlay = document.querySelector(`[data-slot="${kind}-overlay"]`)!;
     await user.keyboard('{Escape}');
     await user.click(overlay);
-    await user.click(screen.getByRole('button', { name: 'Închide' }));
+    const close = screen.queryByRole('button', { name: 'Închide' });
+    if (phone) expect(close?.hasAttribute('disabled')).toBe(true);
+    else expect(close).toBeNull();
     expect(onClose).not.toHaveBeenCalled();
 
     rerender(view(false));

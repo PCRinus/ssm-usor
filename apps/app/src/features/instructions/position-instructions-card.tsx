@@ -369,6 +369,8 @@ function PickInstructionsDialog({
   const [error, setError] = useState<string | null>(null);
   // What the position applies now, until the person changes it in this opening of the dialog.
   const selected = chosen ?? new Set(applied.map((item) => item.moduleId));
+  const changed =
+    selected.size !== applied.length || applied.some((item) => !selected.has(item.moduleId));
   const needle = normalizeSearch(query.trim());
   const items = (modules.data?.items ?? []).filter(
     (module) => !needle || normalizeSearch(module.title).includes(needle)
@@ -418,6 +420,7 @@ function PickInstructionsDialog({
       <InstructionStartDialog
         open
         initial={{ domain }}
+        unsavedSelection={changed}
         onClose={() => setStarting(false)}
         onSubmit={(values) => {
           void navigate({ to: '/instructiuni/nou', search: values, state: openedHere });
@@ -434,6 +437,43 @@ function PickInstructionsDialog({
         title={words.pickTitle(position.name)}
         description={words.pickDescription}
         saving={apply.isPending}
+        toolbar={
+          <div className="grid gap-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span role="status" className="text-sm text-muted-foreground">
+                {moduleCountLabel(selected.size)} {selected.size <= 1 ? 'aleasă' : 'alese'}
+              </span>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                disabled={apply.isPending}
+                onClick={() => setStarting(true)}
+              >
+                <PenLine aria-hidden="true" />
+                Scrie o instrucțiune
+              </Button>
+            </div>
+            {Boolean(modules.data?.items.length) && (
+              <Input
+                data-testid={testId('pick-search')}
+                {...replayShow}
+                type="search"
+                placeholder="Caută după titlu…"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                aria-label="Caută o instrucțiune"
+              />
+            )}
+          </div>
+        }
+        error={
+          error && (
+            <Notice variant="destructive" data-testid={testId('pick-error')}>
+              {error}
+            </Notice>
+          )
+        }
         footer={
           <>
             <Button variant="ghost" disabled={apply.isPending} onClick={close}>
@@ -450,26 +490,6 @@ function PickInstructionsDialog({
         }
       >
         <div className="grid gap-4">
-          {error && (
-            <Notice variant="destructive" data-testid={testId('pick-error')}>
-              {error}
-            </Notice>
-          )}
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span role="status" className="text-sm text-muted-foreground">
-              {moduleCountLabel(selected.size)} {selected.size <= 1 ? 'aleasă' : 'alese'}
-            </span>
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              disabled={apply.isPending}
-              onClick={() => setStarting(true)}
-            >
-              <PenLine aria-hidden="true" />
-              Scrie o instrucțiune
-            </Button>
-          </div>
           {modules.isPending ? (
             <Skeleton className="h-32 w-full" />
           ) : modules.isError ? (
@@ -480,54 +500,43 @@ function PickInstructionsDialog({
             </Notice>
           ) : (
             <>
-              <Input
-                data-testid={testId('pick-search')}
-                {...replayShow}
-                type="search"
-                placeholder="Caută după titlu…"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                aria-label="Caută o instrucțiune"
-              />
-              <div className="grid gap-4">
-                {byGroup(items).map(({ group, items: grouped }) => (
-                  <fieldset key={group} className="grid min-w-0 gap-2">
-                    <legend className="mb-1 text-[13px] font-semibold text-section-tab-foreground">
-                      {groupLabels[group]}
-                    </legend>
-                    {grouped.map((module) => (
-                      <label
-                        key={module.id}
-                        className="flex cursor-pointer items-center gap-3 rounded-md border px-3 py-2 text-sm hover:bg-muted/50"
+              {byGroup(items).map(({ group, items: grouped }) => (
+                <fieldset key={group} className="grid min-w-0 gap-2">
+                  <legend className="mb-1 text-[13px] font-semibold text-section-tab-foreground">
+                    {groupLabels[group]}
+                  </legend>
+                  {grouped.map((module) => (
+                    <label
+                      key={module.id}
+                      className="flex cursor-pointer items-center gap-3 rounded-md border px-3 py-2 text-sm hover:bg-muted/50"
+                    >
+                      <Checkbox
+                        data-testid={testId('pick-option')}
+                        checked={selected.has(module.id)}
+                        onCheckedChange={(checked) => toggle(module.id, checked === true)}
+                        disabled={apply.isPending}
+                      />
+                      <span className="min-w-0 flex-1 wrap-anywhere">{module.title}</span>
+                      <Link
+                        to="/instructiuni/$moduleId"
+                        state={openedHere}
+                        params={{ moduleId: module.id }}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-xs text-muted-foreground hover:underline"
+                        onClick={(event) => event.stopPropagation()}
                       >
-                        <Checkbox
-                          data-testid={testId('pick-option')}
-                          checked={selected.has(module.id)}
-                          onCheckedChange={(checked) => toggle(module.id, checked === true)}
-                          disabled={apply.isPending}
-                        />
-                        <span className="min-w-0 flex-1 wrap-anywhere">{module.title}</span>
-                        <Link
-                          to="/instructiuni/$moduleId"
-                          state={openedHere}
-                          params={{ moduleId: module.id }}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="text-xs text-muted-foreground hover:underline"
-                          onClick={(event) => event.stopPropagation()}
-                        >
-                          Vezi
-                        </Link>
-                      </label>
-                    ))}
-                  </fieldset>
-                ))}
-                {items.length === 0 && (
-                  <p className="text-sm text-muted-foreground">
-                    Nicio instrucțiune nu se potrivește.
-                  </p>
-                )}
-              </div>
+                        Vezi
+                      </Link>
+                    </label>
+                  ))}
+                </fieldset>
+              ))}
+              {items.length === 0 && (
+                <p className="text-sm text-muted-foreground">
+                  Nicio instrucțiune nu se potrivește.
+                </p>
+              )}
             </>
           )}
         </div>

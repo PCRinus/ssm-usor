@@ -1678,16 +1678,19 @@ employees`, adds the chosen found sheets (`POST …/found-sheets`), uploads the 
   "Alege instrucțiunile" opens the library's modules of its domain
   (`GET /instruction-modules/choices?domain=`) as a checklist by category with a "Vezi" link
   per module. Searching by title ignores diacritics and keeps the full selection count.
-  "Scrie o instrucțiune" starts a module in the same domain. Saving the selection sends
+  "Scrie o instrucțiune" starts a module in the same domain and warns before leaving
+  an unsaved selection. Saving the selection sends
   `PUT …/instructions` with the `domain`. A row's cross removes one module the same way.
   "Copiază de la alt post" adds another position's modules of the domain. The SSM card keeps
   the `instructions-*` test ids and the SU card uses `fire-instructions-*`. The positions table has
   an "Instrucțiuni SSM" and an "Instrucțiuni SU" column, each a badge amber while undecided,
   linking to its card; the row menu has both cards.
 - `ResponsiveFormDialog` and `FormDialogContent` (`src/components/form-dialog.tsx`) keep
-  the title and actions in view while the fields scroll. The risk factor and risk zone
-  editors use a centred dialog from Tailwind's `sm` breakpoint (40rem) and a bottom drawer
-  below it (`useIsPhone`). Both refuse dismissal during a save, including a downward swipe.
+  the title and actions in view while the fields scroll. The risk factor and risk zone editors,
+  protective equipment entry, occupational medicine answers and work choices, profile application,
+  factor copying, training and instruction picker share this layout. From Tailwind's `sm`
+  breakpoint (40rem) they use a centred dialog. Below it (`useIsPhone`) they use a bottom drawer.
+  Both refuse dismissal during a save, including a downward swipe.
 - Risk evaluations ([ADR 015](architecture/adr-015-risk-assessment.md)), in
   `src/features/risk-evaluations/`. The position page's last card, "Fișa de evaluare a riscurilor" (ADR 036), reads
   `GET …/job-positions/{id}/risk-evaluation`: without an evaluation it says that generating

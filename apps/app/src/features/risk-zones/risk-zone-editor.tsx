@@ -400,7 +400,6 @@ function RiskZoneForm({
           >
             Renunță
           </Button>
-
           {submit}
         </>
       }

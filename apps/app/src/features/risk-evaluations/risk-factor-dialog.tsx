@@ -233,6 +233,7 @@ function RiskFactorForm({
   const fields = (
     <div className="grid gap-6 @container">
       {factor?.sourceProfile && (
+        // Not a link: leaving for the library would drop what is typed here.
         <p data-testid="risk-factor-dialog-origin" className="text-sm text-muted-foreground">
           Factorul este și în evaluarea „{factor.sourceProfile.name}” din bibliotecă. Ce schimbi
           aici nu ajunge în bibliotecă.
