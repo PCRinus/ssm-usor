@@ -100,7 +100,6 @@ function mockApi({
     waitingDocuments?: { typeKey: string; missing: string[] }[];
     unansweredRiskSheets?: Record<'positions' | 'workplaces', { id: string; name: string }[]>;
   },
-  readinessResponse = undefined as (() => Response) | undefined,
   riskZones = {
     state: 'undecided',
     zones: [] as unknown[],
@@ -142,7 +141,6 @@ function mockApi({
         return Response.json({ job: null });
       }
       if (pathname === `/clients/${clientId}/documents/readiness`) {
-        if (readinessResponse) return readinessResponse();
         return Response.json({
           currentEmployeeCount,
           hints: [],
@@ -864,6 +862,7 @@ describe('client documents', () => {
     expect(screen.getByTestId('way-back-return')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Înapoi la generare' })).toBeNull();
     expect(success).toHaveBeenCalledWith('Reprezentantul legal a fost salvat.', {
+      id: 'way-back-saved',
       position: undefined,
     });
   });
@@ -1966,57 +1965,37 @@ describe('client documents', () => {
     expect(screen.queryByTestId('documents-generate')).toBeNull();
   });
 
-  it('surfaces on-page Ce lipsește above folders, collapses large groups, and hides when ready', async () => {
-    const manyPosts = Array.from({ length: 6 }, (_, index) => ({
-      id: `p-${index + 1}`,
-      name: `Post ${index + 1}`,
-      undecided: ['equipment'],
-    }));
+  it('offers specialist copy for admin-only organization fields and inline "Nu există zone" inside the generate dialog', async () => {
     mockApi({
       role: 'specialist',
       readiness: {
         ready: false,
-        missing: ['provider.legalName', 'positions.equipment'],
-        undecidedJobPositions: manyPosts,
+        missing: ['provider.legalName'],
         waitingDocuments: [{ typeKey: 'risk_zones_record', missing: ['risk_zones.decided'] }],
       },
     });
     mount();
     const user = userEvent.setup();
 
-    const readinessBlock = await screen.findByTestId('documents-readiness');
-    expect(within(readinessBlock).getByTestId('readiness-missing-count').textContent).toBe(
-      '7 date de completat'
-    );
-    const groups = within(readinessBlock).getAllByTestId('readiness-missing-place');
-    const orgGroup = groups.find((group) => group.getAttribute('data-place') === 'organization')!;
-    const postsGroup = groups.find((group) => group.getAttribute('data-place') === 'jobPositions')!;
-    expect(
-      within(orgGroup).getByTestId('readiness-missing-group-toggle').getAttribute('aria-expanded')
-    ).toBe('true');
-    expect(
-      within(postsGroup).getByTestId('readiness-missing-group-toggle').getAttribute('aria-expanded')
-    ).toBe('false');
-    expect(within(postsGroup).queryAllByTestId('readiness-missing-row')).toHaveLength(0);
-
-    await user.click(within(postsGroup).getByTestId('readiness-missing-group-toggle'));
-    expect(within(postsGroup).getAllByTestId('readiness-missing-row')).toHaveLength(6);
+    await user.click(await screen.findByTestId('documents-generate'));
+    const dialog = await screen.findByTestId('generate-documents-dialog');
+    const orgGroup = within(dialog)
+      .getAllByTestId('generate-missing-place')
+      .find((group) => group.getAttribute('data-place') === 'organization')!;
 
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'clipboard', {
       value: { writeText },
       configurable: true,
     });
-    await user.click(within(orgGroup).getByTestId('readiness-missing-copy'));
+    await user.click(within(orgGroup).getByTestId('generate-missing-copy'));
     expect(writeText).toHaveBeenCalledWith(
       'Pentru generarea documentației SSM lipsesc următoarele date ale organizației:\n- Denumirea legală'
     );
 
-    const waitingSection = within(readinessBlock).getByTestId('readiness-waiting-section');
+    const waitingSection = within(dialog).getByTestId('generate-waiting');
     await user.click(await within(waitingSection).findByTestId('risk-zones-none-inline'));
-    await waitFor(() =>
-      expect(within(readinessBlock).queryByTestId('readiness-waiting-section')).toBeNull()
-    );
+    await waitFor(() => expect(within(dialog).queryByTestId('generate-waiting')).toBeNull());
     expect(requests('/risk-zones-state', 'PUT')).toHaveLength(1);
   });
 
@@ -2036,11 +2015,13 @@ describe('client documents', () => {
       },
     });
     mount();
+    const user = userEvent.setup();
 
-    const waitingSection = await screen.findByTestId('readiness-waiting-section');
+    await user.click(await screen.findByTestId('documents-generate'));
+    const waitingSection = await screen.findByTestId('generate-waiting');
     await waitFor(() => expect(requests('/risk-zones', 'GET').length).toBeGreaterThan(0));
     expect(within(waitingSection).queryByTestId('risk-zones-none-inline')).toBeNull();
-    expect(within(waitingSection).getByTestId('readiness-waiting-row').getAttribute('href')).toBe(
+    expect(within(waitingSection).getByTestId('generate-waiting-row').getAttribute('href')).toBe(
       `/clienti/${clientId}/posturi#risk-zones`
     );
   });
@@ -2054,58 +2035,11 @@ describe('client documents', () => {
     const user = userEvent.setup();
     vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValueOnce(new Error('denied'));
 
-    await user.click(await screen.findByTestId('readiness-missing-copy'));
-    const fallback = await screen.findByTestId('readiness-missing-copy-fallback');
+    await user.click(await screen.findByTestId('documents-generate'));
+    await user.click(await screen.findByTestId('generate-missing-copy'));
+    const fallback = await screen.findByTestId('generate-missing-copy-fallback');
     expect((within(fallback).getByRole('textbox') as HTMLTextAreaElement).value).toContain(
       '- Denumirea legală'
     );
-  });
-
-  it('shows a retryable failure state when readiness fails to load', async () => {
-    let fail = true;
-    mockApi({
-      readinessResponse: () =>
-        fail
-          ? Response.json({ error: 'internal_error', message: 'boom' }, { status: 500 })
-          : Response.json({
-              currentEmployeeCount: 6,
-              ready: false,
-              missing: ['responsible.first_aid'],
-              hints: [],
-              workersRepresentativeClash: null,
-              undecidedJobPositions: [],
-              incompleteRiskEvaluations: [],
-              waitingDocuments: [],
-            }),
-    });
-    mount();
-    const user = userEvent.setup();
-
-    const readinessBlock = await screen.findByTestId('documents-readiness');
-    expect(readinessBlock.textContent).toContain('Nu am putut verifica datele clientului.');
-    fail = false;
-    await user.click(within(readinessBlock).getByRole('button', { name: 'Încearcă din nou' }));
-    expect(await within(readinessBlock).findByTestId('readiness-missing-count')).toBeTruthy();
-  });
-
-  it('hides the on-page readiness section once everything is complete', async () => {
-    mockApi({ readiness: { ready: true, missing: [], waitingDocuments: [] } });
-    mount();
-    await screen.findByTestId('documents-empty');
-    expect(screen.queryByTestId('documents-readiness')).toBeNull();
-  });
-
-  it('focuses on-page Ce lipsește for focus=missing-data without opening the dialog', async () => {
-    mockApi({
-      readiness: { ready: false, missing: ['responsible.first_aid'] },
-    });
-    const runtime = mountApp(
-      authFixture(makeSession()).client,
-      `/clienti/${clientId}/documente-ssm?focus=missing-data`
-    );
-    const section = await screen.findByTestId('documents-readiness');
-    await waitFor(() => expect(document.activeElement).toBe(section));
-    await waitFor(() => expect(runtime.router.state.location.search).toEqual({}));
-    expect(screen.queryByTestId('generate-documents-dialog')).toBeNull();
   });
 });

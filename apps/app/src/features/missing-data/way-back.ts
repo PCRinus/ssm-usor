@@ -34,8 +34,6 @@ const wayBackSchema = z
     // The missing-data row that started or continued this trip, so the return bar skips it
     // when jumping to the next missing item.
     currentKey: z.string().optional(),
-    // True when the trip left from the generate dialog rather than the on-page readiness list.
-    fromDialog: z.boolean().optional(),
     startedAt: z.number(),
   })
   .refine((wayBack) => wayBack.to !== 'document' || wayBack.typeKey !== undefined)

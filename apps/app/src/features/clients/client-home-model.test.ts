@@ -166,7 +166,7 @@ describe('the counts on a client home', () => {
     expect(rows.find((row) => row.key === 'missing-ssm')).toMatchObject({
       strong: '4 date lipsă',
       after: ' pentru documentele SSM în așteptare',
-      target: { kind: 'documents', focus: 'missing-data' },
+      target: { kind: 'documents', focus: 'generate' },
     });
     expect(rows.find((row) => row.key === 'risk-zones')).toMatchObject({
       target: { kind: 'positions', hash: 'risk-zones' },

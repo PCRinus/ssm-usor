@@ -167,10 +167,10 @@ describe('persistent contextual return bar', () => {
     );
     const user = userEvent.setup();
 
-    const readiness = await screen.findByTestId('documents-readiness');
     expect(screen.queryByTestId('way-back-bar')).toBeNull();
-
-    const firstRow = within(readiness).getAllByTestId('readiness-missing-row')[0]!;
+    await user.click(await screen.findByTestId('documents-generate'));
+    const dialog = await screen.findByTestId('generate-documents-dialog');
+    const firstRow = (await within(dialog).findAllByTestId('generate-missing-row'))[0]!;
     await user.click(firstRow);
 
     await waitFor(() =>
@@ -198,6 +198,9 @@ describe('persistent contextual return bar', () => {
     await waitFor(() =>
       expect(runtime.router.state.location.pathname).toBe(`/clienti/${clientId}/instruire`)
     );
+    await waitFor(() =>
+      expect(screen.queryByText('Reprezentantul legal a fost salvat.')).toBeNull()
+    );
     await screen.findByRole('dialog');
     await user.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
@@ -206,6 +209,7 @@ describe('persistent contextual return bar', () => {
     await waitFor(() =>
       expect(runtime.router.state.location.pathname).toBe(`/clienti/${clientId}/documente-ssm`)
     );
+    expect(await screen.findByTestId('generate-documents-dialog')).toBeTruthy();
     expect(currentWayBack('user-one')).toBeNull();
     expect(screen.queryByTestId('way-back-bar')).toBeNull();
   });
@@ -326,8 +330,9 @@ describe('persistent contextual return bar', () => {
     mountApp(authFixture(makeSession()).client, `/clienti/${clientId}/documente-ssm`);
     const user = userEvent.setup();
 
-    const readiness = await screen.findByTestId('documents-readiness');
-    await user.click(within(readiness).getAllByTestId('readiness-missing-row')[0]!);
+    await user.click(await screen.findByTestId('documents-generate'));
+    const dialog = await screen.findByTestId('generate-documents-dialog');
+    await user.click((await within(dialog).findAllByTestId('generate-missing-row'))[0]!);
 
     const bar = await screen.findByTestId('way-back-bar');
     await user.click(within(bar).getByTestId('way-back-dismiss'));
@@ -350,8 +355,9 @@ describe('persistent contextual return bar', () => {
     mountApp(authFixture(makeSession()).client, `/clienti/${clientId}/documente-ssm`);
     const user = userEvent.setup();
 
-    const readiness = await screen.findByTestId('documents-readiness');
-    await user.click(within(readiness).getByTestId('readiness-waiting-row'));
+    await user.click(await screen.findByTestId('documents-generate'));
+    const generateDialog = await screen.findByTestId('generate-documents-dialog');
+    await user.click(await within(generateDialog).findByTestId('generate-waiting-row'));
 
     const dialog = await screen.findByTestId('workplace-dialog');
     await user.click(within(dialog).getByRole('button', { name: 'Salvează' }));

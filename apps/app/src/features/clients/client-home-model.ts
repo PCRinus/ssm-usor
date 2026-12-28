@@ -12,8 +12,8 @@ export type TodoTarget =
   | { kind: 'import'; importId: string }
   | { kind: 'fireSafetyMeans' }
   | { kind: 'workers'; attention: 'toTrain' | 'trainingDue' }
-  | { kind: 'documents'; focus?: 'missing-data' }
-  | { kind: 'fireSafetyDocuments'; focus?: 'missing-data' }
+  | { kind: 'documents'; focus?: 'generate' }
+  | { kind: 'fireSafetyDocuments'; focus?: 'generate' }
   | { kind: 'positions'; hash?: string }
   | { kind: 'portal' }
   | { kind: 'contract' };
@@ -146,8 +146,8 @@ export function todoRows(overview: ClientOverview, expiresOn: (iso: string) => s
   for (const { key, name, set } of sets) {
     const target =
       key === 'ssm'
-        ? { kind: 'documents' as const, focus: 'missing-data' as const }
-        : { kind: 'fireSafetyDocuments' as const, focus: 'missing-data' as const };
+        ? { kind: 'documents' as const, focus: 'generate' as const }
+        : { kind: 'fireSafetyDocuments' as const, focus: 'generate' as const };
     if (set.missingDataCount > 0 && set.waitingDataCount > 0) {
       rows.push({
         key: `missing-${key}`,

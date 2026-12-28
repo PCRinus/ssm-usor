@@ -19,23 +19,16 @@ import { Skeleton } from '@ssm-usor/ui/components/skeleton';
 import { TableCell, TableRow } from '@ssm-usor/ui/components/table';
 import { cn } from '@ssm-usor/ui/lib/utils';
 import { ChevronDown, ChevronRight, Download, Sparkles } from 'lucide-react';
-import { Fragment, type ReactNode, useRef, useState } from 'react';
+import { Fragment, useRef, useState } from 'react';
 
 import {
-  getGetDocumentReadinessQueryKey,
   getListClientDocumentsQueryKey,
   getListDocumentsBehindQueryKey,
-  getListRiskZonesQueryKey,
-  useGetDocumentReadiness,
   useListClientDocuments,
   useListDocumentsBehind,
-  useListRiskZones,
 } from '@/api/generated/api';
 import { useApi } from '@/api/use-api';
-import { useScrollToHash } from '@/app/use-scroll-to-hash';
 import { LoadFailed } from '@/components/load-failed';
-import { whiteBlock } from '@/components/page-spacing';
-import { useMe } from '@/features/account/use-me';
 import { useFocusRequest } from '@/features/missing-data/focus';
 import { endWayBack } from '@/features/missing-data/way-back';
 import { todayIso } from '@/lib/dates';
@@ -47,7 +40,6 @@ import { BulkResultNotice } from './bulk-result-notice';
 import { DocumentConfirmDialog } from './document-confirm-dialog';
 import { appliesAt, type ClientDocument, datedTitle } from './document-labels';
 import { DocumentMissingRows } from './document-missing-rows';
-import { DocumentReadinessCard, missingDataSectionId } from './document-readiness-card';
 import { type BehindRow, DocumentRow } from './document-row';
 import type { SectionIdOf } from './document-sections';
 import { documentRowId, setParams } from './document-sets';
@@ -57,7 +49,6 @@ import { isEmptyPack, openSection } from './pack-labels';
 import { PackLayout } from './pack-layout';
 import { MissingDocumentRow, PackTable } from './pack-rows';
 import { buildPack, madeForNow, type PackRow, type PackSection } from './pack-status';
-import { buildReadinessSections, hasRiskZonesDecidedGap } from './readiness-sections';
 import { useClientDocumentJob } from './use-client-document-job';
 import { useDocumentActions } from './use-document-actions';
 
@@ -70,7 +61,6 @@ export function DocumentsCard<Set extends DocumentSet>({
   section,
   focus,
   planCount = 0,
-  packTop,
 }: {
   set: Set;
   clientId: string;
@@ -78,22 +68,12 @@ export function DocumentsCard<Set extends DocumentSet>({
   readOnly: boolean;
   section: SectionIdOf<Set> | undefined;
   planCount?: number;
-  focus?: 'generate' | 'missing-data' | BuiltInDocumentTypeKey;
-  packTop?: ReactNode;
+  focus?: 'generate' | BuiltInDocumentTypeKey;
 }) {
   const { request, key: userKey } = useApi();
-  const isOwner = useMe().data?.membership?.role === 'owner';
   const documents = useListClientDocuments(clientId, setParams(set), {
     request,
     query: { queryKey: userKey(getListClientDocumentsQueryKey(clientId, setParams(set))) },
-  });
-  const readiness = useGetDocumentReadiness(clientId, setParams(set), {
-    request,
-    query: {
-      queryKey: userKey(getGetDocumentReadinessQueryKey(clientId, setParams(set))),
-      enabled: !readOnly && !section,
-      staleTime: 0,
-    },
   });
   const behind = useListDocumentsBehind({
     request,
@@ -139,39 +119,6 @@ export function DocumentsCard<Set extends DocumentSet>({
   const canGenerate = !readOnly && documents.isSuccess && (lacking > 0 || dated);
   const issuedPdfs = items.filter((item) => item.issued?.hasPdf).length;
 
-  const generatedTypeKeys = items
-    .filter((item) => item.draft || item.issued)
-    .map((item) => item.typeKey);
-  const needsRiskZonesCheck =
-    !readOnly && !section && hasRiskZonesDecidedGap(readiness.data, generatedTypeKeys);
-  const riskZones = useListRiskZones(clientId, {
-    request,
-    query: {
-      queryKey: userKey(getListRiskZonesQueryKey(clientId)),
-      enabled: needsRiskZonesCheck,
-    },
-  });
-  const canDeclareNoRiskZones = Boolean(
-    riskZones.data &&
-    riskZones.data.state === 'undecided' &&
-    riskZones.data.zones.length === 0 &&
-    riskZones.data.suggestions.length === 0
-  );
-  const { blocking: readinessBlocking, waiting: readinessWaiting } = buildReadinessSections({
-    readiness: !readOnly && !section ? readiness.data : undefined,
-    clientId,
-    set,
-    canEditOrganization: isOwner,
-    canDeclareNoRiskZones,
-    generatedTypeKeys,
-  });
-  const hasOnPageReadiness =
-    readinessBlocking.length > 0 || readinessWaiting.length > 0 || readiness.isError;
-  const onlyWaiting =
-    !dated &&
-    lackingTypeKeys.length > 0 &&
-    lackingTypeKeys.every((typeKey) => readinessWaiting.some((each) => each.typeKey === typeKey));
-
   function openGenerate() {
     endWayBack();
     setGenerating(true);
@@ -183,13 +130,7 @@ export function DocumentsCard<Set extends DocumentSet>({
     anchor: () => generateRef.current,
     open: canGenerate ? openGenerate : undefined,
   });
-  useFocusRequest(focus === 'missing-data', {
-    ready: !documents.isPending && (readOnly || Boolean(section) || !readiness.isPending),
-    field: hasOnPageReadiness ? missingDataSectionId : undefined,
-    block: 'start',
-  });
-  useScrollToHash(!documents.isPending && (readOnly || Boolean(section) || !readiness.isPending));
-  const focusedType = focus === 'generate' || focus === 'missing-data' ? undefined : focus;
+  const focusedType = focus === 'generate' ? undefined : focus;
   useFocusRequest(focusedType !== undefined, {
     ready: !documents.isPending,
     field: focusedType && existing.has(focusedType) ? documentRowId(focusedType) : undefined,
@@ -473,74 +414,59 @@ export function DocumentsCard<Set extends DocumentSet>({
   }
 
   return (
-    <div data-testid="documents-card" className="grid gap-8">
-      {!readOnly && !section && (
-        <DocumentReadinessCard
+    <div data-testid="documents-card" className="flex flex-col">
+      {empty && planCount > 0 && (
+        <div className="px-4 pt-4 sm:px-6">
+          <Button
+            variant="secondary"
+            disabled={archiving}
+            onClick={() => void actions.downloadArchive('pdf')}
+          >
+            <Download />
+            Descarcă arhiva PDF
+          </Button>
+        </div>
+      )}
+      {pack ? (
+        <PackLayout
           set={set}
           clientId={clientId}
-          userId={userId}
-          blocking={readinessBlocking}
-          waiting={readinessWaiting}
-          onlyWaiting={onlyWaiting}
-          isError={readiness.isError}
-          isFetching={readiness.isFetching}
-          error={readiness.error}
-          onRetry={() => void readiness.refetch()}
-        />
-      )}
-      <div className={cn(whiteBlock, 'flex flex-col overflow-clip')}>
-        {packTop}
-        {empty && planCount > 0 && (
-          <div className="px-4 pt-4 sm:px-6">
-            <Button
-              variant="secondary"
-              disabled={archiving}
-              onClick={() => void actions.downloadArchive('pdf')}
+          pack={pack}
+          sectionId={section}
+          readOnly={readOnly}
+          actions={packActions || undefined}
+          steps={packSteps}
+          sectionActions={sectionBulkActions}
+          sectionProgress={sectionBulkProgress}
+          generate={empty ? generateButton : undefined}
+          notices={notices}
+        >
+          {sectionRows}
+        </PackLayout>
+      ) : (
+        <div className="px-4 py-6 sm:px-6">
+          {documents.isError ? (
+            <LoadFailed
+              error={documents.error}
+              busy={documents.isFetching}
+              onRetry={() => void documents.refetch()}
             >
-              <Download />
-              Descarcă arhiva PDF
-            </Button>
-          </div>
-        )}
-        {pack ? (
-          <PackLayout
-            set={set}
-            clientId={clientId}
-            pack={pack}
-            sectionId={section}
-            readOnly={readOnly}
-            actions={packActions || undefined}
-            steps={packSteps}
-            sectionActions={sectionBulkActions}
-            sectionProgress={sectionBulkProgress}
-            generate={empty ? generateButton : undefined}
-            notices={notices}
-          >
-            {sectionRows}
-          </PackLayout>
-        ) : (
-          <div className="px-4 py-6 sm:px-6">
-            {documents.isError ? (
-              <LoadFailed
-                error={documents.error}
-                busy={documents.isFetching}
-                onRetry={() => void documents.refetch()}
-              >
-                Nu am putut încărca documentele.
-              </LoadFailed>
-            ) : (
-              <Skeleton className="h-40 w-full" />
-            )}
-          </div>
-        )}
-      </div>
+              Nu am putut încărca documentele.
+            </LoadFailed>
+          ) : (
+            <Skeleton className="h-40 w-full" />
+          )}
+        </div>
+      )}
       <GenerateDocumentsDialog
         set={set}
         clientId={clientId}
         userId={userId}
         open={generating}
         lastGeneration={documents.data?.lastGeneration ?? null}
-        generatedTypeKeys={generatedTypeKeys}
+        generatedTypeKeys={items
+          .filter((item) => item.draft || item.issued)
+          .map((item) => item.typeKey)}
         lackingTypeKeys={lackingTypeKeys}
         notApplicable={documents.data?.notApplicable ?? []}
         onClose={() => setGenerating(false)}

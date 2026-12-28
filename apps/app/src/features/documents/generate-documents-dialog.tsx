@@ -317,7 +317,6 @@ function GenerateDocumentsForm({
                     clientId,
                     to: occupationalSafety ? 'documents' : 'fire-safety-documents',
                     currentKey: row.key,
-                    fromDialog: true,
                   });
                   onClose();
                 }}
@@ -445,7 +444,6 @@ function GenerateDocumentsForm({
                       clientId,
                       to: occupationalSafety ? 'documents' : 'fire-safety-documents',
                       currentKey: row.key,
-                      fromDialog: true,
                     });
                     onClose();
                   }}

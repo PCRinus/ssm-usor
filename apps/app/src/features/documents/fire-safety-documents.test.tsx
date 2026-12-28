@@ -982,16 +982,17 @@ describe('evacuation plan suggestions', () => {
   });
 });
 
-it('declares no dangerous substances in one click from the on-page SU readiness section', async () => {
+it('declares no dangerous substances in one click from the SU generate dialog', async () => {
   mockApi({
     readiness: { ready: false, missing: ['fire.substances'] },
   });
   mount();
   const user = userEvent.setup();
 
-  const readinessBlock = await screen.findByTestId('documents-readiness');
-  await user.click(within(readinessBlock).getByTestId('fire-substances-none-inline'));
+  await user.click(await screen.findByTestId('documents-generate'));
+  const dialog = await screen.findByTestId('generate-documents-dialog');
+  await user.click(within(dialog).getByTestId('fire-substances-none-inline'));
 
-  await waitFor(() => expect(screen.queryByTestId('documents-readiness')).toBeNull());
+  await waitFor(() => expect(within(dialog).queryByTestId('generate-missing')).toBeNull());
   expect(requests('/fire-substances/state', 'PUT')).toHaveLength(1);
 });

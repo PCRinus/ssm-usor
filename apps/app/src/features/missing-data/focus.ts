@@ -58,7 +58,7 @@ export const fireSafetyMeansFocus = ['fire-equipment', 'fire-substances'] as con
 
 export const jobPositionsFocus = ['add-position'] as const;
 
-export const documentsFocus = ['generate', 'missing-data'] as const;
+export const documentsFocus = ['generate'] as const;
 
 export const occupationalSafetyDocumentsFocus = [...documentsFocus, ...documentTypeKeys] as const;
 
@@ -257,9 +257,9 @@ export function scrollAndFocus(element: HTMLElement) {
   );
 }
 
-function focusField(element: HTMLElement, block: 'center' | 'start' = 'center') {
-  if (block === 'start' || !inView(element)) {
-    element.scrollIntoView({ block, behavior: stillMotion() ? 'auto' : 'smooth' });
+function focusField(element: HTMLElement) {
+  if (!inView(element)) {
+    element.scrollIntoView({ block: 'center', behavior: stillMotion() ? 'auto' : 'smooth' });
   }
   element.focus({ preventScroll: true });
   point(element);
@@ -275,14 +275,12 @@ export function useFocusRequest(
     anchor,
     open,
     field,
-    block = 'center',
     param = 'focus',
   }: {
     ready?: boolean;
     anchor?: () => HTMLElement | null;
     open?: () => void;
     field?: string;
-    block?: 'center' | 'start';
     param?: string;
   }
 ) {
@@ -312,7 +310,7 @@ export function useFocusRequest(
       stopLooking = whenPresent(
         field,
         (element) => {
-          focusField(element, block);
+          focusField(element);
           done();
         },
         done

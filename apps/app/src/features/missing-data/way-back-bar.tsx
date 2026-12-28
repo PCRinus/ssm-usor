@@ -1,7 +1,8 @@
 import { countOf, type DocumentSet, documentSetOf } from '@ssm-usor/contracts';
 import { Button } from '@ssm-usor/ui/components/button';
+import { toast } from '@ssm-usor/ui/lib/toast';
 import { cn } from '@ssm-usor/ui/lib/utils';
-import { linkOptions, useLocation, useNavigate, useRouter } from '@tanstack/react-router';
+import { useLocation, useNavigate, useRouter } from '@tanstack/react-router';
 import { ArrowLeft, ChevronRight, CircleCheck, X } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 
@@ -20,7 +21,7 @@ import { buildReadinessSections } from '@/features/documents/readiness-sections'
 import { opensSettings } from '@/features/settings/settings-search';
 
 import type { MissingRow, MissingTarget } from './missing-rows';
-import { showWayBackBar, wayBackTarget } from './saved-toast';
+import { showWayBackBar, wayBackSavedToastId, wayBackTarget } from './saved-toast';
 import { endWayBack, startWayBack, useWayBack, type WayBack } from './way-back';
 import { setWayBackBarVisible } from './way-back-footprint';
 
@@ -61,24 +62,6 @@ function returnButtonLabel(wayBack: WayBack): string {
     case 'training-sheet':
       return wayBack.domain === 'su' ? 'Înapoi la Fișa SU' : 'Înapoi la Fișa SSM';
   }
-}
-
-function barReturnTarget(wayBack: WayBack, allReady: boolean) {
-  if (wayBack.to === 'documents') {
-    return linkOptions({
-      to: '/clienti/$clientId/documente-ssm',
-      params: { clientId: wayBack.clientId },
-      search: { focus: wayBack.fromDialog || allReady ? 'generate' : 'missing-data' },
-    });
-  }
-  if (wayBack.to === 'fire-safety-documents') {
-    return linkOptions({
-      to: '/clienti/$clientId/documente-su',
-      params: { clientId: wayBack.clientId },
-      search: { focus: wayBack.fromDialog || allReady ? 'generate' : 'missing-data' },
-    });
-  }
-  return wayBackTarget(wayBack);
 }
 
 export function WayBackBar() {
@@ -181,7 +164,7 @@ export function WayBackBar() {
 
   async function returnToOrigin() {
     if (!wayBack) return;
-    const target = barReturnTarget(wayBack, allReady);
+    const target = wayBackTarget(wayBack);
     const expected = router.buildLocation(target);
     const state = router.history.location.state;
     const { from } = wayBack;
@@ -192,6 +175,7 @@ export function WayBackBar() {
     if (steps === null) {
       await navigate({ ...target, state: keepOpener });
       if (router.state.location.pathname === expected.pathname) {
+        toast.dismiss(wayBackSavedToastId);
         endWayBack();
       }
       return;
@@ -201,6 +185,7 @@ export function WayBackBar() {
       stop();
       pendingBackCleanup.current = null;
       if (router.state.location.pathname !== expected.pathname) return;
+      toast.dismiss(wayBackSavedToastId);
       endWayBack();
       void navigate({ ...target, state: keepOpener, replace: true, resetScroll: false });
     });
@@ -226,6 +211,7 @@ export function WayBackBar() {
       normalizeHash(after.hash) === normalizeHash(expected.hash) &&
       (after.href !== beforeHref || after.state.__TSR_key !== beforeKey);
     if (!moved) return;
+    toast.dismiss(wayBackSavedToastId);
     startWayBack({
       userId: wayBack.userId,
       clientId: wayBack.clientId,
@@ -234,7 +220,6 @@ export function WayBackBar() {
       ...(wayBack.employeeId ? { employeeId: wayBack.employeeId } : {}),
       ...(wayBack.domain ? { domain: wayBack.domain } : {}),
       ...(wayBack.from ? { from: wayBack.from } : {}),
-      ...(wayBack.fromDialog ? { fromDialog: wayBack.fromDialog } : {}),
       currentKey: nextRow.key,
     });
   }

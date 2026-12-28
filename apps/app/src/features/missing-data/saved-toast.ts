@@ -14,6 +14,7 @@ import { currentWayBack, endWayBack, type WayBack } from './way-back';
 import { isWayBackBarVisible } from './way-back-footprint';
 
 export const wayBackToastDuration = 10_000;
+export const wayBackSavedToastId = 'way-back-saved';
 
 function clientSection({ to, typeKey }: WayBack) {
   if (to === 'document') {
@@ -156,7 +157,7 @@ export function useSavedToast() {
       return;
     }
     if (isWayBackBarVisible() && showWayBackBar(location.pathname, inSettings, wayBack)) {
-      toast.success(message, { position });
+      toast.success(message, { id: wayBackSavedToastId, position });
       return;
     }
     const back = () => {
