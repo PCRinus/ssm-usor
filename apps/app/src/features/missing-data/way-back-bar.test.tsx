@@ -27,6 +27,7 @@ import {
 } from '@/test/records';
 
 import { currentWayBack, endWayBack, startWayBack } from './way-back';
+import { getWayBackBarClearance } from './way-back-footprint';
 
 const sampleClient = clientRecord({
   tradeRegisterNumber: 'J40/1234/2019',
@@ -402,14 +403,16 @@ describe('persistent contextual return bar', () => {
     );
   });
 
-  it('clears the setup guide footprint on desktop and phone and combines toaster offsets', async () => {
+  it('clears the setup guide on wide and narrow desktop/phone and tracks live bar top clearance', async () => {
     mockApi();
     startWayBack({ userId: 'user-one', clientId, to: 'documents' });
     mountApp(authFixture(makeSession()).client, `/clienti/${clientId}/detalii`);
 
     const bar = await screen.findByTestId('way-back-bar');
+    const card = within(bar).getByTestId('way-back-bar-card');
     expect(bar.getAttribute('data-guide-offset')).toBeNull();
 
+    // Wide desktop (>= 1024px): reserves right space for setup guide.
     act(() => setGuideFootprint({ view: 'collapsed', phone: false }));
     expect(bar.getAttribute('data-guide-offset')).toBe('desktop');
     expect(bar.style.paddingRight).toBe(`${guideDesktopClearance('collapsed')}px`);
@@ -417,25 +420,99 @@ describe('persistent contextual return bar', () => {
     act(() => setGuideFootprint({ view: 'expanded', phone: false }));
     expect(bar.style.paddingRight).toBe(`${guideDesktopClearance('expanded')}px`);
 
+    // Phone collapsed guide: lifts the bar above the docked phone guide.
     act(() => setGuideFootprint({ view: 'collapsed', phone: true }));
     expect(bar.getAttribute('data-guide-offset')).toBe('phone');
     expect(bar.style.bottom).toBe(guidePhoneBarClearance);
 
-    expect(combineToasterOffset(null, true)).toEqual({
-      offset: { bottom: 'calc(5.25rem + env(safe-area-inset-bottom, 0px))' },
-      mobileOffset: { bottom: 'calc(9.25rem + env(safe-area-inset-bottom, 0px))' },
+    // Live measurement: tracks sticky lift at page end and wrapped bar height on scroll/resize.
+    const originalInnerHeight = window.innerHeight;
+    Object.defineProperty(window, 'innerHeight', { value: 900, configurable: true });
+    let rect = { top: 812, height: 56 };
+    vi.spyOn(card, 'getBoundingClientRect').mockImplementation(
+      () =>
+        ({
+          top: rect.top,
+          bottom: rect.top + rect.height,
+          height: rect.height,
+          left: 0,
+          right: 1100,
+          width: 1100,
+          x: 0,
+          y: rect.top,
+          toJSON: () => ({}),
+        }) as DOMRect
+    );
+
+    act(() => {
+      window.dispatchEvent(new Event('scroll'));
     });
-    expect(combineToasterOffset({ view: 'expanded', phone: false }, true)).toEqual({
-      offset: {
-        right: guideDesktopClearance('expanded'),
-        bottom: 'calc(5.25rem + env(safe-area-inset-bottom, 0px))',
-      },
-      mobileOffset: { bottom: 'calc(9.25rem + env(safe-area-inset-bottom, 0px))' },
+    await waitFor(() => expect(getWayBackBarClearance()).toBe(100));
+
+    // Page end: sticky bar rises above the footer.
+    rect = { top: 775, height: 56 };
+    act(() => {
+      window.dispatchEvent(new Event('scroll'));
     });
-    expect(combineToasterOffset({ view: 'collapsed', phone: true }, true)).toEqual({
-      offset: { bottom: 'calc(18.75rem + env(safe-area-inset-bottom, 0px))' },
-      mobileOffset: { bottom: 'calc(18.75rem + env(safe-area-inset-bottom, 0px))' },
+    await waitFor(() => expect(getWayBackBarClearance()).toBe(137));
+
+    // Wrapped taller bar at 1024px page end.
+    rect = { top: 730, height: 101 };
+    act(() => {
+      window.dispatchEvent(new Event('resize'));
     });
+    await waitFor(() => expect(getWayBackBarClearance()).toBe(182));
+
+    expect(combineToasterOffset(null, 137)).toEqual({
+      offset: { bottom: '137px' },
+      mobileOffset: { bottom: '137px' },
+    });
+    expect(combineToasterOffset({ view: 'expanded', phone: false }, 182)).toEqual({
+      offset: { right: guideDesktopClearance('expanded'), bottom: '182px' },
+      mobileOffset: { bottom: '182px' },
+    });
+    expect(combineToasterOffset({ view: 'collapsed', phone: true }, 294)).toEqual({
+      offset: { bottom: `max(294px, ${guidePhoneBarClearance})` },
+      mobileOffset: { bottom: `max(294px, ${guidePhoneBarClearance})` },
+    });
+
+    Object.defineProperty(window, 'innerHeight', {
+      value: originalInnerHeight,
+      configurable: true,
+    });
+  });
+
+  it('avoids cramped right reserve for the desktop setup guide below 1024px', async () => {
+    const originalMatchMedia = window.matchMedia;
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      value: (query: string) => ({
+        matches: query === '(max-width: 1023px)',
+        media: query,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      }),
+    });
+    try {
+      mockApi();
+      startWayBack({ userId: 'user-one', clientId, to: 'documents' });
+      mountApp(authFixture(makeSession()).client, `/clienti/${clientId}/detalii`);
+
+      const bar = await screen.findByTestId('way-back-bar');
+      act(() => setGuideFootprint({ view: 'collapsed', phone: false }));
+      expect(bar.getAttribute('data-guide-offset')).toBe('phone');
+      expect(bar.style.paddingRight).toBe('');
+      expect(bar.style.bottom).toBe(guidePhoneBarClearance);
+
+      act(() => setGuideFootprint({ view: 'expanded', phone: false }));
+      expect(bar.getAttribute('data-guide-offset')).toBeNull();
+      expect(bar.style.paddingRight).toBe('');
+    } finally {
+      Object.defineProperty(window, 'matchMedia', {
+        configurable: true,
+        value: originalMatchMedia,
+      });
+    }
   });
 
   it('does not loop onto a second missing row that shares the same focus target', async () => {

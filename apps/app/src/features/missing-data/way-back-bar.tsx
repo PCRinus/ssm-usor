@@ -4,7 +4,7 @@ import { toast } from '@ssm-usor/ui/lib/toast';
 import { cn } from '@ssm-usor/ui/lib/utils';
 import { useLocation, useNavigate, useRouter } from '@tanstack/react-router';
 import { ArrowLeft, ChevronRight, CircleCheck, X } from 'lucide-react';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import {
   getGetClientOverviewQueryKey,
@@ -29,11 +29,34 @@ import {
 import type { MissingRow, MissingTarget } from './missing-rows';
 import { showWayBackBar, wayBackSavedToastId, wayBackTarget } from './saved-toast';
 import { endWayBack, startWayBack, useWayBack, type WayBack } from './way-back';
-import { setWayBackBarVisible } from './way-back-footprint';
+import { setWayBackBarClearance } from './way-back-footprint';
 
 type ActionableRow = MissingRow & { target: MissingTarget };
 
 const normalizeHash = (hash: string) => hash.replace(/^#/, '');
+
+const toastGap = 12;
+const fallbackClearance = 84;
+const narrowDesktopQuery = '(max-width: 1023px)';
+
+function useWideDesktop() {
+  const read = () =>
+    typeof window === 'undefined'
+      ? true
+      : typeof window.matchMedia === 'function'
+        ? !window.matchMedia(narrowDesktopQuery).matches
+        : window.innerWidth >= 1024;
+  const [wide, setWide] = useState(read);
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const media = window.matchMedia(narrowDesktopQuery);
+    const update = () => setWide(!media.matches);
+    update();
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, []);
+  return wide;
+}
 
 const normalizeSearch = (searchStr: string) => {
   const params = new URLSearchParams(searchStr);
@@ -96,6 +119,7 @@ export function WayBackBar() {
   const isOwner = me.data?.membership?.role === 'owner';
   const { request, ready, key, queryClient } = useApi();
   const guide = useGuideFootprint();
+  const wideDesktop = useWideDesktop();
   const router = useRouter();
   const navigate = useNavigate();
   const location = useLocation();
@@ -106,6 +130,11 @@ export function WayBackBar() {
   const set: DocumentSet =
     wayBack?.to === 'fire-safety-documents' ? 'fire_safety' : 'occupational_safety';
   const clientId = wayBack?.clientId ?? '';
+  const desktopGuideReserve =
+    guide && !guide.phone && wideDesktop ? guideDesktopClearance(guide.view) : null;
+  const liftedAboveGuide = Boolean(
+    guide && guide.view === 'collapsed' && (guide.phone || !wideDesktop)
+  );
   const readiness = useGetDocumentReadiness(clientId, setParams(set), {
     request,
     query: {
@@ -120,12 +149,43 @@ export function WayBackBar() {
       enabled: isDocSet && ready,
     },
   });
+  const barRef = useRef<HTMLDivElement>(null);
   const pendingBackCleanup = useRef<(() => void) | null>(null);
 
   useEffect(() => {
-    setWayBackBarVisible(active);
-    return () => setWayBackBarVisible(false);
-  }, [active]);
+    if (!active) {
+      setWayBackBarClearance(null);
+      return;
+    }
+    let frame = 0;
+    const measure = () => {
+      frame = 0;
+      const node = barRef.current;
+      if (!node) return;
+      const rect = node.getBoundingClientRect();
+      if (rect.height === 0) {
+        setWayBackBarClearance(fallbackClearance);
+        return;
+      }
+      setWayBackBarClearance(Math.max(0, Math.ceil(window.innerHeight - rect.top)) + toastGap);
+    };
+    const schedule = () => {
+      if (frame) return;
+      frame = requestAnimationFrame(measure);
+    };
+    measure();
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(schedule) : null;
+    if (barRef.current) observer?.observe(barRef.current);
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule, { passive: true });
+    return () => {
+      if (frame) cancelAnimationFrame(frame);
+      observer?.disconnect();
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
+      setWayBackBarClearance(null);
+    };
+  }, [active, desktopGuideReserve, liftedAboveGuide]);
 
   // Refreshes the remaining count after mutations that do not call `useSavedToast()` (such as
   // archiving a workplace or deleting equipment or a job position).
@@ -277,20 +337,17 @@ export function WayBackBar() {
     });
   }
 
-  const desktopGuideReserve = guide && !guide.phone ? guideDesktopClearance(guide.view) : null;
-  const phoneGuideClearance = Boolean(guide && guide.phone && guide.view === 'collapsed');
-
   return (
     <aside
       aria-label={barAriaLabel(wayBack)}
       data-testid="way-back-bar"
       data-guide-offset={
-        desktopGuideReserve !== null ? 'desktop' : phoneGuideClearance ? 'phone' : undefined
+        desktopGuideReserve !== null ? 'desktop' : liftedAboveGuide ? 'phone' : undefined
       }
       style={
         desktopGuideReserve !== null
           ? { paddingRight: desktopGuideReserve }
-          : phoneGuideClearance
+          : liftedAboveGuide
             ? { bottom: guidePhoneBarClearance }
             : undefined
       }
@@ -302,7 +359,11 @@ export function WayBackBar() {
           desktopGuideReserve !== null && 'pr-0 sm:pr-0 lg:pr-0'
         )}
       >
-        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2.5 rounded-xl bg-primary px-4 py-3 text-primary-foreground shadow-sm sm:flex sm:flex-wrap sm:justify-between sm:gap-x-4">
+        <div
+          ref={barRef}
+          data-testid="way-back-bar-card"
+          className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2.5 rounded-xl bg-primary px-4 py-3 text-primary-foreground shadow-sm sm:flex sm:flex-wrap sm:justify-between sm:gap-x-4"
+        >
           <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 text-sm sm:flex-1">
             <span data-testid="way-back-origin" className="font-semibold">
               {originTitle(wayBack)}

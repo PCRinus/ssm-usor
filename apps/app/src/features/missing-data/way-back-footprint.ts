@@ -1,11 +1,11 @@
 import { useSyncExternalStore } from 'react';
 
-let visible = false;
+let clearance: number | null = null;
 const listeners = new Set<() => void>();
 
-export function setWayBackBarVisible(next: boolean) {
-  if (next === visible) return;
-  visible = next;
+export function setWayBackBarClearance(next: number | null) {
+  if (next === clearance) return;
+  clearance = next;
   listeners.forEach((listener) => listener());
 }
 
@@ -14,8 +14,10 @@ const subscribe = (listener: () => void) => {
   return () => listeners.delete(listener);
 };
 
-export const isWayBackBarVisible = () => visible;
+export const getWayBackBarClearance = () => clearance;
 
-export function useWayBackBarVisible() {
-  return useSyncExternalStore(subscribe, isWayBackBarVisible, isWayBackBarVisible);
+export const isWayBackBarVisible = () => clearance !== null;
+
+export function useWayBackBarClearance() {
+  return useSyncExternalStore(subscribe, getWayBackBarClearance, getWayBackBarClearance);
 }

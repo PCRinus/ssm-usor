@@ -6,7 +6,7 @@ import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import { AuthContext } from '@/features/auth/auth-context';
 import { PageIdentityContext } from '@/features/impersonation/page-identity-context';
 import { ReloadingPage } from '@/features/impersonation/reloading-page';
-import { useWayBackBarVisible } from '@/features/missing-data/way-back-footprint';
+import { useWayBackBarClearance } from '@/features/missing-data/way-back-footprint';
 import { ReloadPrompts } from '@/features/reload-prompts/reload-prompts';
 import { useToasterOffset } from '@/features/setup-guide/toast-offset';
 
@@ -22,8 +22,8 @@ export default function App({ runtime }: { runtime: AppRuntime }) {
     () => router.history.location.pathname
   );
   const isAuthFreeRoute = pathname === '/plan-de-evacuare' || pathname === '/plan-de-evacuare/';
-  const wayBackBarVisible = useWayBackBarVisible();
-  const toasterOffset = useToasterOffset(wayBackBarVisible);
+  const wayBackBarClearance = useWayBackBarClearance();
+  const toasterOffset = useToasterOffset(wayBackBarClearance);
   const reloadPage = useMemo(
     () => ({
       page: () => `${router.state.location.pathname}${router.state.location.searchStr}`,
