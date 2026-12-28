@@ -387,13 +387,38 @@ function TodoLink({
           {children}
         </Link>
       );
+    case 'documents':
+      return (
+        <Link
+          to="/clienti/$clientId/documente-ssm"
+          params={params}
+          search={target.focus ? { focus: target.focus } : undefined}
+          {...common}
+        >
+          {children}
+        </Link>
+      );
+    case 'fireSafetyDocuments':
+      return (
+        <Link
+          to="/clienti/$clientId/documente-su"
+          params={params}
+          search={target.focus ? { focus: target.focus } : undefined}
+          {...common}
+        >
+          {children}
+        </Link>
+      );
+    case 'positions':
+      return (
+        <Link to="/clienti/$clientId/posturi" params={params} hash={target.hash} {...common}>
+          {children}
+        </Link>
+      );
     default: {
       const page = (
         {
           fireSafetyMeans: 'fireSafetyMeans',
-          documents: 'documents',
-          fireSafetyDocuments: 'fireSafetyDocuments',
-          positions: 'positions',
           portal: 'portal',
           contract: 'contract',
         } as const

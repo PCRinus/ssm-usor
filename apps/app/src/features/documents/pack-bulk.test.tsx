@@ -184,6 +184,21 @@ function setupRoutes({
         currentEmployeeCount: 12,
       });
     }
+    if (pathname === `/clients/${clientId}/documents/readiness`) {
+      return Response.json({
+        ready: true,
+        missing: [],
+        hints: [],
+        currentEmployeeCount: 12,
+        workersRepresentativeClash: null,
+        undecidedJobPositions: [],
+        incompleteRiskEvaluations: [],
+        waitingDocuments: [],
+        unansweredRiskSheets: { positions: [], workplaces: [] },
+        incompleteFireSubstances: [],
+        workplacesWithoutExtinguisher: [],
+      });
+    }
     if (pathname === `/clients/${clientId}/documents/jobs/current`) {
       return Response.json({ job: currentJob });
     }
@@ -876,6 +891,21 @@ describe('per-client bulk document actions (Proposal B)', () => {
       if (pathname === '/documents/behind/summary') {
         return Response.json({ counts: { occupational_safety: 0, fire_safety: 0 }, running: [] });
       }
+      if (pathname === `/clients/${clientId}/documents/readiness`) {
+        return Response.json({
+          ready: true,
+          missing: [],
+          hints: [],
+          currentEmployeeCount: 12,
+          workersRepresentativeClash: null,
+          undecidedJobPositions: [],
+          incompleteRiskEvaluations: [],
+          waitingDocuments: [],
+          unansweredRiskSheets: { positions: [], workplaces: [] },
+          incompleteFireSubstances: [],
+          workplacesWithoutExtinguisher: [],
+        });
+      }
       if (pathname === `/clients/${clientId}/documents/jobs/current`) {
         return Response.json({ job: null });
       }
@@ -912,6 +942,21 @@ describe('per-client bulk document actions (Proposal B)', () => {
       if (pathname === '/documents/behind') return Response.json({ items: [] });
       if (pathname === '/documents/behind/summary') {
         return Response.json({ counts: { occupational_safety: 0, fire_safety: 0 }, running: [] });
+      }
+      if (pathname === `/clients/${clientId}/documents/readiness`) {
+        return Response.json({
+          ready: true,
+          missing: [],
+          hints: [],
+          currentEmployeeCount: 12,
+          workersRepresentativeClash: null,
+          undecidedJobPositions: [],
+          incompleteRiskEvaluations: [],
+          waitingDocuments: [],
+          unansweredRiskSheets: { positions: [], workplaces: [] },
+          incompleteFireSubstances: [],
+          workplacesWithoutExtinguisher: [],
+        });
       }
       if (pathname === `/clients/${clientId}/documents/jobs/current`) {
         return Response.json({ job: null });

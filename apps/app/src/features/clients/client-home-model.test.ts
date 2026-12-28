@@ -70,11 +70,12 @@ describe('the counts on a client home', () => {
     attentionCount,
     nextDueOn: null,
   });
-  const set = (missingDataCount: number, behindCount: number) => ({
+  const set = (missingDataCount: number, behindCount: number, waitingDataCount = 0) => ({
     state: 'issued' as const,
     issuedCount: 20,
     totalCount: 20,
     missingDataCount,
+    waitingDataCount,
     behindCount,
   });
   const sentences = (count: number) => {
@@ -155,6 +156,34 @@ describe('the counts on a client home', () => {
     );
   });
 
+  it('distinguishes blocking data from waiting documents (9.2 and 14) and keeps direct targets', () => {
+    const waitingOnly = clientOverviewRecord({
+      documentation: { occupationalSafety: set(0, 0, 4), fireSafety: set(0, 0) },
+      missingData: { company: 1, workplaces: 1, jobPositions: 1, riskEvaluations: 1 },
+      riskZoneSuggestionCount: 2,
+    });
+    const rows = todoRows(waitingOnly, day);
+    expect(rows.find((row) => row.key === 'missing-ssm')).toMatchObject({
+      strong: '4 date lipsă',
+      after: ' pentru documentele SSM în așteptare',
+      target: { kind: 'documents', focus: 'missing-data' },
+    });
+    expect(rows.find((row) => row.key === 'risk-zones')).toMatchObject({
+      target: { kind: 'positions', hash: 'risk-zones' },
+    });
+    const states = rowStates(waitingOnly);
+    expect(states.documents).toEqual({ tone: 'todo', text: 'date lipsă' });
+    expect(states.company).toEqual({ tone: 'todo', text: '1 dată de completat' });
+    expect(states.workplaces).toEqual({ tone: 'todo', text: '1 dată de completat' });
+
+    const both = clientOverviewRecord({
+      documentation: { occupationalSafety: set(2, 0, 3), fireSafety: set(0, 0) },
+    });
+    expect(sentence(todoRows(both, day).find((row) => row.key === 'missing-ssm'))).toBe(
+      '2 date lipsă pentru Documentația SSM și 3 date pentru documentele în așteptare'
+    );
+  });
+
   it('agree in the states of the sections', () => {
     const states = (count: number) =>
       rowStates(
@@ -232,6 +261,7 @@ describe('a new client', () => {
         issuedCount: 0,
         totalCount: 20,
         missingDataCount: 3,
+        waitingDataCount: 0,
         behindCount: 0,
       },
       fireSafety: {
@@ -239,6 +269,7 @@ describe('a new client', () => {
         issuedCount: 0,
         totalCount: 24,
         missingDataCount: 0,
+        waitingDataCount: 0,
         behindCount: 0,
       },
     },

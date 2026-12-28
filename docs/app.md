@@ -1135,8 +1135,17 @@ their tab bars read.
   the way back with `to: 'document'` and the type key, and the toast of the save offers
   "Înapoi la document", which opens that document's row, pointed at.
   The section on show is the `section` search param, set by the contents' links, so the
-  browser's back and forward move between sections. `focus` takes `generate` (open the dialog)
-  or a type key of the set, the way the missing-data rows lead to a field
+  browser's back and forward move between sections. Whenever blocking gaps or unresolved waiting
+  documents (`9.2` and `14`) exist on the overview of an active client, `DocumentReadinessCard`
+  (`#ce-lipseste`) renders directly above the pack card with collapsible destination groups
+  (`collapseOver={4}`), 1-click inline declarations (`Nu există grupuri sensibile`,
+  `Nu există zone`, `Nu se utilizează substanțe`), and a specialist `"Copiază ce lipsește"` button
+  on admin-only organization fields; it hides once everything is ready. Following a row starts a
+  `way-back` trip tracked by `WayBackBar` in `AppShell`, which stays visible on destination pages
+  (including `/organizatie/*`, `/instructiuni/*`, `/evaluari-de-risc/*`, and Settings) with a live
+  remaining count, `"Înapoi la …"`, `"Următoarea dată ›"` chaining, and a dismiss button, alongside
+  `useSavedToast()`. `focus` takes `generate` (open the dialog), `missing-data` (scroll to and
+  focus `#ce-lipseste`), or a type key of the set, the way the missing-data rows lead to a field
   (`missing-data/focus.ts`): once the list has loaded, the row of that document (its id is
   `document-{typeKey}`) is scrolled to the middle of the window and pointed at with the
   `data-pointed` ring, drawn inside a table row; then `focus` leaves the address with a

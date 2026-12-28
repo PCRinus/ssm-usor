@@ -22,11 +22,13 @@ function clientSection({ to, typeKey }: WayBack) {
 }
 
 // A same-page fix on the lead page needs no way back: the contract is right there.
-const fixedHere = (pathname: string, inSettings: boolean, wayBack: WayBack) =>
+export const fixedHere = (pathname: string, inSettings: boolean, wayBack: WayBack) =>
   inSettings ||
   (wayBack.to === 'training-sheet'
     ? pathname === `/clienti/${wayBack.clientId}/angajati/${wayBack.employeeId}/editare`
     : pathname.startsWith('/organizatie') ||
+      pathname.startsWith('/instructiuni') ||
+      pathname.startsWith('/evaluari-de-risc') ||
       (wayBack.to !== 'lead-contract' &&
         pathname.startsWith(`/clienti/${wayBack.clientId}/`) &&
         !pathname.startsWith(`/clienti/${wayBack.clientId}/${clientSection(wayBack)}`)));
@@ -49,7 +51,7 @@ type ToastPosition = NonNullable<NonNullable<Parameters<typeof toast.success>[1]
 
 type SavedToastOptions = { position?: ToastPosition; returning?: boolean };
 
-function wayBackTarget(wayBack: WayBack) {
+export function wayBackTarget(wayBack: WayBack) {
   if (wayBack.to === 'lead-contract') {
     return linkOptions({ to: '/oferte/$leadId', params: { leadId: wayBack.clientId } });
   }

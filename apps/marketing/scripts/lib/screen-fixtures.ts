@@ -197,6 +197,7 @@ export function buildClientOverview() {
           issuedCount: 19,
           totalCount: 23,
           missingDataCount: 0,
+          waitingDataCount: 0,
           behindCount: 1,
         },
         fireSafety: {
@@ -204,6 +205,7 @@ export function buildClientOverview() {
           issuedCount: 18,
           totalCount: 18,
           missingDataCount: 0,
+          waitingDataCount: 0,
           behindCount: 0,
         },
       },

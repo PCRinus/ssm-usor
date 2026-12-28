@@ -23,7 +23,10 @@ sources:
   - apps/app/src/features/documents/document-row.tsx
   - apps/app/src/features/documents/annex-row.tsx
   - apps/app/src/features/documents/document-confirm-dialog.tsx
+  - apps/app/src/features/documents/document-readiness-card.tsx
+  - apps/app/src/features/documents/missing-row-action.tsx
   - apps/app/src/features/documents/generate-documents-dialog.tsx
+  - apps/app/src/features/missing-data/way-back-bar.tsx
   - apps/app/src/features/documents/bulk-pack.ts
   - apps/app/src/features/documents/pack-bulk-steps.tsx
   - apps/app/src/features/documents/bulk-confirm-dialog.tsx
@@ -110,7 +113,11 @@ Poți părăsi pagina cât timp rulează operațiunea. Dacă vreun document nu a
 
 ## Generarea
 
-Apasă **Generează documentația** sau **Generează documentele lipsă**. Fereastra cere data documentelor, de obicei data de început a contractului de prestări servicii, și numărul primei decizii. Dacă lipsesc date obligatorii, fereastra le listează pe rânduri care duc direct la câmpurile lor.
+Dacă lipsesc date obligatorii, pagina le listează deasupra dosarelor, grupate după secțiunea în care se completează. Apasă un rând pentru a merge direct la câmp, apoi revino din bara de jos sau treci la următoarea dată lipsă.
+
+Pentru grupurile sensibile, zonele cu risc și substanțele periculoase poți declara direct din listă că nu există. Dacă lipsesc date ale organizației și nu ești admin, apasă **Copiază ce lipsește** pentru a le trimite unui admin.
+
+Când datele sunt complete, apasă **Generează documentația** sau **Generează documentele lipsă**. Fereastra cere data documentelor, de obicei data de început a contractului de prestări servicii, și numărul primei decizii.
 
 Două documente nu opresc generarea celorlalte:
 

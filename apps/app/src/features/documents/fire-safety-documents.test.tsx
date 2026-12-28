@@ -159,8 +159,16 @@ function mockApi({
           workersRepresentativeClash: null,
           undecidedJobPositions: [],
           incompleteRiskEvaluations: [],
+          waitingDocuments: [],
+          unansweredRiskSheets: { positions: [], workplaces: [] },
+          incompleteFireSubstances: [],
+          workplacesWithoutExtinguisher: [],
           ...readiness,
         });
+      }
+      if (pathname === `/clients/${clientId}/fire-substances/state`) {
+        readiness = { ready: true, missing: [] };
+        return Response.json({ state: 'none' });
       }
       if (pathname === `/clients/${clientId}/document-details`) {
         return Response.json({ documentDetails });
@@ -972,4 +980,18 @@ describe('evacuation plan suggestions', () => {
     expect(await screen.findByRole('link', { name: 'Vezi planurile' })).toBeTruthy();
     expect(screen.queryByText(/Verifică dacă pe un nivel/)).toBeNull();
   });
+});
+
+it('declares no dangerous substances in one click from the on-page SU readiness section', async () => {
+  mockApi({
+    readiness: { ready: false, missing: ['fire.substances'] },
+  });
+  mount();
+  const user = userEvent.setup();
+
+  const readinessBlock = await screen.findByTestId('documents-readiness');
+  await user.click(within(readinessBlock).getByTestId('fire-substances-none-inline'));
+
+  await waitFor(() => expect(screen.queryByTestId('documents-readiness')).toBeNull());
+  expect(requests('/fire-substances/state', 'PUT')).toHaveLength(1);
 });

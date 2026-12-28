@@ -31,6 +31,9 @@ const wayBackSchema = z
     // The history entry the trip left from, so the way back can return to it instead of
     // adding a copy when the page it reached was opened from there.
     from: z.object({ index: z.number(), pathname: z.string() }).optional(),
+    // The missing-data row that started or continued this trip, so the return bar skips it
+    // when jumping to the next missing item.
+    currentKey: z.string().optional(),
     startedAt: z.number(),
   })
   .refine((wayBack) => wayBack.to !== 'document' || wayBack.typeKey !== undefined)
@@ -96,6 +99,11 @@ function parse(raw: string | null, userId: string | undefined) {
 }
 
 export const currentWayBack = (userId: string | undefined) => parse(read(), userId);
+
+export function useWayBack(userId: string | undefined) {
+  const raw = useSyncExternalStore(subscribe, read, () => null);
+  return parse(raw, userId);
+}
 
 export function useEndWayBackOutside(companyId: string, userId: string | undefined) {
   const raw = useSyncExternalStore(subscribe, read, () => null);

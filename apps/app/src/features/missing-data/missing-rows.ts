@@ -132,7 +132,8 @@ const to = {
 
 export type MissingTarget = ReturnType<(typeof to)[keyof typeof to]>;
 
-export type MissingAction = 'declare_no_sensitive_groups';
+export type MissingAction =
+  'declare_no_sensitive_groups' | 'declare_no_risk_zones' | 'declare_no_fire_substances';
 
 export type MissingRow = {
   key: string;
@@ -147,6 +148,7 @@ export type MissingGroup = {
   place: string;
   heading: string;
   hint?: string;
+  copyText?: string;
   rows: MissingRow[];
 };
 
@@ -556,6 +558,14 @@ const gapCode = (kind: RiskEvaluationKind, gap: RiskEvaluationGap): MissingDocum
 
 const noUnansweredRiskSheets: UnansweredRiskSheets = { positions: [], workplaces: [] };
 
+function organizationCopySummary(rows: readonly MissingRow[], set: DocumentSet) {
+  const name = set === 'fire_safety' ? 'SU' : 'SSM';
+  return [
+    `Pentru generarea documentației ${name} lipsesc următoarele date ale organizației:`,
+    ...rows.map((row) => `- ${row.label}`),
+  ].join('\n');
+}
+
 export function documentMissingGroups({
   missing,
   clientId,
@@ -592,11 +602,18 @@ export function documentMissingGroups({
   };
   const rowOf = (code: MissingDocumentData): MissingRow => {
     const entry = documentMissingData[code];
+    const action: MissingAction | undefined =
+      code === 'risk_zones.decided'
+        ? 'declare_no_risk_zones'
+        : code === 'fire.substances' && incompleteFireSubstances.length === 0
+          ? 'declare_no_fire_substances'
+          : undefined;
     return {
       key: code,
       label: entry.label,
       detail: typeof entry.detail === 'function' ? entry.detail(context) : entry.detail,
       target: entry.place === 'organization' && !canEditOrganization ? null : entry.target(context),
+      ...(action && { action }),
     };
   };
   const positionRows = undecidedJobPositions.flatMap((position) =>
@@ -654,21 +671,23 @@ export function documentMissingGroups({
     ),
   ]);
   return (Object.keys(documentPlaces) as DocumentPlace[])
-    .map((place) => ({
-      place,
-      heading: documentPlaces[place],
-      hint:
-        place === 'organization' && !canEditOrganization
-          ? 'Le completează un admin al organizației.'
-          : undefined,
-      rows: [
+    .map((place) => {
+      const rows = [
         ...missing
           .filter((code) => documentMissingData[code].place === place && !listed.has(code))
           .map(rowOf),
         ...(place === 'jobPositions' ? [...positionRows, ...sheetRows] : []),
         ...(place === 'riskEvaluations' ? evaluationRows : []),
-      ],
-    }))
+      ];
+      const orgReadOnly = place === 'organization' && !canEditOrganization;
+      return {
+        place,
+        heading: documentPlaces[place],
+        hint: orgReadOnly ? 'Le completează un admin al organizației.' : undefined,
+        copyText: orgReadOnly && rows.length > 0 ? organizationCopySummary(rows, set) : undefined,
+        rows,
+      };
+    })
     .filter((group) => group.rows.length > 0);
 }
 

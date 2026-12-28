@@ -27,6 +27,7 @@ import { useApi } from '@/api/use-api';
 import { keepOpener } from '@/app/opener';
 import { BackLink, TitleWithBack } from '@/components/back-link';
 import { HelpLink } from '@/components/help-link';
+import { useSavedToast } from '@/features/missing-data/saved-toast';
 import { keptFieldNames } from '@/features/reload-prompts/kept-text';
 import { commonFailure } from '@/lib/api-errors';
 
@@ -94,6 +95,7 @@ export function InstructionForm({
   onEditDetails: () => void;
 }) {
   const { request, queryClient, key } = useApi();
+  const savedToast = useSavedToast();
   const navigate = useNavigate();
   const clients = useListClients(clientParams, {
     request,
@@ -175,7 +177,7 @@ export function InstructionForm({
         });
         setBaseline(spacedBody(saved.body));
         if (saved.changed) {
-          toast.success(`Am salvat versiunea ${saved.module.version.number}.`);
+          savedToast(`Am salvat versiunea ${saved.module.version.number}.`);
         } else {
           toast.info(
             `Textul e același cu cel din versiunea ${saved.module.version.number}: diferă doar spațiile dintre cuvinte, așa că nu am salvat o versiune nouă.`
@@ -184,7 +186,7 @@ export function InstructionForm({
       } else {
         const created = await createInstructionModule({ title, group, domain, body }, request);
         leaving.current = true;
-        toast.success('Instrucțiunea a fost adăugată în bibliotecă.');
+        savedToast('Instrucțiunea a fost adăugată în bibliotecă.');
         await navigate({
           to: '/instructiuni/$moduleId',
           params: { moduleId: created.module.id },

@@ -1030,6 +1030,7 @@ describe('client home', () => {
                 issuedCount: 20,
                 totalCount: 20,
                 missingDataCount: 0,
+                waitingDataCount: 0,
                 behindCount: 2,
               },
               fireSafety: {
@@ -1037,6 +1038,7 @@ describe('client home', () => {
                 issuedCount: 3,
                 totalCount: 24,
                 missingDataCount: 4,
+                waitingDataCount: 0,
                 behindCount: 0,
               },
             },
@@ -1114,6 +1116,7 @@ describe('client home', () => {
                 issuedCount: 0,
                 totalCount: 20,
                 missingDataCount: 6,
+                waitingDataCount: 0,
                 behindCount: 0,
               },
               fireSafety: {
@@ -1121,6 +1124,7 @@ describe('client home', () => {
                 issuedCount: 0,
                 totalCount: 24,
                 missingDataCount: 6,
+                waitingDataCount: 0,
                 behindCount: 0,
               },
             },

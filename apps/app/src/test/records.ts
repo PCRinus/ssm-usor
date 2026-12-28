@@ -90,6 +90,7 @@ export function clientOverviewRecord(
     issuedCount: 20,
     totalCount: 20,
     missingDataCount: 0,
+    waitingDataCount: 0,
     behindCount: 0,
   } as const;
   return {

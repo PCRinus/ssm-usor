@@ -148,6 +148,16 @@ function mockApi({
         readiness = { ready: true, missing: [] };
         return Response.json({ state: 'none' });
       }
+      if (pathname === `/clients/${clientId}/risk-zones-state`) {
+        readiness = { ...readiness, waitingDocuments: [] };
+        return Response.json({
+          state: 'none',
+          zones: [],
+          factors: [],
+          suggestions: [],
+          ignoredSuggestions: [],
+        });
+      }
       if (pathname === `/clients/${clientId}/document-details`) {
         return Response.json({ documentDetails });
       }
@@ -1939,5 +1949,80 @@ describe('client documents', () => {
     expect(screen.queryByTestId('document-regenerate')).toBeNull();
     expect(screen.queryByTestId('document-issue')).toBeNull();
     expect(screen.queryByTestId('documents-generate')).toBeNull();
+  });
+
+  it('surfaces on-page Ce lipsește above folders, collapses large groups, and hides when ready', async () => {
+    const manyPosts = Array.from({ length: 6 }, (_, index) => ({
+      id: `p-${index + 1}`,
+      name: `Post ${index + 1}`,
+      undecided: ['equipment'],
+    }));
+    mockApi({
+      role: 'specialist',
+      readiness: {
+        ready: false,
+        missing: ['provider.legalName', 'positions.equipment'],
+        undecidedJobPositions: manyPosts,
+        waitingDocuments: [{ typeKey: 'risk_zones_record', missing: ['risk_zones.decided'] }],
+      },
+    });
+    mount();
+    const user = userEvent.setup();
+
+    const readinessBlock = await screen.findByTestId('documents-readiness');
+    expect(within(readinessBlock).getByTestId('readiness-missing-count').textContent).toBe(
+      '7 date de completat'
+    );
+    const groups = within(readinessBlock).getAllByTestId('readiness-missing-place');
+    const orgGroup = groups.find((group) => group.getAttribute('data-place') === 'organization')!;
+    const postsGroup = groups.find((group) => group.getAttribute('data-place') === 'jobPositions')!;
+    expect(
+      within(orgGroup).getByTestId('readiness-missing-group-toggle').getAttribute('aria-expanded')
+    ).toBe('true');
+    expect(
+      within(postsGroup).getByTestId('readiness-missing-group-toggle').getAttribute('aria-expanded')
+    ).toBe('false');
+    expect(within(postsGroup).queryAllByTestId('readiness-missing-row')).toHaveLength(0);
+
+    await user.click(within(postsGroup).getByTestId('readiness-missing-group-toggle'));
+    expect(within(postsGroup).getAllByTestId('readiness-missing-row')).toHaveLength(6);
+
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    });
+    await user.click(within(orgGroup).getByTestId('readiness-missing-copy'));
+    expect(writeText).toHaveBeenCalledWith(
+      'Pentru generarea documentației SSM lipsesc următoarele date ale organizației:\n- Denumirea legală'
+    );
+
+    const waitingSection = within(readinessBlock).getByTestId('readiness-waiting-section');
+    await user.click(within(waitingSection).getByTestId('risk-zones-none-inline'));
+    await waitFor(() =>
+      expect(within(readinessBlock).queryByTestId('readiness-waiting-section')).toBeNull()
+    );
+    expect(requests('/risk-zones-state', 'PUT')).toHaveLength(1);
+  });
+
+  it('hides the on-page readiness section once everything is complete', async () => {
+    mockApi({ readiness: { ready: true, missing: [], waitingDocuments: [] } });
+    mount();
+    await screen.findByTestId('documents-empty');
+    expect(screen.queryByTestId('documents-readiness')).toBeNull();
+  });
+
+  it('focuses on-page Ce lipsește for focus=missing-data without opening the dialog', async () => {
+    mockApi({
+      readiness: { ready: false, missing: ['responsible.first_aid'] },
+    });
+    const runtime = mountApp(
+      authFixture(makeSession()).client,
+      `/clienti/${clientId}/documente-ssm?focus=missing-data`
+    );
+    const section = await screen.findByTestId('documents-readiness');
+    await waitFor(() => expect(document.activeElement).toBe(section));
+    await waitFor(() => expect(runtime.router.state.location.search).toEqual({}));
+    expect(screen.queryByTestId('generate-documents-dialog')).toBeNull();
   });
 });

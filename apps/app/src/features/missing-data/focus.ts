@@ -58,7 +58,7 @@ export const fireSafetyMeansFocus = ['fire-equipment', 'fire-substances'] as con
 
 export const jobPositionsFocus = ['add-position'] as const;
 
-export const documentsFocus = ['generate'] as const;
+export const documentsFocus = ['generate', 'missing-data'] as const;
 
 export const occupationalSafetyDocumentsFocus = [...documentsFocus, ...documentTypeKeys] as const;
 

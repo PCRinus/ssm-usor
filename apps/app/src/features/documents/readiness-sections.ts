@@ -1,0 +1,61 @@
+import { type DocumentSet, numberedTitle } from '@ssm-usor/contracts';
+
+import type { DocumentReadinessResponse } from '@/api/generated/api';
+import { documentMissingGroups, type MissingGroup } from '@/features/missing-data/missing-rows';
+
+import { notGeneratedTitles } from './document-labels';
+
+export type WaitingDocumentGroups = {
+  typeKey: DocumentReadinessResponse['waitingDocuments'][number]['typeKey'];
+  title: string;
+  groups: MissingGroup[];
+};
+
+export function buildReadinessSections({
+  readiness,
+  clientId,
+  set,
+  canEditOrganization,
+  generatedTypeKeys = [],
+}: {
+  readiness: DocumentReadinessResponse | undefined;
+  clientId: string;
+  set: DocumentSet;
+  canEditOrganization: boolean;
+  generatedTypeKeys?: readonly string[];
+}): {
+  blocking: MissingGroup[];
+  waiting: WaitingDocumentGroups[];
+} {
+  if (!readiness) return { blocking: [], waiting: [] };
+  const blocking = documentMissingGroups({
+    missing: readiness.missing,
+    clientId,
+    clash: readiness.workersRepresentativeClash,
+    currentEmployeeCount: readiness.currentEmployeeCount,
+    undecidedJobPositions: readiness.undecidedJobPositions,
+    incompleteRiskEvaluations: readiness.incompleteRiskEvaluations,
+    incompleteFireSubstances: readiness.incompleteFireSubstances,
+    workplacesWithoutExtinguisher: readiness.workplacesWithoutExtinguisher,
+    canEditOrganization,
+    set,
+  });
+  // A document that exists is not generated with the set, whatever it waits for.
+  const waiting = (readiness.waitingDocuments ?? [])
+    .filter((each) => !generatedTypeKeys.includes(each.typeKey))
+    .map((each) => ({
+      typeKey: each.typeKey,
+      title: numberedTitle(each.typeKey, notGeneratedTitles[each.typeKey]),
+      groups: documentMissingGroups({
+        missing: each.missing,
+        clientId,
+        clash: null,
+        undecidedJobPositions: [],
+        unansweredRiskSheets: readiness.unansweredRiskSheets,
+        canEditOrganization,
+        set,
+      }),
+    }))
+    .filter((each) => each.groups.length > 0);
+  return { blocking, waiting };
+}
