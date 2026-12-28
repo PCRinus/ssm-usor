@@ -43,7 +43,7 @@ A form starts with no "?". One is added only where a specialist who knows the tr
 - **It asks for a legal judgement**, or belongs to a legal procedure met rarely: „Condiții normale, deosebite sau speciale”, „La sediul social se desfășoară activitate”, the steps of an accident file. The words are the trade's own, but the right answer or the deadline is in the law, and a wrong one costs.
 - **A page, a panel or a group raises several questions.** It gets one "?" on its title, and its plain fields get none.
 
-Every other field goes without, even when it has a section: a name, a date, an address, an email, a note, a field whose hint already says what to write. On the worker form, six are left of the original twenty-seven: the group „Fișa de instruire”, „Post de lucru”, „Funcția din contract”, „Punct de lucru” (the sheet prints it joined with the post's work zone, as „Locul de muncă”), „Traseul de deplasare” and „Mijloace de transport”.
+Every other field goes without, even when it has a section: a name, a date, an address, an email, a note, a field whose hint already says what to write. On the worker form, six are left of the original twenty-seven: the group „Alte date pentru fișă”, „Post de lucru”, „Funcția din contract”, „Punct de lucru” (the sheet prints it joined with the post's work zone, as „Locul de muncă”), „Traseul de deplasare” and „Mijloace de transport”.
 
 - **One topic, one "?" on a screen.** County, town and address do not each get the same one, nor do a group and its first field when both would open the same section.
 - **For something the user enters, the "?" stands where the answer is given**, not again beside the saved value on the page that shows it. A status or number the app works out has it where it is shown.

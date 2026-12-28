@@ -1,9 +1,12 @@
 import { Button } from '@ssm-usor/ui/components/button';
 import { Card } from '@ssm-usor/ui/components/card';
+import { Checkbox } from '@ssm-usor/ui/components/checkbox';
 import { Input } from '@ssm-usor/ui/components/input';
+import { Label } from '@ssm-usor/ui/components/label';
 import { Notice } from '@ssm-usor/ui/components/notice';
 import { Link } from '@tanstack/react-router';
 import type { ComponentProps } from 'react';
+import { Controller } from 'react-hook-form';
 
 import { keepOpener } from '@/app/opener';
 import { useReturnOnClick } from '@/app/use-return-to-opener';
@@ -11,6 +14,7 @@ import { BackLink, TitleWithBack } from '@/components/back-link';
 import { describedBy } from '@/components/described-by';
 import { Field } from '@/components/form-field';
 import { FormSection } from '@/components/form-section';
+import { HelpLink } from '@/components/help-link';
 import { useRevealErrors } from '@/components/use-reveal-errors';
 
 import {
@@ -23,19 +27,31 @@ import type { Client, ClientStage } from './client-form-schema';
 import { useClientForm } from './use-client-form';
 
 const wording = {
-  client: { new: 'Client nou', save: 'Salvează clientul', testId: 'client' },
+  client: { new: 'Client nou', save: 'Salvează și deschide clientul', testId: 'client' },
   lead: { new: 'Ofertă nouă', save: 'Salvează oferta', testId: 'lead' },
 } as const;
 
 // With a lead, the form corrects what was entered about it; without, it adds a client, or a
 // lead when asked to.
 export function ClientForm({ lead, newStage }: { lead?: Client; newStage?: ClientStage }) {
-  const { form, onSubmit, lookup, lookupCui, stage, isSaving } = useClientForm(lead, newStage);
+  const {
+    form,
+    onSubmit,
+    onSubmitAndAddAnother,
+    handleRepresentativeNameChange,
+    markRepresentativeRoleTouched,
+    lookup,
+    lookupCui,
+    stage,
+    savingAction,
+    isSaving,
+  } = useClientForm(lead, newStage);
   const formRef = useRevealErrors(form);
   const cancel = useReturnOnClick(lead ? `/oferte/${lead.id}` : undefined);
   const words = wording[stage];
   const {
     register,
+    control,
     formState: { errors },
   } = form;
   const busy = isSaving || lookup.status === 'loading';
@@ -102,13 +118,47 @@ export function ClientForm({ lead, newStage }: { lead?: Client; newStage?: Clien
 
           <FormSection title="Sediu social">
             <RegisteredOfficeFields form={form} busy={busy} />
+            {stage === 'client' && (
+              <div className="flex items-center gap-3 sm:col-span-2">
+                <Controller
+                  control={control}
+                  name="registeredOfficeHasActivity"
+                  render={({ field }) => (
+                    <Checkbox
+                      id="registeredOfficeHasActivity"
+                      data-testid="client-office-activity"
+                      checked={field.value}
+                      disabled={busy}
+                      onCheckedChange={(checked) => field.onChange(checked === true)}
+                      onBlur={field.onBlur}
+                    />
+                  )}
+                />
+                <div className="flex items-center gap-1">
+                  <Label htmlFor="registeredOfficeHasActivity">
+                    La sediul social se desfășoară activitate
+                  </Label>
+                  <HelpLink
+                    topic="detalii.sediu-fara-activitate"
+                    label="Ajutor: La sediul social se desfășoară activitate"
+                  />
+                </div>
+              </div>
+            )}
           </FormSection>
 
-          <FormSection title="Alte informații">
-            {!lead && (
+          {!lead && (
+            <FormSection
+              title="Reprezentant legal"
+              description={
+                stage === 'client'
+                  ? 'Apare în documentele SSM și SU ale clientului.'
+                  : 'Apare în contractul de prestări servicii.'
+              }
+            >
               <Field
                 id="legalRepresentativeName"
-                label="Reprezentant legal"
+                label="Nume și prenume"
                 mark="optional"
                 error={errors.legalRepresentativeName}
               >
@@ -116,13 +166,36 @@ export function ClientForm({ lead, newStage }: { lead?: Client; newStage?: Clien
                   id="legalRepresentativeName"
                   data-testid="client-representative"
                   className="h-11"
-                  {...register('legalRepresentativeName')}
+                  {...register('legalRepresentativeName', {
+                    onChange: (event) => handleRepresentativeNameChange(event.target.value),
+                  })}
                   autoComplete="off"
                   {...input('legalRepresentativeName')}
                 />
               </Field>
-            )}
-            {stage === 'lead' && (
+              <Field
+                id="legalRepresentativeRole"
+                label="Funcția"
+                mark="optional"
+                hint="De exemplu „Administrator”."
+                error={errors.legalRepresentativeRole}
+              >
+                <Input
+                  id="legalRepresentativeRole"
+                  data-testid="client-representative-role"
+                  className="h-11"
+                  {...register('legalRepresentativeRole', {
+                    onChange: markRepresentativeRoleTouched,
+                  })}
+                  autoComplete="off"
+                  {...input('legalRepresentativeRole', true)}
+                />
+              </Field>
+            </FormSection>
+          )}
+
+          {stage === 'lead' && (
+            <FormSection title="Alte informații">
               <Field
                 id="declaredEmployeeCount"
                 label="Număr de lucrători"
@@ -139,8 +212,9 @@ export function ClientForm({ lead, newStage }: { lead?: Client; newStage?: Clien
                   {...input('declaredEmployeeCount', true)}
                 />
               </Field>
-            )}
-          </FormSection>
+            </FormSection>
+          )}
+
           {stage === 'client' && contactSection}
         </Card>
 
@@ -151,8 +225,24 @@ export function ClientForm({ lead, newStage }: { lead?: Client; newStage?: Clien
         )}
         <div className="flex flex-wrap gap-3">
           <Button type="submit" className="h-11" data-testid="client-submit" disabled={busy}>
-            {isSaving ? 'Se salvează…' : lead ? 'Salvează modificările' : words.save}
+            {isSaving && savingAction !== 'another'
+              ? 'Se salvează…'
+              : lead
+                ? 'Salvează modificările'
+                : words.save}
           </Button>
+          {!lead && stage === 'client' && (
+            <Button
+              type="button"
+              variant="bordered"
+              className="h-11"
+              data-testid="client-submit-another"
+              disabled={busy}
+              onClick={onSubmitAndAddAnother}
+            >
+              {savingAction === 'another' ? 'Se salvează…' : 'Salvează și adaugă alt client'}
+            </Button>
+          )}
           <Button asChild type="button" variant="ghost" className="h-11">
             {lead ? (
               <Link

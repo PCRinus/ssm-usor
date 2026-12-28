@@ -154,6 +154,34 @@ export async function insertClient(c: Context<ApiEnv>, body: CreateClientRequest
   // Validation guarantees a well-formed CUI; the prefix marks VAT registration.
   const { cui, vatPrefix } = normalizeCui(body.cui)!;
   const db = createDataClient(c);
+  if (body.stage === 'client' && body.registeredOfficeHasActivity === true) {
+    // ADR 041 forbids an inactive registered office without another active workplace, so only an
+    // explicit "yes" creates the client and its active office workplace atomically.
+    const { data, error } = await db
+      .rpc('create_client_with_registered_office', {
+        p_legal_name: body.legalName,
+        p_cui: cui,
+        p_vat_payer: body.vatPayer || vatPrefix,
+        p_caen_code: body.caenCode ?? undefined,
+        p_trade_register_number: body.tradeRegisterNumber ?? undefined,
+        p_county_code: body.countyCode ?? undefined,
+        p_locality: body.locality ?? undefined,
+        p_address_line: body.addressLine ?? undefined,
+        p_legal_representative_name: body.legalRepresentativeName ?? undefined,
+        p_legal_representative_role: body.legalRepresentativeRole ?? undefined,
+        p_declared_employee_count: body.declaredEmployeeCount ?? undefined,
+        p_contact_name: body.contactName ?? undefined,
+        p_contact_email: body.contactEmail ?? undefined,
+        p_contact_phone: body.contactPhone ?? undefined,
+      })
+      .single();
+    if (error) {
+      throw error.code === '23505'
+        ? await cuiConflict(db, cui)
+        : fromDatabaseError(error, 'create client');
+    }
+    return toClient({ ...data, county_code: body.countyCode ?? null, current_employee_count: 0 });
+  }
   const { data, error } = await db
     .from('clients')
     .insert({
@@ -167,6 +195,7 @@ export async function insertClient(c: Context<ApiEnv>, body: CreateClientRequest
       locality: body.locality ?? null,
       address_line: body.addressLine ?? null,
       legal_representative_name: body.legalRepresentativeName ?? null,
+      legal_representative_role: body.legalRepresentativeRole ?? null,
       declared_employee_count: body.declaredEmployeeCount ?? null,
       contact_name: body.contactName ?? null,
       contact_email: body.contactEmail ?? null,

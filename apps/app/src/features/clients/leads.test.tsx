@@ -460,6 +460,10 @@ describe('leads', () => {
     await user.type(screen.getByTestId('client-cui'), '41760933');
     await user.type(screen.getByTestId('client-legal-name'), 'Velocita Urbana SRL');
     await user.type(screen.getByTestId('client-contact-name'), 'Andrei Pop');
+    await user.type(screen.getByTestId('client-representative'), 'Elena Marin');
+    expect((screen.getByTestId('client-representative-role') as HTMLInputElement).value).toBe(
+      'Administrator'
+    );
     await user.type(screen.getByTestId('client-employees'), '25');
     await user.type(screen.getByTestId('client-contact-email'), 'andrei');
     await user.click(screen.getByTestId('client-submit'));
@@ -474,6 +478,8 @@ describe('leads', () => {
     expect(JSON.parse(String(requestsTo('/clients', 'POST')[0]![1]?.body))).toMatchObject({
       stage: 'lead',
       cui: '41760933',
+      legalRepresentativeName: 'Elena Marin',
+      legalRepresentativeRole: 'Administrator',
       contactName: 'Andrei Pop',
       contactEmail: 'andrei@velocita.example',
       contactPhone: null,

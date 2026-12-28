@@ -653,13 +653,18 @@ their tab bars read.
   read-only under a banner, with "Reactivează…" for an owner and "Șterge definitiv…" when the
   client says `canDelete`.
 - `/clienti/nou`: the creation form, laid out as full-width sections with their purpose on
-  the left and fields on the right. Entering a CUI and pressing **Caută la ANAF** calls `GET /companies/lookup` and prefills the
+  the left and fields on the right: Identificare, Înregistrare, Sediu social (with an
+  unchecked-by-default **La sediul social se desfășoară activitate** checkbox that creates
+  the active registered-office workplace atomically on save), Reprezentant legal (name and
+  role, auto-prefilling „Administrator” while the role is untouched), and Persoană de contact.
+  Entering a CUI and pressing **Caută la ANAF** calls `GET /companies/lookup` and prefills the
   name, VAT status, CAEN code, trade register number, and registered office; a missing record
   or an ANAF outage leaves manual entry available. The CAEN field is a searchable combobox
   over the full CAEN Rev. 3 class list from `packages/contracts` (code prefix or words from
   the activity name, diacritics optional); a four-digit code outside the list can still be
-  used. Saving posts to `POST /clients`, invalidates the list, and returns to `/clienti`.
-  The list has no search yet. The company name opens the client.
+  used. **Salvează și deschide clientul** posts to `POST /clients`, stores the client in cache,
+  invalidates the list, and replaces into `/clienti/:id`; **Salvează și adaugă alt client**
+  saves, resets the form and lookup status, and focuses CUI for batch entry.
 - Lists share `src/components/data-table/`: a headless TanStack Table (v9) wrapper for
   server-side tables. Columns come from `createDataTableColumns()`, sortable ones use the API
   sort key as their id, and column `meta` carries class names for header, cell, and skeleton.
@@ -789,13 +794,18 @@ their tab bars read.
   `?trainingState=` with a replaced history entry and back to page one, and are hidden on the
   former employees.
 - `/clienti/:id/angajati/nou`: the creation form, rendered without the client summary and
-  tabs (`staticData.fullPage`); a disabled first field names the client. Sections: employer, identity
-  (name, optional CNP and internal number), employment (job title, hire date), contact, and
-  the training-sheet fields (birth date, birth place, address, blood group, Rh, notes). A valid
-  CNP prefills the birth date on blur, and a contradicting birth date is rejected before the
-  request, mirroring the API rule. Saving posts to `POST /clients/{clientId}/employees`,
-  invalidates every filtered variant of the list, and returns to it; a duplicate CNP or
-  number is shown on its field and an archived client on the form.
+  tabs (`staticData.fullPage`); the header names the client (`ClientFact`). Sections:
+  Identificare (name, optional CNP and internal number), Angajare (job position, contract
+  title, workplace, contract number, hire date), Pentru fișa individuală SSM (commute route,
+  means of transport, duration), Contact, and Alte date pentru fișă (birth date, birth place,
+  addresses, blood group, Rh, qualification, education, authorizations, notes). A valid CNP
+  prefills the birth date on blur, and a contradicting birth date is rejected before the
+  request, mirroring the API rule. **Salvează și deschide lucrătorul** posts to
+  `POST /clients/{clientId}/employees`, refreshes the workforce queries, and replaces into
+  `/clienti/:id/angajati/:employeeId`; **Salvează și adaugă alt lucrător** saves, resets the
+  form (keeping the single active workplace and resetting the phone country picker), and
+  focuses the last name. A duplicate CNP or number is shown on its field and an archived
+  client on the form.
 
 - `/clienti/:clientId/posturi`: the "Posturi de lucru" section of a client, second after
   "Angajați", in `src/features/job-positions/` ([ADR 006](architecture/adr-006-job-positions.md)). The
@@ -859,15 +869,14 @@ their tab bars read.
   contractului individual de muncă" after "Funcția din contract", so that the number and the
   hire date sit side by side as the signing agreement prints them; the employee page shows it as
   "Nr. contract" after the contract title, a dash when unknown.
-- Employees and what the training sheets print (ADR 021): the employee form's group "Fișa de
-  instruire", all optional, starts with "Punct de lucru", a picker of the client's active
-  workplaces from `GET …/workplaces` (`src/features/employees/employee-workplace-combobox.tsx`),
-  chosen already on a new employee when the client has exactly one; after the birth date and
-  place, the home address and the blood group come "Calificarea", "Studiile", "Autorizații",
-  "Traseul de deplasare" and "Durata deplasării (minute)", then the notes. Editing sends the
-  workplace only when it was changed, so a workplace archived since stays on the person and is
-  listed as "Arhivat". The employee page shows the same facts in the same order, in its section
-  "Fișa de instruire".
+- Employees and what the training sheets print (ADR 021): "Punct de lucru" sits in the
+  "Angajare" section as a picker of the client's active workplaces from `GET …/workplaces`
+  (`src/features/employees/employee-workplace-combobox.tsx`), preselected on a new employee
+  when the client has exactly one; "Pentru fișa individuală SSM" holds "Traseul de deplasare",
+  "Mijloace de transport" and "Durata deplasării (minute)"; and "Alte date pentru fișă" holds
+  the remaining optional sheet fields (birth date and place, addresses, blood group, Rh,
+  qualification, education, authorizations and notes). Editing sends the workplace only when
+  it was changed, so a workplace archived since stays on the person and is listed as "Arhivat".
 - `TrainingSheetDownload` (`src/features/training-sheets/training-sheet-download.tsx`, ADR 021)
   takes the client, the employee and a domain and renders the button "Descarcă fișa SSM" or
   "Descarcă fișa PSI": it reads both sheets' readiness from
@@ -888,15 +897,19 @@ their tab bars read.
   there is no converter, and a 409 reloads the readiness. Each training view of the employee page holds the
   pair in its `training-tab-actions` container, beside "Înregistrează o instruire".
 - `TrainingSheetReadiness` (`src/features/training-sheets/training-sheet-readiness.tsx`) is the
-  row under that header: nothing while the sheet can be drawn up, otherwise a warning "Fișa SSM
-  nu se poate întocmi încă: 1 dată de completat." with "Vezi ce lipsește", a dialog with the
-  house missing-data list (`trainingSheetMissingGroups` in `missing-rows.ts`): "Traseul de
-  deplasare" and "Punctul de lucru" under "Datele angajatului", each leading to the employee's
-  edit form with `?focus=commute-route` or `?focus=workplace`, where the form focuses and points
-  at the field (the workplace picker once its list has loaded). Following a row starts the way
-  back with `to: 'training-sheet'`, the employee and the domain; the save's toast on the edit
-  form then offers "Înapoi la fișă", which opens that training tab. Saving the employee also
-  reloads the sheets' readiness.
+  row under that header: nothing while the sheet can be drawn up. When exactly one item is
+  missing, it names the item inline ("Fișa SSM nu se poate întocmi încă: lipsește traseul de
+  deplasare.") with a direct link button ("Completează traseul" or "Alege punctul de lucru")
+  straight to the employee's edit form (`?focus=commute-route` or `?focus=workplace`), skipping
+  the modal; when more than one item is missing, it shows the count with "Vezi ce lipsește"
+  opening the missing-data dialog (`trainingSheetMissingGroups` in `missing-rows.ts`). On an
+  archived client (`readOnly`), the warning stays without edit links or buttons. Following a
+  direct button or dialog row starts the way back with `to: 'training-sheet'`, the employee and
+  the domain; the save's toast on the edit form then offers "Înapoi la fișă", which opens that
+  training tab. Saving the employee also reloads the sheets' readiness. On the training tab,
+  "Înregistrează o instruire" stays in `training-tab-actions` as the single dark primary button
+  even when the worker has zero trainings recorded, while the empty state carries a secondary
+  button.
 - `/clienti/:clientId/instruire`: the "Instruire și responsabili" section of a client, what its
   generated documentation prints beyond the registration data (ADR 005), with the
   responsible persons below. The first card holds the periodic training schedule: duration, interval for administrative staff and for workers, first month, and the

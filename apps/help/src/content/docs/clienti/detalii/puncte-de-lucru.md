@@ -37,6 +37,7 @@ sources:
   - packages/contracts/src/documents.ts
   - apps/api/src/modules/documents/fire-safety.ts
   - apps/api/src/modules/documents/site-sheet.ts
+  - apps/app/src/features/clients/client-form.tsx
   - apps/app/src/features/clients/workplaces-card.tsx
   - apps/app/src/features/clients/workplace-columns.tsx
   - apps/app/src/features/clients/workplace-cells.tsx
@@ -66,7 +67,7 @@ La sediul social, aplicația compară adresa cu cea din datele firmei. Dacă dif
 
 ## La sediul social se desfășoară activitate
 
-Opțiunea apare doar la sediul social și este bifată inițial. Debifeaz-o când sediul este doar o adresă fără activitate, de exemplu un domiciliu sau un sediu găzduit.
+La adăugarea unui client, bifează opțiunea dacă se lucrează la sediu, ca să se adauge automat ca punct de lucru. La punctul de lucru marcat ca sediu social, opțiunea este bifată inițial. Debifeaz-o când sediul este doar o adresă fără activitate, de exemplu un domiciliu sau un sediu găzduit.
 
 Când este debifată:
 

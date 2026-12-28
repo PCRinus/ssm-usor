@@ -314,14 +314,20 @@ Client routes are scoped to the caller's organization. `src/lib/membership.ts` c
 helper `current_membership()` and answers `403 forbidden` when the user has no membership, and
 `401 unauthorized` when the token's session has ended.
 `POST /clients` validates the body with the Zod schema from `packages/contracts` (CUI checksum,
-county list, CAEN format), stores the CUI as digits, and treats an `RO` prefix as VAT
-registration. `GET /companies/lookup` proxies ANAF's public VAT registry (no CORS, roughly one
+county list, CAEN format, optional `legalRepresentativeRole` and `registeredOfficeHasActivity`),
+stores the CUI as digits, and treats an `RO` prefix as VAT registration. When `stage` is
+`'client'` and `registeredOfficeHasActivity` is `true`, it calls the `security invoker` database
+function `create_client_with_registered_office` so the client and its active `'Sediu social'`
+workplace (`fixed_space`, copying the registered address) are created in one transaction.
+`GET /companies/lookup` proxies ANAF's public VAT registry (no CORS, roughly one
 request per second) and maps the record onto the client form fields; the form must work without
 it. Onboarding looks up the new organization's own CUI, so the route also serves an account with
 a confirmed email and no membership, the same accounts `POST /organization` accepts
 (`requireConfirmedEmailOrMembership`). It neither throttles nor caches: anyone can sign up and
-create an organization, so it was as open before. `PUT /clients/{clientId}` takes the same body without `legalRepresentativeName`, which the
-document details own, and answers `409` for a CUI another client has and for an archived client.
+create an organization, so it was as open before. `PUT /clients/{clientId}` takes the same body
+without `legalRepresentativeName`, `legalRepresentativeRole`, `registeredOfficeHasActivity` or
+`stage` (the document details own the representative, workplaces own activity, and promotion owns
+the stage), and answers `409` for a CUI another client has and for an archived client.
 A `409` of these routes carries a `reason`: `cui_taken`, `cui_taken_by_archived` (the holder is
 archived, so the caller cannot see it in the list they came from), `cui_taken_by_lead` (the
 holder is a lead, which is also the answer when the caller cannot see the holder at all, as a

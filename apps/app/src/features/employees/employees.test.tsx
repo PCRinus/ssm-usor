@@ -719,9 +719,7 @@ describe('client employees list', () => {
     expect(within(fact).getByRole('link', { name: 'OMV PETROM SA' })).toBeTruthy();
     const back = screen.getByRole('link', { name: 'Înapoi' });
     expect(back.getAttribute('href')).toBe(employeesPage);
-    const clientField = screen.getByTestId('employee-client') as HTMLInputElement;
-    expect(clientField.value).toBe('OMV PETROM SA');
-    expect(clientField.disabled).toBe(true);
+    expect(screen.queryByTestId('employee-client')).toBeNull();
   });
 
   it('explains a list failure and can retry', async () => {
@@ -834,7 +832,7 @@ describe('employee creation', () => {
     expect(requestsTo(employeesPath, 'POST')).toHaveLength(0);
   });
 
-  it('sends the normalized request and returns to the list', async () => {
+  it('sends the normalized request and opens the created employee', async () => {
     mockApi({ list: () => Response.json(page([sampleEmployee])) });
     const runtime = mountApp(authFixture(makeSession()).client, `${employeesPage}/nou`);
     const user = userEvent.setup();
@@ -850,10 +848,9 @@ describe('employee creation', () => {
     await user.selectOptions(screen.getByTestId('employee-blood-group'), 'A(II)');
     await user.selectOptions(screen.getByTestId('employee-rh-factor'), '+');
     await user.click(screen.getByTestId('employee-submit'));
-    await screen.findByTestId('employees-page');
-    expect(runtime.router.state.location.pathname).toBe(employeesPage);
+    await screen.findByTestId('employee-page');
+    expect(runtime.router.state.location.pathname).toBe(`${employeesPage}/${sampleEmployee.id}`);
     expect(await screen.findByText(fullText('Popescu Ion a fost adăugat.'))).toBeTruthy();
-    await screen.findByTestId('employees-row');
     const [, init] = requestsTo(employeesPath, 'POST')[0]!;
     expect(new Headers(init?.headers).get('Authorization')).toBe('Bearer test-access-token');
     expect(JSON.parse(String(init?.body))).toEqual({
@@ -896,7 +893,7 @@ describe('employee creation', () => {
     await pickPosition(user, 'sud', /Sudor/);
     setDate(screen.getByTestId('employee-hired-at'), '2020-03-01');
     await user.click(screen.getByTestId('employee-submit'));
-    await screen.findByTestId('employees-page');
+    await screen.findByTestId('employee-page');
     expect(JSON.parse(String(requestsTo(employeesPath, 'POST')[0]![1]?.body))).toMatchObject({
       cnp: null,
       employeeNumber: null,
@@ -905,6 +902,86 @@ describe('employee creation', () => {
       bloodGroup: null,
       contractNumber: null,
       residenceAddress: null,
+    });
+  });
+
+  it('saves and stays on the form for the next worker, preserving the single workplace', async () => {
+    mockApi({ workplaces: () => Response.json({ items: [registeredOffice] }) });
+    const runtime = mountApp(authFixture(makeSession()).client, `${employeesPage}/nou`);
+    const user = userEvent.setup();
+    await screen.findByTestId('new-employee-page');
+    await waitFor(() =>
+      expect(screen.getByTestId('employee-workplace').textContent).toContain('Sediu Str. Lungă 5')
+    );
+    await user.type(screen.getByTestId('employee-last-name'), 'Popescu');
+    await user.type(screen.getByTestId('employee-first-name'), 'Ion');
+    await pickPosition(user, 'sud', /Sudor/);
+    setDate(screen.getByTestId('employee-hired-at'), '2020-03-01');
+    await user.click(screen.getByTestId('employee-submit-another'));
+    expect(await screen.findByText(fullText('Popescu Ion a fost adăugat.'))).toBeTruthy();
+    expect(runtime.router.state.location.pathname).toBe(`${employeesPage}/nou`);
+    expect((screen.getByTestId('employee-last-name') as HTMLInputElement).value).toBe('');
+    expect(screen.getByTestId('employee-workplace').textContent).toContain('Sediu Str. Lungă 5');
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByTestId('employee-last-name'))
+    );
+
+    await user.type(screen.getByTestId('employee-cnp'), '1');
+    expect(screen.getByTestId('employee-cnp').getAttribute('aria-invalid')).toBe('false');
+    expect(screen.queryByTestId('cnp-error')).toBeNull();
+  });
+
+  it('returns to the filtered workers list when pressing Back after saving a new worker', async () => {
+    mockApi({ list: () => Response.json(page([sampleEmployee])) });
+    const runtime = mountApp(authFixture(makeSession()).client, `${employeesPage}?q=pop`);
+    const user = userEvent.setup();
+    await screen.findByTestId('employees-row');
+    await user.click(screen.getByTestId('employees-add'));
+    await screen.findByTestId('new-employee-page');
+    await user.type(screen.getByTestId('employee-last-name'), 'Popescu');
+    await user.type(screen.getByTestId('employee-first-name'), 'Ion');
+    await pickPosition(user, 'sud', /Sudor/);
+    setDate(screen.getByTestId('employee-hired-at'), '2020-03-01');
+    await user.click(screen.getByTestId('employee-submit'));
+    await screen.findByTestId('employee-page');
+    expect(runtime.router.state.location.pathname).toBe(`${employeesPage}/${sampleEmployee.id}`);
+
+    await user.click(screen.getByTestId('page-back'));
+    await screen.findByTestId('employees-page');
+    expect(runtime.router.state.location.pathname).toBe(employeesPage);
+    expect(runtime.router.state.location.search).toEqual({ q: 'pop' });
+  });
+
+  it('resets the phone country back to Romania when adding consecutive workers', async () => {
+    mockApi({ workplaces: () => Response.json({ items: [registeredOffice] }) });
+    mountApp(authFixture(makeSession()).client, `${employeesPage}/nou`);
+    const user = userEvent.setup();
+    await screen.findByTestId('new-employee-page');
+
+    await user.type(screen.getByTestId('employee-last-name'), 'Dupont');
+    await user.type(screen.getByTestId('employee-first-name'), 'Jean');
+    await pickPosition(user, 'sud', /Sudor/);
+    setDate(screen.getByTestId('employee-hired-at'), '2020-03-01');
+    await user.selectOptions(screen.getByTestId('employee-phone-country'), 'FR');
+    await user.type(screen.getByTestId('employee-phone'), '0612345678');
+    await user.click(screen.getByTestId('employee-submit-another'));
+    await waitFor(() => expect(requestsTo(employeesPath, 'POST')).toHaveLength(1));
+    expect(JSON.parse(String(requestsTo(employeesPath, 'POST')[0]![1]?.body))).toMatchObject({
+      phone: '+33612345678',
+    });
+
+    await waitFor(() =>
+      expect((screen.getByTestId('employee-phone-country') as HTMLSelectElement).value).toBe('RO')
+    );
+    await user.type(screen.getByTestId('employee-last-name'), 'Ionescu');
+    await user.type(screen.getByTestId('employee-first-name'), 'Ana');
+    await pickPosition(user, 'sud', /Sudor/);
+    setDate(screen.getByTestId('employee-hired-at'), '2020-03-01');
+    await user.type(screen.getByTestId('employee-phone'), '0721234567');
+    await user.click(screen.getByTestId('employee-submit'));
+    await screen.findByTestId('employee-page');
+    expect(JSON.parse(String(requestsTo(employeesPath, 'POST')[1]![1]?.body))).toMatchObject({
+      phone: '+40721234567',
     });
   });
 
@@ -1075,7 +1152,7 @@ describe('the employment contract number', () => {
     await user.type(screen.getByTestId('employee-contract-number'), ' 118/2020 ');
     setDate(screen.getByTestId('employee-hired-at'), '2020-03-01');
     await user.click(screen.getByTestId('employee-submit'));
-    await screen.findByTestId('employees-page');
+    await screen.findByTestId('employee-page');
     expect(JSON.parse(String(requestsTo(employeesPath, 'POST')[0]![1]?.body))).toMatchObject({
       contractNumber: '118/2020',
     });
@@ -1176,7 +1253,7 @@ describe('training sheet fields on employees (ADR 021)', () => {
     );
     await user.type(screen.getByTestId('employee-commute-minutes'), '35');
     await user.click(screen.getByTestId('employee-submit'));
-    await screen.findByTestId('employees-page');
+    await screen.findByTestId('employee-page');
     expect(JSON.parse(String(requestsTo(employeesPath, 'POST')[0]![1]?.body))).toMatchObject({
       commuteMeans: ['on_foot', 'public_transport'],
       commuteMeansOther: null,
@@ -1215,7 +1292,7 @@ describe('training sheet fields on employees (ADR 021)', () => {
       'Transport public, Bacul de pe Mureș'
     );
     await user.click(screen.getByTestId('employee-submit'));
-    await screen.findByTestId('employees-page');
+    await screen.findByTestId('employee-page');
     expect(JSON.parse(String(requestsTo(employeesPath, 'POST')[0]![1]?.body))).toMatchObject({
       commuteMeans: ['public_transport'],
       commuteMeansOther: 'Bacul de pe Mureș',
@@ -1265,10 +1342,28 @@ describe('training sheet fields on employees (ADR 021)', () => {
     ]);
     await user.click(options[1]!);
     await user.click(screen.getByTestId('employee-submit'));
-    await screen.findByTestId('employees-page');
+    await screen.findByTestId('employee-page');
     expect(JSON.parse(String(requestsTo(employeesPath, 'POST')[0]![1]?.body))).toMatchObject({
       workplaceId: workshop.id,
     });
+  });
+
+  it('does not repeat "Sediu social" as description when the registered office is named "Sediu social"', async () => {
+    const namedOffice = {
+      ...registeredOffice,
+      name: 'Sediu social',
+      locality: 'Cluj-Napoca',
+    };
+    mockApi({ workplaces: () => Response.json({ items: [namedOffice, workshop] }) });
+    mountApp(authFixture(makeSession()).client, `${employeesPage}/nou`);
+    const user = userEvent.setup();
+    await screen.findByTestId('new-employee-page');
+    await waitFor(() =>
+      expect(screen.getByTestId<HTMLButtonElement>('employee-workplace').disabled).toBe(false)
+    );
+    await user.click(screen.getByTestId('employee-workplace'));
+    const options = within(await screen.findByRole('listbox')).getAllByRole('option');
+    expect(options[0]!.textContent).toBe('Sediu socialCluj-Napoca');
   });
 
   it('offers no registered office where no activity takes place, and preselects the one workplace left', async () => {
@@ -1334,7 +1429,7 @@ describe('training sheet fields on employees (ADR 021)', () => {
     expect(requestsTo(employeesPath, 'POST')).toHaveLength(0);
 
     await user.click(screen.getByTestId('employee-submit'));
-    await screen.findByTestId('employees-page');
+    await screen.findByTestId('employee-page');
     const [, created] = requestsTo(`/clients/${clientId}/workplaces`, 'POST')[0]!;
     expect(JSON.parse(String(created?.body))).toMatchObject({ name: 'Depozit Florești' });
     expect(JSON.parse(String(requestsTo(employeesPath, 'POST')[0]![1]?.body))).toMatchObject({
@@ -1351,7 +1446,7 @@ describe('training sheet fields on employees (ADR 021)', () => {
     await fillRequired(user);
     await user.type(screen.getByTestId('employee-commute-minutes'), '0');
     await user.click(screen.getByTestId('employee-submit'));
-    await screen.findByTestId('employees-page');
+    await screen.findByTestId('employee-page');
     expect(JSON.parse(String(requestsTo(employeesPath, 'POST')[0]![1]?.body))).toMatchObject({
       commuteMinutes: 0,
     });
@@ -1951,7 +2046,7 @@ describe('job positions on employees (ADR 006)', () => {
     expect(requestsTo(employeesPath, 'POST')).toHaveLength(0);
 
     await user.click(screen.getByTestId('employee-submit'));
-    await screen.findByTestId('employees-page');
+    await screen.findByTestId('employee-page');
     const [, position] = requestsTo(positionsPath, 'POST')[0]!;
     expect(JSON.parse(String(position?.body))).toMatchObject({
       name: 'Electrician',
@@ -1976,7 +2071,7 @@ describe('job positions on employees (ADR 006)', () => {
       'Lăcătuș mecanic'
     );
     await user.click(screen.getByTestId('employee-submit'));
-    await screen.findByTestId('employees-page');
+    await screen.findByTestId('employee-page');
     const [, employee] = requestsTo(employeesPath, 'POST')[0]!;
     expect(JSON.parse(String(employee?.body))).toMatchObject({
       jobPositionId: sampleEmployee.jobPosition.id,

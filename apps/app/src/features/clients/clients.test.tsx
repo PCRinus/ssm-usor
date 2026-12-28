@@ -1199,11 +1199,12 @@ describe('client creation', () => {
     expect(requestsTo('/companies/lookup')).toHaveLength(0);
   });
 
-  it('prefills from ANAF, sends the normalized request, and returns to the list', async () => {
+  it('prefills from ANAF, auto-fills the representative role, sends the normalized request, and opens the client', async () => {
     mockApi({ list: () => Response.json(page([sampleClient])) });
     const runtime = mountApp(authFixture(makeSession()).client, '/clienti/nou');
     const user = userEvent.setup();
     await screen.findByTestId('new-client-page');
+    expect(screen.getByTestId('client-lookup').getAttribute('data-variant')).toBe('secondary');
     await user.type(screen.getByTestId('client-cui'), 'RO 1590082');
     await user.click(screen.getByTestId('client-lookup'));
     const status = await screen.findByTestId('client-lookup-status');
@@ -1221,12 +1222,15 @@ describe('client creation', () => {
     expect((screen.getByTestId('client-locality') as HTMLInputElement).value).toBe(
       'Sector 1 Mun. București'
     );
+    await user.click(screen.getByTestId('client-office-activity'));
     await user.type(screen.getByTestId('client-representative'), 'Ion Popescu');
+    expect((screen.getByTestId('client-representative-role') as HTMLInputElement).value).toBe(
+      'Administrator'
+    );
     await user.type(screen.getByTestId('client-contact-name'), 'Ana Contact');
     await user.click(screen.getByTestId('client-submit'));
-    await screen.findByTestId('clients-page');
-    expect(runtime.router.state.location.pathname).toBe('/clienti');
-    await screen.findByTestId('clients-row');
+    await screen.findByTestId('client-page');
+    expect(runtime.router.state.location.pathname).toBe(`/clienti/${sampleClient.id}`);
     const [, init] = requestsTo('/clients', 'POST')[0]!;
     expect(new Headers(init?.headers).get('Authorization')).toBe('Bearer test-access-token');
     expect(JSON.parse(String(init?.body))).toEqual({
@@ -1239,12 +1243,80 @@ describe('client creation', () => {
       locality: 'Sector 1 Mun. București',
       addressLine: 'Str. Coralilor, nr. 22',
       legalRepresentativeName: 'Ion Popescu',
+      legalRepresentativeRole: 'Administrator',
+      registeredOfficeHasActivity: true,
       contactName: 'Ana Contact',
       contactEmail: null,
       contactPhone: null,
       stage: 'client',
     });
     expect(await screen.findByText('OMV PETROM SA a fost adăugat.')).toBeTruthy();
+  });
+
+  it('clears the auto-filled representative role if the name is cleared before touching the role', async () => {
+    mockApi();
+    mountApp(authFixture(makeSession()).client, '/clienti/nou');
+    const user = userEvent.setup();
+    await screen.findByTestId('new-client-page');
+    const name = screen.getByTestId('client-representative') as HTMLInputElement;
+    const role = screen.getByTestId('client-representative-role') as HTMLInputElement;
+    await user.type(name, 'Ion Popescu');
+    expect(role.value).toBe('Administrator');
+    await user.clear(name);
+    expect(role.value).toBe('');
+  });
+
+  it('keeps manual representative role edits and resets ANAF status, checkbox, and form on save-and-add-another', async () => {
+    mockApi();
+    const runtime = mountApp(authFixture(makeSession()).client, '/clienti/nou');
+    const user = userEvent.setup();
+    await screen.findByTestId('new-client-page');
+    await user.type(screen.getByTestId('client-cui'), '1590082');
+    await user.click(screen.getByTestId('client-lookup'));
+    await screen.findByTestId('client-lookup-status');
+    await user.click(screen.getByTestId('client-office-activity'));
+    await user.type(screen.getByTestId('client-representative-role'), 'Director general');
+    await user.type(screen.getByTestId('client-representative'), 'Maria Ionescu');
+    expect((screen.getByTestId('client-representative-role') as HTMLInputElement).value).toBe(
+      'Director general'
+    );
+    await user.click(screen.getByTestId('client-submit-another'));
+    expect(await screen.findByText('OMV PETROM SA a fost adăugat.')).toBeTruthy();
+    expect(runtime.router.state.location.pathname).toBe('/clienti/nou');
+    expect(JSON.parse(String(requestsTo('/clients', 'POST')[0]![1]?.body))).toMatchObject({
+      legalRepresentativeName: 'Maria Ionescu',
+      legalRepresentativeRole: 'Director general',
+      registeredOfficeHasActivity: true,
+    });
+    expect((screen.getByTestId('client-cui') as HTMLInputElement).value).toBe('');
+    expect((screen.getByTestId('client-legal-name') as HTMLInputElement).value).toBe('');
+    expect((screen.getByTestId('client-representative-role') as HTMLInputElement).value).toBe('');
+    expect(screen.getByTestId('client-office-activity').getAttribute('aria-checked')).toBe('false');
+    expect(screen.queryByTestId('client-lookup-status')).toBeNull();
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId('client-cui')));
+
+    await user.type(screen.getByTestId('client-cui'), '1');
+    expect(screen.getByTestId('client-cui').getAttribute('aria-invalid')).toBe('false');
+    expect(screen.queryByTestId('cui-error')).toBeNull();
+  });
+
+  it('returns to the filtered clients list when pressing Back after saving a new client', async () => {
+    mockApi({ list: () => Response.json(page([listed()])) });
+    const runtime = mountApp(authFixture(makeSession()).client, '/clienti?q=omv');
+    const user = userEvent.setup();
+    await screen.findByTestId('clients-row');
+    await user.click(screen.getByTestId('clients-add'));
+    await screen.findByTestId('new-client-page');
+    await user.type(screen.getByTestId('client-cui'), '1590082');
+    await user.type(screen.getByTestId('client-legal-name'), 'OMV PETROM SA');
+    await user.click(screen.getByTestId('client-submit'));
+    await screen.findByTestId('client-page');
+    expect(runtime.router.state.location.pathname).toBe(`/clienti/${sampleClient.id}`);
+
+    await user.click(screen.getByTestId('page-back'));
+    await screen.findByTestId('clients-page');
+    expect(runtime.router.state.location.pathname).toBe('/clienti');
+    expect(runtime.router.state.location.search).toEqual({ q: 'omv' });
   });
 
   it('warns when ANAF reports an inactive company, with a link to why it matters', async () => {
@@ -1290,7 +1362,7 @@ describe('client creation', () => {
     expect(screen.getByTestId('client-caen').textContent).toContain('6210');
     expect(screen.getByTestId('client-caen').textContent).toContain('soft-ului la comandă');
     await user.click(screen.getByTestId('client-submit'));
-    await screen.findByTestId('clients-page');
+    await screen.findByTestId('client-page');
     expect(JSON.parse(String(requestsTo('/clients', 'POST')[0]![1]?.body))).toMatchObject({
       legalName: 'Firma Mea SRL',
       cui: '1590082',

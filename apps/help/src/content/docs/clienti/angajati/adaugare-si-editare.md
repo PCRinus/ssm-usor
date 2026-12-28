@@ -112,6 +112,12 @@ Scrie funcția din contractul individual de muncă. Aplicația propune numele po
 
 În documentele despre lucrător, cum este actul adițional, apare funcția din contract. În cele despre muncă, cum este evaluarea riscurilor, apare postul.
 
+### Punctul de lucru
+
+Alege adresa la care lucrează lucrătorul. Pe fișe, la „Locul de muncă”, se tipăresc punctul de lucru și zona de lucru a postului, de exemplu „Str. Fabricii 3 – Atelier”.
+
+Fișa obiectivului (7.1) din setul SU arată numărul de lucrători din fiecare clădire doar dacă toți lucrătorii actuali au ca punct de lucru o clădire. Dacă un lucrător nu are punct de lucru sau lucrează pe un șantier ori la un sediu fără activitate, în fișă apare doar totalul. Scrie atunci tu numărul pentru fiecare clădire.
+
 ### Numărul contractului
 
 Scrie numărul contractului individual de muncă. Se tipărește pe actul adițional privind semnarea electronică, lângă data angajării.
@@ -122,38 +128,7 @@ Scrie data din contract. [Termenul următoarei instruiri](/clienti/angajati/inst
 
 La un fost lucrător, data angajării nu poate fi după data încetării. Dacă data încetării este greșită, corecteaz-o întâi (vezi [Anularea trecerii la foști](/clienti/angajati/plecare/#anularea-trecerii-la-foști)).
 
-## Datele de contact
-
-Lucrătorul primește pe email sau pe telefon invitația în portal și codurile de semnare. Fără email și fără telefon, nu-l poți invita și nici nu-i poți descărca actul adițional.
-
-SMS-urile pleacă doar la numere din România (+40), iar în perioada de probă nu pleacă deloc (vezi [SMS](/organizatie/credite-si-sms/#codurile-de-semnare-prin-sms)). În aceste cazuri, scrie adresa de email.
-
-## Datele pentru fișa de instruire
-
-Poți salva lucrătorul și fără aceste câmpuri. Dacă lași un câmp gol, rubrica lui rămâne goală pe fișă. Două câmpuri sunt însă obligatorii pentru întocmirea fișei:
-
-- **Traseul de deplasare**, pentru fișa SSM;
-- **Punct de lucru**, pentru ambele fișe, când clientul are mai multe puncte de lucru active.
-
-Grupa sanguină și autorizațiile se tipăresc doar pe fișa SSM, iar studiile doar pe fișa SU. Calificarea, locul nașterii și domiciliul se tipăresc pe amândouă.
-
-### Punctul de lucru
-
-Alege adresa la care lucrează lucrătorul. Pe fișe, la „Locul de muncă”, se tipăresc punctul de lucru și zona de lucru a postului, de exemplu „Str. Fabricii 3 – Atelier”.
-
-Fișa obiectivului (7.1) din setul SU arată numărul de lucrători din fiecare clădire doar dacă toți lucrătorii actuali au ca punct de lucru o clădire. Dacă un lucrător nu are punct de lucru sau lucrează pe un șantier ori la un sediu fără activitate, în fișă apare doar totalul. Scrie atunci tu numărul pentru fiecare clădire.
-
-### Data nașterii
-
-Data nașterii trebuie să fie înaintea datei angajării și să corespundă cu CNP-ul. Dacă nu se potrivesc, una dintre ele este greșită: verifică actul de identitate.
-
-CNP-urile care încep cu 7, 8 sau 9, atribuite străinilor, nu arată secolul nașterii. Pentru ele, aplicația nu completează data nașterii și nici nu o compară cu CNP-ul.
-
-### Domiciliul și adresa unde locuiește
-
-Scrie la **Domiciliu** adresa completă din actul de identitate. Adresa se tipărește pe fișe.
-
-Scrie la **Adresa unde locuiește** doar când lucrătorul locuiește în altă parte, de exemplu cu chirie în orașul unde lucrează. Nu se tipărește pe fișe, pentru că modelul fișei SSM are doar rubrica „Domiciliul” (HG 1425/2006, anexa 11). Lucrătorul vede această adresă în portal, în **Contul meu**, la **Date personale**.
+## Pentru fișa individuală SSM
 
 ### Traseul de deplasare
 
@@ -174,6 +149,33 @@ De opțiunea **Transport asigurat de angajator** depinde cine cercetează un acc
 Scrie câte minute durează drumul într-un singur sens. Se tipărește pe fișa SSM, lângă traseu.
 
 Dacă lucrătorul nu face navetă, scrie 0. Pe fișa SSM nu apare atunci nicio durată, iar pe fișa pentru medicina muncii se bifează „nu” la navetă. Cât timp câmpul este gol, nu poți descărca această fișă: scrie durata aici sau în fereastra de descărcare.
+
+## Datele de contact
+
+Lucrătorul primește pe email sau pe telefon invitația în portal și codurile de semnare. Fără email și fără telefon, nu-l poți invita și nici nu-i poți descărca actul adițional.
+
+SMS-urile pleacă doar la numere din România (+40), iar în perioada de probă nu pleacă deloc (vezi [SMS](/organizatie/credite-si-sms/#codurile-de-semnare-prin-sms)). În aceste cazuri, scrie adresa de email.
+
+## Datele pentru fișa de instruire
+
+Poți salva lucrătorul și fără aceste câmpuri. Dacă lași un câmp gol, rubrica lui rămâne goală pe fișă. Două câmpuri sunt însă obligatorii pentru întocmirea fișei:
+
+- **Traseul de deplasare**, pentru fișa SSM;
+- **Punct de lucru**, pentru ambele fișe, când clientul are mai multe puncte de lucru active.
+
+Grupa sanguină și autorizațiile se tipăresc doar pe fișa SSM, iar studiile doar pe fișa SU. Calificarea, locul nașterii și domiciliul se tipăresc pe amândouă.
+
+### Data nașterii
+
+Data nașterii trebuie să fie înaintea datei angajării și să corespundă cu CNP-ul. Dacă nu se potrivesc, una dintre ele este greșită: verifică actul de identitate.
+
+CNP-urile care încep cu 7, 8 sau 9, atribuite străinilor, nu arată secolul nașterii. Pentru ele, aplicația nu completează data nașterii și nici nu o compară cu CNP-ul.
+
+### Domiciliul și adresa unde locuiește
+
+Scrie la **Domiciliu** adresa completă din actul de identitate. Adresa se tipărește pe fișe.
+
+Scrie la **Adresa unde locuiește** doar când lucrătorul locuiește în altă parte, de exemplu cu chirie în orașul unde lucrează. Nu se tipărește pe fișe, pentru că modelul fișei SSM are doar rubrica „Domiciliul” (HG 1425/2006, anexa 11). Lucrătorul vede această adresă în portal, în **Contul meu**, la **Date personale**.
 
 ### Observațiile
 

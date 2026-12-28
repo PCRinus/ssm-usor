@@ -48,7 +48,7 @@ test('a new organization’s owner follows the guide to the first client, closes
   await page.getByTestId('client-cui').fill('1590082');
   await page.getByTestId('client-legal-name').fill('Alfa Construct SRL');
   await page.getByTestId('client-submit').click();
-  await expect(page).toHaveURL(/\/clienti$/);
+  await expect(page).toHaveURL(/\/clienti\/[0-9a-f-]+$/);
 
   await expect(guide(page).getByTestId('setup-guide-count')).toHaveText('5 din 15');
   await expect(step(page, 'client')).toHaveAttribute('data-state', 'done');

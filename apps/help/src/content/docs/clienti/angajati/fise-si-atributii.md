@@ -43,7 +43,7 @@ Câmpurile opționale rămân goale pe fișă. Doar două lipsuri opresc întocm
 - **Traseul de deplasare**, pentru fișa SSM;
 - **Punctul de lucru**, pentru ambele fișe, când clientul are mai multe puncte de lucru active.
 
-Apasă **Vezi ce lipsește** ca să ajungi direct la câmpul de completat. Vezi [Datele pentru fișa de instruire](/clienti/angajati/adaugare-si-editare/#datele-pentru-fișa-de-instruire).
+Când lipsește un singur câmp, apasă **Completează traseul** sau **Alege punctul de lucru** ca să ajungi direct la el. Când lipsesc amândouă, apasă **Vezi ce lipsește**. Vezi [Datele pentru fișa de instruire](/clienti/angajati/adaugare-si-editare/#datele-pentru-fișa-de-instruire).
 
 ### Copia de citire și originalele
 

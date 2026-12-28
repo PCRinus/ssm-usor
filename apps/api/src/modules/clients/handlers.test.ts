@@ -86,6 +86,7 @@ function mockUpstream(
     Record<
       | 'membership'
       | 'clients'
+      | 'createWithOffice'
       | 'notes'
       | 'participants'
       | 'invitations'
@@ -102,6 +103,8 @@ function mockUpstream(
   mockSignedInUpstream({
     '/rest/v1/rpc/current_membership': (call) => handlers.membership?.(call) ?? [membership],
     '/rest/v1/clients': clients,
+    '/rest/v1/rpc/create_client_with_registered_office': (call) =>
+      handlers.createWithOffice?.(call) ?? Response.json(clientRow),
     '/rest/v1/client_list': clients,
     '/rest/v1/lead_list': clients,
     '/rest/v1/client_owner_notes': (call) => handlers.notes?.(call) ?? [],
@@ -721,6 +724,7 @@ describe('POST /clients', () => {
       locality: 'București',
       address_line: 'Str. Coralilor, nr. 22',
       legal_representative_name: null,
+      legal_representative_role: null,
       declared_employee_count: 120,
       contact_name: null,
       contact_email: null,
@@ -761,6 +765,68 @@ describe('POST /clients', () => {
     expect(callsTo('/rest/v1/clients')).toHaveLength(0);
   });
 
+  it('persists the legal representative role and creates the registered-office workplace atomically when activity is confirmed', async () => {
+    mockUpstream({
+      createWithOffice: () => Response.json(clientRow),
+    });
+    const response = await postClient({
+      ...validBody,
+      legalRepresentativeName: 'Ion Popescu',
+      legalRepresentativeRole: 'Administrator',
+      registeredOfficeHasActivity: true,
+    });
+    expect(response.status).toBe(201);
+    expect(clientResponseSchema.parse(await response.json()).client.currentEmployeeCount).toBe(0);
+    expect(callsTo('/rest/v1/clients')).toHaveLength(0);
+    const rpcCalls = callsTo('/rest/v1/rpc/create_client_with_registered_office');
+    expect(rpcCalls).toHaveLength(1);
+    expect(rpcCalls[0]!.init?.method).toBe('POST');
+    expect(rpcCalls[0]!.body).toEqual({
+      p_legal_name: 'OMV Petrom SA',
+      p_cui: '1590082',
+      p_vat_payer: true,
+      p_caen_code: '0610',
+      p_county_code: 'B',
+      p_locality: 'București',
+      p_address_line: 'Str. Coralilor, nr. 22',
+      p_legal_representative_name: 'Ion Popescu',
+      p_legal_representative_role: 'Administrator',
+      p_declared_employee_count: 120,
+    });
+  });
+
+  it('propagates duplicate CUI and atomic RPC failures without falling back to a separate client insert', async () => {
+    mockUpstream({
+      createWithOffice: () =>
+        Response.json({ code: '23505', message: 'duplicate key' }, { status: 409 }),
+      clients: () => Response.json([{ archived_at: null, stage: 'client' }]),
+    });
+    const conflict = await postClient({ ...validBody, registeredOfficeHasActivity: true });
+    expect(conflict.status).toBe(409);
+    expect(apiErrorResponseSchema.parse(await conflict.json()).reason).toBe('cui_taken');
+    expect(callsTo('/rest/v1/clients', 'POST')).toHaveLength(0);
+
+    mockUpstream({
+      createWithOffice: () =>
+        Response.json({ code: 'P0001', message: 'workplace insert failed' }, { status: 500 }),
+    });
+    const failed = await postClient({ ...validBody, registeredOfficeHasActivity: true });
+    expect(failed.status).toBe(500);
+    expect(callsTo('/rest/v1/clients', 'POST')).toHaveLength(0);
+  });
+
+  it('creates no registered-office workplace when activity is false, omitted, or for a lead', async () => {
+    mockUpstream({
+      clients: () => Response.json(clientRow, { status: 201 }),
+    });
+    expect((await postClient({ ...validBody, registeredOfficeHasActivity: false })).status).toBe(
+      201
+    );
+    expect((await postClient(validBody)).status).toBe(201);
+    expect((await postClient({ ...lead, registeredOfficeHasActivity: true })).status).toBe(201);
+    expect(callsTo('/rest/v1/rpc/create_client_with_registered_office')).toHaveLength(0);
+  });
+
   it('keeps an explicit VAT flag when the CUI has no prefix', async () => {
     mockUpstream({ clients: () => Response.json(clientRow, { status: 201 }) });
     await postClient({ legalName: 'Firma', cui: '1590082', vatPayer: true });
@@ -775,6 +841,7 @@ describe('POST /clients', () => {
     [{ ...validBody, legalName: 'A' }, 'legalName'],
     [{ ...validBody, countyCode: 'XX' }, 'countyCode'],
     [{ ...validBody, caenCode: '61' }, 'caenCode'],
+    [{ ...validBody, legalRepresentativeRole: 'A' }, 'legalRepresentativeRole'],
     [{ ...validBody, declaredEmployeeCount: -1 }, 'declaredEmployeeCount'],
   ])('rejects an invalid body before touching the database: %j', async (body, path) => {
     mockUpstream({});

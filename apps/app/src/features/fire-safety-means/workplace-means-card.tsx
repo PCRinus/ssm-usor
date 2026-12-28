@@ -20,6 +20,7 @@ import type { ReactNode } from 'react';
 import { rowClickProps } from '@/components/data-table/row-click';
 import { RowActionsMenu } from '@/components/row-actions-menu';
 import { SectionCard } from '@/components/section-card';
+import { isNamedRegisteredOffice } from '@/features/clients/workplace-list';
 import { type Workplace, workplaceAddress } from '@/features/clients/workplace-schema';
 import { formatRoDate, todayIso } from '@/lib/dates';
 
@@ -93,7 +94,9 @@ export function WorkplaceMeansCard({
       title={
         <span className="flex flex-wrap items-center gap-2">
           {workplace.name}
-          {workplace.isRegisteredOffice && <Badge variant="secondary">Sediu social</Badge>}
+          {workplace.isRegisteredOffice && !isNamedRegisteredOffice(workplace.name) && (
+            <Badge variant="secondary">Sediu social</Badge>
+          )}
         </span>
       }
       description={description || undefined}

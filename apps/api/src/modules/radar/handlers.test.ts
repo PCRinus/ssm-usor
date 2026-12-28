@@ -611,6 +611,7 @@ describe('POST /radar/{cui}/offer', () => {
       locality: 'Rădăuți',
       address_line: 'Str. Ștefan cel Mare nr. 12',
       legal_representative_name: null,
+      legal_representative_role: null,
       declared_employee_count: null,
       contact_name: null,
       contact_email: 'comenzi@brutaria.example',

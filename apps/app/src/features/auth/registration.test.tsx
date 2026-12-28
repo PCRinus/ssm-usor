@@ -504,7 +504,7 @@ describe('onboarding search', () => {
     const status = await screen.findByTestId('onboarding-lookup-status');
 
     expect(lookup.textContent).toBe('Caută din nou');
-    expect(lookup.getAttribute('data-variant')).toBe('outline');
+    expect(lookup.getAttribute('data-variant')).toBe('secondary');
     expect(screen.getByTestId('onboarding-submit').getAttribute('data-variant')).toBe('default');
     expect(status.textContent).toContain(
       'Am preluat de la ANAF denumirea, sediul și numărul de la registrul comerțului pentru OMV PETROM SA.'

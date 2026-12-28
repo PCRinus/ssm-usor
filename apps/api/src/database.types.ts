@@ -11802,6 +11802,66 @@ export type Database = {
         Args: { p_evaluation_id: string; p_from_evaluation_id: string };
         Returns: number;
       };
+      create_client_with_registered_office: {
+        Args: {
+          p_address_line?: string;
+          p_caen_code?: string;
+          p_contact_email?: string;
+          p_contact_name?: string;
+          p_contact_phone?: string;
+          p_county_code?: string;
+          p_cui: string;
+          p_declared_employee_count?: number;
+          p_legal_name: string;
+          p_legal_representative_name?: string;
+          p_legal_representative_role?: string;
+          p_locality?: string;
+          p_trade_register_number?: string;
+          p_vat_payer: boolean;
+        };
+        Returns: {
+          address_line: string | null;
+          administrative_training_interval_months: number | null;
+          administrative_training_not_applicable: boolean;
+          archived_at: string | null;
+          caen_code: string | null;
+          contact_email: string | null;
+          contact_name: string | null;
+          contact_phone: string | null;
+          county_code: string | null;
+          created_at: string;
+          created_by: string | null;
+          cui: string;
+          declared_employee_count: number | null;
+          id: string;
+          legal_name: string;
+          legal_representative_employee_id: string | null;
+          legal_representative_name: string | null;
+          legal_representative_role: string | null;
+          locality: string | null;
+          organization_id: string;
+          periodic_training_minutes: number | null;
+          promoted_at: string | null;
+          promoted_by: string | null;
+          risk_zones_state: Database['public']['Enums']['risk_zones_state'];
+          sensitive_groups_state: Database['public']['Enums']['sensitive_groups_state'];
+          stage: Database['public']['Enums']['client_stage'];
+          trade_register_number: string | null;
+          training_day_from: number | null;
+          training_day_to: number | null;
+          training_first_month: number | null;
+          updated_at: string;
+          vat_payer: boolean;
+          worker_training_interval_months: number | null;
+          worker_training_not_applicable: boolean;
+        }[];
+        SetofOptions: {
+          from: '*';
+          to: 'clients';
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
+      };
       create_employee_invitation_at_address: {
         Args: { p_address: string; p_channel: string; p_client_id: string; p_employee_id: string };
         Returns: {

@@ -155,6 +155,8 @@ test('a new hire goes into a post from the employee form, and can be moved to an
   await page.getByTestId('employee-commute-minutes').fill('20');
   await page.getByTestId('employee-submit').click();
 
+  await expect(page).toHaveURL(new RegExp(`/clienti/${clientId}/angajati/[0-9a-f-]+$`));
+  await page.getByRole('link', { name: 'Înapoi la lucrători' }).click();
   await expect(page).toHaveURL(new RegExp(`/clienti/${clientId}/angajati$`));
   const row = page.getByTestId('employees-row').filter({ hasText: 'Electricu' });
   await expect(row).toContainText('Electrician');

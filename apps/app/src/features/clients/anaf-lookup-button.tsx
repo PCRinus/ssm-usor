@@ -22,7 +22,7 @@ export function AnafLookupButton({
   return (
     <Button
       type="button"
-      variant={primary ? 'default' : 'outline'}
+      variant={primary ? 'default' : 'secondary'}
       className={cn('h-11', className)}
       data-testid={testId}
       disabled={disabled}

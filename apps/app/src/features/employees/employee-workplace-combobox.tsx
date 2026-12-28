@@ -3,6 +3,7 @@ import { useState } from 'react';
 import type { WorkplaceListResponse } from '@/api/generated/api';
 import { type ComboboxItem, SearchCombobox } from '@/components/search-combobox';
 import { WorkplaceDialog } from '@/features/clients/workplace-dialog';
+import { isNamedRegisteredOffice } from '@/features/clients/workplace-list';
 import { normalizeSearch } from '@/lib/normalize-search';
 
 type Workplace = WorkplaceListResponse['items'][number];
@@ -55,9 +56,10 @@ export function EmployeeWorkplaceCombobox({
     .map((workplace) => ({
       value: workplace.id,
       label: workplace.name,
-      description: workplace.isRegisteredOffice
-        ? 'Sediu social'
-        : (workplace.locality ?? undefined),
+      description:
+        workplace.isRegisteredOffice && !isNamedRegisteredOffice(workplace.name)
+          ? 'Sediu social'
+          : (workplace.locality ?? undefined),
       search: `${workplace.name}|${workplace.locality ?? ''}|${workplace.id}`,
     }));
   if (current && !items.some((item) => item.value === current.id)) {

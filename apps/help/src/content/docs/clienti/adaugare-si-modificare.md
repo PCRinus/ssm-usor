@@ -27,6 +27,7 @@ sources:
   - packages/contracts/src/cui.ts
   - packages/contracts/src/caen.ts
   - apps/api/src/modules/clients/handlers.ts
+  - apps/api/src/modules/clients/records.ts
   - apps/api/src/modules/companies/anaf.ts
   - apps/api/src/modules/documents/site-sheet.ts
   - apps/api/src/modules/documents/risk-assessment.ts
@@ -66,7 +67,7 @@ Apasă **Caută la ANAF** ca să preiei datele publice ale firmei: **Denumire**,
 
 Datele de la ANAF înlocuiesc ce era scris în aceste câmpuri, inclusiv cu un câmp gol când ANAF nu are acea informație. Diacriticele cu sedilă devin automat diacritice cu virgulă.
 
-Nimic nu se salvează până nu apeși **Salvează clientul** sau **Salvează**. Dacă ANAF nu găsește firma ori nu răspunde, completează câmpurile manual.
+Nimic nu se salvează până nu apeși **Salvează și deschide clientul**, **Salvează și adaugă alt client** sau **Salvează**. Dacă ANAF nu găsește firma ori nu răspunde, completează câmpurile manual.
 
 ### Firmă inactivă
 
@@ -86,7 +87,7 @@ Scrie numărul de ordine, de exemplu „J40/1234/2020”. Este opțional la salv
 
 **Județ**, **Localitate** și **Adresă** sunt opționale la salvare. Contractul de prestări servicii și documentul **14** le cer pe toate trei. Fișa obiectivului (7.1) le tipărește ca adresă a firmei și, dacă lipsesc, preia adresa punctului de lucru marcat ca sediu social.
 
-Sediul social se adaugă separat și ca punct de lucru pe pagina **Firmă și puncte de lucru** (vezi [Când adresa sediului diferă](/clienti/detalii/puncte-de-lucru/#când-adresa-sediului-diferă)).
+Dacă bifezi **La sediul social se desfășoară activitate**, aplicația adaugă automat sediul social și ca punct de lucru, cu adresa completată aici. Altfel, adaugi punctele de lucru pe pagina **Firmă și puncte de lucru** (vezi [Când adresa sediului diferă](/clienti/detalii/puncte-de-lucru/#când-adresa-sediului-diferă)).
 
 ## Modificarea datelor
 
