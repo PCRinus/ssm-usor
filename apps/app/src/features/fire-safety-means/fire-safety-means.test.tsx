@@ -732,6 +732,44 @@ describe('client fire-safety means', () => {
     expect(await screen.findByText('Verificarea a fost adăugată.')).toBeTruthy();
   });
 
+  it('stays held while the list is read again after a save', async () => {
+    mockFireMeansApi();
+    mount();
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByText('Coșul de fum al centralei termice'));
+    const dialog = await screen.findByTestId('fire-maintenance-dialog');
+    await user.type(within(dialog).getByTestId('fire-maintenance-interval'), ' și la nevoie');
+
+    const answer = fetchMock.getMockImplementation()!;
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let refetching = false;
+    fetchMock.mockImplementation(async (input, init) => {
+      const { pathname } = new URL(String(input));
+      if (pathname === maintenancePath && (init?.method ?? 'GET') === 'GET') {
+        refetching = true;
+        await held;
+      }
+      return answer(input, init);
+    });
+
+    const submit = within(dialog).getByTestId<HTMLButtonElement>('fire-maintenance-save');
+    await user.click(submit);
+    await waitFor(() => expect(refetching).toBe(true));
+    await user.click(within(dialog).getByRole('button', { name: 'Renunță' }));
+    await user.keyboard('{Escape}');
+    expect(screen.queryByTestId('discard-changes-dialog')).toBeNull();
+    expect(screen.getByTestId('fire-maintenance-dialog')).toBeTruthy();
+    expect(submit.disabled).toBe(true);
+
+    release();
+    await waitFor(() => expect(screen.queryByTestId('fire-maintenance-dialog')).toBeNull());
+    expect(screen.queryByTestId('discard-changes-dialog')).toBeNull();
+  });
+
   it('edits a periodic check from its row and deletes one after a confirmation', async () => {
     mockFireMeansApi();
     mount();

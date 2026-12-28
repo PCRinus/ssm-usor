@@ -62,7 +62,7 @@ function SendContractForm({
     defaultValues: { to: contactEmail ?? '', note: '' },
   });
   const formRef = useRevealErrors(form);
-  const { errors } = form.formState;
+  const { errors, isSubmitting: busy } = form.formState;
 
   const onSubmit = form.handleSubmit(async ({ to, note }) => {
     try {
@@ -98,7 +98,7 @@ function SendContractForm({
         </>
       }
       dirty={form.formState.isDirty}
-      saving={send.isPending}
+      saving={busy}
       form={{ ref: formRef, onSubmit: (event) => void onSubmit(event) }}
       error={
         errors.root?.server && (
@@ -109,9 +109,9 @@ function SendContractForm({
       }
       footer={
         <>
-          <FormDialogCancel disabled={send.isPending} />
-          <Button type="submit" data-testid="send-contract-confirm" disabled={send.isPending}>
-            {send.isPending ? 'Se trimite…' : 'Trimite'}
+          <FormDialogCancel disabled={busy} />
+          <Button type="submit" data-testid="send-contract-confirm" disabled={busy}>
+            {busy ? 'Se trimite…' : 'Trimite'}
           </Button>
         </>
       }
@@ -123,7 +123,7 @@ function SendContractForm({
             type="email"
             data-testid="send-contract-to"
             autoComplete="off"
-            disabled={send.isPending}
+            disabled={busy}
             aria-invalid={Boolean(errors.to)}
             aria-describedby={errors.to ? 'send-to-error' : undefined}
             {...form.register('to')}
@@ -141,7 +141,7 @@ function SendContractForm({
             data-testid="send-contract-note"
             className="min-h-24"
             maxLength={1000}
-            disabled={send.isPending}
+            disabled={busy}
             aria-describedby={errors.note ? 'send-note-error' : 'send-note-hint'}
             {...form.register('note')}
           />

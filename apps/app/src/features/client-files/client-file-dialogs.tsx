@@ -96,7 +96,7 @@ function RenameForm({
   });
   const formRef = useRevealErrors(form);
   const { errors } = form.formState;
-  const busy = update.isPending;
+  const busy = form.formState.isSubmitting;
 
   const onSubmit = form.handleSubmit(async (values) => {
     try {

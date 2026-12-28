@@ -108,7 +108,7 @@ function SubstanceForm({
   const [offers, setOffers] = useState<Partial<Record<SafetySheetDraftField, string>>>({});
   const [readingSheet, setReadingSheet] = useState(false);
   const phone = useIsPhone();
-  const busy = create.isPending || update.isPending;
+  const busy = form.formState.isSubmitting;
 
   // The answer arrives after renders the reading began in; it must see the marks as they are now.
   const fromSheetNow = useRef(fromSheet);

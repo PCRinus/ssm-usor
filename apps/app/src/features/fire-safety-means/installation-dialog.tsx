@@ -95,7 +95,7 @@ function InstallationForm({
   });
   const formRef = useRevealErrors(form);
   const { errors } = form.formState;
-  const busy = create.isPending || update.isPending;
+  const busy = form.formState.isSubmitting;
   const kind = useWatch({ control: form.control, name: 'kind' });
 
   const onSubmit = form.handleSubmit(async (values) => {

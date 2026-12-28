@@ -100,7 +100,7 @@ function BuildingForm({
   });
   const formRef = useRevealErrors(form);
   const { errors } = form.formState;
-  const busy = update.isPending || clear.isPending;
+  const busy = form.formState.isSubmitting;
 
   const onSubmit = form.handleSubmit(async (values) => {
     const data = toBuildingRequest(values);

@@ -125,6 +125,21 @@ function FeedbackForm({
       // Closed mid-send, a failure would go unseen.
       saving={submitState === 'submitting'}
       form={{ onSubmit: (event) => void handleSubmit(event) }}
+      error={
+        submitState === 'error' && (
+          <p
+            role="alert"
+            data-testid="free-tool-feedback-error"
+            className="rounded-lg border border-destructive-border bg-destructive-soft px-3 py-2 text-xs text-destructive-foreground"
+          >
+            Nu am putut trimite feedbackul acum. Ne poți scrie direct la{' '}
+            <a href="mailto:contact@ssmusor.ro" className="font-medium underline">
+              contact@ssmusor.ro
+            </a>
+            .
+          </p>
+        )
+      }
       footer={
         submitted ? (
           <Button type="button" autoFocus onClick={onClose}>
@@ -245,20 +260,6 @@ function FeedbackForm({
                   onChange={(event) => setEmail(event.target.value)}
                 />
               </div>
-
-              {submitState === 'error' && (
-                <p
-                  role="alert"
-                  data-testid="free-tool-feedback-error"
-                  className="rounded-lg border border-destructive-border bg-destructive-soft px-3 py-2 text-xs text-destructive-foreground"
-                >
-                  Nu am putut trimite feedbackul acum. Ne poți scrie direct la{' '}
-                  <a href="mailto:contact@ssmusor.ro" className="font-medium underline">
-                    contact@ssmusor.ro
-                  </a>
-                  .
-                </p>
-              )}
             </div>
           )}
         </div>

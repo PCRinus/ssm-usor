@@ -49,6 +49,7 @@ function ZoneForm({ settings, onClose }: { settings: RadarSettings; onClose: () 
   const [disabled, setDisabled] = useState<RadarSignalKind[]>(settings.disabledKinds);
   const [adding, setAdding] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   const changed = (next: readonly string[], saved: readonly string[]) =>
     next.length !== saved.length || next.some((value) => !saved.includes(value));
   const dirty =
@@ -73,6 +74,7 @@ function ZoneForm({ settings, onClose }: { settings: RadarSettings; onClose: () 
       setProblem('Lasă pornit cel puțin un tip de semnal.');
       return;
     }
+    setBusy(true);
     try {
       await save.mutateAsync({
         // The office is not edited here; sending it back keeps it.
@@ -82,6 +84,8 @@ function ZoneForm({ settings, onClose }: { settings: RadarSettings; onClose: () 
       onClose();
     } catch (cause) {
       setProblem(commonFailure(cause) ?? 'Nu am putut salva zona. Încearcă din nou.');
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -91,7 +95,7 @@ function ZoneForm({ settings, onClose }: { settings: RadarSettings; onClose: () 
       className="sm:max-w-xl"
       title="Zona și sursele"
       dirty={dirty}
-      saving={save.isPending}
+      saving={busy}
       form={{ onSubmit: (event) => void submit(event) }}
       error={
         problem && (
@@ -102,9 +106,9 @@ function ZoneForm({ settings, onClose }: { settings: RadarSettings; onClose: () 
       }
       footer={
         <>
-          <FormDialogCancel disabled={save.isPending} />
-          <Button type="submit" data-testid="radar-zone-save" disabled={save.isPending}>
-            {save.isPending ? 'Se salvează…' : 'Salvează zona și sursele'}
+          <FormDialogCancel disabled={busy} />
+          <Button type="submit" data-testid="radar-zone-save" disabled={busy}>
+            {busy ? 'Se salvează…' : 'Salvează zona și sursele'}
           </Button>
         </>
       }

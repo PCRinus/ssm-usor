@@ -113,6 +113,16 @@ function UploadForm({
       dirty={choosing && (readyCount > 0 || ownersOnly)}
       // No cancel while sending: a request cut off late may still have stored its file.
       saving={sending}
+      error={
+        phase === 'finished' &&
+        failedCount > 0 && (
+          <Notice variant="destructive" data-testid="client-files-upload-failed">
+            {failedCount === 1
+              ? 'Un fișier nu a fost încărcat. Motivul este scris sub numele lui.'
+              : `${fileCountLabel(failedCount)} nu au fost încărcate. Motivul este scris sub numele fiecăruia.`}
+          </Notice>
+        )
+      }
       form={{ onSubmit }}
       footer={
         <>
@@ -141,13 +151,6 @@ function UploadForm({
       }
     >
       <div className="grid gap-5">
-        {phase === 'finished' && failedCount > 0 && (
-          <Notice variant="destructive" data-testid="client-files-upload-failed">
-            {failedCount === 1
-              ? 'Un fișier nu a fost încărcat. Motivul este scris sub numele lui.'
-              : `${fileCountLabel(failedCount)} nu au fost încărcate. Motivul este scris sub numele fiecăruia.`}
-          </Notice>
-        )}
         {choosing && (
           <div
             data-testid="client-files-upload-drop"
