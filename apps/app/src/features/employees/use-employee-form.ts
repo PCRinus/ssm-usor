@@ -83,6 +83,7 @@ export function useEmployeeForm(clientId: string, employee?: Employee) {
   const update = useUpdateEmployee({ request });
   const [savingAction, setSavingAction] = useState<'open' | 'another' | null>(null);
   const [resetCount, setResetCount] = useState(0);
+  const lastFocusedReset = useRef(0);
   const isSaving = savingAction !== null || create.isPending || update.isPending;
   const workplaces = useListWorkplaces(clientId, {
     request,
@@ -98,10 +99,11 @@ export function useEmployeeForm(clientId: string, employee?: Employee) {
     if (employee || !onlyWorkplace) return;
     if (form.getValues('workplaceId') || form.getFieldState('workplaceId').isDirty) return;
     form.resetField('workplaceId', { defaultValue: onlyWorkplace });
-  }, [employee, onlyWorkplace, form]);
+  }, [employee, onlyWorkplace, form, resetCount]);
 
   useEffect(() => {
-    if (resetCount === 0 || isSaving) return;
+    if (resetCount === 0 || resetCount === lastFocusedReset.current || isSaving) return;
+    lastFocusedReset.current = resetCount;
     const lastName = document.getElementById('lastName');
     lastName?.focus();
     lastName?.scrollIntoView?.({ block: 'center' });
@@ -129,8 +131,8 @@ export function useEmployeeForm(clientId: string, employee?: Employee) {
     }
   }
 
-  async function save(values: EmployeeFormValues, mode: 'open' | 'another') {
-    setSavingAction(mode);
+  async function save(values: EmployeeFormValues, mode: 'open' | 'another'): Promise<boolean> {
+    if (mode === 'open') setSavingAction('open');
     try {
       if (employee) {
         const data = toUpdateEmployeeRequest(values, employee);
@@ -140,13 +142,13 @@ export function useEmployeeForm(clientId: string, employee?: Employee) {
         });
         await refreshWorkforce(queryClient, clientId, { employeeId: employee.id });
         savedToast('Datele lucrătorului au fost salvate.', { returning: true });
-        if (returnToRecord()) return;
+        if (returnToRecord()) return true;
         await navigate({
           to: '/clienti/$clientId/angajati/$employeeId',
           params: { clientId, employeeId: employee.id },
           state: keepOpener,
         });
-        return;
+        return true;
       }
       const created = await create.mutateAsync({
         clientId,
@@ -154,22 +156,19 @@ export function useEmployeeForm(clientId: string, employee?: Employee) {
       });
       await refreshWorkforce(queryClient, clientId, { employeeId: created.employee.id });
       toast.success(maskPeople`${values.lastName} ${values.firstName} a fost adăugat.`);
-      if (mode === 'another') {
-        filledTitle.current = '';
-        form.reset({ ...emptyEmployeeForm, workplaceId: onlyWorkplace ?? '' });
-        setResetCount((count) => count + 1);
-        return;
-      }
+      if (mode === 'another') return true;
       await navigate({
         to: '/clienti/$clientId/angajati/$employeeId',
         params: { clientId, employeeId: created.employee.id },
         replace: true,
+        state: keepOpener,
       });
+      return true;
     } catch (cause) {
       if (isEmployeesOverStepError(cause)) {
         await refreshEmployeesOverStep(queryClient);
         form.setError('root.server', { message: employeesOverStepMessage });
-        return;
+        return false;
       }
       if (cause instanceof ApiHttpError) {
         const body = apiErrorBody(cause);
@@ -189,7 +188,7 @@ export function useEmployeeForm(clientId: string, employee?: Employee) {
               message: 'Datele intră în conflict cu alt lucrător al clientului.',
             });
           }
-          return;
+          return false;
         }
         if (cause.status === 400 && body?.issues?.length) {
           if (body.issues.some((issue) => issue.path === 'workplaceId')) {
@@ -202,7 +201,7 @@ export function useEmployeeForm(clientId: string, employee?: Employee) {
               queryKey: getListJobPositionsQueryKey(clientId),
             });
           }
-          if (setApiIssues(form.setError, body.issues, issueTarget)) return;
+          if (setApiIssues(form.setError, body.issues, issueTarget)) return false;
         }
         if (cause.status === 404) {
           form.setError('root.server', {
@@ -210,31 +209,53 @@ export function useEmployeeForm(clientId: string, employee?: Employee) {
               ? 'Lucrătorul nu mai există la acest client.'
               : 'Clientul nu mai există în organizația ta.',
           });
-          return;
+          return false;
         }
         const common = commonFailure(cause);
         if (common) {
           form.setError('root.server', { message: common });
-          return;
+          return false;
         }
         if (cause.status === 403) {
           form.setError('root.server', {
             message: noOrganizationMessage,
           });
-          return;
+          return false;
         }
       }
       form.setError('root.server', {
         message: 'Nu am putut salva lucrătorul. Verifică conexiunea și încearcă din nou.',
       });
+      return false;
     } finally {
-      setSavingAction(null);
+      if (mode === 'open') setSavingAction(null);
     }
   }
 
-  const onSubmit: FormEventHandler<HTMLFormElement> = (event) =>
+  const onSubmit: FormEventHandler<HTMLFormElement> = (event) => {
+    event.preventDefault();
+    if (isSaving) return;
     void form.handleSubmit((values) => save(values, 'open'))(event);
-  const onSubmitAndAddAnother = () => void form.handleSubmit((values) => save(values, 'another'))();
+  };
+  const onSubmitAndAddAnother = () => {
+    if (isSaving) return;
+    void (async () => {
+      setSavingAction('another');
+      let saved = false;
+      try {
+        await form.handleSubmit(async (values) => {
+          saved = await save(values, 'another');
+        })();
+        if (saved) {
+          filledTitle.current = '';
+          form.reset(emptyEmployeeForm);
+          setResetCount((count) => count + 1);
+        }
+      } finally {
+        setSavingAction(null);
+      }
+    })();
+  };
 
   return {
     form,

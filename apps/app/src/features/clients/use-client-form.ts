@@ -43,11 +43,13 @@ export function useClientForm(lead?: Client, newStage: ClientStage = 'client') {
   const { lookup, lookupCui, resetLookup } = useClientCompanyLookup(form);
   const [savingAction, setSavingAction] = useState<'open' | 'another' | null>(null);
   const [resetCount, setResetCount] = useState(0);
+  const lastFocusedReset = useRef(0);
   const roleTouched = useRef(false);
   const isSaving = savingAction !== null || create.isPending || update.isPending;
 
   useEffect(() => {
-    if (resetCount === 0 || isSaving) return;
+    if (resetCount === 0 || resetCount === lastFocusedReset.current || isSaving) return;
+    lastFocusedReset.current = resetCount;
     const cui = document.getElementById('cui');
     cui?.focus();
     cui?.scrollIntoView?.({ block: 'center' });
@@ -71,8 +73,8 @@ export function useClientForm(lead?: Client, newStage: ClientStage = 'client') {
     roleTouched.current = true;
   }
 
-  async function save(values: ClientFormValues, mode: 'open' | 'another') {
-    setSavingAction(mode);
+  async function save(values: ClientFormValues, mode: 'open' | 'another'): Promise<boolean> {
+    if (mode === 'open') setSavingAction('open');
     try {
       if (lead) {
         const saved = await update.mutateAsync({
@@ -82,41 +84,65 @@ export function useClientForm(lead?: Client, newStage: ClientStage = 'client') {
         await storeClient(queryClient, saved);
         await router.invalidate();
         toast.success('Datele ofertei au fost salvate.');
-        if (returnToRecord()) return;
+        if (returnToRecord()) return true;
         await navigate({
           to: '/oferte/$leadId',
           params: { leadId: lead.id },
           state: keepOpener,
         });
-        return;
+        return true;
       }
       const created = await create.mutateAsync({ data: toCreateClientRequest(values, stage) });
       await storeClient(queryClient, created);
       toast.success(words.added(created.client.legalName));
-      if (stage === 'client' && mode === 'another') {
-        roleTouched.current = false;
-        resetLookup();
-        form.reset(emptyClientForm);
-        setResetCount((count) => count + 1);
-        return;
-      }
+      if (stage === 'client' && mode === 'another') return true;
       await (stage === 'lead'
-        ? navigate({ to: '/oferte/$leadId', params: { leadId: created.client.id }, replace: true })
+        ? navigate({
+            to: '/oferte/$leadId',
+            params: { leadId: created.client.id },
+            replace: true,
+            state: keepOpener,
+          })
         : navigate({
             to: '/clienti/$clientId',
             params: { clientId: created.client.id },
             replace: true,
+            state: keepOpener,
           }));
+      return true;
     } catch (cause) {
       reportClientSaveError(form, cause, stage);
+      return false;
     } finally {
-      setSavingAction(null);
+      if (mode === 'open') setSavingAction(null);
     }
   }
 
-  const onSubmit: FormEventHandler<HTMLFormElement> = (event) =>
+  const onSubmit: FormEventHandler<HTMLFormElement> = (event) => {
+    event.preventDefault();
+    if (isSaving) return;
     void form.handleSubmit((values) => save(values, 'open'))(event);
-  const onSubmitAndAddAnother = () => void form.handleSubmit((values) => save(values, 'another'))();
+  };
+  const onSubmitAndAddAnother = () => {
+    if (isSaving) return;
+    void (async () => {
+      setSavingAction('another');
+      let saved = false;
+      try {
+        await form.handleSubmit(async (values) => {
+          saved = await save(values, 'another');
+        })();
+        if (saved) {
+          roleTouched.current = false;
+          resetLookup();
+          form.reset(emptyClientForm);
+          setResetCount((count) => count + 1);
+        }
+      } finally {
+        setSavingAction(null);
+      }
+    })();
+  };
 
   return {
     form,

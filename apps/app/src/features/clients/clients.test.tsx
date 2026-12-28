@@ -1294,6 +1294,29 @@ describe('client creation', () => {
     expect(screen.getByTestId('client-office-activity').getAttribute('aria-checked')).toBe('false');
     expect(screen.queryByTestId('client-lookup-status')).toBeNull();
     await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId('client-cui')));
+
+    await user.type(screen.getByTestId('client-cui'), '1');
+    expect(screen.getByTestId('client-cui').getAttribute('aria-invalid')).toBe('false');
+    expect(screen.queryByTestId('cui-error')).toBeNull();
+  });
+
+  it('returns to the filtered clients list when pressing Back after saving a new client', async () => {
+    mockApi({ list: () => Response.json(page([listed()])) });
+    const runtime = mountApp(authFixture(makeSession()).client, '/clienti?q=omv');
+    const user = userEvent.setup();
+    await screen.findByTestId('clients-row');
+    await user.click(screen.getByTestId('clients-add'));
+    await screen.findByTestId('new-client-page');
+    await user.type(screen.getByTestId('client-cui'), '1590082');
+    await user.type(screen.getByTestId('client-legal-name'), 'OMV PETROM SA');
+    await user.click(screen.getByTestId('client-submit'));
+    await screen.findByTestId('client-page');
+    expect(runtime.router.state.location.pathname).toBe(`/clienti/${sampleClient.id}`);
+
+    await user.click(screen.getByTestId('page-back'));
+    await screen.findByTestId('clients-page');
+    expect(runtime.router.state.location.pathname).toBe('/clienti');
+    expect(runtime.router.state.location.search).toEqual({ q: 'omv' });
   });
 
   it('warns when ANAF reports an inactive company, with a link to why it matters', async () => {

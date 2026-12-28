@@ -1,5 +1,5 @@
 begin;
-select plan(5);
+select plan(6);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
 values
@@ -79,18 +79,18 @@ create trigger fail_workplace_insert_trg
 
 select pg_temp.act_as('aaaaaaaa-0000-4000-8000-000000000001');
 
-do $$
-begin
-  perform * from public.create_client_with_registered_office(
-    'Atomic SRL', '14399840', false, null, null,
-    'B', 'București', 'Str. Unirii 1',
-    null, null, null, null, null, null
-  );
-  raise exception 'expected simulated workplace failure';
-exception when sqlstate 'P0001' then
-  null;
-end;
-$$;
+select throws_ok(
+  $$
+    select * from public.create_client_with_registered_office(
+      'Atomic SRL', '14399840', false, null, null,
+      'B', 'București', 'Str. Unirii 1',
+      null, null, null, null, null, null
+    )
+  $$,
+  'P0001',
+  'simulated workplace failure',
+  'surfaces a workplace insert failure from the transaction'
+);
 
 select is(
   (select count(*)::integer from public.clients where cui = '14399840'),

@@ -313,7 +313,7 @@ export function EmployeeForm({
 
           <FormSection
             title="Pentru fișa individuală SSM"
-            description="Necesare pentru fișa de instruire SSM. Poți salva și fără ele."
+            description="Poți salva lucrătorul fără aceste date. Pentru fișa SSM ai nevoie de traseul de deplasare."
           >
             <Field
               id="commuteRoute"

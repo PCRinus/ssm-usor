@@ -925,6 +925,31 @@ describe('employee creation', () => {
     await waitFor(() =>
       expect(document.activeElement).toBe(screen.getByTestId('employee-last-name'))
     );
+
+    await user.type(screen.getByTestId('employee-cnp'), '1');
+    expect(screen.getByTestId('employee-cnp').getAttribute('aria-invalid')).toBe('false');
+    expect(screen.queryByTestId('cnp-error')).toBeNull();
+  });
+
+  it('returns to the filtered workers list when pressing Back after saving a new worker', async () => {
+    mockApi({ list: () => Response.json(page([sampleEmployee])) });
+    const runtime = mountApp(authFixture(makeSession()).client, `${employeesPage}?q=pop`);
+    const user = userEvent.setup();
+    await screen.findByTestId('employees-row');
+    await user.click(screen.getByTestId('employees-add'));
+    await screen.findByTestId('new-employee-page');
+    await user.type(screen.getByTestId('employee-last-name'), 'Popescu');
+    await user.type(screen.getByTestId('employee-first-name'), 'Ion');
+    await pickPosition(user, 'sud', /Sudor/);
+    setDate(screen.getByTestId('employee-hired-at'), '2020-03-01');
+    await user.click(screen.getByTestId('employee-submit'));
+    await screen.findByTestId('employee-page');
+    expect(runtime.router.state.location.pathname).toBe(`${employeesPage}/${sampleEmployee.id}`);
+
+    await user.click(screen.getByTestId('page-back'));
+    await screen.findByTestId('employees-page');
+    expect(runtime.router.state.location.pathname).toBe(employeesPage);
+    expect(runtime.router.state.location.search).toEqual({ q: 'pop' });
   });
 
   it('resets the phone country back to Romania when adding consecutive workers', async () => {
