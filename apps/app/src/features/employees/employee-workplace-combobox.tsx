@@ -99,12 +99,10 @@ export function EmployeeWorkplaceCombobox({
         editing={adding === null ? null : 'new'}
         initialName={adding ?? ''}
         onSaved={(workplace) => onChange(workplace.id)}
-        onClose={() => setAdding(null)}
-        // The dialog opens from the list, which has closed by then, so the picker takes the focus
-        // back.
-        onCloseAutoFocus={(event) => {
-          event.preventDefault();
-          document.getElementById(id)?.focus();
+        onClose={() => {
+          setAdding(null);
+          // The option that opened the dialog disappeared with the list.
+          requestAnimationFrame(() => document.getElementById(id)?.focus());
         }}
       />
     </>

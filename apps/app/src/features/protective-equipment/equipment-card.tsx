@@ -1,12 +1,4 @@
 import { Button } from '@ssm-usor/ui/components/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@ssm-usor/ui/components/dialog';
 import { NativeSelect, NativeSelectOption } from '@ssm-usor/ui/components/native-select';
 import { Notice } from '@ssm-usor/ui/components/notice';
 import { Skeleton } from '@ssm-usor/ui/components/skeleton';
@@ -38,6 +30,11 @@ import { replayShow } from '@/app/observability/replay-masking';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { rowClickProps } from '@/components/data-table/row-click';
 import { EmptyState } from '@/components/empty-state';
+import {
+  FormDialogCancel,
+  FormDialogContent,
+  ResponsiveFormDialog,
+} from '@/components/form-dialog';
 import { Field } from '@/components/form-field';
 import { LoadFailed } from '@/components/load-failed';
 import { RowActionsMenu } from '@/components/row-actions-menu';
@@ -305,13 +302,16 @@ export function EquipmentCard({
         editing={editing}
         onClose={() => setEditing(null)}
       />
-      <CopyEquipmentDialog
-        clientId={clientId}
-        position={position}
-        open={copying}
-        onClose={() => setCopying(false)}
-        onCopied={refresh}
-      />
+      <ResponsiveFormDialog open={copying} onClose={() => setCopying(false)}>
+        {copying && (
+          <CopyEquipmentForm
+            clientId={clientId}
+            position={position}
+            onClose={() => setCopying(false)}
+            onCopied={refresh}
+          />
+        )}
+      </ResponsiveFormDialog>
       {removing && (
         <ConfirmDialog
           open
@@ -332,16 +332,14 @@ export function EquipmentCard({
   );
 }
 
-function CopyEquipmentDialog({
+function CopyEquipmentForm({
   clientId,
   position,
-  open,
   onClose,
   onCopied,
 }: {
   clientId: string;
   position: JobPosition;
-  open: boolean;
   onClose: () => void;
   onCopied: () => Promise<unknown>;
 }) {
@@ -349,9 +347,12 @@ function CopyEquipmentDialog({
   const savedToast = useSavedToast();
   const positions = useListJobPositions(clientId, {
     request,
-    query: { queryKey: key(getListJobPositionsQueryKey(clientId)), enabled: open },
+    query: { queryKey: key(getListJobPositionsQueryKey(clientId)) },
   });
-  const copy = useCopyEquipment({ request });
+  const copy = useCopyEquipment({
+    request,
+    mutation: { onSuccess: onCopied },
+  });
   const [source, setSource] = useState('');
   const [error, setError] = useState<string | null>(null);
   const sources = (positions.data?.items ?? []).filter(
@@ -366,7 +367,6 @@ function CopyEquipmentDialog({
         jobPositionId: position.id,
         data: { fromJobPositionId: source },
       });
-      await onCopied();
       savedToast(`Postul are acum ${entryCountLabel(result.items.length).toLowerCase()}.`);
       onClose();
     } catch (cause) {
@@ -380,47 +380,28 @@ function CopyEquipmentDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && !copy.isPending && onClose()}>
-      <DialogContent data-testid="equipment-copy-dialog" className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>Copiază echipamentul altui post</DialogTitle>
-          <DialogDescription>
-            Articolele postului ales se adaugă după cele pe care{' '}
-            <span className="font-medium text-foreground">{position.name}</span> le are deja.
-          </DialogDescription>
-        </DialogHeader>
-        <div className="mt-4 grid gap-4">
-          {error && (
-            <Notice variant="destructive" data-testid="equipment-copy-error">
-              {error}
-            </Notice>
-          )}
-          {positions.data && sources.length === 0 ? (
-            <Notice variant="info">Niciun alt post al clientului nu are articole încă.</Notice>
-          ) : (
-            <Field id="equipment-copy-source" label="Postul de la care copiezi" mark="required">
-              <NativeSelect
-                id="equipment-copy-source"
-                data-testid="equipment-copy-source"
-                {...replayShow}
-                value={source}
-                disabled={copy.isPending || positions.isPending}
-                onChange={(event) => setSource(event.target.value)}
-              >
-                <NativeSelectOption value="">Alege un post…</NativeSelectOption>
-                {sources.map((candidate) => (
-                  <NativeSelectOption key={candidate.id} value={candidate.id}>
-                    {candidate.name} ({entryCountLabel(candidate.equipmentCount).toLowerCase()})
-                  </NativeSelectOption>
-                ))}
-              </NativeSelect>
-            </Field>
-          )}
-        </div>
-        <DialogFooter className="mt-6">
-          <Button type="button" variant="ghost" disabled={copy.isPending} onClick={onClose}>
-            Renunță
-          </Button>
+    <FormDialogContent
+      data-testid="equipment-copy-dialog"
+      className="sm:max-w-md"
+      title="Copiază echipamentul altui post"
+      description={
+        <>
+          Articolele postului ales se adaugă după cele pe care{' '}
+          <span className="font-medium text-foreground">{position.name}</span> le are deja.
+        </>
+      }
+      saving={copy.isPending}
+      dirty={source !== ''}
+      error={
+        error && (
+          <Notice variant="destructive" data-testid="equipment-copy-error">
+            {error}
+          </Notice>
+        )
+      }
+      footer={
+        <>
+          <FormDialogCancel disabled={copy.isPending} />
           <Button
             type="button"
             data-testid="equipment-copy-confirm"
@@ -429,8 +410,32 @@ function CopyEquipmentDialog({
           >
             {copy.isPending ? 'Se copiază…' : 'Copiază'}
           </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </>
+      }
+    >
+      <div className="grid gap-4">
+        {positions.data && sources.length === 0 ? (
+          <Notice variant="info">Niciun alt post al clientului nu are articole încă.</Notice>
+        ) : (
+          <Field id="equipment-copy-source" label="Postul de la care copiezi" mark="required">
+            <NativeSelect
+              id="equipment-copy-source"
+              data-testid="equipment-copy-source"
+              {...replayShow}
+              value={source}
+              disabled={copy.isPending || positions.isPending}
+              onChange={(event) => setSource(event.target.value)}
+            >
+              <NativeSelectOption value="">Alege un post…</NativeSelectOption>
+              {sources.map((candidate) => (
+                <NativeSelectOption key={candidate.id} value={candidate.id}>
+                  {candidate.name} ({entryCountLabel(candidate.equipmentCount).toLowerCase()})
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+          </Field>
+        )}
+      </div>
+    </FormDialogContent>
   );
 }

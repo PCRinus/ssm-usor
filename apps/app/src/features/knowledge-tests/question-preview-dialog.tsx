@@ -1,16 +1,9 @@
 import { Button } from '@ssm-usor/ui/components/button';
-import {
-  Dialog,
-  DialogBody,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@ssm-usor/ui/components/dialog';
 import { cn } from '@ssm-usor/ui/lib/utils';
 import { Check } from 'lucide-react';
 import { useState } from 'react';
+
+import { FormDialogContent, ResponsiveFormDialog } from '@/components/form-dialog';
 
 import type { BankQuestion } from './test-format';
 
@@ -24,7 +17,7 @@ export function QuestionPreviewDialog({
   onClose: () => void;
 }) {
   return (
-    <Dialog open={question !== null} onOpenChange={(open) => !open && onClose()}>
+    <ResponsiveFormDialog open={question !== null} onClose={onClose}>
       {question && (
         <QuestionPreview
           key={question.id}
@@ -33,7 +26,7 @@ export function QuestionPreviewDialog({
           onClose={onClose}
         />
       )}
-    </Dialog>
+    </ResponsiveFormDialog>
   );
 }
 
@@ -56,14 +49,21 @@ function QuestionPreview({
     });
 
   return (
-    <DialogContent data-testid="test-question-preview-dialog" className="sm:max-w-md">
-      <DialogHeader>
-        <DialogTitle>Cum vede lucrătorul întrebarea</DialogTitle>
-        <DialogDescription>
-          În portal, o întrebare pe ecran, cu variantele amestecate. Răspunsul corect nu apare.
-        </DialogDescription>
-      </DialogHeader>
-      <DialogBody className="mt-2 grid gap-4">
+    <FormDialogContent
+      data-testid="test-question-preview-dialog"
+      className="sm:max-w-md"
+      title="Cum vede lucrătorul întrebarea"
+      description="În portal, o întrebare pe ecran, cu variantele amestecate. Răspunsul corect nu apare."
+      dirty={false}
+      footer={
+        <>
+          <Button variant="outline" data-testid="test-question-preview-close" onClick={onClose}>
+            Închide
+          </Button>
+        </>
+      }
+    >
+      <div className="mt-2 grid gap-4">
         <div className="grid gap-5 rounded-xl border bg-card px-4 py-5 sm:px-5">
           <p className="text-xs font-medium text-muted-foreground tabular-nums">
             1 din {sittingSize}
@@ -126,12 +126,7 @@ function QuestionPreview({
             </p>
           )}
         </section>
-      </DialogBody>
-      <DialogFooter className="mt-4">
-        <Button variant="outline" data-testid="test-question-preview-close" onClick={onClose}>
-          Închide
-        </Button>
-      </DialogFooter>
-    </DialogContent>
+      </div>
+    </FormDialogContent>
   );
 }

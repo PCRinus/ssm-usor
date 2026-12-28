@@ -1,14 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { clientConflictReasons, type StaffCategory } from '@ssm-usor/contracts';
 import { Button } from '@ssm-usor/ui/components/button';
-import {
-  DialogBody,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@ssm-usor/ui/components/dialog';
 import { Input } from '@ssm-usor/ui/components/input';
 import { NativeSelect, NativeSelectOption } from '@ssm-usor/ui/components/native-select';
 import { Notice } from '@ssm-usor/ui/components/notice';
@@ -26,8 +18,11 @@ import {
 import { apiErrorBody, ApiHttpError } from '@/api/http';
 import { useApi } from '@/api/use-api';
 import { replayShow } from '@/app/observability/replay-masking';
-import { useHoldOpen } from '@/components/close-guard';
-import { FormDialog } from '@/components/form-dialog';
+import {
+  FormDialogCancel,
+  FormDialogContent,
+  ResponsiveFormDialog,
+} from '@/components/form-dialog';
 import { Field } from '@/components/form-field';
 import { useRevealErrors } from '@/components/use-reveal-errors';
 import { useSavedToast } from '@/features/missing-data/saved-toast';
@@ -61,7 +56,6 @@ export function JobPositionDialog({
   onClose,
   initialName,
   onSaved,
-  onCloseAutoFocus,
 }: {
   clientId: string;
   editing: JobPositionEditing;
@@ -71,19 +65,11 @@ export function JobPositionDialog({
   initialName?: string;
   /** The position as saved, for a caller that goes on to use it. */
   onSaved?: (position: JobPosition) => void;
-  /** Where the focus goes on closing, when what opened the dialog is gone by then. */
-  onCloseAutoFocus?: (event: Event) => void;
 }) {
   return (
-    <FormDialog open={editing !== null || Boolean(draft)} onClose={onClose}>
+    <ResponsiveFormDialog open={editing !== null || Boolean(draft)} onClose={onClose}>
       {draft && (
-        <JobPositionForm
-          clientId={clientId}
-          position={null}
-          draft={draft}
-          onCloseAutoFocus={onCloseAutoFocus}
-          onClose={onClose}
-        />
+        <JobPositionForm clientId={clientId} position={null} draft={draft} onClose={onClose} />
       )}
       {!draft && editing && (
         <JobPositionForm
@@ -92,11 +78,10 @@ export function JobPositionDialog({
           position={editing === 'new' ? null : editing}
           initialName={initialName}
           onSaved={onSaved}
-          onCloseAutoFocus={onCloseAutoFocus}
           onClose={onClose}
         />
       )}
-    </FormDialog>
+    </ResponsiveFormDialog>
   );
 }
 
@@ -106,7 +91,6 @@ function JobPositionForm({
   draft,
   initialName = '',
   onSaved,
-  onCloseAutoFocus,
   onClose,
 }: {
   clientId: string;
@@ -114,7 +98,6 @@ function JobPositionForm({
   draft?: JobPositionDraft;
   initialName?: string;
   onSaved?: (position: JobPosition) => void;
-  onCloseAutoFocus?: (event: Event) => void;
   onClose: () => void;
 }) {
   const { request, queryClient } = useApi();
@@ -130,9 +113,7 @@ function JobPositionForm({
         : { ...emptyJobPositionForm, name: initialName },
   });
   const formRef = useRevealErrors(form);
-  const { errors } = form.formState;
-  const busy = create.isPending || update.isPending;
-  useHoldOpen(busy);
+  const { errors, isSubmitting: busy } = form.formState;
   const staffCategory = useWatch({ control: form.control, name: 'staffCategory' });
 
   const onSubmit = form.handleSubmit(async (values) => {
@@ -187,171 +168,168 @@ function JobPositionForm({
   });
 
   return (
-    <DialogContent
-      showCloseButton={!busy}
+    <FormDialogContent
       data-testid="job-position-dialog"
       className="sm:max-w-2xl"
-      onCloseAutoFocus={onCloseAutoFocus}
-    >
-      <form
-        {...replayShow}
-        ref={formRef}
-        onSubmit={(event) => {
+      title={position || draft ? 'Modifică postul de lucru' : 'Adaugă un post de lucru'}
+      description={
+        <>
+          Riscurile, echipamentul și instruirea sunt legate de post. Funcția din contract se
+          păstrează separat pentru fiecare lucrător
+          {position || draft ? ', chiar dacă redenumești postul.' : '.'}
+        </>
+      }
+      form={{
+        ...replayShow,
+        ref: formRef,
+        onSubmit: (event) => {
           // The dialog also opens from inside other forms (the employee's position picker). It is
           // drawn elsewhere on the page, but React events bubble through the component tree, and
           // saving a position must not submit the form behind it.
           event.stopPropagation();
           void onSubmit(event);
-        }}
-        aria-busy={busy}
-        noValidate
-      >
-        <DialogHeader>
-          <DialogTitle>
-            {position || draft ? 'Modifică postul de lucru' : 'Adaugă un post de lucru'}
-          </DialogTitle>
-          <DialogDescription>
-            Riscurile, echipamentul și instruirea sunt legate de post. Funcția din contract se
-            păstrează separat pentru fiecare lucrător
-            {position || draft ? ', chiar dacă redenumești postul.' : '.'}
-          </DialogDescription>
-        </DialogHeader>
-        <DialogBody className={cn('mt-5 grid gap-5', draft?.aside && 'sm:grid-cols-2')}>
-          <Field id="job-position-name" label="Denumire" mark="required" error={errors.name}>
-            <Input
-              id="job-position-name"
-              data-testid="job-position-name"
-              autoComplete="off"
-              placeholder="Sudor, Lucrător comercial, Contabil…"
-              disabled={busy}
-              aria-invalid={Boolean(errors.name)}
-              aria-describedby={errors.name ? 'job-position-name-error' : undefined}
-              {...form.register('name')}
-            />
-          </Field>
-          <Field
-            id="job-position-category"
-            label="Categorie de personal"
-            mark="required"
-            help="posturi.categorie"
-            error={errors.staffCategory}
-            hint="Hotărăște la ce interval se face instruirea periodică, dacă postul nu are unul al lui."
-          >
-            <NativeSelect
-              id="job-position-category"
-              data-testid="job-position-category"
-              disabled={busy}
-              aria-invalid={Boolean(errors.staffCategory)}
-              aria-describedby={
-                errors.staffCategory ? 'job-position-category-error' : 'job-position-category-hint'
-              }
-              className="w-full"
-              {...form.register('staffCategory', {
-                // The select drops an option that is gone; the form state has to follow it.
-                onChange: (event: ChangeEvent<HTMLSelectElement>) => {
-                  const allowed = intervalOptionsFor(event.target.value as StaffCategory);
-                  const interval = form.getValues('trainingIntervalMonths');
-                  if (!allowed.some(({ months }) => String(months) === interval)) {
-                    form.setValue('trainingIntervalMonths', '', { shouldDirty: true });
-                  }
-                },
-              })}
-            >
-              {staffCategory === '' && (
-                <NativeSelectOption value="" disabled>
-                  Alege categoria
-                </NativeSelectOption>
-              )}
-              <NativeSelectOption value="execution">
-                {staffCategoryLabels.execution}
-              </NativeSelectOption>
-              <NativeSelectOption value="technical_administrative">
-                {staffCategoryLabels.technical_administrative}
-              </NativeSelectOption>
-            </NativeSelect>
-          </Field>
-          <Field
-            id="job-position-interval"
-            label="Interval de instruire"
-            mark="optional"
-            error={errors.trainingIntervalMonths}
-            hint="Doar când postul se instruiește altfel decât restul categoriei lui."
-          >
-            <NativeSelect
-              id="job-position-interval"
-              data-testid="job-position-interval"
-              disabled={busy}
-              aria-invalid={Boolean(errors.trainingIntervalMonths)}
-              aria-describedby={
-                errors.trainingIntervalMonths
-                  ? 'job-position-interval-error'
-                  : 'job-position-interval-hint'
-              }
-              {...form.register('trainingIntervalMonths')}
-            >
-              <NativeSelectOption value="">Cel al categoriei</NativeSelectOption>
-              {(staffCategory ? intervalOptionsFor(staffCategory) : []).map(({ months, label }) => (
-                <NativeSelectOption key={months} value={months}>
-                  {label}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
-          </Field>
-          <Field
-            id="job-position-zone"
-            label="Zona de lucru"
-            mark="optional"
-            error={errors.workZone}
-            hint="Felul locului, nu o adresă: „Birou”, „Atelier, teren”, „Gelaterie”."
-          >
-            <Input
-              id="job-position-zone"
-              data-testid="job-position-zone"
-              autoComplete="off"
-              disabled={busy}
-              aria-invalid={Boolean(errors.workZone)}
-              aria-describedby={
-                errors.workZone ? 'job-position-zone-error' : 'job-position-zone-hint'
-              }
-              {...form.register('workZone')}
-            />
-          </Field>
-          <Field
-            id="job-position-activities"
-            label="Activități desfășurate"
-            className="col-span-full"
-            mark="optional"
-            error={errors.activities}
-            hint="Ce face efectiv omul de pe acest post. Deosebește două posturi cu nume apropiate."
-          >
-            <Textarea
-              id="job-position-activities"
-              data-testid="job-position-activities"
-              rows={4}
-              disabled={busy}
-              aria-invalid={Boolean(errors.activities)}
-              aria-describedby={
-                errors.activities ? 'job-position-activities-error' : 'job-position-activities-hint'
-              }
-              {...form.register('activities')}
-            />
-          </Field>
-          {draft?.aside}
-        </DialogBody>
-        {errors.root?.server && (
-          <Notice variant="destructive" data-testid="job-position-error" className="mt-4">
+        },
+      }}
+      saving={busy}
+      dirty={form.formState.isDirty}
+      error={
+        errors.root?.server && (
+          <Notice variant="destructive" data-testid="job-position-error">
             {errors.root.server.message}
           </Notice>
-        )}
-        <DialogFooter className="mt-6">
-          <Button type="button" variant="ghost" disabled={busy} onClick={onClose}>
-            Renunță
-          </Button>
+        )
+      }
+      footer={
+        <>
+          <FormDialogCancel disabled={busy} />
           <Button type="submit" data-testid="job-position-save" disabled={busy}>
             {busy ? 'Se salvează…' : position || draft ? 'Salvează' : 'Adaugă'}
           </Button>
-        </DialogFooter>
-      </form>
-    </DialogContent>
+        </>
+      }
+    >
+      <div className={cn('grid gap-5', draft?.aside && 'sm:grid-cols-2')}>
+        <Field id="job-position-name" label="Denumire" mark="required" error={errors.name}>
+          <Input
+            id="job-position-name"
+            data-testid="job-position-name"
+            autoComplete="off"
+            placeholder="Sudor, Lucrător comercial, Contabil…"
+            disabled={busy}
+            aria-invalid={Boolean(errors.name)}
+            aria-describedby={errors.name ? 'job-position-name-error' : undefined}
+            {...form.register('name')}
+          />
+        </Field>
+        <Field
+          id="job-position-category"
+          label="Categorie de personal"
+          mark="required"
+          help="posturi.categorie"
+          error={errors.staffCategory}
+          hint="Hotărăște la ce interval se face instruirea periodică, dacă postul nu are unul al lui."
+        >
+          <NativeSelect
+            id="job-position-category"
+            data-testid="job-position-category"
+            disabled={busy}
+            aria-invalid={Boolean(errors.staffCategory)}
+            aria-describedby={
+              errors.staffCategory ? 'job-position-category-error' : 'job-position-category-hint'
+            }
+            className="w-full"
+            {...form.register('staffCategory', {
+              // The select drops an option that is gone; the form state has to follow it.
+              onChange: (event: ChangeEvent<HTMLSelectElement>) => {
+                const allowed = intervalOptionsFor(event.target.value as StaffCategory);
+                const interval = form.getValues('trainingIntervalMonths');
+                if (!allowed.some(({ months }) => String(months) === interval)) {
+                  form.setValue('trainingIntervalMonths', '', { shouldDirty: true });
+                }
+              },
+            })}
+          >
+            {staffCategory === '' && (
+              <NativeSelectOption value="" disabled>
+                Alege categoria
+              </NativeSelectOption>
+            )}
+            <NativeSelectOption value="execution">
+              {staffCategoryLabels.execution}
+            </NativeSelectOption>
+            <NativeSelectOption value="technical_administrative">
+              {staffCategoryLabels.technical_administrative}
+            </NativeSelectOption>
+          </NativeSelect>
+        </Field>
+        <Field
+          id="job-position-interval"
+          label="Interval de instruire"
+          mark="optional"
+          error={errors.trainingIntervalMonths}
+          hint="Doar când postul se instruiește altfel decât restul categoriei lui."
+        >
+          <NativeSelect
+            id="job-position-interval"
+            data-testid="job-position-interval"
+            disabled={busy}
+            aria-invalid={Boolean(errors.trainingIntervalMonths)}
+            aria-describedby={
+              errors.trainingIntervalMonths
+                ? 'job-position-interval-error'
+                : 'job-position-interval-hint'
+            }
+            {...form.register('trainingIntervalMonths')}
+          >
+            <NativeSelectOption value="">Cel al categoriei</NativeSelectOption>
+            {(staffCategory ? intervalOptionsFor(staffCategory) : []).map(({ months, label }) => (
+              <NativeSelectOption key={months} value={months}>
+                {label}
+              </NativeSelectOption>
+            ))}
+          </NativeSelect>
+        </Field>
+        <Field
+          id="job-position-zone"
+          label="Zona de lucru"
+          mark="optional"
+          error={errors.workZone}
+          hint="Felul locului, nu o adresă: „Birou”, „Atelier, teren”, „Gelaterie”."
+        >
+          <Input
+            id="job-position-zone"
+            data-testid="job-position-zone"
+            autoComplete="off"
+            disabled={busy}
+            aria-invalid={Boolean(errors.workZone)}
+            aria-describedby={
+              errors.workZone ? 'job-position-zone-error' : 'job-position-zone-hint'
+            }
+            {...form.register('workZone')}
+          />
+        </Field>
+        <Field
+          id="job-position-activities"
+          label="Activități desfășurate"
+          className="col-span-full"
+          mark="optional"
+          error={errors.activities}
+          hint="Ce face efectiv omul de pe acest post. Deosebește două posturi cu nume apropiate."
+        >
+          <Textarea
+            id="job-position-activities"
+            data-testid="job-position-activities"
+            rows={4}
+            disabled={busy}
+            aria-invalid={Boolean(errors.activities)}
+            aria-describedby={
+              errors.activities ? 'job-position-activities-error' : 'job-position-activities-hint'
+            }
+            {...form.register('activities')}
+          />
+        </Field>
+        {draft?.aside}
+      </div>
+    </FormDialogContent>
   );
 }

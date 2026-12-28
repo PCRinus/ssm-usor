@@ -17,19 +17,12 @@ import {
 import type { HelpTopic } from '@ssm-usor/help-topics/topics';
 import { Button } from '@ssm-usor/ui/components/button';
 import { Checkbox } from '@ssm-usor/ui/components/checkbox';
-import {
-  DialogBody,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@ssm-usor/ui/components/dialog';
 import { Input } from '@ssm-usor/ui/components/input';
 import { Label } from '@ssm-usor/ui/components/label';
 import { NativeSelect, NativeSelectOption } from '@ssm-usor/ui/components/native-select';
 import { Notice } from '@ssm-usor/ui/components/notice';
 import { Textarea } from '@ssm-usor/ui/components/textarea';
-import type { ReactNode } from 'react';
+import { type ReactNode, useEffect } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 
 import {
@@ -43,8 +36,11 @@ import {
 import { apiErrorBody, ApiHttpError } from '@/api/http';
 import { useApi } from '@/api/use-api';
 import { replayShow } from '@/app/observability/replay-masking';
-import { useHoldOpen } from '@/components/close-guard';
-import { FormDialog } from '@/components/form-dialog';
+import {
+  FormDialogCancel,
+  FormDialogContent,
+  ResponsiveFormDialog,
+} from '@/components/form-dialog';
 import { Field } from '@/components/form-field';
 import { HelpLink } from '@/components/help-link';
 import { Segmented } from '@/components/segmented';
@@ -132,7 +128,6 @@ export function WorkplaceDialog({
   onClose,
   initialName,
   onSaved,
-  onCloseAutoFocus,
   initialField,
 }: {
   clientId: string;
@@ -143,20 +138,12 @@ export function WorkplaceDialog({
   initialName?: string;
   /** The workplace as saved, for a caller that goes on to use it. */
   onSaved?: (workplace: Workplace) => void;
-  /** Where the focus goes on closing, when what opened the dialog is gone by then. */
-  onCloseAutoFocus?: (event: Event) => void;
   initialField?: string;
 }) {
   return (
-    <FormDialog open={editing !== null || Boolean(draft)} onClose={onClose}>
+    <ResponsiveFormDialog open={editing !== null || Boolean(draft)} onClose={onClose}>
       {draft && (
-        <WorkplaceForm
-          clientId={clientId}
-          workplace={null}
-          draft={draft}
-          onCloseAutoFocus={onCloseAutoFocus}
-          onClose={onClose}
-        />
+        <WorkplaceForm clientId={clientId} workplace={null} draft={draft} onClose={onClose} />
       )}
       {!draft && editing && (
         <WorkplaceForm
@@ -165,12 +152,11 @@ export function WorkplaceDialog({
           workplace={editing === 'new' ? null : editing}
           initialName={initialName}
           onSaved={onSaved}
-          onCloseAutoFocus={onCloseAutoFocus}
           initialField={initialField}
           onClose={onClose}
         />
       )}
-    </FormDialog>
+    </ResponsiveFormDialog>
   );
 }
 
@@ -180,7 +166,6 @@ function WorkplaceForm({
   draft,
   initialName = '',
   onSaved,
-  onCloseAutoFocus,
   initialField,
   onClose,
 }: {
@@ -189,7 +174,6 @@ function WorkplaceForm({
   draft?: WorkplaceDraft;
   initialName?: string;
   onSaved?: (workplace: Workplace) => void;
-  onCloseAutoFocus?: (event: Event) => void;
   initialField?: string;
   onClose: () => void;
 }) {
@@ -205,10 +189,18 @@ function WorkplaceForm({
         ? toWorkplaceForm(workplace)
         : { ...emptyWorkplaceForm, name: initialName },
   });
+  useEffect(() => {
+    if (!initialField) return;
+    const frame = requestAnimationFrame(() => {
+      const field = document.getElementById(initialField);
+      field?.focus();
+      field?.scrollIntoView({ block: 'center' });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [initialField]);
+
   const formRef = useRevealErrors(form);
-  const { errors } = form.formState;
-  const busy = create.isPending || update.isPending;
-  useHoldOpen(busy);
+  const { errors, isSubmitting: busy } = form.formState;
   const [countyCode, kind, norm, isRegisteredOffice, officeHasActivity, roomSizeVaries] = useWatch({
     control: form.control,
     name: [
@@ -289,576 +281,559 @@ function WorkplaceForm({
   });
 
   return (
-    <DialogContent
-      showCloseButton={!busy}
+    <FormDialogContent
       data-testid="workplace-dialog"
       className="sm:max-w-2xl"
-      aria-describedby={undefined}
-      onCloseAutoFocus={onCloseAutoFocus}
-      onOpenAutoFocus={(event) => {
-        const field = initialField && document.getElementById(initialField);
-        if (!field) return;
-        event.preventDefault();
-        field.focus();
-        field.scrollIntoView({ block: 'center' });
-      }}
-    >
-      <form
-        {...replayShow}
-        ref={formRef}
-        onSubmit={(event) => {
+      title={workplace || draft ? 'Modifică punctul de lucru' : 'Adaugă un punct de lucru'}
+      form={{
+        ...replayShow,
+        ref: formRef,
+        onSubmit: (event) => {
           // The dialog also opens from the employee form's workplace picker. React events bubble
           // through the component tree past the portal, and saving a workplace must not submit
           // the form behind it.
           event.stopPropagation();
           void onSubmit(event);
-        }}
-        aria-busy={busy}
-        noValidate
-      >
-        <DialogHeader>
-          <DialogTitle>
-            {workplace || draft ? 'Modifică punctul de lucru' : 'Adaugă un punct de lucru'}
-          </DialogTitle>
-        </DialogHeader>
-        <DialogBody className="mt-5 grid gap-5 sm:grid-cols-2">
-          <Field
+        },
+      }}
+      saving={busy}
+      dirty={form.formState.isDirty}
+      error={
+        errors.root?.server && (
+          <Notice variant="destructive" data-testid="workplace-error">
+            {errors.root.server.message}
+          </Notice>
+        )
+      }
+      footer={
+        <>
+          <FormDialogCancel disabled={busy} />
+          <Button type="submit" data-testid="workplace-save" disabled={busy}>
+            {busy ? 'Se salvează…' : workplace || draft ? 'Salvează' : 'Adaugă'}
+          </Button>
+        </>
+      }
+    >
+      <div className="grid gap-5 sm:grid-cols-2">
+        <Field
+          id="workplace-name"
+          label="Denumire"
+          mark="required"
+          error={errors.name}
+          className="sm:col-span-2"
+        >
+          <Input
             id="workplace-name"
-            label="Denumire"
-            mark="required"
-            error={errors.name}
-            className="sm:col-span-2"
-          >
-            <Input
-              id="workplace-name"
-              data-testid="workplace-name"
-              autoComplete="off"
-              placeholder="Sediu social, Magazin Timișoara…"
-              disabled={busy}
-              aria-invalid={Boolean(errors.name)}
-              aria-describedby={errors.name ? 'workplace-name-error' : undefined}
-              {...form.register('name')}
+            data-testid="workplace-name"
+            autoComplete="off"
+            placeholder="Sediu social, Magazin Timișoara…"
+            disabled={busy}
+            aria-invalid={Boolean(errors.name)}
+            aria-describedby={errors.name ? 'workplace-name-error' : undefined}
+            {...form.register('name')}
+          />
+        </Field>
+        <div className="grid gap-2 sm:col-span-2">
+          <div className="flex items-center gap-2">
+            <Controller
+              control={form.control}
+              name="isRegisteredOffice"
+              render={({ field }) => (
+                <Checkbox
+                  id="workplace-registered-office"
+                  data-testid="workplace-registered-office"
+                  checked={field.value}
+                  onCheckedChange={(checked) => field.onChange(checked === true)}
+                  disabled={busy}
+                  aria-describedby={
+                    errors.isRegisteredOffice ? 'workplace-registered-office-error' : undefined
+                  }
+                />
+              )}
             />
-          </Field>
-          <div className="grid gap-2 sm:col-span-2">
+            <Label htmlFor="workplace-registered-office">Este sediul social</Label>
+          </div>
+          {errors.isRegisteredOffice && (
+            <p
+              id="workplace-registered-office-error"
+              data-testid="workplace-registered-office-error"
+              role="alert"
+              className="text-sm text-destructive"
+            >
+              {errors.isRegisteredOffice.message}
+            </p>
+          )}
+        </div>
+        {asksActivity && (
+          <div className="grid gap-1 sm:col-span-2">
             <div className="flex items-center gap-2">
               <Controller
                 control={form.control}
-                name="isRegisteredOffice"
+                name="officeHasActivity"
                 render={({ field }) => (
                   <Checkbox
-                    id="workplace-registered-office"
-                    data-testid="workplace-registered-office"
+                    id="workplace-office-activity"
+                    data-testid="workplace-office-activity"
                     checked={field.value}
                     onCheckedChange={(checked) => field.onChange(checked === true)}
                     disabled={busy}
                     aria-describedby={
-                      errors.isRegisteredOffice ? 'workplace-registered-office-error' : undefined
+                      errors.officeHasActivity
+                        ? 'workplace-office-activity-error'
+                        : 'workplace-office-activity-hint'
                     }
                   />
                 )}
               />
-              <Label htmlFor="workplace-registered-office">Este sediul social</Label>
+              <Label htmlFor="workplace-office-activity">
+                La sediul social se desfășoară activitate
+              </Label>
+              <HelpLink
+                topic="detalii.sediu-fara-activitate"
+                label="Ajutor: La sediul social se desfășoară activitate"
+              />
             </div>
-            {errors.isRegisteredOffice && (
+            <p id="workplace-office-activity-hint" className="pl-6 text-xs text-muted-foreground">
+              Debifează când sediul e doar o adresă, de exemplu un domiciliu sau un sediu găzduit.
+              Documentele SU îl lasă atunci deoparte și nu cer pentru el date SU sau stingătoare.
+            </p>
+            {errors.officeHasActivity && (
               <p
-                id="workplace-registered-office-error"
-                data-testid="workplace-registered-office-error"
+                id="workplace-office-activity-error"
+                data-testid="workplace-office-activity-error"
                 role="alert"
-                className="text-sm text-destructive"
+                className="pl-6 text-sm text-destructive"
               >
-                {errors.isRegisteredOffice.message}
+                {errors.officeHasActivity.message}
               </p>
             )}
           </div>
-          {asksActivity && (
+        )}
+        <Field
+          id="workplace-county"
+          label="Județ"
+          mark="optional"
+          error={errors.countyCode}
+          className="sm:col-span-2"
+        >
+          <Controller
+            control={form.control}
+            name="countyCode"
+            render={({ field }) => (
+              <CountyCombobox
+                id="workplace-county"
+                testId="workplace-county"
+                value={field.value}
+                onChange={(code) => {
+                  field.onChange(code);
+                  form.setValue('locality', '', { shouldDirty: true });
+                }}
+                onBlur={field.onBlur}
+                disabled={busy}
+                invalid={Boolean(errors.countyCode)}
+                describedBy={errors.countyCode ? 'workplace-county-error' : undefined}
+              />
+            )}
+          />
+        </Field>
+        <Field
+          id="workplace-locality"
+          label="Localitate"
+          mark="optional"
+          error={errors.locality}
+          className="sm:col-span-2"
+        >
+          <Controller
+            control={form.control}
+            name="locality"
+            render={({ field }) => (
+              <LocalityCombobox
+                id="workplace-locality"
+                testId="workplace-locality"
+                countyCode={countyCode}
+                value={field.value}
+                onChange={field.onChange}
+                onBlur={field.onBlur}
+                disabled={busy}
+                invalid={Boolean(errors.locality)}
+                describedBy={errors.locality ? 'workplace-locality-error' : undefined}
+              />
+            )}
+          />
+        </Field>
+        <Field
+          id="workplace-address"
+          label="Adresă"
+          mark="optional"
+          error={errors.addressLine}
+          className="sm:col-span-2"
+        >
+          <Input
+            id="workplace-address"
+            data-testid="workplace-address"
+            autoComplete="off"
+            disabled={busy}
+            aria-invalid={Boolean(errors.addressLine)}
+            aria-describedby={errors.addressLine ? 'workplace-address-error' : undefined}
+            {...form.register('addressLine')}
+          />
+        </Field>
+        {asksRiskSheet && (
+          <section
+            aria-labelledby="workplace-risk-sheet-title"
+            className="mt-2 grid gap-5 border-t pt-6 sm:col-span-2 sm:grid-cols-2"
+          >
             <div className="grid gap-1 sm:col-span-2">
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1">
+                <h3 id="workplace-risk-sheet-title" className="font-semibold">
+                  Fișa pentru medicina muncii
+                </h3>
+                <HelpLink
+                  topic="detalii.fisa-medicina-muncii"
+                  label="Ajutor: Fișa pentru medicina muncii"
+                />
+              </div>
+              <p className="text-sm text-muted-foreground">
+                Se scriu în fișa fiecărui post care lucrează aici.
+              </p>
+            </div>
+            <fieldset className="grid gap-3 sm:col-span-2">
+              <legend className="mb-2 text-sm leading-none">Anexe igienico-sanitare</legend>
+              <Controller
+                control={form.control}
+                name="sanitaryFacilities"
+                render={({ field }) => (
+                  <div className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-3">
+                    {sanitaryFacilities.map((facility, index) => (
+                      <div key={facility} className="flex items-center gap-2">
+                        <Checkbox
+                          id={index === 0 ? 'workplace-sanitary' : `workplace-sanitary-${facility}`}
+                          data-testid={`workplace-sanitary-${facility}`}
+                          checked={field.value.includes(facility)}
+                          disabled={busy}
+                          onCheckedChange={(checked) => {
+                            field.onChange(
+                              checked === true
+                                ? [...field.value, facility]
+                                : field.value.filter((item) => item !== facility)
+                            );
+                            if (checked === true) form.setValue('noSanitaryFacilities', false);
+                          }}
+                        />
+                        <Label
+                          htmlFor={
+                            index === 0 ? 'workplace-sanitary' : `workplace-sanitary-${facility}`
+                          }
+                          className="font-normal"
+                        >
+                          {sanitaryFacilityLabels[facility]}
+                        </Label>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              />
+              <Controller
+                control={form.control}
+                name="noSanitaryFacilities"
+                render={({ field }) => (
+                  <div className="flex items-center gap-2">
+                    <Checkbox
+                      id="workplace-sanitary-none"
+                      data-testid="workplace-sanitary-none"
+                      checked={field.value}
+                      disabled={busy}
+                      onCheckedChange={(checked) => {
+                        field.onChange(checked === true);
+                        if (checked === true) form.setValue('sanitaryFacilities', []);
+                      }}
+                    />
+                    <Label htmlFor="workplace-sanitary-none" className="font-normal">
+                      niciuna
+                    </Label>
+                  </div>
+                )}
+              />
+            </fieldset>
+            <Field
+              id="workplace-other-sanitary"
+              label="Alte anexe"
+              mark="optional"
+              error={errors.otherSanitaryFacilities}
+              className="sm:col-span-2"
+            >
+              <Input
+                id="workplace-other-sanitary"
+                data-testid="workplace-other-sanitary"
+                autoComplete="off"
+                disabled={busy}
+                aria-invalid={Boolean(errors.otherSanitaryFacilities)}
+                aria-describedby={
+                  errors.otherSanitaryFacilities ? 'workplace-other-sanitary-error' : undefined
+                }
+                {...form.register('otherSanitaryFacilities')}
+              />
+            </Field>
+            <div className="grid gap-2 sm:col-span-2">
+              <div className="text-sm leading-none">Iluminat</div>
+              <div className="grid gap-2 sm:flex sm:flex-wrap sm:gap-3">
                 <Controller
                   control={form.control}
-                  name="officeHasActivity"
+                  name="sufficientLighting"
                   render={({ field }) => (
-                    <Checkbox
-                      id="workplace-office-activity"
-                      data-testid="workplace-office-activity"
-                      checked={field.value}
-                      onCheckedChange={(checked) => field.onChange(checked === true)}
+                    <Segmented
+                      id="workplace-lighting"
+                      name="workplace-lighting"
+                      label="Iluminat suficient"
+                      options={[
+                        { value: 'yes', label: 'Suficient' },
+                        { value: 'no', label: 'Insuficient' },
+                      ]}
+                      value={field.value === '' ? null : field.value}
                       disabled={busy}
-                      aria-describedby={
-                        errors.officeHasActivity
-                          ? 'workplace-office-activity-error'
-                          : 'workplace-office-activity-hint'
-                      }
+                      testIdPrefix="workplace-lighting"
+                      onPick={field.onChange}
                     />
                   )}
                 />
-                <Label htmlFor="workplace-office-activity">
-                  La sediul social se desfășoară activitate
-                </Label>
-                <HelpLink
-                  topic="detalii.sediu-fara-activitate"
-                  label="Ajutor: La sediul social se desfășoară activitate"
-                />
-              </div>
-              <p id="workplace-office-activity-hint" className="pl-6 text-xs text-muted-foreground">
-                Debifează când sediul e doar o adresă, de exemplu un domiciliu sau un sediu găzduit.
-                Documentele SU îl lasă atunci deoparte și nu cer pentru el date SU sau stingătoare.
-              </p>
-              {errors.officeHasActivity && (
-                <p
-                  id="workplace-office-activity-error"
-                  data-testid="workplace-office-activity-error"
-                  role="alert"
-                  className="pl-6 text-sm text-destructive"
-                >
-                  {errors.officeHasActivity.message}
-                </p>
-              )}
-            </div>
-          )}
-          <Field
-            id="workplace-county"
-            label="Județ"
-            mark="optional"
-            error={errors.countyCode}
-            className="sm:col-span-2"
-          >
-            <Controller
-              control={form.control}
-              name="countyCode"
-              render={({ field }) => (
-                <CountyCombobox
-                  id="workplace-county"
-                  testId="workplace-county"
-                  value={field.value}
-                  onChange={(code) => {
-                    field.onChange(code);
-                    form.setValue('locality', '', { shouldDirty: true });
-                  }}
-                  onBlur={field.onBlur}
-                  disabled={busy}
-                  invalid={Boolean(errors.countyCode)}
-                  describedBy={errors.countyCode ? 'workplace-county-error' : undefined}
-                />
-              )}
-            />
-          </Field>
-          <Field
-            id="workplace-locality"
-            label="Localitate"
-            mark="optional"
-            error={errors.locality}
-            className="sm:col-span-2"
-          >
-            <Controller
-              control={form.control}
-              name="locality"
-              render={({ field }) => (
-                <LocalityCombobox
-                  id="workplace-locality"
-                  testId="workplace-locality"
-                  countyCode={countyCode}
-                  value={field.value}
-                  onChange={field.onChange}
-                  onBlur={field.onBlur}
-                  disabled={busy}
-                  invalid={Boolean(errors.locality)}
-                  describedBy={errors.locality ? 'workplace-locality-error' : undefined}
-                />
-              )}
-            />
-          </Field>
-          <Field
-            id="workplace-address"
-            label="Adresă"
-            mark="optional"
-            error={errors.addressLine}
-            className="sm:col-span-2"
-          >
-            <Input
-              id="workplace-address"
-              data-testid="workplace-address"
-              autoComplete="off"
-              disabled={busy}
-              aria-invalid={Boolean(errors.addressLine)}
-              aria-describedby={errors.addressLine ? 'workplace-address-error' : undefined}
-              {...form.register('addressLine')}
-            />
-          </Field>
-          {asksRiskSheet && (
-            <section
-              aria-labelledby="workplace-risk-sheet-title"
-              className="mt-2 grid gap-5 border-t pt-6 sm:col-span-2 sm:grid-cols-2"
-            >
-              <div className="grid gap-1 sm:col-span-2">
-                <div className="flex items-center gap-1">
-                  <h3 id="workplace-risk-sheet-title" className="font-semibold">
-                    Fișa pentru medicina muncii
-                  </h3>
-                  <HelpLink
-                    topic="detalii.fisa-medicina-muncii"
-                    label="Ajutor: Fișa pentru medicina muncii"
-                  />
-                </div>
-                <p className="text-sm text-muted-foreground">
-                  Se scriu în fișa fiecărui post care lucrează aici.
-                </p>
-              </div>
-              <fieldset className="grid gap-3 sm:col-span-2">
-                <legend className="mb-2 text-sm leading-none">Anexe igienico-sanitare</legend>
                 <Controller
                   control={form.control}
-                  name="sanitaryFacilities"
+                  name="lightingKind"
                   render={({ field }) => (
-                    <div className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-3">
-                      {sanitaryFacilities.map((facility, index) => (
-                        <div key={facility} className="flex items-center gap-2">
-                          <Checkbox
-                            id={
-                              index === 0 ? 'workplace-sanitary' : `workplace-sanitary-${facility}`
-                            }
-                            data-testid={`workplace-sanitary-${facility}`}
-                            checked={field.value.includes(facility)}
-                            disabled={busy}
-                            onCheckedChange={(checked) => {
-                              field.onChange(
-                                checked === true
-                                  ? [...field.value, facility]
-                                  : field.value.filter((item) => item !== facility)
-                              );
-                              if (checked === true) form.setValue('noSanitaryFacilities', false);
-                            }}
-                          />
-                          <Label
-                            htmlFor={
-                              index === 0 ? 'workplace-sanitary' : `workplace-sanitary-${facility}`
-                            }
-                            className="font-normal"
-                          >
-                            {sanitaryFacilityLabels[facility]}
-                          </Label>
-                        </div>
-                      ))}
-                    </div>
+                    <Segmented
+                      name="workplace-lighting-kind"
+                      label="Felul iluminatului"
+                      options={lightingKinds.map((value) => ({
+                        value,
+                        label:
+                          lightingKindLabels[value].charAt(0).toUpperCase() +
+                          lightingKindLabels[value].slice(1),
+                      }))}
+                      value={field.value === '' ? null : field.value}
+                      disabled={busy}
+                      phone="one-row"
+                      testIdPrefix="workplace-lighting-kind"
+                      onPick={field.onChange}
+                    />
                   )}
                 />
+              </div>
+            </div>
+            {kind !== 'mobile_site' && (
+              <div className="grid gap-3 sm:col-span-2">
+                <div className="text-sm leading-none">Dimensiunile încăperii</div>
+                {!roomSizeVaries && (
+                  <div className="grid grid-cols-3 gap-3 sm:max-w-md">
+                    {(
+                      [
+                        ['roomLengthM', 'workplace-room-length', 'Lungime (m)'],
+                        ['roomWidthM', 'workplace-room-width', 'Lățime (m)'],
+                        ['roomHeightM', 'workplace-room-height', 'Înălțime (m)'],
+                      ] as const
+                    ).map(([name, id, label]) => (
+                      <div key={name} className="grid content-start gap-1.5">
+                        <Label htmlFor={id} className="font-normal text-muted-foreground">
+                          {label}
+                        </Label>
+                        <Input
+                          id={id}
+                          data-testid={id}
+                          inputMode="decimal"
+                          autoComplete="off"
+                          className="tabular-nums"
+                          disabled={busy}
+                          aria-invalid={Boolean(errors[name])}
+                          aria-describedby={errors[name] ? 'workplace-room-error' : undefined}
+                          {...form.register(name)}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {!roomSizeVaries &&
+                  (errors.roomLengthM ?? errors.roomWidthM ?? errors.roomHeightM) && (
+                    <p
+                      id="workplace-room-error"
+                      data-testid="workplace-room-error"
+                      role="alert"
+                      className="text-sm text-destructive"
+                    >
+                      {(errors.roomLengthM ?? errors.roomWidthM ?? errors.roomHeightM)?.message}
+                    </p>
+                  )}
                 <Controller
                   control={form.control}
-                  name="noSanitaryFacilities"
+                  name="roomSizeVaries"
                   render={({ field }) => (
                     <div className="flex items-center gap-2">
                       <Checkbox
-                        id="workplace-sanitary-none"
-                        data-testid="workplace-sanitary-none"
+                        id="workplace-room-varies"
+                        data-testid="workplace-room-varies"
                         checked={field.value}
                         disabled={busy}
-                        onCheckedChange={(checked) => {
-                          field.onChange(checked === true);
-                          if (checked === true) form.setValue('sanitaryFacilities', []);
-                        }}
+                        onCheckedChange={(checked) => field.onChange(checked === true)}
                       />
-                      <Label htmlFor="workplace-sanitary-none" className="font-normal">
-                        niciuna
+                      <Label htmlFor="workplace-room-varies" className="font-normal">
+                        Se lucrează în mai multe încăperi, de mărimi diferite
                       </Label>
                     </div>
                   )}
                 />
-              </fieldset>
-              <Field
-                id="workplace-other-sanitary"
-                label="Alte anexe"
-                mark="optional"
-                error={errors.otherSanitaryFacilities}
-                className="sm:col-span-2"
-              >
-                <Input
-                  id="workplace-other-sanitary"
-                  data-testid="workplace-other-sanitary"
-                  autoComplete="off"
-                  disabled={busy}
-                  aria-invalid={Boolean(errors.otherSanitaryFacilities)}
-                  aria-describedby={
-                    errors.otherSanitaryFacilities ? 'workplace-other-sanitary-error' : undefined
-                  }
-                  {...form.register('otherSanitaryFacilities')}
-                />
-              </Field>
-              <div className="grid gap-2 sm:col-span-2">
-                <div className="text-sm leading-none">Iluminat</div>
-                <div className="grid gap-2 sm:flex sm:flex-wrap sm:gap-3">
-                  <Controller
-                    control={form.control}
-                    name="sufficientLighting"
-                    render={({ field }) => (
-                      <Segmented
-                        id="workplace-lighting"
-                        name="workplace-lighting"
-                        label="Iluminat suficient"
-                        options={[
-                          { value: 'yes', label: 'Suficient' },
-                          { value: 'no', label: 'Insuficient' },
-                        ]}
-                        value={field.value === '' ? null : field.value}
-                        disabled={busy}
-                        testIdPrefix="workplace-lighting"
-                        onPick={field.onChange}
-                      />
-                    )}
-                  />
-                  <Controller
-                    control={form.control}
-                    name="lightingKind"
-                    render={({ field }) => (
-                      <Segmented
-                        name="workplace-lighting-kind"
-                        label="Felul iluminatului"
-                        options={lightingKinds.map((value) => ({
-                          value,
-                          label:
-                            lightingKindLabels[value].charAt(0).toUpperCase() +
-                            lightingKindLabels[value].slice(1),
-                        }))}
-                        value={field.value === '' ? null : field.value}
-                        disabled={busy}
-                        phone="one-row"
-                        testIdPrefix="workplace-lighting-kind"
-                        onPick={field.onChange}
-                      />
-                    )}
-                  />
-                </div>
               </div>
-              {kind !== 'mobile_site' && (
-                <div className="grid gap-3 sm:col-span-2">
-                  <div className="text-sm leading-none">Dimensiunile încăperii</div>
-                  {!roomSizeVaries && (
-                    <div className="grid grid-cols-3 gap-3 sm:max-w-md">
-                      {(
-                        [
-                          ['roomLengthM', 'workplace-room-length', 'Lungime (m)'],
-                          ['roomWidthM', 'workplace-room-width', 'Lățime (m)'],
-                          ['roomHeightM', 'workplace-room-height', 'Înălțime (m)'],
-                        ] as const
-                      ).map(([name, id, label]) => (
-                        <div key={name} className="grid content-start gap-1.5">
-                          <Label htmlFor={id} className="font-normal text-muted-foreground">
-                            {label}
-                          </Label>
-                          <Input
-                            id={id}
-                            data-testid={id}
-                            inputMode="decimal"
-                            autoComplete="off"
-                            className="tabular-nums"
-                            disabled={busy}
-                            aria-invalid={Boolean(errors[name])}
-                            aria-describedby={errors[name] ? 'workplace-room-error' : undefined}
-                            {...form.register(name)}
-                          />
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                  {!roomSizeVaries &&
-                    (errors.roomLengthM ?? errors.roomWidthM ?? errors.roomHeightM) && (
-                      <p
-                        id="workplace-room-error"
-                        data-testid="workplace-room-error"
-                        role="alert"
-                        className="text-sm text-destructive"
-                      >
-                        {(errors.roomLengthM ?? errors.roomWidthM ?? errors.roomHeightM)?.message}
-                      </p>
-                    )}
-                  <Controller
-                    control={form.control}
-                    name="roomSizeVaries"
-                    render={({ field }) => (
-                      <div className="flex items-center gap-2">
-                        <Checkbox
-                          id="workplace-room-varies"
-                          data-testid="workplace-room-varies"
-                          checked={field.value}
-                          disabled={busy}
-                          onCheckedChange={(checked) => field.onChange(checked === true)}
-                        />
-                        <Label htmlFor="workplace-room-varies" className="font-normal">
-                          Se lucrează în mai multe încăperi, de mărimi diferite
-                        </Label>
-                      </div>
-                    )}
-                  />
-                </div>
-              )}
-            </section>
-          )}
-          {carriesFireSafety && (
-            <section
-              aria-labelledby="workplace-fire-title"
-              className="mt-2 grid gap-5 border-t pt-6 sm:col-span-2 sm:grid-cols-2"
+            )}
+          </section>
+        )}
+        {carriesFireSafety && (
+          <section
+            aria-labelledby="workplace-fire-title"
+            className="mt-2 grid gap-5 border-t pt-6 sm:col-span-2 sm:grid-cols-2"
+          >
+            <div className="grid gap-1 sm:col-span-2">
+              <div className="flex items-center gap-1">
+                <h3 id="workplace-fire-title" className="font-semibold">
+                  Apărare împotriva incendiilor
+                </h3>
+                <HelpLink topic="detalii.date-su" label="Ajutor: Apărare împotriva incendiilor" />
+              </div>
+              <p className="text-sm text-muted-foreground">
+                Documentele SU cer câmpurile fără „opțional”. Poți salva și fără ele.
+              </p>
+            </div>
+            <Field
+              id="workplace-activity"
+              label="Activitatea"
+              error={errors.activity}
+              className="sm:col-span-2"
             >
-              <div className="grid gap-1 sm:col-span-2">
-                <div className="flex items-center gap-1">
-                  <h3 id="workplace-fire-title" className="font-semibold">
-                    Apărare împotriva incendiilor
-                  </h3>
-                  <HelpLink topic="detalii.date-su" label="Ajutor: Apărare împotriva incendiilor" />
-                </div>
-                <p className="text-sm text-muted-foreground">
-                  Documentele SU cer câmpurile fără „opțional”. Poți salva și fără ele.
-                </p>
-              </div>
-              <Field
+              <Input
                 id="workplace-activity"
-                label="Activitatea"
-                error={errors.activity}
-                className="sm:col-span-2"
-              >
-                <Input
-                  id="workplace-activity"
-                  data-testid="workplace-activity"
-                  autoComplete="off"
-                  placeholder="Gelaterie, Birouri…"
-                  disabled={busy}
-                  aria-invalid={Boolean(errors.activity)}
-                  aria-describedby={errors.activity ? 'workplace-activity-error' : undefined}
-                  {...form.register('activity')}
-                />
-              </Field>
-              <Field
+                data-testid="workplace-activity"
+                autoComplete="off"
+                placeholder="Gelaterie, Birouri…"
+                disabled={busy}
+                aria-invalid={Boolean(errors.activity)}
+                aria-describedby={errors.activity ? 'workplace-activity-error' : undefined}
+                {...form.register('activity')}
+              />
+            </Field>
+            <Field
+              id="workplace-kind"
+              label="Felul locului de muncă"
+              help="detalii.fel-loc-de-munca"
+              className="sm:col-span-2"
+            >
+              <NativeSelect
                 id="workplace-kind"
-                label="Felul locului de muncă"
-                help="detalii.fel-loc-de-munca"
-                className="sm:col-span-2"
+                data-testid="workplace-kind"
+                disabled={busy}
+                {...form.register('kind')}
               >
-                <NativeSelect
-                  id="workplace-kind"
-                  data-testid="workplace-kind"
-                  disabled={busy}
-                  {...form.register('kind')}
-                >
-                  {workplaceKinds.map((value) => (
-                    <NativeSelectOption key={value} value={value}>
-                      {workplaceKindLabels[value]}
-                    </NativeSelectOption>
-                  ))}
-                </NativeSelect>
-              </Field>
-              {hasAreaAndNorm && (
-                <>
-                  <Field
-                    id="workplace-floor-area"
-                    label="Suprafața utilă (m²)"
-                    error={errors.floorAreaM2}
-                  >
-                    <Input
-                      id="workplace-floor-area"
-                      data-testid="workplace-floor-area"
-                      inputMode="numeric"
-                      autoComplete="off"
-                      disabled={busy}
-                      aria-invalid={Boolean(errors.floorAreaM2)}
-                      aria-describedby={
-                        errors.floorAreaM2 ? 'workplace-floor-area-error' : undefined
-                      }
-                      {...form.register('floorAreaM2')}
-                    />
-                  </Field>
-                  <Field
-                    id="workplace-norm"
-                    label="Norma de dotare cu stingătoare"
-                    hint={
-                      norm && fireExtinguisherNormLabels[norm as FireExtinguisherNorm].description
-                    }
-                    help="detalii.norma-stingatoare"
-                    error={errors.extinguisherNorm}
-                  >
-                    <NativeSelect
-                      id="workplace-norm"
-                      data-testid="workplace-norm"
-                      disabled={busy}
-                      aria-invalid={Boolean(errors.extinguisherNorm)}
-                      aria-describedby={
-                        errors.extinguisherNorm
-                          ? 'workplace-norm-error'
-                          : norm
-                            ? 'workplace-norm-hint'
-                            : undefined
-                      }
-                      {...form.register('extinguisherNorm')}
-                    >
-                      <NativeSelectOption value="">Alege norma</NativeSelectOption>
-                      {fireExtinguisherNorms.map((value) => {
-                        const { label, rate } = fireExtinguisherNormLabels[value];
-                        return (
-                          <NativeSelectOption key={value} value={value}>
-                            {rate ? `${label} (${rate})` : label}
-                          </NativeSelectOption>
-                        );
-                      })}
-                    </NativeSelect>
-                  </Field>
-                </>
-              )}
-              <Field
-                id="workplace-assembly-point"
-                label="Punctul de adunare"
-                error={errors.assemblyPoint}
-                className="sm:col-span-2"
-              >
-                <Input
-                  id="workplace-assembly-point"
-                  data-testid="workplace-assembly-point"
-                  autoComplete="off"
-                  placeholder="de exemplu, parcarea din fața clădirii"
-                  disabled={busy}
-                  aria-invalid={Boolean(errors.assemblyPoint)}
-                  aria-describedby={
-                    errors.assemblyPoint ? 'workplace-assembly-point-error' : undefined
-                  }
-                  {...form.register('assemblyPoint')}
-                />
-              </Field>
-              {sheetTexts.map(({ name, id, label, placeholder, optional, help }) => (
+                {workplaceKinds.map((value) => (
+                  <NativeSelectOption key={value} value={value}>
+                    {workplaceKindLabels[value]}
+                  </NativeSelectOption>
+                ))}
+              </NativeSelect>
+            </Field>
+            {hasAreaAndNorm && (
+              <>
                 <Field
-                  key={name}
-                  id={id}
-                  label={label}
-                  mark={optional ? 'optional' : undefined}
-                  help={help}
-                  error={errors[name]}
-                  className="sm:col-span-2"
+                  id="workplace-floor-area"
+                  label="Suprafața utilă (m²)"
+                  error={errors.floorAreaM2}
                 >
-                  <Textarea
-                    id={id}
-                    data-testid={id}
-                    rows={2}
-                    placeholder={placeholder}
+                  <Input
+                    id="workplace-floor-area"
+                    data-testid="workplace-floor-area"
+                    inputMode="numeric"
+                    autoComplete="off"
                     disabled={busy}
-                    aria-invalid={Boolean(errors[name])}
-                    aria-describedby={errors[name] ? `${id}-error` : undefined}
-                    {...form.register(name)}
+                    aria-invalid={Boolean(errors.floorAreaM2)}
+                    aria-describedby={errors.floorAreaM2 ? 'workplace-floor-area-error' : undefined}
+                    {...form.register('floorAreaM2')}
                   />
                 </Field>
-              ))}
-            </section>
-          )}
-          {draft?.aside && <div className="sm:col-span-2">{draft.aside}</div>}
-        </DialogBody>
-        {errors.root?.server && (
-          <Notice variant="destructive" data-testid="workplace-error" className="mt-4">
-            {errors.root.server.message}
-          </Notice>
+                <Field
+                  id="workplace-norm"
+                  label="Norma de dotare cu stingătoare"
+                  hint={
+                    norm && fireExtinguisherNormLabels[norm as FireExtinguisherNorm].description
+                  }
+                  help="detalii.norma-stingatoare"
+                  error={errors.extinguisherNorm}
+                >
+                  <NativeSelect
+                    id="workplace-norm"
+                    data-testid="workplace-norm"
+                    disabled={busy}
+                    aria-invalid={Boolean(errors.extinguisherNorm)}
+                    aria-describedby={
+                      errors.extinguisherNorm
+                        ? 'workplace-norm-error'
+                        : norm
+                          ? 'workplace-norm-hint'
+                          : undefined
+                    }
+                    {...form.register('extinguisherNorm')}
+                  >
+                    <NativeSelectOption value="">Alege norma</NativeSelectOption>
+                    {fireExtinguisherNorms.map((value) => {
+                      const { label, rate } = fireExtinguisherNormLabels[value];
+                      return (
+                        <NativeSelectOption key={value} value={value}>
+                          {rate ? `${label} (${rate})` : label}
+                        </NativeSelectOption>
+                      );
+                    })}
+                  </NativeSelect>
+                </Field>
+              </>
+            )}
+            <Field
+              id="workplace-assembly-point"
+              label="Punctul de adunare"
+              error={errors.assemblyPoint}
+              className="sm:col-span-2"
+            >
+              <Input
+                id="workplace-assembly-point"
+                data-testid="workplace-assembly-point"
+                autoComplete="off"
+                placeholder="de exemplu, parcarea din fața clădirii"
+                disabled={busy}
+                aria-invalid={Boolean(errors.assemblyPoint)}
+                aria-describedby={
+                  errors.assemblyPoint ? 'workplace-assembly-point-error' : undefined
+                }
+                {...form.register('assemblyPoint')}
+              />
+            </Field>
+            {sheetTexts.map(({ name, id, label, placeholder, optional, help }) => (
+              <Field
+                key={name}
+                id={id}
+                label={label}
+                mark={optional ? 'optional' : undefined}
+                help={help}
+                error={errors[name]}
+                className="sm:col-span-2"
+              >
+                <Textarea
+                  id={id}
+                  data-testid={id}
+                  rows={2}
+                  placeholder={placeholder}
+                  disabled={busy}
+                  aria-invalid={Boolean(errors[name])}
+                  aria-describedby={errors[name] ? `${id}-error` : undefined}
+                  {...form.register(name)}
+                />
+              </Field>
+            ))}
+          </section>
         )}
-        <DialogFooter className="mt-6">
-          <Button type="button" variant="ghost" disabled={busy} onClick={onClose}>
-            Renunță
-          </Button>
-          <Button type="submit" data-testid="workplace-save" disabled={busy}>
-            {busy ? 'Se salvează…' : workplace || draft ? 'Salvează' : 'Adaugă'}
-          </Button>
-        </DialogFooter>
-      </form>
-    </DialogContent>
+        {draft?.aside && <div className="sm:col-span-2">{draft.aside}</div>}
+      </div>
+    </FormDialogContent>
   );
 }

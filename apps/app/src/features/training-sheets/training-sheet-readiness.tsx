@@ -5,19 +5,12 @@ import {
   trainingDomainLabels,
 } from '@ssm-usor/contracts';
 import { Button } from '@ssm-usor/ui/components/button';
-import {
-  Dialog,
-  DialogBody,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from '@ssm-usor/ui/components/dialog';
 import { Notice } from '@ssm-usor/ui/components/notice';
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 
 import { openedFromRecord, openedHere } from '@/app/opener';
+import { FormDialogContent, ResponsiveFormDialog } from '@/components/form-dialog';
 import { TodoLine } from '@/components/todo-line';
 import { useAuth } from '@/features/auth/auth-context';
 import { MissingDataList } from '@/features/missing-data/missing-data-list';
@@ -130,15 +123,15 @@ export function TrainingSheetReadiness({
       >
         Fișa {label} nu se poate întocmi încă: {missingCountLabel(sheet.missing.length)}.
       </TodoLine>
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent data-testid="training-sheet-missing-dialog" className="sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle>Ce lipsește pentru fișa {label}</DialogTitle>
-            <DialogDescription>
-              Fiecare rând te duce la câmpul de completat. După salvare te poți întoarce aici.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogBody className="mt-4">
+      <ResponsiveFormDialog open={open} onClose={() => setOpen(false)}>
+        <FormDialogContent
+          data-testid="training-sheet-missing-dialog"
+          className="sm:max-w-lg"
+          title={<>Ce lipsește pentru fișa {label}</>}
+          description="Fiecare rând te duce la câmpul de completat. După salvare te poți întoarce aici."
+          dirty={false}
+        >
+          <div>
             <MissingDataList
               groups={groups}
               testId="training-sheet-missing"
@@ -152,9 +145,9 @@ export function TrainingSheetReadiness({
                 setOpen(false);
               }}
             />
-          </DialogBody>
-        </DialogContent>
-      </Dialog>
+          </div>
+        </FormDialogContent>
+      </ResponsiveFormDialog>
     </>
   );
 }

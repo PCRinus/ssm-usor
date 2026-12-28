@@ -1729,7 +1729,14 @@ employees`, adds the chosen found sheets (`POST …/found-sheets`), uploads the 
   the title and actions in view while the fields scroll. The risk factor and risk zone editors,
   protective equipment entry, occupational medicine answers and work choices, profile application,
   factor copying, training, instruction picker and the positions table's bulk instruction and
-  evaluation pickers share this layout. From Tailwind's `sm`
+  evaluation pickers share this layout. So do workplaces, job positions, responsible people,
+  employee position and status changes, member invitations, starting and editing instructions,
+  copying instructions or equipment, generating documents, test questions and results, starting
+  evaluations, naming profiles and downloading medical sheets. Question previews, missing training
+  sheet data and the client's periodic download use the same layout without a discard prompt.
+  Keep the responsive root mounted and put draft state inside it. The root keeps the closing
+  drawer's content through the slide and remounts the draft on every opening. Use `error` for
+  save failures above the footer and keep field errors by their inputs. From Tailwind's `sm`
   breakpoint (40rem) they use a centred dialog. Below it (`useIsPhone`) they use a bottom drawer.
   Pass `dirty` to `FormDialogContent` for changes since opening and use `FormDialogCancel` for
   “Renunță”. It follows the same path as Escape, the close button, the backdrop and a downward

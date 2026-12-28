@@ -8,13 +8,6 @@ import {
 } from '@ssm-usor/contracts';
 import { Button } from '@ssm-usor/ui/components/button';
 import { Checkbox } from '@ssm-usor/ui/components/checkbox';
-import {
-  DialogBody,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@ssm-usor/ui/components/dialog';
 import { Input } from '@ssm-usor/ui/components/input';
 import { NativeSelect, NativeSelectOption } from '@ssm-usor/ui/components/native-select';
 import { Notice } from '@ssm-usor/ui/components/notice';
@@ -40,8 +33,11 @@ import {
 import { apiErrorBody, ApiHttpError } from '@/api/http';
 import { useApi } from '@/api/use-api';
 import { replayShow } from '@/app/observability/replay-masking';
-import { useHoldOpen } from '@/components/close-guard';
-import { FormDialog } from '@/components/form-dialog';
+import {
+  FormDialogCancel,
+  FormDialogContent,
+  ResponsiveFormDialog,
+} from '@/components/form-dialog';
 import { Field, FieldMessage, personalError } from '@/components/form-field';
 import { Masked } from '@/components/replay';
 import { useRevealErrors } from '@/components/use-reveal-errors';
@@ -94,7 +90,7 @@ export function ResponsiblePersonDialog({
   onClose: () => void;
 }) {
   return (
-    <FormDialog open={editing !== null} onClose={onClose}>
+    <ResponsiveFormDialog open={editing !== null} onClose={onClose}>
       {editing && (
         <ResponsiblePersonForm
           key={editing === 'new' ? 'new' : editing.id}
@@ -104,7 +100,7 @@ export function ResponsiblePersonDialog({
           onClose={onClose}
         />
       )}
-    </FormDialog>
+    </ResponsiveFormDialog>
   );
 }
 
@@ -148,10 +144,19 @@ function ResponsiblePersonForm({
       ? toResponsiblePersonForm(person)
       : { ...emptyResponsiblePersonForm, roles: pointedRole ? [pointedRole] : [] },
   });
+  const initialField = person && pointedRole ? `responsible-role-${pointedRole}` : undefined;
+  useEffect(() => {
+    if (!initialField) return;
+    const frame = requestAnimationFrame(() => {
+      const field = document.getElementById(initialField);
+      field?.focus();
+      field?.scrollIntoView({ block: 'center' });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [initialField]);
+
   const formRef = useRevealErrors(form);
-  const { errors } = form.formState;
-  const busy = create.isPending || update.isPending;
-  useHoldOpen(busy);
+  const { errors, isSubmitting: busy } = form.formState;
   const [typedTitle, employeeId, typedName] = useWatch({
     control: form.control,
     name: ['jobTitle', 'employeeId', 'fullName'],
@@ -307,263 +312,245 @@ function ResponsiblePersonForm({
   });
 
   return (
-    <DialogContent
-      showCloseButton={!busy}
+    <FormDialogContent
       data-testid="responsible-dialog"
       className="sm:max-w-2xl"
-      onOpenAutoFocus={
-        person && pointedRole
-          ? (event) => {
-              event.preventDefault();
-              document.getElementById(`responsible-role-${pointedRole}`)?.focus();
-            }
-          : undefined
-      }
-    >
-      <form ref={formRef} onSubmit={(event) => void onSubmit(event)} aria-busy={busy} noValidate>
-        <DialogHeader>
-          <DialogTitle>
-            {person ? 'Modifică persoana responsabilă' : 'Adaugă o persoană responsabilă'}
-          </DialogTitle>
-        </DialogHeader>
-        {person && pointedRole === 'workers_representative' && (
-          <Notice variant="warning" data-testid="responsible-clash" className="mt-5">
-            <Masked>{person.fullName}</Masked> are același nume ca reprezentantul legal al
-            clientului, așa că nu poate fi și reprezentantul lucrătorilor. Debifează rolul aici și
-            numește alt lucrător.
-          </Notice>
-        )}
-        <DialogBody className="mt-5 grid gap-5 sm:grid-cols-2">
-          <Field
-            id="responsible-employee"
-            label="Lucrător"
-            mark="optional"
-            hint="Alege un lucrător sau administratorul, ori completează numele și funcția."
-            error={errors.employeeId}
-            className="sm:col-span-2"
-          >
-            <Controller
-              control={form.control}
-              name="employeeId"
-              render={({ field }) => (
-                <EmployeeCombobox
-                  id="responsible-employee"
-                  clientId={clientId}
-                  value={
-                    administratorChosen && !administrator.employeeId
-                      ? administratorValue
-                      : field.value
-                  }
-                  administrator={administrator}
-                  disabled={busy}
-                  invalid={Boolean(errors.employeeId)}
-                  describedBy={
-                    errors.employeeId ? 'responsible-employee-error' : 'responsible-employee-hint'
-                  }
-                  onSelectAdministrator={() => {
-                    if (!administrator) return;
-                    field.onChange(administrator.employeeId ?? '');
-                    form.clearErrors('employeeId');
-                    const fill = { shouldDirty: true, shouldValidate: true };
-                    form.setValue('fullName', administrator.fullName, fill);
-                    form.setValue('jobTitle', administrator.jobTitle, fill);
-                    form.setValue(
-                      'roles',
-                      form.getValues('roles').filter((role) => role !== 'workers_representative'),
-                      { shouldDirty: true }
-                    );
-                  }}
-                  onSelect={(employee) => {
-                    field.onChange(employee?.id ?? '');
-                    form.clearErrors('employeeId');
-                    if (!employee) {
-                      if (administratorChosen) {
-                        form.setValue('fullName', '', { shouldDirty: true });
-                        form.setValue('jobTitle', '', { shouldDirty: true });
-                      }
-                      return;
-                    }
-                    // Documents print the first names, then the family name.
-                    const fill = { shouldDirty: true, shouldValidate: true };
-                    form.setValue('fullName', `${employee.firstName} ${employee.lastName}`, fill);
-                    form.setValue('jobTitle', employee.jobTitle, fill);
-                  }}
-                />
-              )}
-            />
-          </Field>
-          {listed && (
-            <Notice variant="info" data-testid="responsible-listed" className="sm:col-span-2">
-              <Masked>{listed.fullName}</Masked> este deja în listă — îi adăugăm și rolul ales.
-            </Notice>
-          )}
-          <Field
-            id="responsible-name"
-            label="Nume și prenume"
-            mark="required"
-            error={errors.fullName}
-          >
-            <Input
-              id="responsible-name"
-              data-testid="responsible-name"
-              autoComplete="off"
-              disabled={busy}
-              aria-invalid={Boolean(errors.fullName)}
-              aria-describedby={errors.fullName ? 'responsible-name-error' : undefined}
-              {...form.register('fullName')}
-            />
-          </Field>
-          <Field
-            id="responsible-job-title"
-            label="Funcția"
-            mark="required"
-            hint={contractTitleHint}
-            error={errors.jobTitle}
-          >
-            <Input
-              id="responsible-job-title"
-              data-testid="responsible-job-title"
-              autoComplete="off"
-              disabled={busy}
-              aria-invalid={Boolean(errors.jobTitle)}
-              aria-describedby={
-                errors.jobTitle
-                  ? 'responsible-job-title-error'
-                  : contractTitleHint && 'responsible-job-title-hint'
-              }
-              {...form.register('jobTitle')}
-            />
-          </Field>
-          <Field
-            id="responsible-workplace"
-            label="Punct de lucru"
-            mark="optional"
-            hint="Pentru fișa de la locul de muncă din documentele SU."
-            error={errors.workplaceId}
-            className="sm:col-span-2"
-          >
-            {workplaces.isPending ? (
-              <Skeleton className="h-11 w-full" />
-            ) : (
-              <NativeSelect
-                id="responsible-workplace"
-                data-testid="responsible-workplace"
-                {...replayShow}
-                disabled={busy}
-                aria-invalid={Boolean(errors.workplaceId)}
-                aria-describedby={
-                  errors.workplaceId ? 'responsible-workplace-error' : 'responsible-workplace-hint'
-                }
-                {...form.register('workplaceId')}
-              >
-                <NativeSelectOption value="">Toate punctele de lucru</NativeSelectOption>
-                {workplaces.data?.items
-                  .filter(
-                    (workplace) =>
-                      workplace.officeHasActivity || workplace.id === stored?.workplaceId
-                  )
-                  .map((workplace) => (
-                    <NativeSelectOption key={workplace.id} value={workplace.id}>
-                      {workplace.name}
-                    </NativeSelectOption>
-                  ))}
-                {stored?.workplaceId &&
-                  workplaces.data &&
-                  !workplaces.data.items.some(
-                    (workplace) => workplace.id === stored.workplaceId
-                  ) && (
-                    <NativeSelectOption value={stored.workplaceId}>
-                      Punct de lucru arhivat
-                    </NativeSelectOption>
-                  )}
-              </NativeSelect>
-            )}
-          </Field>
-          <fieldset
-            className="mt-1 grid gap-3 sm:col-span-2"
-            aria-describedby={errors.roles ? 'responsible-roles-error' : undefined}
-          >
-            <legend className="mb-3 flex items-center gap-1 text-sm leading-none font-medium">
-              Responsabilități
-              <span aria-hidden="true" className="text-destructive">
-                *
-              </span>
-              <span className="sr-only">(obligatoriu, cel puțin una)</span>
-            </legend>
-            <Controller
-              control={form.control}
-              name="roles"
-              render={({ field }) => (
-                <>
-                  {roles.map((role) => {
-                    const id = `responsible-role-${role}`;
-                    const blocked =
-                      role === 'workers_representative' &&
-                      administratorChosen &&
-                      !field.value.includes(role);
-                    return (
-                      <div key={role} className="flex items-start gap-3">
-                        <Checkbox
-                          id={id}
-                          data-testid={id}
-                          className="mt-0.5"
-                          checked={kept(role) || field.value.includes(role)}
-                          disabled={busy || blocked || kept(role)}
-                          aria-describedby={`${id}-description`}
-                          onCheckedChange={(checked) =>
-                            field.onChange(
-                              checked === true
-                                ? [...field.value, role]
-                                : field.value.filter((item) => item !== role)
-                            )
-                          }
-                        />
-                        <div className="grid gap-0.5">
-                          <label
-                            htmlFor={id}
-                            className={cn(
-                              'text-sm font-medium',
-                              blocked && 'text-muted-foreground'
-                            )}
-                          >
-                            {responsibleRoleLabels[role].label}
-                          </label>
-                          <p id={`${id}-description`} className="text-xs text-muted-foreground">
-                            {blocked
-                              ? 'Nu poate fi reprezentantul legal. Se alege dintre lucrătorii clientului.'
-                              : responsibleRoleLabels[role].description}
-                          </p>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </>
-              )}
-            />
-            <FieldMessage
-              id="responsible-roles-error"
-              error={
-                errors.roles
-                  ? { type: errors.roles.type, message: errors.roles.message }
-                  : undefined
-              }
-            />
-          </fieldset>
-        </DialogBody>
-        {errors.root?.server && (
-          <Notice variant="destructive" data-testid="responsible-error" className="mt-4">
+      title={person ? 'Modifică persoana responsabilă' : 'Adaugă o persoană responsabilă'}
+      form={{ ref: formRef, onSubmit: (event) => void onSubmit(event) }}
+      saving={busy}
+      dirty={form.formState.isDirty}
+      error={
+        errors.root?.server && (
+          <Notice variant="destructive" data-testid="responsible-error">
             {errors.root.server.message}
           </Notice>
-        )}
-        <DialogFooter className="mt-6">
-          <Button type="button" variant="ghost" disabled={busy} onClick={onClose}>
-            Renunță
-          </Button>
+        )
+      }
+      footer={
+        <>
+          <FormDialogCancel disabled={busy} />
           <Button type="submit" data-testid="responsible-save" disabled={busy}>
             {busy ? 'Se salvează…' : stored ? 'Salvează' : 'Adaugă'}
           </Button>
-        </DialogFooter>
-      </form>
-    </DialogContent>
+        </>
+      }
+    >
+      {person && pointedRole === 'workers_representative' && (
+        <Notice variant="warning" data-testid="responsible-clash" className="mt-5">
+          <Masked>{person.fullName}</Masked> are același nume ca reprezentantul legal al clientului,
+          așa că nu poate fi și reprezentantul lucrătorilor. Debifează rolul aici și numește alt
+          lucrător.
+        </Notice>
+      )}
+      <div className="grid gap-5 sm:grid-cols-2">
+        <Field
+          id="responsible-employee"
+          label="Lucrător"
+          mark="optional"
+          hint="Alege un lucrător sau administratorul, ori completează numele și funcția."
+          error={errors.employeeId}
+          className="sm:col-span-2"
+        >
+          <Controller
+            control={form.control}
+            name="employeeId"
+            render={({ field }) => (
+              <EmployeeCombobox
+                id="responsible-employee"
+                clientId={clientId}
+                value={
+                  administratorChosen && !administrator.employeeId
+                    ? administratorValue
+                    : field.value
+                }
+                administrator={administrator}
+                disabled={busy}
+                invalid={Boolean(errors.employeeId)}
+                describedBy={
+                  errors.employeeId ? 'responsible-employee-error' : 'responsible-employee-hint'
+                }
+                onSelectAdministrator={() => {
+                  if (!administrator) return;
+                  field.onChange(administrator.employeeId ?? '');
+                  form.clearErrors('employeeId');
+                  const fill = { shouldDirty: true, shouldValidate: true };
+                  form.setValue('fullName', administrator.fullName, fill);
+                  form.setValue('jobTitle', administrator.jobTitle, fill);
+                  form.setValue(
+                    'roles',
+                    form.getValues('roles').filter((role) => role !== 'workers_representative'),
+                    { shouldDirty: true }
+                  );
+                }}
+                onSelect={(employee) => {
+                  field.onChange(employee?.id ?? '');
+                  form.clearErrors('employeeId');
+                  if (!employee) {
+                    if (administratorChosen) {
+                      form.setValue('fullName', '', { shouldDirty: true });
+                      form.setValue('jobTitle', '', { shouldDirty: true });
+                    }
+                    return;
+                  }
+                  // Documents print the first names, then the family name.
+                  const fill = { shouldDirty: true, shouldValidate: true };
+                  form.setValue('fullName', `${employee.firstName} ${employee.lastName}`, fill);
+                  form.setValue('jobTitle', employee.jobTitle, fill);
+                }}
+              />
+            )}
+          />
+        </Field>
+        {listed && (
+          <Notice variant="info" data-testid="responsible-listed" className="sm:col-span-2">
+            <Masked>{listed.fullName}</Masked> este deja în listă — îi adăugăm și rolul ales.
+          </Notice>
+        )}
+        <Field
+          id="responsible-name"
+          label="Nume și prenume"
+          mark="required"
+          error={errors.fullName}
+        >
+          <Input
+            id="responsible-name"
+            data-testid="responsible-name"
+            autoComplete="off"
+            disabled={busy}
+            aria-invalid={Boolean(errors.fullName)}
+            aria-describedby={errors.fullName ? 'responsible-name-error' : undefined}
+            {...form.register('fullName')}
+          />
+        </Field>
+        <Field
+          id="responsible-job-title"
+          label="Funcția"
+          mark="required"
+          hint={contractTitleHint}
+          error={errors.jobTitle}
+        >
+          <Input
+            id="responsible-job-title"
+            data-testid="responsible-job-title"
+            autoComplete="off"
+            disabled={busy}
+            aria-invalid={Boolean(errors.jobTitle)}
+            aria-describedby={
+              errors.jobTitle
+                ? 'responsible-job-title-error'
+                : contractTitleHint && 'responsible-job-title-hint'
+            }
+            {...form.register('jobTitle')}
+          />
+        </Field>
+        <Field
+          id="responsible-workplace"
+          label="Punct de lucru"
+          mark="optional"
+          hint="Pentru fișa de la locul de muncă din documentele SU."
+          error={errors.workplaceId}
+          className="sm:col-span-2"
+        >
+          {workplaces.isPending ? (
+            <Skeleton className="h-11 w-full" />
+          ) : (
+            <NativeSelect
+              id="responsible-workplace"
+              data-testid="responsible-workplace"
+              {...replayShow}
+              disabled={busy}
+              aria-invalid={Boolean(errors.workplaceId)}
+              aria-describedby={
+                errors.workplaceId ? 'responsible-workplace-error' : 'responsible-workplace-hint'
+              }
+              {...form.register('workplaceId')}
+            >
+              <NativeSelectOption value="">Toate punctele de lucru</NativeSelectOption>
+              {workplaces.data?.items
+                .filter(
+                  (workplace) => workplace.officeHasActivity || workplace.id === stored?.workplaceId
+                )
+                .map((workplace) => (
+                  <NativeSelectOption key={workplace.id} value={workplace.id}>
+                    {workplace.name}
+                  </NativeSelectOption>
+                ))}
+              {stored?.workplaceId &&
+                workplaces.data &&
+                !workplaces.data.items.some((workplace) => workplace.id === stored.workplaceId) && (
+                  <NativeSelectOption value={stored.workplaceId}>
+                    Punct de lucru arhivat
+                  </NativeSelectOption>
+                )}
+            </NativeSelect>
+          )}
+        </Field>
+        <fieldset
+          className="mt-1 grid gap-3 sm:col-span-2"
+          aria-describedby={errors.roles ? 'responsible-roles-error' : undefined}
+        >
+          <legend className="mb-3 flex items-center gap-1 text-sm leading-none font-medium">
+            Responsabilități
+            <span aria-hidden="true" className="text-destructive">
+              *
+            </span>
+            <span className="sr-only">(obligatoriu, cel puțin una)</span>
+          </legend>
+          <Controller
+            control={form.control}
+            name="roles"
+            render={({ field }) => (
+              <>
+                {roles.map((role) => {
+                  const id = `responsible-role-${role}`;
+                  const blocked =
+                    role === 'workers_representative' &&
+                    administratorChosen &&
+                    !field.value.includes(role);
+                  return (
+                    <div key={role} className="flex items-start gap-3">
+                      <Checkbox
+                        id={id}
+                        data-testid={id}
+                        className="mt-0.5"
+                        checked={kept(role) || field.value.includes(role)}
+                        disabled={busy || blocked || kept(role)}
+                        aria-describedby={`${id}-description`}
+                        onCheckedChange={(checked) =>
+                          field.onChange(
+                            checked === true
+                              ? [...field.value, role]
+                              : field.value.filter((item) => item !== role)
+                          )
+                        }
+                      />
+                      <div className="grid gap-0.5">
+                        <label
+                          htmlFor={id}
+                          className={cn('text-sm font-medium', blocked && 'text-muted-foreground')}
+                        >
+                          {responsibleRoleLabels[role].label}
+                        </label>
+                        <p id={`${id}-description`} className="text-xs text-muted-foreground">
+                          {blocked
+                            ? 'Nu poate fi reprezentantul legal. Se alege dintre lucrătorii clientului.'
+                            : responsibleRoleLabels[role].description}
+                        </p>
+                      </div>
+                    </div>
+                  );
+                })}
+              </>
+            )}
+          />
+          <FieldMessage
+            id="responsible-roles-error"
+            error={
+              errors.roles ? { type: errors.roles.type, message: errors.roles.message } : undefined
+            }
+          />
+        </fieldset>
+      </div>
+    </FormDialogContent>
   );
 }

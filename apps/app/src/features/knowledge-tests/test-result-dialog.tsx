@@ -8,14 +8,6 @@ import {
   type TrainingDomain,
 } from '@ssm-usor/contracts';
 import { Button } from '@ssm-usor/ui/components/button';
-import {
-  DialogBody,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@ssm-usor/ui/components/dialog';
 import { Input } from '@ssm-usor/ui/components/input';
 import { NativeSelect, NativeSelectOption } from '@ssm-usor/ui/components/native-select';
 import { Notice } from '@ssm-usor/ui/components/notice';
@@ -32,9 +24,12 @@ import {
   useUpdateTestResult,
 } from '@/api/generated/api';
 import { useApi } from '@/api/use-api';
-import { useHoldOpen } from '@/components/close-guard';
 import { DatePicker } from '@/components/date-picker';
-import { FormDialog } from '@/components/form-dialog';
+import {
+  FormDialogCancel,
+  FormDialogContent,
+  ResponsiveFormDialog,
+} from '@/components/form-dialog';
 import { Field } from '@/components/form-field';
 import { HelpLink } from '@/components/help-link';
 import { useRevealErrors } from '@/components/use-reveal-errors';
@@ -99,7 +94,7 @@ export function TestResultDialog({
   onClose: () => void;
 }) {
   return (
-    <FormDialog open={target !== null} onClose={onClose}>
+    <ResponsiveFormDialog open={target !== null} onClose={onClose}>
       {target && (
         <ProposedExaminer
           key={target.kind === 'examiner' ? target.result.id : 'paper'}
@@ -119,7 +114,7 @@ export function TestResultDialog({
           )}
         </ProposedExaminer>
       )}
-    </FormDialog>
+    </ResponsiveFormDialog>
   );
 }
 
@@ -148,13 +143,14 @@ function ProposedExaminer({
   });
   if (!skip && proposal.isLoading) {
     return (
-      <DialogContent className="sm:max-w-lg" aria-busy="true">
-        <DialogHeader>
-          <DialogTitle>Se pregătește formularul…</DialogTitle>
-          <DialogDescription className="sr-only">Se încarcă examinatorul propus.</DialogDescription>
-        </DialogHeader>
-        <Skeleton className="h-40 w-full" />
-      </DialogContent>
+      <FormDialogContent
+        className="sm:max-w-lg"
+        title="Se pregătește formularul…"
+        description={<span className="sr-only">Se încarcă examinatorul propus.</span>}
+        dirty={false}
+      >
+        <Skeleton aria-busy="true" className="h-40 w-full" />
+      </FormDialogContent>
     );
   }
   return children(skip ? null : (proposal.data?.trainer ?? null));
@@ -191,9 +187,7 @@ function ResultForm({
     },
   });
   const formRef = useRevealErrors(form);
-  const { errors } = form.formState;
-  const busy = record.isPending || update.isPending;
-  useHoldOpen(busy);
+  const { errors, isSubmitting: busy } = form.formState;
   const test = useWatch({ control: form.control, name: 'test' });
   const tests = target.kind === 'paper' ? target.tests : [];
 
@@ -240,134 +234,134 @@ function ResultForm({
   });
 
   return (
-    <DialogContent data-testid="test-result-dialog" className="sm:max-w-lg" showCloseButton={!busy}>
-      <form ref={formRef} onSubmit={(event) => void onSubmit(event)} aria-busy={busy} noValidate>
-        <DialogHeader>
-          <DialogTitle>
-            {result ? 'Modifică examinatorul' : 'Înregistrează un rezultat de pe hârtie'}
-          </DialogTitle>
-          <DialogDescription>
-            {result ? (
-              'Examinatorul apare în fișa individuală, în rândul rezultatului.'
-            ) : (
-              <>
-                Pentru un test completat pe exemplarul tipărit și promovat. Un test nepromovat nu se
-                înregistrează: contează susținerea următoare.{' '}
-                <HelpLink topic="angajati.rezultat-de-pe-hartie">Află mai mult</HelpLink>
-              </>
-            )}
-          </DialogDescription>
-        </DialogHeader>
-        <DialogBody className="mt-5 grid gap-5">
-          {!result && (
-            <>
-              <Field id="test-result-test" label="Testul" mark="required">
-                {tests.length > 1 ? (
-                  <NativeSelect
-                    id="test-result-test"
-                    data-testid="test-result-test"
-                    disabled={busy}
-                    {...form.register('test')}
-                  >
-                    {tests.map((each) => (
-                      <NativeSelectOption key={each} value={each}>
-                        {knowledgeTestLabels[each]} ({knowledgeTestCodeOf(domain, each)})
-                      </NativeSelectOption>
-                    ))}
-                  </NativeSelect>
-                ) : (
-                  <Input
-                    id="test-result-test"
-                    data-testid="test-result-test"
-                    readOnly
-                    value={`${knowledgeTestLabels[test]} (${knowledgeTestCodeOf(domain, test)})`}
-                  />
-                )}
-              </Field>
-              <p className="-mt-2 text-xs text-muted-foreground">
-                Materialul examinat: {testResultMaterial(domain, test)}. Calificativ: admis.
-              </p>
-              <Field
-                id="test-result-taken-on"
-                label="Ziua testului"
-                mark="required"
-                error={errors.takenOn}
-              >
-                <Controller
-                  control={form.control}
-                  name="takenOn"
-                  render={({ field }) => (
-                    <DatePicker
-                      id="test-result-taken-on"
-                      testId="test-result-taken-on"
-                      value={field.value}
-                      onChange={field.onChange}
-                      onBlur={field.onBlur}
-                      max={todayIso()}
-                      disabled={busy}
-                      invalid={Boolean(errors.takenOn)}
-                      describedBy={errors.takenOn ? 'test-result-taken-on-error' : undefined}
-                      required
-                    />
-                  )}
-                />
-              </Field>
-            </>
-          )}
-          <div className="grid gap-5 sm:grid-cols-2">
-            <Field
-              id="test-result-examiner-name"
-              label="Examinatorul"
-              mark={fromPaper ? 'optional' : 'required'}
-              error={errors.examinerName}
-            >
-              <Input
-                id="test-result-examiner-name"
-                data-testid="test-result-examiner-name"
-                autoComplete="off"
-                placeholder={fromPaper ? notOnSheet.name : undefined}
-                disabled={busy}
-                aria-invalid={Boolean(errors.examinerName)}
-                aria-describedby={
-                  errors.examinerName ? 'test-result-examiner-name-error' : undefined
-                }
-                {...form.register('examinerName')}
-              />
-            </Field>
-            <Field
-              id="test-result-examiner-job-title"
-              label="Funcția"
-              mark={fromPaper ? 'optional' : 'required'}
-              error={errors.examinerJobTitle}
-            >
-              <Input
-                id="test-result-examiner-job-title"
-                data-testid="test-result-examiner-job-title"
-                autoComplete="off"
-                disabled={busy}
-                aria-invalid={Boolean(errors.examinerJobTitle)}
-                aria-describedby={
-                  errors.examinerJobTitle ? 'test-result-examiner-job-title-error' : undefined
-                }
-                {...form.register('examinerJobTitle')}
-              />
-            </Field>
-          </div>
-          {errors.root?.server && (
-            <Notice variant="destructive" data-testid="test-result-error">
-              {errors.root.server.message}
-            </Notice>
-          )}
-        </DialogBody>
-        <DialogFooter className="mt-6">
-          <Button type="button" variant="ghost" disabled={busy} onClick={onClose}>
-            Renunță
-          </Button>
+    <FormDialogContent
+      data-testid="test-result-dialog"
+      className="sm:max-w-lg"
+      title={result ? 'Modifică examinatorul' : 'Înregistrează un rezultat de pe hârtie'}
+      description={
+        result ? (
+          'Examinatorul apare în fișa individuală, în rândul rezultatului.'
+        ) : (
+          <>
+            Pentru un test completat pe exemplarul tipărit și promovat. Un test nepromovat nu se
+            înregistrează: contează susținerea următoare.{' '}
+            <HelpLink topic="angajati.rezultat-de-pe-hartie">Află mai mult</HelpLink>
+          </>
+        )
+      }
+      form={{ ref: formRef, onSubmit: (event) => void onSubmit(event) }}
+      saving={busy}
+      dirty={form.formState.isDirty}
+      error={
+        errors.root?.server && (
+          <Notice variant="destructive" data-testid="test-result-error">
+            {errors.root.server.message}
+          </Notice>
+        )
+      }
+      footer={
+        <>
+          <FormDialogCancel disabled={busy} />
           <Button type="submit" data-testid="test-result-submit" disabled={busy}>
             {busy ? 'Se salvează…' : result ? 'Salvează' : 'Înregistrează rezultatul'}
           </Button>
-        </DialogFooter>
-      </form>
-    </DialogContent>
+        </>
+      }
+    >
+      <div className="grid gap-5">
+        {!result && (
+          <>
+            <Field id="test-result-test" label="Testul" mark="required">
+              {tests.length > 1 ? (
+                <NativeSelect
+                  id="test-result-test"
+                  data-testid="test-result-test"
+                  disabled={busy}
+                  {...form.register('test')}
+                >
+                  {tests.map((each) => (
+                    <NativeSelectOption key={each} value={each}>
+                      {knowledgeTestLabels[each]} ({knowledgeTestCodeOf(domain, each)})
+                    </NativeSelectOption>
+                  ))}
+                </NativeSelect>
+              ) : (
+                <Input
+                  id="test-result-test"
+                  data-testid="test-result-test"
+                  readOnly
+                  value={`${knowledgeTestLabels[test]} (${knowledgeTestCodeOf(domain, test)})`}
+                />
+              )}
+            </Field>
+            <p className="-mt-2 text-xs text-muted-foreground">
+              Materialul examinat: {testResultMaterial(domain, test)}. Calificativ: admis.
+            </p>
+            <Field
+              id="test-result-taken-on"
+              label="Ziua testului"
+              mark="required"
+              error={errors.takenOn}
+            >
+              <Controller
+                control={form.control}
+                name="takenOn"
+                render={({ field }) => (
+                  <DatePicker
+                    id="test-result-taken-on"
+                    testId="test-result-taken-on"
+                    value={field.value}
+                    onChange={field.onChange}
+                    onBlur={field.onBlur}
+                    max={todayIso()}
+                    disabled={busy}
+                    invalid={Boolean(errors.takenOn)}
+                    describedBy={errors.takenOn ? 'test-result-taken-on-error' : undefined}
+                    required
+                  />
+                )}
+              />
+            </Field>
+          </>
+        )}
+        <div className="grid gap-5 sm:grid-cols-2">
+          <Field
+            id="test-result-examiner-name"
+            label="Examinatorul"
+            mark={fromPaper ? 'optional' : 'required'}
+            error={errors.examinerName}
+          >
+            <Input
+              id="test-result-examiner-name"
+              data-testid="test-result-examiner-name"
+              autoComplete="off"
+              placeholder={fromPaper ? notOnSheet.name : undefined}
+              disabled={busy}
+              aria-invalid={Boolean(errors.examinerName)}
+              aria-describedby={errors.examinerName ? 'test-result-examiner-name-error' : undefined}
+              {...form.register('examinerName')}
+            />
+          </Field>
+          <Field
+            id="test-result-examiner-job-title"
+            label="Funcția"
+            mark={fromPaper ? 'optional' : 'required'}
+            error={errors.examinerJobTitle}
+          >
+            <Input
+              id="test-result-examiner-job-title"
+              data-testid="test-result-examiner-job-title"
+              autoComplete="off"
+              disabled={busy}
+              aria-invalid={Boolean(errors.examinerJobTitle)}
+              aria-describedby={
+                errors.examinerJobTitle ? 'test-result-examiner-job-title-error' : undefined
+              }
+              {...form.register('examinerJobTitle')}
+            />
+          </Field>
+        </div>
+      </div>
+    </FormDialogContent>
   );
 }

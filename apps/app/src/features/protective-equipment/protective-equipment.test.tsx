@@ -329,6 +329,20 @@ describe("a job position's equipment", () => {
     expect(await screen.findByText(/a fost șters\./)).toBeTruthy();
   });
 
+  it('discards the chosen source without copying it or reusing it next time', async () => {
+    mockEquipmentApi();
+    mount(fitterPage);
+    const user = userEvent.setup();
+    const copy = await screen.findByTestId('equipment-copy');
+    await user.click(copy);
+    await user.selectOptions(await screen.findByTestId('equipment-copy-source'), welder.id);
+    await user.keyboard('{Escape}');
+    await user.click(await screen.findByTestId('discard-changes-confirm'));
+    await user.click(copy);
+    expect((await screen.findByTestId<HTMLSelectElement>('equipment-copy-source')).value).toBe('');
+    expect(bodiesOf(`${fitterPath}/equipment/copy`, 'POST')).toEqual([]);
+  });
+
   it('copies the entries of another post of the client', async () => {
     mockEquipmentApi();
     mount(fitterPage);
