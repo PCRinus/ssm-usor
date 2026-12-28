@@ -1,12 +1,13 @@
 import { Button } from '@ssm-usor/ui/components/button';
 import { DialogContent, DialogTitle } from '@ssm-usor/ui/components/dialog';
+import { Popover, PopoverContent, PopoverTrigger } from '@ssm-usor/ui/components/popover';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { useCloseGuard, useHoldOpen } from './close-guard';
-import { FormDialog } from './form-dialog';
+import { FormDialog, FormDialogContent, ResponsiveFormDialog } from './form-dialog';
 
 function SaveForm({ save }: { save: () => Promise<void> }) {
   const [busy, setBusy] = useState(false);
@@ -107,6 +108,86 @@ describe('FormDialog', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Schimbă', hidden: true }));
     await waitFor(() => expect(screen.getByTestId('other-dialog')).toBeTruthy());
     await user.keyboard('{Escape}');
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+});
+
+function setPhoneScreen(phone: boolean) {
+  const media = window.matchMedia;
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    ...media(query),
+    matches: phone && query === '(width < 40rem)',
+  }));
+}
+
+it('lets Escape close a Radix popover without dismissing the drawer underneath', async () => {
+  setPhoneScreen(true);
+  const onClose = vi.fn();
+  const user = userEvent.setup();
+  render(
+    <ResponsiveFormDialog open onClose={onClose}>
+      <FormDialogContent title="Zonă nouă">
+        <Popover modal>
+          <PopoverTrigger>Alege denumirea</PopoverTrigger>
+          <PopoverContent>
+            <input aria-label="Caută" />
+          </PopoverContent>
+        </Popover>
+      </FormDialogContent>
+    </ResponsiveFormDialog>
+  );
+
+  await user.click(await screen.findByRole('button', { name: 'Alege denumirea' }));
+  await screen.findByRole('textbox');
+  await user.keyboard('{Escape}');
+  await waitFor(() => expect(screen.queryByRole('textbox')).toBeNull());
+  expect(onClose).not.toHaveBeenCalled();
+  await user.keyboard('{Escape}');
+  expect(onClose).toHaveBeenCalledOnce();
+});
+
+describe.each([
+  { phone: false, kind: 'dialog' },
+  { phone: true, kind: 'drawer' },
+])('ResponsiveFormDialog as a $kind', ({ phone, kind }) => {
+  it('keeps the title and actions outside the scrolling body and guards dismissal during a save', async () => {
+    setPhoneScreen(phone);
+    const onClose = vi.fn();
+    const view = (saving: boolean) => (
+      <ResponsiveFormDialog open onClose={onClose}>
+        <FormDialogContent
+          title="Zonă nouă"
+          description="Atelier"
+          saving={saving}
+          className="sm:max-w-3xl"
+          footer={<Button>Adaugă zona</Button>}
+        >
+          <input aria-label="Denumire" />
+        </FormDialogContent>
+      </ResponsiveFormDialog>
+    );
+    const { rerender } = render(view(true));
+    const dialog = await screen.findByRole('dialog', { name: 'Zonă nouă', description: 'Atelier' });
+    expect(dialog.dataset.slot).toBe(`${kind}-content`);
+    expect(dialog.querySelector(`[data-slot="${kind}-header"]`)?.textContent).toContain(
+      'Zonă nouă'
+    );
+    expect(dialog.querySelector(`[data-slot="${kind}-body"] input`)).toBeTruthy();
+    expect(dialog.querySelector(`[data-slot="${kind}-footer"]`)?.textContent).toContain(
+      'Adaugă zona'
+    );
+    if (phone) expect(dialog.querySelector('[data-slot=drawer-handle]')).toBeTruthy();
+    else expect(dialog.classList.contains('sm:max-w-3xl')).toBe(true);
+
+    const user = userEvent.setup();
+    const overlay = document.querySelector(`[data-slot="${kind}-overlay"]`)!;
+    await user.keyboard('{Escape}');
+    await user.click(overlay);
+    await user.click(screen.getByRole('button', { name: 'Închide' }));
+    expect(onClose).not.toHaveBeenCalled();
+
+    rerender(view(false));
+    await user.click(screen.getByRole('button', { name: 'Închide' }));
     expect(onClose).toHaveBeenCalledOnce();
   });
 });

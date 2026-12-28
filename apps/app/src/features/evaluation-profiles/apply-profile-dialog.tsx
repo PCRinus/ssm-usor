@@ -1,12 +1,4 @@
 import { Button } from '@ssm-usor/ui/components/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@ssm-usor/ui/components/dialog';
 import { Notice } from '@ssm-usor/ui/components/notice';
 import { Skeleton } from '@ssm-usor/ui/components/skeleton';
 import { Link } from '@tanstack/react-router';
@@ -18,6 +10,7 @@ import {
   useListEvaluationProfileChoices,
 } from '@/api/generated/api';
 import { useApi } from '@/api/use-api';
+import { FormDialogContent, ResponsiveFormDialog } from '@/components/form-dialog';
 import { LoadFailed } from '@/components/load-failed';
 import { useSavedToast } from '@/features/missing-data/saved-toast';
 import { evaluationFailure } from '@/features/risk-evaluations/evaluation-failure';
@@ -97,19 +90,38 @@ export function ApplyProfileDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && !apply.isPending && close()}>
-      <DialogContent data-testid="apply-profile-dialog" className="sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>Aplică din bibliotecă</DialogTitle>
-          <DialogDescription>
+    <ResponsiveFormDialog open={open} onClose={close}>
+      <FormDialogContent
+        data-testid="apply-profile-dialog"
+        className="sm:max-w-lg"
+        title="Aplică din bibliotecă"
+        description={
+          <>
             Factorii evaluării alese, cu clasele, măsurile și câmpurile planului, se adaugă după cei
             pe care{' '}
             <span className="font-medium text-foreground">{evaluationTitle(evaluation)}</span> îi
             are deja. Sistemul de muncă al evaluării completează doar câmpurile goale ale fișei.
             Ajustează apoi clasele la acest client.
-          </DialogDescription>
-        </DialogHeader>
-        <div className="mt-4 grid gap-4">
+          </>
+        }
+        saving={apply.isPending}
+        footer={
+          <>
+            <Button type="button" variant="ghost" disabled={apply.isPending} onClick={close}>
+              Renunță
+            </Button>
+            <Button
+              type="button"
+              data-testid="apply-profile-confirm"
+              disabled={apply.isPending || !chosen}
+              onClick={() => void applyProfile()}
+            >
+              {apply.isPending ? 'Se aplică…' : 'Aplică evaluarea'}
+            </Button>
+          </>
+        }
+      >
+        <div className="grid gap-4">
           {error && (
             <Notice variant="destructive" data-testid="apply-profile-error">
               {error}
@@ -131,7 +143,7 @@ export function ApplyProfileDialog({
           ) : (
             <fieldset className="grid gap-2">
               <legend className="mb-2 text-sm font-medium">Evaluarea aplicată</legend>
-              <ul className="grid max-h-[50vh] gap-2 overflow-y-auto">
+              <ul className="grid gap-2">
                 {sources.map((profile) => (
                   <li key={profile.id}>
                     <label
@@ -163,20 +175,7 @@ export function ApplyProfileDialog({
             </fieldset>
           )}
         </div>
-        <DialogFooter className="mt-6">
-          <Button type="button" variant="ghost" disabled={apply.isPending} onClick={close}>
-            Renunță
-          </Button>
-          <Button
-            type="button"
-            data-testid="apply-profile-confirm"
-            disabled={apply.isPending || !chosen}
-            onClick={() => void applyProfile()}
-          >
-            {apply.isPending ? 'Se aplică…' : 'Aplică evaluarea'}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      </FormDialogContent>
+    </ResponsiveFormDialog>
   );
 }

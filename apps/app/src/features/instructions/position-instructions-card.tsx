@@ -23,8 +23,8 @@ import {
   TableRow,
 } from '@ssm-usor/ui/components/table';
 import { toast } from '@ssm-usor/ui/lib/toast';
-import { Link } from '@tanstack/react-router';
-import { BookOpenText, Copy, ListChecks, X } from 'lucide-react';
+import { Link, useNavigate } from '@tanstack/react-router';
+import { BookOpenText, Copy, ListChecks, PenLine, X } from 'lucide-react';
 import { useState } from 'react';
 
 import {
@@ -42,6 +42,7 @@ import { useApi } from '@/api/use-api';
 import { replayShow } from '@/app/observability/replay-masking';
 import { openedHere } from '@/app/opener';
 import { EmptyState } from '@/components/empty-state';
+import { FormDialogContent, ResponsiveFormDialog } from '@/components/form-dialog';
 import { Field } from '@/components/form-field';
 import { LoadFailed } from '@/components/load-failed';
 import { SectionCard } from '@/components/section-card';
@@ -49,6 +50,7 @@ import { DecisionBadge } from '@/features/job-positions/decision-badge';
 import type { JobPosition } from '@/features/job-positions/job-position-schema';
 import { useSavedToast } from '@/features/missing-data/saved-toast';
 import { commonFailure } from '@/lib/api-errors';
+import { normalizeSearch } from '@/lib/normalize-search';
 
 import {
   type AppliedInstruction,
@@ -58,6 +60,7 @@ import {
   instructionStateLabel,
   moduleCountLabel,
 } from './instruction-schema';
+import { InstructionStartDialog } from './instruction-start-dialog';
 
 const domainCopy = {
   ssm: {
@@ -68,8 +71,7 @@ const domainCopy = {
     pickTitle: (name: string) => `Instrucțiunile postului „${name}”`,
     pickDescription:
       'Bifează instrucțiunile din bibliotecă care privesc postul. Instrucțiunile proprii ale clientului le anexează, iar tematica de instruire le citează.',
-    libraryEmpty:
-      'Nu ai încă instrucțiuni proprii SSM. Scrie-le în Instrucțiuni proprii, apoi alege-le aici.',
+    libraryEmpty: 'Nu ai încă instrucțiuni proprii SSM.',
     copyTitle: 'Copiază instrucțiunile de la alt post',
     copyDescription:
       'Instrucțiunile celuilalt post se adaugă la ale acestuia; cele deja aplicate rămân.',
@@ -83,8 +85,7 @@ const domainCopy = {
     pickTitle: (name: string) => `Instrucțiunile SU ale postului „${name}”`,
     pickDescription:
       'Bifează instrucțiunile SU din bibliotecă care privesc postul. Instrucțiunile proprii SU ale clientului le anexează, iar tematica de instruire SU le citează.',
-    libraryEmpty:
-      'Nu ai încă instrucțiuni proprii SU. Scrie-le în Instrucțiuni proprii, apoi alege-le aici.',
+    libraryEmpty: 'Nu ai încă instrucțiuni proprii SU.',
     copyTitle: 'Copiază instrucțiunile SU de la alt post',
     copyDescription:
       'Instrucțiunile SU ale celuilalt post se adaugă la ale acestuia; cele deja aplicate rămân.',
@@ -361,14 +362,16 @@ function PickInstructionsDialog({
     },
   });
   const apply = useApplyPositionInstructions({ request });
+  const navigate = useNavigate();
+  const [starting, setStarting] = useState(false);
   const [chosen, setChosen] = useState<Set<string> | null>(null);
   const [query, setQuery] = useState('');
   const [error, setError] = useState<string | null>(null);
   // What the position applies now, until the person changes it in this opening of the dialog.
   const selected = chosen ?? new Set(applied.map((item) => item.moduleId));
-  const needle = query.trim().toLocaleLowerCase('ro');
+  const needle = normalizeSearch(query.trim());
   const items = (modules.data?.items ?? []).filter(
-    (module) => !needle || module.title.toLocaleLowerCase('ro').includes(needle)
+    (module) => !needle || normalizeSearch(module.title).includes(needle)
   );
 
   function toggle(moduleId: string, checked: boolean) {
@@ -410,35 +413,69 @@ function PickInstructionsDialog({
     }
   }
 
+  if (starting) {
+    return (
+      <InstructionStartDialog
+        open
+        initial={{ domain }}
+        onClose={() => setStarting(false)}
+        onSubmit={(values) => {
+          void navigate({ to: '/instructiuni/nou', search: values, state: openedHere });
+        }}
+      />
+    );
+  }
+
   return (
-    <Dialog open={open} onOpenChange={(isOpen) => !isOpen && !apply.isPending && close()}>
-      <DialogContent data-testid={testId('pick-dialog')} className="sm:max-w-xl">
-        <DialogHeader>
-          <DialogTitle>{words.pickTitle(position.name)}</DialogTitle>
-          <DialogDescription>{words.pickDescription}</DialogDescription>
-        </DialogHeader>
-        <div className="mt-4 grid gap-4">
+    <ResponsiveFormDialog open={open} onClose={close}>
+      <FormDialogContent
+        data-testid={testId('pick-dialog')}
+        className="sm:max-w-xl"
+        title={words.pickTitle(position.name)}
+        description={words.pickDescription}
+        saving={apply.isPending}
+        footer={
+          <>
+            <Button variant="ghost" disabled={apply.isPending} onClick={close}>
+              Renunță
+            </Button>
+            <Button
+              data-testid={testId('pick-save')}
+              disabled={apply.isPending || modules.isPending}
+              onClick={() => void save()}
+            >
+              {apply.isPending ? 'Se salvează…' : 'Salvează'}
+            </Button>
+          </>
+        }
+      >
+        <div className="grid gap-4">
           {error && (
             <Notice variant="destructive" data-testid={testId('pick-error')}>
               {error}
             </Notice>
           )}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span role="status" className="text-sm text-muted-foreground">
+              {moduleCountLabel(selected.size)} {selected.size <= 1 ? 'aleasă' : 'alese'}
+            </span>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              disabled={apply.isPending}
+              onClick={() => setStarting(true)}
+            >
+              <PenLine aria-hidden="true" />
+              Scrie o instrucțiune
+            </Button>
+          </div>
           {modules.isPending ? (
             <Skeleton className="h-32 w-full" />
           ) : modules.isError ? (
             <LoadFailed error={modules.error}>Nu am putut încărca biblioteca.</LoadFailed>
           ) : (modules.data?.items.length ?? 0) === 0 ? (
-            <Notice
-              variant="info"
-              data-testid={testId('pick-empty')}
-              action={
-                <Button asChild variant="outline">
-                  <Link to={domain === 'su' ? '/instructiuni/su' : '/instructiuni/ssm'}>
-                    Deschide Instrucțiuni proprii
-                  </Link>
-                </Button>
-              }
-            >
+            <Notice variant="info" data-testid={testId('pick-empty')}>
               {words.libraryEmpty}
             </Notice>
           ) : (
@@ -446,15 +483,16 @@ function PickInstructionsDialog({
               <Input
                 data-testid={testId('pick-search')}
                 {...replayShow}
+                type="search"
                 placeholder="Caută după titlu…"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 aria-label="Caută o instrucțiune"
               />
-              <div className="grid max-h-[50vh] gap-4 overflow-y-auto pr-1">
+              <div className="grid gap-4">
                 {byGroup(items).map(({ group, items: grouped }) => (
-                  <fieldset key={group} className="grid gap-2">
-                    <legend className="mb-1 text-xs font-medium text-muted-foreground uppercase">
+                  <fieldset key={group} className="grid min-w-0 gap-2">
+                    <legend className="mb-1 text-[13px] font-semibold text-section-tab-foreground">
                       {groupLabels[group]}
                     </legend>
                     {grouped.map((module) => (
@@ -468,7 +506,7 @@ function PickInstructionsDialog({
                           onCheckedChange={(checked) => toggle(module.id, checked === true)}
                           disabled={apply.isPending}
                         />
-                        <span className="min-w-0 flex-1">{module.title}</span>
+                        <span className="min-w-0 flex-1 wrap-anywhere">{module.title}</span>
                         <Link
                           to="/instructiuni/$moduleId"
                           state={openedHere}
@@ -493,20 +531,8 @@ function PickInstructionsDialog({
             </>
           )}
         </div>
-        <DialogFooter className="mt-4">
-          <Button variant="ghost" disabled={apply.isPending} onClick={close}>
-            Renunță
-          </Button>
-          <Button
-            data-testid={testId('pick-save')}
-            disabled={apply.isPending || modules.isPending}
-            onClick={() => void save()}
-          >
-            {apply.isPending ? 'Se salvează…' : 'Salvează'}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      </FormDialogContent>
+    </ResponsiveFormDialog>
   );
 }
 

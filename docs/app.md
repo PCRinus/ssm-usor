@@ -1671,19 +1671,23 @@ employees`, adds the chosen found sheets (`POST …/found-sheets`), uploads the 
     the library has a newer one.
 - On a job position's page, after the equipment card, two cards that differ only in their
   title, their domain and their wording: "Instrucțiuni specifice SSM" (`#instructions`) and
-  "Instrucțiuni specifice PSI" (`#fire-instructions`), the second deciding the fire-safety
+  "Instrucțiuni specifice SU" (`#fire-instructions`), the second deciding the fire-safety
   modules apart (ADR 012, amendments of 2026-10-11 and 2026-11-13). Each reads
   `GET …/instructions?domain=` and shows "De stabilit" until the post applies a module, then
   the count; there is no "needs none", as every post applies one of each domain;
   "Alege instrucțiunile" opens the library's modules of its domain
-  (`GET /instruction-modules?domain=`) as a checklist by category, the PSI ones under their own
-  categories, with a search box and a "Vezi"
-  link per module, and saves the set through `PUT …/instructions` with the `domain`; a row's
-  cross removes one module the same way; "Copiază de la alt post" adds another position's
-  modules of the domain. The SSM card keeps the
-  `instructions-*` test ids and the PSI card uses `fire-instructions-*`. The positions table has
+  (`GET /instruction-modules/choices?domain=`) as a checklist by category with a "Vezi" link
+  per module. Searching by title ignores diacritics and keeps the full selection count.
+  "Scrie o instrucțiune" starts a module in the same domain. Saving the selection sends
+  `PUT …/instructions` with the `domain`. A row's cross removes one module the same way.
+  "Copiază de la alt post" adds another position's modules of the domain. The SSM card keeps
+  the `instructions-*` test ids and the SU card uses `fire-instructions-*`. The positions table has
   an "Instrucțiuni SSM" and an "Instrucțiuni SU" column, each a badge amber while undecided,
   linking to its card; the row menu has both cards.
+- `ResponsiveFormDialog` and `FormDialogContent` (`src/components/form-dialog.tsx`) keep
+  the title and actions in view while the fields scroll. The risk factor and risk zone
+  editors use a centred dialog from Tailwind's `sm` breakpoint (40rem) and a bottom drawer
+  below it (`useIsPhone`). Both refuse dismissal during a save, including a downward swipe.
 - Risk evaluations ([ADR 015](architecture/adr-015-risk-assessment.md)), in
   `src/features/risk-evaluations/`. The position page's last card, "Fișa de evaluare a riscurilor" (ADR 036), reads
   `GET …/job-positions/{id}/risk-evaluation`: without an evaluation it says that generating

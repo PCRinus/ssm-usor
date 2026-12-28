@@ -15,13 +15,6 @@ import {
 } from '@ssm-usor/contracts';
 import { Button } from '@ssm-usor/ui/components/button';
 import { Checkbox } from '@ssm-usor/ui/components/checkbox';
-import {
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@ssm-usor/ui/components/dialog';
 import { Label } from '@ssm-usor/ui/components/label';
 import { Notice } from '@ssm-usor/ui/components/notice';
 import { cn } from '@ssm-usor/ui/lib/utils';
@@ -33,8 +26,7 @@ import {
   getGetRiskFactorSheetQueryOptions,
 } from '@/api/generated/api';
 import { useApi } from '@/api/use-api';
-import { useHoldOpen } from '@/components/close-guard';
-import { FormDialog } from '@/components/form-dialog';
+import { FormDialogContent, ResponsiveFormDialog } from '@/components/form-dialog';
 import { HelpLink } from '@/components/help-link';
 import type { JobPosition } from '@/features/job-positions/job-position-schema';
 
@@ -166,7 +158,7 @@ export function RiskSheetWorkDialog({
 }) {
   const data = state.sheet.data;
   return (
-    <FormDialog open={initial !== null && Boolean(data)} onClose={onClose}>
+    <ResponsiveFormDialog open={initial !== null && Boolean(data)} onClose={onClose}>
       {initial && data && (
         <WorkForm
           clientId={clientId}
@@ -177,7 +169,7 @@ export function RiskSheetWorkDialog({
           onClose={onClose}
         />
       )}
-    </FormDialog>
+    </ResponsiveFormDialog>
   );
 }
 
@@ -202,7 +194,6 @@ function WorkForm({
   const [overrides, setOverrides] = useState<Partial<Record<RiskSheetQuestion, boolean>>>({});
   const [failure, setFailure] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  useHoldOpen(saving);
 
   const position = (postId: string) => {
     const at = posts.findIndex((post) => post.id === postId);
@@ -271,26 +262,47 @@ function WorkForm({
   }
 
   return (
-    <DialogContent
-      showCloseButton={!saving}
+    <FormDialogContent
       className="sm:max-w-5xl"
       data-testid="risk-sheet-work-dialog"
-    >
-      <DialogHeader>
-        <DialogTitle>
+      title={
+        <>
           Completează fișa
           <HelpLink
             topic="medicina-muncii.felul-muncii"
             label="Ajutor: Completează fișa"
             className="ml-1"
           />
-        </DialogTitle>
-        <DialogDescription>
+        </>
+      }
+      description={
+        <>
           Bifează tot ce face lucrătorul pe acest post; răspunsurile se adună.{' '}
           <HelpLink topic="medicina-muncii.combinare">Cum se adună</HelpLink>
-        </DialogDescription>
-      </DialogHeader>
-      <div className="mt-5 grid gap-6 md:grid-cols-[15rem_minmax(0,1fr)] md:gap-8">
+        </>
+      }
+      saving={saving}
+      footer={
+        <>
+          <Button type="button" variant="ghost" disabled={saving} onClick={onClose}>
+            Renunță
+          </Button>
+          <Button
+            type="button"
+            data-testid="risk-sheet-work-apply"
+            disabled={saving || loading || nothing || unloaded.length > 0}
+            onClick={() => void apply()}
+          >
+            {saving
+              ? 'Se salvează…'
+              : chosen.length > 0
+                ? `Schimbă ${countOf(chosen.length, 'răspuns', 'răspunsuri')}`
+                : 'Folosește răspunsurile'}
+          </Button>
+        </>
+      }
+    >
+      <div className="grid gap-6 md:grid-cols-[15rem_minmax(0,1fr)] md:gap-8">
         <WorkChoiceFields
           choice={choice}
           posts={posts}
@@ -349,24 +361,7 @@ function WorkForm({
           )}
         </div>
       </div>
-      <DialogFooter className="mt-6">
-        <Button type="button" variant="outline" disabled={saving} onClick={onClose}>
-          Renunță
-        </Button>
-        <Button
-          type="button"
-          data-testid="risk-sheet-work-apply"
-          disabled={saving || loading || nothing || unloaded.length > 0}
-          onClick={() => void apply()}
-        >
-          {saving
-            ? 'Se salvează…'
-            : chosen.length > 0
-              ? `Schimbă ${countOf(chosen.length, 'răspuns', 'răspunsuri')}`
-              : 'Folosește răspunsurile'}
-        </Button>
-      </DialogFooter>
-    </DialogContent>
+    </FormDialogContent>
   );
 }
 

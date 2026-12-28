@@ -8,22 +8,12 @@ import {
 } from '@ssm-usor/contracts';
 import { Button } from '@ssm-usor/ui/components/button';
 import { Checkbox } from '@ssm-usor/ui/components/checkbox';
-import {
-  Drawer,
-  DrawerBody,
-  DrawerContent,
-  DrawerDescription,
-  DrawerFooter,
-  DrawerHeader,
-  DrawerTitle,
-} from '@ssm-usor/ui/components/drawer';
 import { Input } from '@ssm-usor/ui/components/input';
 import { Label } from '@ssm-usor/ui/components/label';
 import { NativeSelect, NativeSelectOption } from '@ssm-usor/ui/components/native-select';
 import { Notice } from '@ssm-usor/ui/components/notice';
-import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@ssm-usor/ui/components/sheet';
 import { Textarea } from '@ssm-usor/ui/components/textarea';
-import { useIsMobile } from '@ssm-usor/ui/hooks/use-mobile';
+import { useIsPhone } from '@ssm-usor/ui/hooks/use-mobile';
 import { cn } from '@ssm-usor/ui/lib/utils';
 import { Plus, X } from 'lucide-react';
 import { type ChangeEvent, type FormEvent, useEffect, useRef, useState } from 'react';
@@ -36,8 +26,7 @@ import {
 } from '@/api/generated/api';
 import { useApi } from '@/api/use-api';
 import { replayShow } from '@/app/observability/replay-masking';
-import { useCloseGuard, useHoldOpen } from '@/components/close-guard';
-import { CloseGuard } from '@/components/form-dialog';
+import { FormDialogContent, ResponsiveFormDialog } from '@/components/form-dialog';
 import { Field } from '@/components/form-field';
 import { useRevealErrors } from '@/components/use-reveal-errors';
 import { useSavedToast } from '@/features/missing-data/saved-toast';
@@ -105,54 +94,20 @@ export function RiskFactorDialog({
   /** The client whose people the person responsible is suggested from; none for a profile. */
   clientId?: string;
 }) {
-  const phone = useIsMobile();
-  // Kept until the panel has slid out, after the parent has already let go of it.
-  const [shown, setShown] = useState(editing);
-  if (editing !== null && editing !== shown) setShown(editing);
-  const open = editing !== null;
-  const { savingRef, onOpenChange } = useCloseGuard(onClose);
-
-  const form = shown && (
-    <CloseGuard savingRef={savingRef}>
-      <RiskFactorForm
-        key={shown === 'new' ? 'new' : shown.id}
-        phone={phone}
-        context={context}
-        clientId={clientId}
-        after={factors.at(-1)}
-        store={store}
-        factor={shown === 'new' ? null : shown}
-        onClose={onClose}
-      />
-    </CloseGuard>
-  );
-
-  if (phone) {
-    return (
-      <Drawer open={open} onOpenChange={onOpenChange}>
-        {form && <DrawerContent data-testid="risk-factor-dialog">{form}</DrawerContent>}
-      </Drawer>
-    );
-  }
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      {form && (
-        <SheetContent
-          data-testid="risk-factor-dialog"
-          side="right"
-          showCloseButton={false}
-          overlayClassName="bg-foreground/20"
-          className="w-180 max-w-full gap-0 shadow-[-12px_0_40px_rgb(24_52_46/0.18)] sm:max-w-full"
-          {...(context ? {} : { 'aria-describedby': undefined })}
-          onOpenAutoFocus={(event) => {
-            event.preventDefault();
-            document.getElementById('risk-factor-component')?.focus();
-          }}
-        >
-          {form}
-        </SheetContent>
+    <ResponsiveFormDialog open={editing !== null} onClose={onClose}>
+      {editing && (
+        <RiskFactorForm
+          key={editing === 'new' ? 'new' : editing.id}
+          context={context}
+          clientId={clientId}
+          after={factors.at(-1)}
+          store={store}
+          factor={editing === 'new' ? null : editing}
+          onClose={onClose}
+        />
       )}
-    </Sheet>
+    </ResponsiveFormDialog>
   );
 }
 
@@ -181,7 +136,6 @@ function Suggestions({
 }
 
 function RiskFactorForm({
-  phone,
   context,
   clientId,
   after,
@@ -189,7 +143,6 @@ function RiskFactorForm({
   factor,
   onClose,
 }: {
-  phone: boolean;
   context: string | undefined;
   clientId: string | undefined;
   after: Pick<RiskFactor, 'component' | 'group'> | undefined;
@@ -197,6 +150,7 @@ function RiskFactorForm({
   factor: EditableFactor | null;
   onClose: () => void;
 }) {
+  const phone = useIsPhone();
   const savedToast = useSavedToast();
   const form = useForm<FactorFormValues>({
     resolver: zodResolver(factorFormSchema),
@@ -208,7 +162,6 @@ function RiskFactorForm({
   const [addAnother, setAddAnother] = useState(readAddAnother);
   const next = useRef<Pick<FactorFormValues, 'component' | 'group'> | null>(null);
   const { errors, isSubmitting: busy } = form.formState;
-  useHoldOpen(busy);
   const [component, actions, deadline, observations, gravity, probability] = useWatch({
     control: form.control,
     name: ['component', 'actions', 'deadline', 'observations', 'gravityClass', 'probabilityClass'],
@@ -254,37 +207,9 @@ function RiskFactorForm({
     invalid ? `${id}-error` : (note ?? undefined);
 
   const title = factor ? 'Modifică factorul' : 'Factor nou';
-  const Title = phone ? DrawerTitle : SheetTitle;
-  const Description = phone ? DrawerDescription : SheetDescription;
-  const close = (
-    <Button
-      type="button"
-      variant="ghost"
-      size="icon"
-      className="shrink-0"
-      aria-label={phone ? 'Renunță' : 'Închide'}
-      disabled={busy}
-      onClick={onClose}
-    >
-      <X aria-hidden="true" />
-    </Button>
-  );
-  const heading = (
-    <div className="mr-auto grid min-w-0 gap-0.5">
-      <Title className={phone ? undefined : 'text-lg leading-snug'}>{title}</Title>
-      {context && <Description className="truncate">{context}</Description>}
-      {factor?.sourceProfile && (
-        // Not a link: leaving for the library would drop what is typed here.
-        <p data-testid="risk-factor-dialog-origin" className="text-sm text-muted-foreground">
-          Factorul este și în evaluarea „{factor.sourceProfile.name}” din bibliotecă. Ce schimbi
-          aici nu ajunge în bibliotecă.
-        </p>
-      )}
-    </div>
-  );
   const addAnotherBox = !factor && (
     <Label
-      className={cn('w-fit font-normal', phone ? 'py-1.5' : 'mr-2')}
+      className="w-fit font-normal max-sm:order-1 max-sm:py-1.5 sm:mr-2"
       title="Formularul se golește după salvare; componenta și grupa rămân."
     >
       <Checkbox
@@ -300,19 +225,20 @@ function RiskFactorForm({
     </Label>
   );
   const submit = (
-    <Button
-      type="submit"
-      data-testid="risk-factor-save"
-      disabled={busy}
-      className={phone ? 'h-11 w-full' : undefined}
-    >
+    <Button type="submit" data-testid="risk-factor-save" disabled={busy}>
       {busy ? 'Se salvează…' : factor ? 'Salvează' : 'Adaugă'}
     </Button>
   );
 
   const fields = (
     <div className="grid gap-6 @container">
-      <div className="grid gap-5 pt-3 @md:grid-cols-2">
+      {factor?.sourceProfile && (
+        <p data-testid="risk-factor-dialog-origin" className="text-sm text-muted-foreground">
+          Factorul este și în evaluarea „{factor.sourceProfile.name}” din bibliotecă. Ce schimbi
+          aici nu ajunge în bibliotecă.
+        </p>
+      )}
+      <div className="grid gap-5 @md:grid-cols-2">
         <Field
           id="risk-factor-component"
           label="Componenta sistemului de muncă"
@@ -674,52 +600,31 @@ function RiskFactorForm({
   );
 
   return (
-    <form
-      {...replayShow}
-      ref={formRef}
-      onSubmit={(event) => void onSubmit(event)}
-      aria-busy={busy}
-      noValidate
-      className="flex min-h-0 flex-1 flex-col"
+    <FormDialogContent
+      className="sm:max-w-3xl"
+      data-testid="risk-factor-dialog"
+      bodyRef={bodyRef}
+      title={title}
+      description={context}
+      saving={busy}
+      form={{ ...replayShow, ref: formRef, onSubmit: (event) => void onSubmit(event) }}
+      footer={
+        <>
+          <Button
+            type="button"
+            variant="ghost"
+            className="mr-auto max-sm:hidden"
+            disabled={busy}
+            onClick={onClose}
+          >
+            Renunță
+          </Button>
+          {addAnotherBox}
+          {submit}
+        </>
+      }
     >
-      {phone ? (
-        <>
-          <DrawerHeader>
-            {heading}
-            {close}
-          </DrawerHeader>
-          <DrawerBody ref={bodyRef} className="pb-5">
-            {fields}
-          </DrawerBody>
-          <DrawerFooter>
-            {addAnotherBox}
-            {submit}
-          </DrawerFooter>
-        </>
-      ) : (
-        <>
-          <div className="flex shrink-0 items-start gap-3 px-6 pt-5 pb-3">
-            {heading}
-            {close}
-          </div>
-          <div ref={bodyRef} className="min-h-0 flex-1 overflow-y-auto px-6 pt-1 pb-6">
-            {fields}
-          </div>
-          <div className="flex shrink-0 items-center gap-2 border-t bg-background px-6 py-3.5">
-            <Button
-              type="button"
-              variant="ghost"
-              className="mr-auto"
-              disabled={busy}
-              onClick={onClose}
-            >
-              Renunță
-            </Button>
-            {addAnotherBox}
-            {submit}
-          </div>
-        </>
-      )}
-    </form>
+      {fields}
+    </FormDialogContent>
   );
 }

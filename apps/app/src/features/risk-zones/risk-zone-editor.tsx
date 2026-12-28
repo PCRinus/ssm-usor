@@ -9,22 +9,11 @@ import {
 } from '@ssm-usor/contracts';
 import { Button } from '@ssm-usor/ui/components/button';
 import { Checkbox } from '@ssm-usor/ui/components/checkbox';
-import {
-  Drawer,
-  DrawerBody,
-  DrawerContent,
-  DrawerDescription,
-  DrawerFooter,
-  DrawerHeader,
-  DrawerTitle,
-} from '@ssm-usor/ui/components/drawer';
 import { Input } from '@ssm-usor/ui/components/input';
 import { NativeSelect, NativeSelectOption } from '@ssm-usor/ui/components/native-select';
 import { Notice } from '@ssm-usor/ui/components/notice';
-import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@ssm-usor/ui/components/sheet';
 import { Textarea } from '@ssm-usor/ui/components/textarea';
-import { useIsMobile } from '@ssm-usor/ui/hooks/use-mobile';
-import { Search, X } from 'lucide-react';
+import { Search } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
@@ -38,8 +27,7 @@ import {
 import { apiErrorReason, ApiHttpError } from '@/api/http';
 import { useApi } from '@/api/use-api';
 import { replayShow } from '@/app/observability/replay-masking';
-import { useCloseGuard, useHoldOpen } from '@/components/close-guard';
-import { CloseGuard } from '@/components/form-dialog';
+import { FormDialogContent, ResponsiveFormDialog } from '@/components/form-dialog';
 import { Field } from '@/components/form-field';
 import { type ComboboxItem, SearchCombobox } from '@/components/search-combobox';
 import { useRevealErrors } from '@/components/use-reveal-errors';
@@ -134,58 +122,24 @@ export function RiskZoneEditor({
   editing: ZoneEditing | null;
   onClose: () => void;
 }) {
-  const phone = useIsMobile();
-  // Kept until the panel has slid out, after the parent has already let go of it.
-  const [shown, setShown] = useState(editing);
-  if (editing !== null && editing !== shown) setShown(editing);
-  const open = editing !== null;
-  const { savingRef, onOpenChange } = useCloseGuard(onClose);
-
-  const form = shown && (
-    <CloseGuard savingRef={savingRef}>
-      <RiskZoneForm
-        key={editorKey(shown)}
-        phone={phone}
-        clientId={clientId}
-        clientName={clientName}
-        data={data}
-        store={store}
-        editing={shown}
-        onClose={onClose}
-      />
-    </CloseGuard>
-  );
-
-  if (phone) {
-    return (
-      <Drawer open={open} onOpenChange={onOpenChange}>
-        {form && <DrawerContent data-testid="risk-zone-editor">{form}</DrawerContent>}
-      </Drawer>
-    );
-  }
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      {form && (
-        <SheetContent
-          data-testid="risk-zone-editor"
-          side="right"
-          showCloseButton={false}
-          overlayClassName="bg-foreground/20"
-          className="w-180 max-w-full gap-0 shadow-[-12px_0_40px_rgb(24_52_46/0.18)] sm:max-w-full"
-          onOpenAutoFocus={(event) => {
-            event.preventDefault();
-            document.getElementById('risk-zone-name')?.focus();
-          }}
-        >
-          {form}
-        </SheetContent>
+    <ResponsiveFormDialog open={editing !== null} onClose={onClose}>
+      {editing && (
+        <RiskZoneForm
+          key={editorKey(editing)}
+          clientId={clientId}
+          clientName={clientName}
+          data={data}
+          store={store}
+          editing={editing}
+          onClose={onClose}
+        />
       )}
-    </Sheet>
+    </ResponsiveFormDialog>
   );
 }
 
 function RiskZoneForm({
-  phone,
   clientId,
   clientName,
   data,
@@ -193,7 +147,6 @@ function RiskZoneForm({
   editing,
   onClose,
 }: {
-  phone: boolean;
   clientId: string;
   clientName: string;
   data: RiskZonesResponse;
@@ -208,7 +161,6 @@ function RiskZoneForm({
   });
   const formRef = useRevealErrors(form);
   const { errors, isSubmitting: busy } = form.formState;
-  useHoldOpen(busy);
   const [factorIds, ownMeasures] = useWatch({
     control: form.control,
     name: ['factorIds', 'measures'],
@@ -267,41 +219,15 @@ function RiskZoneForm({
     })(event);
 
   const describedBy = (id: string, invalid: boolean) => (invalid ? `${id}-error` : undefined);
-  const Title = phone ? DrawerTitle : SheetTitle;
-  const Description = phone ? DrawerDescription : SheetDescription;
-  const close = (
-    <Button
-      type="button"
-      variant="ghost"
-      size="icon"
-      className={phone ? 'size-11 shrink-0' : 'shrink-0'}
-      aria-label={phone ? 'Renunță' : 'Închide'}
-      disabled={busy}
-      onClick={onClose}
-    >
-      <X aria-hidden="true" />
-    </Button>
-  );
-  const heading = (
-    <div className="mr-auto grid min-w-0 gap-0.5">
-      <Title className={phone ? undefined : 'text-lg leading-snug'}>{label.title}</Title>
-      <Description className="truncate">{clientName}</Description>
-    </div>
-  );
   const submit = (
-    <Button
-      type="submit"
-      data-testid="risk-zone-save"
-      disabled={busy}
-      className={phone ? 'h-11 w-full' : undefined}
-    >
+    <Button type="submit" data-testid="risk-zone-save" disabled={busy}>
       {busy ? 'Se salvează…' : label.save}
     </Button>
   );
 
   const fields = (
     <div className="grid gap-6 @container">
-      <div className="grid gap-5 pt-3 @md:grid-cols-2">
+      <div className="grid gap-5 @md:grid-cols-2">
         <Field
           id="risk-zone-name"
           label="Denumire"
@@ -354,7 +280,7 @@ function RiskZoneForm({
         </Field>
         <Field
           id="risk-zone-workplace"
-          label="Loc de muncă"
+          label="Punct de lucru"
           mark="optional"
           error={errors.workplaceId}
         >
@@ -364,7 +290,7 @@ function RiskZoneForm({
             disabled={busy}
             {...form.register('workplaceId')}
           >
-            <NativeSelectOption value="">Alege locul de muncă</NativeSelectOption>
+            <NativeSelectOption value="">Alege punctul de lucru</NativeSelectOption>
             {places.map((place) => (
               <NativeSelectOption key={place.id} value={place.id}>
                 {place.name}
@@ -456,45 +382,31 @@ function RiskZoneForm({
   );
 
   return (
-    <form
-      {...replayShow}
-      ref={formRef}
-      onSubmit={(event) => void onSubmit(event)}
-      aria-busy={busy}
-      noValidate
-      className="flex min-h-0 flex-1 flex-col"
+    <FormDialogContent
+      className="sm:max-w-3xl"
+      data-testid="risk-zone-editor"
+      title={label.title}
+      description={clientName}
+      saving={busy}
+      form={{ ...replayShow, ref: formRef, onSubmit: (event) => void onSubmit(event) }}
+      footer={
+        <>
+          <Button
+            type="button"
+            variant="ghost"
+            className="mr-auto max-sm:hidden"
+            disabled={busy}
+            onClick={onClose}
+          >
+            Renunță
+          </Button>
+
+          {submit}
+        </>
+      }
     >
-      {phone ? (
-        <>
-          <DrawerHeader>
-            {heading}
-            {close}
-          </DrawerHeader>
-          <DrawerBody className="pb-5">{fields}</DrawerBody>
-          <DrawerFooter>{submit}</DrawerFooter>
-        </>
-      ) : (
-        <>
-          <div className="flex shrink-0 items-start gap-3 px-6 pt-5 pb-3">
-            {heading}
-            {close}
-          </div>
-          <div className="min-h-0 flex-1 overflow-y-auto px-6 pt-1 pb-6">{fields}</div>
-          <div className="flex shrink-0 items-center gap-2 border-t bg-background px-6 py-3.5">
-            <Button
-              type="button"
-              variant="ghost"
-              className="mr-auto"
-              disabled={busy}
-              onClick={onClose}
-            >
-              Renunță
-            </Button>
-            {submit}
-          </div>
-        </>
-      )}
-    </form>
+      {fields}
+    </FormDialogContent>
   );
 }
 
@@ -581,7 +493,7 @@ function FactorChecklist({
               className="h-full min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
             />
           </label>
-          <div className="max-h-80 overflow-y-auto max-sm:max-h-none">
+          <div className="max-h-80 overflow-y-auto">
             {shown.length === 0 && (
               <p className="px-3 py-3 text-sm text-muted-foreground">
                 Niciun factor nu se potrivește căutării.
