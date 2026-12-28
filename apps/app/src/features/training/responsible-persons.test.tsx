@@ -284,10 +284,148 @@ describe('client responsible persons', () => {
     mockApi({ items: [] });
     mount();
 
-    expect((await screen.findByTestId('responsible-persons-empty')).textContent).toBe(
+    expect((await screen.findByTestId('responsible-persons-empty')).textContent).toContain(
       'Nicio persoană responsabilă încă.'
     );
-    expect(screen.queryByTestId('responsible-missing')).toBeNull();
+  });
+
+  it('names the roles to fill before anyone is listed, by the set of documents asking', async () => {
+    mockApi({ items: [] });
+    mount();
+    const user = userEvent.setup();
+
+    const missing = await screen.findByTestId('responsible-missing');
+    expect(missing.textContent).toContain('Pentru documentele SSMConducător al locului de muncă');
+    expect(missing.textContent).toContain(
+      'Pentru documentele SUCoordonator privind apărarea împotriva incendiilor'
+    );
+    await user.click(screen.getByTestId('responsible-missing-first_aid'));
+    expect(
+      (await screen.findByTestId('responsible-role-first_aid')).getAttribute('aria-checked')
+    ).toBe('true');
+  });
+
+  it('gives someone already listed the new role on their entry, keeping the ones held', async () => {
+    mockApi({
+      items: [{ ...manager, roles: ['first_aid'], workplaceId: shop.id }],
+      workplaces: [shop],
+    });
+    mount();
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByTestId('responsible-missing-imminent_danger'));
+    await user.click(await screen.findByTestId('responsible-employee'));
+    await user.type(screen.getByTestId('responsible-employee-search'), 'mana');
+    await user.click(
+      await within(await screen.findByRole('listbox')).findByRole('option', { name: /Luca/ })
+    );
+
+    expect((await screen.findByTestId('responsible-listed')).textContent).toBe(
+      'Paolo-Antonio Luca este deja în listă — îi adăugăm și rolul ales.'
+    );
+    const held = screen.getByTestId<HTMLButtonElement>('responsible-role-first_aid');
+    expect(held.getAttribute('aria-checked')).toBe('true');
+    expect(held.disabled).toBe(true);
+    await user.click(screen.getByTestId('responsible-save'));
+
+    await waitFor(() =>
+      expect(bodiesOf(itemPath, 'PUT')).toEqual([
+        {
+          employeeId: employee.id,
+          workplaceId: shop.id,
+          fullName: 'Paolo-Antonio Luca',
+          jobTitle: 'Manager magazin',
+          roles: ['first_aid', 'imminent_danger'],
+        },
+      ])
+    );
+    expect(bodiesOf(listPath, 'POST')).toEqual([]);
+    expect(await screen.findByText('Persoana a fost salvată.')).toBeTruthy();
+  });
+
+  it('keeps a role the listed person was given after the form took them over', async () => {
+    const items = [{ ...manager, roles: ['first_aid'] }];
+    mockApi({ items });
+    const runtime = mount();
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByTestId('responsible-missing-imminent_danger'));
+    await user.click(await screen.findByTestId('responsible-employee'));
+    await user.type(screen.getByTestId('responsible-employee-search'), 'mana');
+    await user.click(
+      await within(await screen.findByRole('listbox')).findByRole('option', { name: /Luca/ })
+    );
+    await screen.findByTestId('responsible-listed');
+
+    items[0] = { ...manager, roles: ['first_aid', 'risk_evaluation_team'] };
+    await runtime.queryClient.refetchQueries();
+    await waitFor(() =>
+      expect(
+        screen.getByTestId('responsible-role-risk_evaluation_team').getAttribute('aria-checked')
+      ).toBe('true')
+    );
+    await user.click(screen.getByTestId('responsible-save'));
+
+    await waitFor(() => expect(bodiesOf(itemPath, 'PUT')).toHaveLength(1));
+    const [{ roles }] = bodiesOf(itemPath, 'PUT') as [{ roles: string[] }];
+    expect([...roles].sort()).toEqual(['first_aid', 'imminent_danger', 'risk_evaluation_team']);
+  });
+
+  it('takes over the entry added meanwhile, instead of failing on the duplicate', async () => {
+    const items: unknown[] = [];
+    mockApi({
+      items,
+      create: () => {
+        items.push({ ...manager, roles: ['first_aid'] });
+        return Response.json({ error: 'conflict', message: 'Conflict' }, { status: 409 });
+      },
+    });
+    mount();
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByTestId('responsible-add'));
+    await user.click(await screen.findByTestId('responsible-employee'));
+    await user.type(screen.getByTestId('responsible-employee-search'), 'mana');
+    await user.click(
+      await within(await screen.findByRole('listbox')).findByRole('option', { name: /Luca/ })
+    );
+    await user.click(screen.getByTestId('responsible-role-imminent_danger'));
+    await user.click(screen.getByTestId('responsible-save'));
+    await screen.findByTestId('responsible-listed');
+    expect(screen.queryByTestId('responsible-employee-error')).toBeNull();
+    await user.click(screen.getByTestId('responsible-save'));
+
+    await waitFor(() =>
+      expect(bodiesOf(itemPath, 'PUT')).toMatchObject([{ roles: ['first_aid', 'imminent_danger'] }])
+    );
+  });
+
+  it("drops the listed person's roles and workplace when someone else is picked", async () => {
+    mockApi({
+      items: [{ ...manager, roles: ['first_aid'], workplaceId: shop.id }],
+      workplaces: [shop],
+    });
+    mount();
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByTestId('responsible-missing-imminent_danger'));
+    await user.click(await screen.findByTestId('responsible-employee'));
+    await user.type(screen.getByTestId('responsible-employee-search'), 'mana');
+    await user.click(
+      await within(await screen.findByRole('listbox')).findByRole('option', { name: /Luca/ })
+    );
+    await screen.findByTestId('responsible-listed');
+
+    await user.click(screen.getByTestId('responsible-employee'));
+    await user.click(await screen.findByRole('option', { name: 'Renunță la lucrătorul ales' }));
+    await waitFor(() => expect(screen.queryByTestId('responsible-listed')).toBeNull());
+    expect(screen.getByTestId('responsible-role-first_aid').getAttribute('aria-checked')).toBe(
+      'false'
+    );
+    expect(
+      screen.getByTestId('responsible-role-imminent_danger').getAttribute('aria-checked')
+    ).toBe('true');
+    expect(screen.getByTestId<HTMLSelectElement>('responsible-workplace').value).toBe('');
   });
 
   it('fills the name and the job title from a chosen employee, first names first', async () => {
@@ -608,7 +746,7 @@ describe('client responsible persons', () => {
       mockApi({ items: [], workplaces: [office, shop] });
       mount();
       await userEvent.setup().click(await screen.findByTestId('responsible-add'));
-      expect(await options()).toEqual(['Toate locurile de muncă', 'Gelaterie Timișoara']);
+      expect(await options()).toEqual(['Toate punctele de lucru', 'Gelaterie Timișoara']);
     });
 
     it('keeps it for a person tied to it before', async () => {
@@ -620,7 +758,7 @@ describe('client responsible persons', () => {
       );
       await user.click(await screen.findByTestId('responsible-edit'));
       expect(await options()).toEqual([
-        'Toate locurile de muncă',
+        'Toate punctele de lucru',
         'Sediu social',
         'Gelaterie Timișoara',
       ]);
@@ -657,7 +795,7 @@ describe('client responsible persons', () => {
       await user.click(screen.getByTestId('responsible-save'));
       expect(
         await screen.findByText(
-          'La sediul social nu se desfășoară activitate. Alege alt loc de muncă sau toate locurile de muncă.'
+          'La sediul social nu se desfășoară activitate. Alege alt punct de lucru sau toate punctele de lucru.'
         )
       ).toBeTruthy();
     });

@@ -1,7 +1,5 @@
 import { Button } from '@ssm-usor/ui/components/button';
 import { Notice } from '@ssm-usor/ui/components/notice';
-import { Skeleton } from '@ssm-usor/ui/components/skeleton';
-import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 
 import {
@@ -11,7 +9,6 @@ import {
 } from '@/api/generated/api';
 import { useApi } from '@/api/use-api';
 import { FormDialogContent, ResponsiveFormDialog } from '@/components/form-dialog';
-import { LoadFailed } from '@/components/load-failed';
 import { useSavedToast } from '@/features/missing-data/saved-toast';
 import { evaluationFailure } from '@/features/risk-evaluations/evaluation-failure';
 import {
@@ -21,8 +18,8 @@ import {
 } from '@/features/risk-evaluations/risk-evaluation-schema';
 import { useEvaluationCache } from '@/features/risk-evaluations/use-evaluation-cache';
 
-import { GlobalLevel } from './global-level';
-import { isProfileArchived, profileTotalsLabel } from './profile-schema';
+import { ProfileChoices } from './profile-choices';
+import { isProfileArchived } from './profile-schema';
 import { useProfileCache } from './use-profile-cache';
 
 function addedFactorsMessage(added: number, profileName: string) {
@@ -52,8 +49,7 @@ export function ApplyProfileDialog({
   const apply = useApplyEvaluationProfile({ request });
   const [selected, setSelected] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const sources = profiles.data?.items ?? [];
-  const chosen = sources.find((profile) => profile.id === selected);
+  const chosen = profiles.data?.items.find((profile) => profile.id === selected);
 
   function close() {
     setSelected('');
@@ -129,53 +125,12 @@ export function ApplyProfileDialog({
         }
       >
         <div className="grid gap-4">
-          {profiles.isPending ? (
-            <Skeleton className="h-24 w-full" />
-          ) : profiles.isError ? (
-            <LoadFailed error={profiles.error}>Nu am putut încărca biblioteca.</LoadFailed>
-          ) : sources.length === 0 ? (
-            <Notice variant="info" data-testid="apply-profile-none">
-              Biblioteca nu are încă evaluări cu factori. Salvează în bibliotecă o fișă de evaluare
-              a riscurilor terminată sau pornește o evaluare din{' '}
-              <Link to="/evaluari-de-risc" className="font-medium underline underline-offset-2">
-                Evaluări de risc
-              </Link>
-              .
-            </Notice>
-          ) : (
-            <fieldset className="grid gap-2">
-              <legend className="mb-2 text-sm font-medium">Evaluarea aplicată</legend>
-              <ul className="grid gap-2">
-                {sources.map((profile) => (
-                  <li key={profile.id}>
-                    <label
-                      data-testid="apply-profile-option"
-                      className="flex cursor-pointer items-start gap-3 rounded-lg border p-3 text-sm has-checked:border-primary has-checked:bg-muted/50"
-                    >
-                      <input
-                        type="radio"
-                        name="apply-profile"
-                        value={profile.id}
-                        checked={selected === profile.id}
-                        disabled={apply.isPending}
-                        onChange={() => setSelected(profile.id)}
-                        className="mt-0.5 size-4 shrink-0 accent-primary"
-                      />
-                      <span className="grid min-w-0 gap-0.5">
-                        <span className="font-medium wrap-anywhere">{profile.name}</span>
-                        <span className="flex flex-wrap gap-x-3 text-muted-foreground">
-                          <span>{profileTotalsLabel(profile)}</span>
-                          {profile.globalRiskLevel !== null && (
-                            <GlobalLevel level={profile.globalRiskLevel} />
-                          )}
-                        </span>
-                      </span>
-                    </label>
-                  </li>
-                ))}
-              </ul>
-            </fieldset>
-          )}
+          <ProfileChoices
+            profiles={profiles}
+            selected={selected}
+            disabled={apply.isPending}
+            onSelect={setSelected}
+          />
         </div>
       </FormDialogContent>
     </ResponsiveFormDialog>

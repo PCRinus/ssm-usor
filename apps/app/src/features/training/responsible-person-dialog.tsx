@@ -9,6 +9,7 @@ import {
 import { Button } from '@ssm-usor/ui/components/button';
 import { Checkbox } from '@ssm-usor/ui/components/checkbox';
 import {
+  DialogBody,
   DialogContent,
   DialogFooter,
   DialogHeader,
@@ -19,6 +20,7 @@ import { NativeSelect, NativeSelectOption } from '@ssm-usor/ui/components/native
 import { Notice } from '@ssm-usor/ui/components/notice';
 import { Skeleton } from '@ssm-usor/ui/components/skeleton';
 import { cn } from '@ssm-usor/ui/lib/utils';
+import { useEffect, useEffectEvent } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 
 import {
@@ -26,9 +28,11 @@ import {
   getGetClientQueryKey,
   getListResponsiblePersonsQueryKey,
   getListWorkplacesQueryKey,
+  type ResponsiblePersonListResponse,
   useCreateResponsiblePerson,
   useGetClient,
   useGetClientDocumentDetails,
+  useListResponsiblePersons,
   useListWorkplaces,
   useUpdateResponsiblePerson,
   type WorkplaceListResponse,
@@ -134,6 +138,10 @@ function ResponsiblePersonForm({
     request,
     query: { queryKey: key(getListWorkplacesQueryKey(clientId)) },
   });
+  const persons = useListResponsiblePersons(clientId, {
+    request,
+    query: { queryKey: key(getListResponsiblePersonsQueryKey(clientId)) },
+  });
   const form = useForm<ResponsiblePersonFormValues>({
     resolver: zodResolver(responsiblePersonFormSchema),
     defaultValues: person
@@ -144,7 +152,6 @@ function ResponsiblePersonForm({
   const { errors } = form.formState;
   const busy = create.isPending || update.isPending;
   useHoldOpen(busy);
-  const contractTitle = person?.employeeJobTitle;
   const [typedTitle, employeeId, typedName] = useWatch({
     control: form.control,
     name: ['jobTitle', 'employeeId', 'fullName'],
@@ -165,34 +172,76 @@ function ResponsiblePersonForm({
     (administrator.employeeId
       ? employeeId === administrator.employeeId
       : !employeeId && samePerson(typedName, administrator.fullName));
+  // Someone picked while adding who is listed already gets the new roles on that entry: one
+  // employee has one entry. Once the create went through, the list holds the person just added.
+  const listed =
+    person || create.isSuccess
+      ? undefined
+      : persons.data?.items.find((item) =>
+          employeeId
+            ? item.employeeId === employeeId
+            : administratorChosen &&
+              !item.employeeId &&
+              samePerson(item.fullName, administrator.fullName)
+        );
+  const stored = person ?? listed;
+  // Adding never takes a role away: that is done on the person's entry. The representative
+  // stays free, so a legal representative holding it can be fixed.
+  const kept = (role: ResponsiblePersonRole) =>
+    Boolean(listed?.roles.includes(role)) &&
+    !(role === 'workers_representative' && administratorChosen);
+  const takeOverListed = useEffectEvent(() => {
+    if (!listed) return;
+    const before = form.getValues();
+    const added = listed.roles.filter((role) => !before.roles.includes(role));
+    const fill = { shouldDirty: true, shouldValidate: form.formState.isSubmitted };
+    form.setValue('fullName', listed.fullName, fill);
+    form.setValue('jobTitle', listed.jobTitle, fill);
+    form.setValue('workplaceId', listed.workplaceId ?? '', fill);
+    form.setValue('roles', [...before.roles, ...added], fill);
+    return () => {
+      form.setValue(
+        'roles',
+        form.getValues('roles').filter((role) => !added.includes(role)),
+        fill
+      );
+      form.setValue('workplaceId', before.workplaceId, fill);
+    };
+  });
+  useEffect(() => takeOverListed(), [listed?.id]);
   const employeeCount = client.data?.client.currentEmployeeCount;
   // Below 10 employees the role does not exist (H.G. 1425/2006 art. 53), unless the person
   // already holds it, to be unticked, or a decision 1.5 generated earlier asks for it through a
   // row of missing data.
   const representativeOffered =
-    (person?.roles.includes('workers_representative') ?? false) ||
+    (stored?.roles.includes('workers_representative') ?? false) ||
     pointedRole === 'workers_representative' ||
     (employeeCount !== undefined && requiredWorkersRepresentatives(employeeCount) > 0);
   const roles = representativeOffered
     ? dialogRoleOrder
     : dialogRoleOrder.filter((role) => role !== 'workers_representative');
+  const contractTitle = stored?.employeeJobTitle;
   const contractTitleHint =
     contractTitle && contractTitle !== typedTitle.trim()
       ? `În contractul lucrătorului este acum „${contractTitle}”.`
       : undefined;
 
   const onSubmit = form.handleSubmit(async (values) => {
-    const data = toResponsiblePersonRequest(values);
+    // From the entry as it is now: a refetch since it was taken over may have added a role.
+    const data = toResponsiblePersonRequest({
+      ...values,
+      roles: [...values.roles, ...(listed?.roles.filter(kept) ?? [])],
+    });
     try {
-      if (person) {
-        await update.mutateAsync({ clientId, responsiblePersonId: person.id, data });
+      if (stored) {
+        await update.mutateAsync({ clientId, responsiblePersonId: stored.id, data });
       } else {
         await create.mutateAsync({ clientId, data });
       }
       await queryClient.invalidateQueries({
         queryKey: getListResponsiblePersonsQueryKey(clientId),
       });
-      savedToast(person ? 'Persoana a fost salvată.' : 'Persoana a fost adăugată.');
+      savedToast(stored ? 'Persoana a fost salvată.' : 'Persoana a fost adăugată.');
       onClose();
     } catch (cause) {
       const status = cause instanceof ApiHttpError ? cause.status : null;
@@ -215,6 +264,16 @@ function ResponsiblePersonForm({
         return;
       }
       if (status === 409) {
+        // Added meanwhile: with the list fresh, the form takes that entry over.
+        await queryClient.invalidateQueries({
+          queryKey: getListResponsiblePersonsQueryKey(clientId),
+        });
+        const added = queryClient
+          .getQueryData<ResponsiblePersonListResponse>(
+            key(getListResponsiblePersonsQueryKey(clientId))
+          )
+          ?.items.some((item) => item.employeeId === values.employeeId);
+        if (!person && added) return;
         form.setError('employeeId', {
           message: 'Lucrătorul este deja în listă. Modifică responsabilitățile lui de acolo.',
         });
@@ -232,8 +291,8 @@ function ResponsiblePersonForm({
         form.setError('workplaceId', {
           message:
             chosen && !chosen.officeHasActivity
-              ? 'La sediul social nu se desfășoară activitate. Alege alt loc de muncă sau toate locurile de muncă.'
-              : 'Locul de muncă a fost arhivat. Alege altul sau toate locurile de muncă.',
+              ? 'La sediul social nu se desfășoară activitate. Alege alt punct de lucru sau toate punctele de lucru.'
+              : 'Punctul de lucru a fost arhivat. Alege altul sau toate punctele de lucru.',
         });
         return;
       }
@@ -274,7 +333,7 @@ function ResponsiblePersonForm({
             numește alt lucrător.
           </Notice>
         )}
-        <div className="mt-5 grid gap-5 sm:grid-cols-2">
+        <DialogBody className="mt-5 grid gap-5 sm:grid-cols-2">
           <Field
             id="responsible-employee"
             label="Lucrător"
@@ -333,6 +392,11 @@ function ResponsiblePersonForm({
               )}
             />
           </Field>
+          {listed && (
+            <Notice variant="info" data-testid="responsible-listed" className="sm:col-span-2">
+              <Masked>{listed.fullName}</Masked> este deja în listă — îi adăugăm și rolul ales.
+            </Notice>
+          )}
           <Field
             id="responsible-name"
             label="Nume și prenume"
@@ -372,7 +436,7 @@ function ResponsiblePersonForm({
           </Field>
           <Field
             id="responsible-workplace"
-            label="Loc de muncă"
+            label="Punct de lucru"
             mark="optional"
             hint="Pentru fișa de la locul de muncă din documentele SU."
             error={errors.workplaceId}
@@ -392,24 +456,24 @@ function ResponsiblePersonForm({
                 }
                 {...form.register('workplaceId')}
               >
-                <NativeSelectOption value="">Toate locurile de muncă</NativeSelectOption>
+                <NativeSelectOption value="">Toate punctele de lucru</NativeSelectOption>
                 {workplaces.data?.items
                   .filter(
                     (workplace) =>
-                      workplace.officeHasActivity || workplace.id === person?.workplaceId
+                      workplace.officeHasActivity || workplace.id === stored?.workplaceId
                   )
                   .map((workplace) => (
                     <NativeSelectOption key={workplace.id} value={workplace.id}>
                       {workplace.name}
                     </NativeSelectOption>
                   ))}
-                {person?.workplaceId &&
+                {stored?.workplaceId &&
                   workplaces.data &&
                   !workplaces.data.items.some(
-                    (workplace) => workplace.id === person.workplaceId
+                    (workplace) => workplace.id === stored.workplaceId
                   ) && (
-                    <NativeSelectOption value={person.workplaceId}>
-                      Loc de muncă arhivat
+                    <NativeSelectOption value={stored.workplaceId}>
+                      Punct de lucru arhivat
                     </NativeSelectOption>
                   )}
               </NativeSelect>
@@ -443,8 +507,8 @@ function ResponsiblePersonForm({
                           id={id}
                           data-testid={id}
                           className="mt-0.5"
-                          checked={field.value.includes(role)}
-                          disabled={busy || blocked}
+                          checked={kept(role) || field.value.includes(role)}
+                          disabled={busy || blocked || kept(role)}
                           aria-describedby={`${id}-description`}
                           onCheckedChange={(checked) =>
                             field.onChange(
@@ -485,7 +549,7 @@ function ResponsiblePersonForm({
               }
             />
           </fieldset>
-        </div>
+        </DialogBody>
         {errors.root?.server && (
           <Notice variant="destructive" data-testid="responsible-error" className="mt-4">
             {errors.root.server.message}
@@ -496,7 +560,7 @@ function ResponsiblePersonForm({
             Renunță
           </Button>
           <Button type="submit" data-testid="responsible-save" disabled={busy}>
-            {busy ? 'Se salvează…' : person ? 'Salvează' : 'Adaugă'}
+            {busy ? 'Se salvează…' : stored ? 'Salvează' : 'Adaugă'}
           </Button>
         </DialogFooter>
       </form>

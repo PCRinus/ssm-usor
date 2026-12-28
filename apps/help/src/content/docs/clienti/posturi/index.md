@@ -5,7 +5,7 @@ topics:
   - id: posturi.documentatie
     heading: Ce îi trebuie unui post
   - id: posturi.de-stabilit
-    heading: Posturile de stabilit
+    heading: Posturile de completat
   - id: posturi.post-separat
     heading: Când faci un post separat
   - id: posturi.impartire
@@ -55,9 +55,9 @@ Un singur post incomplet oprește:
 - documentația SSM, dacă îi lipsesc instrucțiunile SSM, evaluarea sau răspunsul despre echipament;
 - doar documentul **14**, dacă îi lipsesc răspunsuri din fișa pentru medicina muncii.
 
-### Posturile de stabilit
+### Posturile de completat
 
-**De stabilit** numără posturile cărora le lipsește cel puțin una dintre acestea:
+**Posturi de completat** numără posturile cărora le lipsește cel puțin una dintre acestea:
 
 - răspunsul despre echipament;
 - o instrucțiune SSM sau una SU;
@@ -68,6 +68,14 @@ Două lipsuri nu se numără aici, dar opresc documentele:
 
 - măsurile, termenele și persoanele care răspund, cerute de documentația SSM (vezi [Ce cer documentele 9.1, 9.2 și 10](/evaluari-de-risc/#ce-cer-documentele-91-92-și-10));
 - răspunsurile despre punctele de lucru, cerute de documentul 14.
+
+### Mai multe posturi deodată
+
+Bifează posturile din listă, apoi alege din bara de deasupra:
+
+- **Nu necesită EIP**: un post care are deja articole de echipament rămâne cum este.
+- **Instrucțiuni SSM** sau **Instrucțiuni SU**: instrucțiunile alese se adaugă la cele pe care postul le are deja.
+- **Aplică evaluarea**: factorii din [bibliotecă](/evaluari-de-risc/#aplicarea-la-o-fișă) se adaugă în fișa fiecărui post ales.
 
 ## Când faci un post separat
 

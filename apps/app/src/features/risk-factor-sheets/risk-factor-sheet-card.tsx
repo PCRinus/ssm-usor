@@ -49,11 +49,13 @@ export function RiskFactorSheetCard({
   clientId,
   position,
   readOnly,
+  primary,
 }: {
   id: string;
   clientId: string;
   position: JobPosition;
   readOnly: boolean;
+  primary: boolean;
 }) {
   const { request, key, ready } = useApi();
   const state = useRiskSheet(clientId, position.id);
@@ -165,6 +167,7 @@ export function RiskFactorSheetCard({
             />
             <div className="flex flex-wrap gap-2">
               <Button
+                variant={primary ? 'default' : 'secondary'}
                 size="sm"
                 data-testid="risk-sheet-see-answers"
                 disabled={isChoiceEmpty(choice)}
@@ -200,6 +203,7 @@ export function RiskFactorSheetCard({
               data-testid="risk-sheet-todo"
               action={
                 <Button
+                  variant={primary ? 'default' : 'secondary'}
                   size="sm"
                   data-testid="risk-sheet-answer-missing"
                   onClick={() => setAnswering({ kind: 'client' })}

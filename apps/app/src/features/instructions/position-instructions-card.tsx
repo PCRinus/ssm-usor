@@ -1,7 +1,6 @@
 import type { InstructionDomain } from '@ssm-usor/contracts';
 import { Badge } from '@ssm-usor/ui/components/badge';
 import { Button } from '@ssm-usor/ui/components/button';
-import { Checkbox } from '@ssm-usor/ui/components/checkbox';
 import {
   Dialog,
   DialogContent,
@@ -10,7 +9,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@ssm-usor/ui/components/dialog';
-import { Input } from '@ssm-usor/ui/components/input';
 import { NativeSelect, NativeSelectOption } from '@ssm-usor/ui/components/native-select';
 import { Notice } from '@ssm-usor/ui/components/notice';
 import { Skeleton } from '@ssm-usor/ui/components/skeleton';
@@ -28,18 +26,15 @@ import { BookOpenText, Copy, ListChecks, PenLine, X } from 'lucide-react';
 import { useState } from 'react';
 
 import {
-  getListInstructionModuleChoicesQueryKey,
   getListJobPositionsQueryKey,
   getListPositionInstructionsQueryKey,
   useApplyPositionInstructions,
   useCopyPositionInstructions,
-  useListInstructionModuleChoices,
   useListJobPositions,
   useListPositionInstructions,
 } from '@/api/generated/api';
 import { apiErrorReason, ApiHttpError } from '@/api/http';
 import { useApi } from '@/api/use-api';
-import { replayShow } from '@/app/observability/replay-masking';
 import { openedHere } from '@/app/opener';
 import { EmptyState } from '@/components/empty-state';
 import { FormDialogContent, ResponsiveFormDialog } from '@/components/form-dialog';
@@ -50,17 +45,17 @@ import { DecisionBadge } from '@/features/job-positions/decision-badge';
 import type { JobPosition } from '@/features/job-positions/job-position-schema';
 import { useSavedToast } from '@/features/missing-data/saved-toast';
 import { commonFailure } from '@/lib/api-errors';
-import { normalizeSearch } from '@/lib/normalize-search';
 
 import {
   type AppliedInstruction,
-  byGroup,
   groupLabels,
   instructionCountOf,
   instructionStateLabel,
   moduleCountLabel,
 } from './instruction-schema';
 import { InstructionStartDialog } from './instruction-start-dialog';
+import { ModuleChecklist, ModuleSearch } from './module-checklist';
+import { useModuleChoices } from './use-module-choices';
 
 const domainCopy = {
   ssm: {
@@ -120,12 +115,14 @@ export function PositionInstructionsCard({
   clientId,
   position,
   readOnly,
+  primary,
 }: {
   id: string;
   domain: InstructionDomain;
   clientId: string;
   position: JobPosition;
   readOnly: boolean;
+  primary: boolean;
 }) {
   const { request, queryClient, key } = useApi();
   const words = domainCopy[domain];
@@ -246,7 +243,7 @@ export function PositionInstructionsCard({
           actions={
             !readOnly && (
               <>
-                {pickAction('default')}
+                {pickAction(primary ? 'default' : 'secondary')}
                 {copyAction}
               </>
             )
@@ -349,18 +346,11 @@ function PickInstructionsDialog({
   onClose: () => void;
   onApplied: () => Promise<unknown>;
 }) {
-  const { request, key } = useApi();
+  const { request } = useApi();
   const savedToast = useSavedToast();
   const words = domainCopy[domain];
   const testId = (suffix: string) => `${words.testId}-${suffix}`;
-  const params = { domain };
-  const modules = useListInstructionModuleChoices(params, {
-    request,
-    query: {
-      queryKey: key(getListInstructionModuleChoicesQueryKey(params)),
-      enabled: open,
-    },
-  });
+  const modules = useModuleChoices(domain, open);
   const apply = useApplyPositionInstructions({ request });
   const navigate = useNavigate();
   const [starting, setStarting] = useState(false);
@@ -371,11 +361,6 @@ function PickInstructionsDialog({
   const selected = chosen ?? new Set(applied.map((item) => item.moduleId));
   const changed =
     selected.size !== applied.length || applied.some((item) => !selected.has(item.moduleId));
-  const needle = normalizeSearch(query.trim());
-  const items = (modules.data?.items ?? []).filter(
-    (module) => !needle || normalizeSearch(module.title).includes(needle)
-  );
-
   function toggle(moduleId: string, checked: boolean) {
     const next = new Set(selected);
     if (checked) next.add(moduleId);
@@ -455,15 +440,7 @@ function PickInstructionsDialog({
               </Button>
             </div>
             {Boolean(modules.data?.items.length) && (
-              <Input
-                data-testid={testId('pick-search')}
-                {...replayShow}
-                type="search"
-                placeholder="Caută după titlu…"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                aria-label="Caută o instrucțiune"
-              />
+              <ModuleSearch testId={testId} value={query} onChange={setQuery} />
             )}
           </div>
         }
@@ -489,57 +466,19 @@ function PickInstructionsDialog({
           </>
         }
       >
-        <div className="grid gap-4">
-          {modules.isPending ? (
-            <Skeleton className="h-32 w-full" />
-          ) : modules.isError ? (
-            <LoadFailed error={modules.error}>Nu am putut încărca biblioteca.</LoadFailed>
-          ) : (modules.data?.items.length ?? 0) === 0 ? (
+        <ModuleChecklist
+          modules={modules}
+          query={query}
+          selected={selected}
+          disabled={apply.isPending}
+          testId={testId}
+          empty={
             <Notice variant="info" data-testid={testId('pick-empty')}>
               {words.libraryEmpty}
             </Notice>
-          ) : (
-            <>
-              {byGroup(items).map(({ group, items: grouped }) => (
-                <fieldset key={group} className="grid min-w-0 gap-2">
-                  <legend className="mb-1 text-[13px] font-semibold text-section-tab-foreground">
-                    {groupLabels[group]}
-                  </legend>
-                  {grouped.map((module) => (
-                    <label
-                      key={module.id}
-                      className="flex cursor-pointer items-center gap-3 rounded-md border px-3 py-2 text-sm hover:bg-muted/50"
-                    >
-                      <Checkbox
-                        data-testid={testId('pick-option')}
-                        checked={selected.has(module.id)}
-                        onCheckedChange={(checked) => toggle(module.id, checked === true)}
-                        disabled={apply.isPending}
-                      />
-                      <span className="min-w-0 flex-1 wrap-anywhere">{module.title}</span>
-                      <Link
-                        to="/instructiuni/$moduleId"
-                        state={openedHere}
-                        params={{ moduleId: module.id }}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="text-xs text-muted-foreground hover:underline"
-                        onClick={(event) => event.stopPropagation()}
-                      >
-                        Vezi
-                      </Link>
-                    </label>
-                  ))}
-                </fieldset>
-              ))}
-              {items.length === 0 && (
-                <p className="text-sm text-muted-foreground">
-                  Nicio instrucțiune nu se potrivește.
-                </p>
-              )}
-            </>
-          )}
-        </div>
+          }
+          onToggle={toggle}
+        />
       </FormDialogContent>
     </ResponsiveFormDialog>
   );

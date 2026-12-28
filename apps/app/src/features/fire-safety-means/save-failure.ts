@@ -13,7 +13,7 @@ export function saveFailure(
   if (status === 400 && body?.issues?.some((issue) => issue.path === 'workplaceId')) {
     return {
       field: 'workplaceId',
-      message: 'Locul de muncă a fost arhivat între timp. Alege altul.',
+      message: 'Punctul de lucru a fost arhivat între timp. Alege altul.',
     };
   }
   if (status === 409) {

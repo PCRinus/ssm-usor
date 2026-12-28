@@ -30,6 +30,7 @@ import { useFocusRequest } from '@/features/missing-data/focus';
 import { ClientRiskSheetCopiesDialog } from '@/features/risk-factor-sheets/risk-sheet-copies';
 import { commonFailure } from '@/lib/api-errors';
 
+import { BulkEvaluationDialog, BulkInstructionsDialog } from './bulk-position-dialogs';
 import { jobPositionColumns } from './job-position-columns';
 import { JobPositionDialog, type JobPositionEditing } from './job-position-dialog';
 import {
@@ -38,16 +39,26 @@ import {
   jobPositionFacets,
   type JobPositionFilterKey,
   jobPositionFilterKeys,
+  jobPositionGaps,
   type JobPositionRow,
   type JobPositionSortKey,
   positionNoun,
   shownJobPositions,
 } from './job-position-list';
 import { employeeCountLabel, type JobPosition } from './job-position-schema';
+import { JobPositionsSelectionBar } from './job-positions-selection-bar';
+import { type BulkAction, useBulkPositionActions } from './use-bulk-position-actions';
 
 const route = getRouteApi('/_authenticated/clienti/$clientId/posturi/');
 
 const rowKey = (row: JobPositionRow) => row.position.id;
+
+const withEquipment = (rows: readonly JobPositionRow[]) =>
+  rows.filter(({ position }) => position.equipmentCount > 0);
+const withoutDecision = (rows: readonly JobPositionRow[]) =>
+  rows.filter(
+    ({ position }) => position.equipmentCount === 0 && position.needsProtectiveEquipment !== false
+  );
 
 // The posts a client employs people in (ADR 006). `readOnly` is an archived client.
 export function JobPositionsCard({
@@ -77,6 +88,16 @@ export function JobPositionsCard({
   const [removing, setRemoving] = useState<JobPosition | null>(null);
   const [copying, setCopying] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set());
+  // The rows are fixed when the dialog opens: the refetch after saving must not change what it
+  // says while it is still on screen.
+  const [bulkDialog, setBulkDialog] = useState<{
+    action: BulkAction;
+    rows: readonly JobPositionRow[];
+    open: boolean;
+  } | null>(null);
+  // Only what failed stays chosen, to be tried again. A row a filter now hides must not stay ticked.
+  const bulk = useBulkPositionActions(clientId, (failedIds) => setChosen(new Set(failedIds)));
   const addRef = useRef<HTMLButtonElement>(null);
   useFocusRequest(focus === 'add-position', {
     ready: positions.isSuccess,
@@ -95,13 +116,17 @@ export function JobPositionsCard({
       evaluation: evaluations.data ? (evaluationOf.get(position.id) ?? null) : undefined,
     }));
   }, [positions.data, evaluations.data]);
-  const listFilters = listFilterSearch({
-    keys: jobPositionFilterKeys,
-    facets: jobPositionFacets,
-    search,
-  });
+  // An archived client has nothing left to complete.
+  const facets = readOnly
+    ? jobPositionFacets.filter((facet) => facet.key !== 'missing')
+    : jobPositionFacets;
+  const listFilters = listFilterSearch({ keys: jobPositionFilterKeys, facets, search });
   const filtered = listFilters.applied;
-  const shown = shownJobPositions(rows, search);
+  const shown = shownJobPositions(rows, { ...search, ...listFilters.values });
+  // Which posts lack an evaluation is not known until the evaluations are in.
+  const waiting = Boolean(listFilters.values.missing) && evaluations.isPending;
+  // A post a filter hides is not acted on.
+  const selected = readOnly ? [] : shown.filter((row) => chosen.has(row.position.id));
   const all = rows.length;
   const undecided =
     readOnly || !evaluations.isSuccess ? 0 : rows.filter((row) => isUndecided(row)).length;
@@ -125,6 +150,25 @@ export function JobPositionsCard({
       }),
     [clientId, readOnly]
   );
+
+  const picking = bulkDialog?.open ? bulkDialog.action : null;
+  const pickedRows = bulkDialog?.rows ?? [];
+  const instructionsDomain = bulkDialog?.action === 'su' ? 'su' : 'ssm';
+  const closeBulkDialog = () => setBulkDialog((current) => current && { ...current, open: false });
+
+  function bulkAction(action: BulkAction) {
+    const open = () => setBulkDialog({ action, rows: selected, open: true });
+    if (action !== 'equipment') return open();
+    const equipped = withEquipment(selected);
+    const undecidedRows = withoutDecision(selected);
+    if (equipped.length > 0 && undecidedRows.length > 0) return open();
+    if (undecidedRows.length > 0) return void bulk.markNoEquipment(undecidedRows);
+    toast.info(
+      equipped.length > 0
+        ? 'Posturile alese au deja articole de echipament; au rămas cum erau.'
+        : 'Posturile alese sunt deja notate că nu necesită echipament.'
+    );
+  }
 
   async function removePosition(position: JobPosition) {
     setError(null);
@@ -170,64 +214,80 @@ export function JobPositionsCard({
         <>
           {positions.isSuccess && (
             <>
-              <ListCardHeader>
-                <ListFilters
-                  facets={jobPositionFacets}
-                  values={listFilters.values}
-                  onChange={changeFilters}
-                  total={shown.length}
-                  applyLabel={(pending) =>
-                    `Arată ${positionNoun(
-                      shownJobPositions(rows, {
-                        staffCategory: listFilters.searchOf(pending).staffCategory,
-                      }).length
-                    )}`
-                  }
-                  countLabel={positionNoun}
-                  testId="job-positions-filters"
-                  align="start"
+              {selected.length > 0 ? (
+                <JobPositionsSelectionBar
+                  count={selected.length}
+                  running={bulk.running}
+                  evaluationsKnown={evaluations.isSuccess}
+                  onClear={() => setChosen(new Set())}
+                  onAction={bulkAction}
                 />
-                <div className="order-last flex w-full flex-wrap items-center gap-x-4 gap-y-1 sm:order-none sm:w-auto">
-                  <ListCount testId="job-positions-count" className="ml-0">
-                    {filtered ? (
-                      <>
-                        <b className="font-semibold text-foreground">{shown.length}</b> din{' '}
-                        {phone ? all : positionNoun(all)}
-                      </>
-                    ) : (
-                      positionNoun(all)
-                    )}
-                  </ListCount>
-                  {undecided > 0 && (
-                    <span className="text-sm whitespace-nowrap">
-                      <span data-testid="job-positions-undecided">
-                        <span className="text-muted-foreground">De stabilit: </span>
-                        <span className="font-medium text-warning-foreground">
-                          {positionNoun(undecided)}
-                        </span>
+              ) : (
+                <ListCardHeader>
+                  <ListFilters
+                    facets={facets}
+                    values={listFilters.values}
+                    onChange={changeFilters}
+                    total={shown.length}
+                    applyLabel={(pending) =>
+                      `Arată ${positionNoun(
+                        shownJobPositions(rows, listFilters.searchOf(pending)).length
+                      )}`
+                    }
+                    countLabel={positionNoun}
+                    testId="job-positions-filters"
+                    align="start"
+                  />
+                  <div className="order-last flex w-full flex-wrap items-center gap-x-4 gap-y-1 sm:order-none sm:w-auto">
+                    <ListCount testId="job-positions-count" className="ml-0">
+                      {filtered ? (
+                        <>
+                          <b className="font-semibold text-foreground">{shown.length}</b> din{' '}
+                          {phone ? all : positionNoun(all)}
+                        </>
+                      ) : (
+                        positionNoun(all)
+                      )}
+                    </ListCount>
+                    {undecided > 0 && (
+                      <span className="text-sm whitespace-nowrap">
+                        <Button
+                          variant="link"
+                          className="h-auto p-0 text-warning-foreground"
+                          data-testid="job-positions-undecided"
+                          onClick={() =>
+                            changeSearch({
+                              missing: [...jobPositionGaps],
+                              staffCategory: undefined,
+                            })
+                          }
+                        >
+                          {positionNoun(undecided)} de completat
+                        </Button>
+                        <HelpLink
+                          topic="posturi.de-stabilit"
+                          label="Ajutor: Posturi de completat"
+                          className="ml-1"
+                        />
                       </span>
-                      <HelpLink
-                        topic="posturi.de-stabilit"
-                        label="Ajutor: De stabilit"
-                        className="ml-1"
-                      />
-                    </span>
-                  )}
-                </div>
-                <div className="ml-auto flex flex-wrap gap-2">
-                  <Button
-                    variant="secondary"
-                    data-testid="job-positions-risk-sheet-copies"
-                    onClick={() => setCopying(true)}
-                  >
-                    <FileDown aria-hidden="true" />
-                    Fișe pentru medicina muncii…
-                  </Button>
-                  {!readOnly && <AddButton ref={addRef} onClick={() => setEditing('new')} />}
-                </div>
-              </ListCardHeader>
+                    )}
+                  </div>
+                  <div className="ml-auto flex flex-wrap gap-2">
+                    <Button
+                      variant="secondary"
+                      className="h-auto min-h-9 whitespace-normal"
+                      data-testid="job-positions-risk-sheet-copies"
+                      onClick={() => setCopying(true)}
+                    >
+                      <FileDown aria-hidden="true" />
+                      Descarcă fișele pentru controlul periodic
+                    </Button>
+                    {!readOnly && <AddButton ref={addRef} onClick={() => setEditing('new')} />}
+                  </div>
+                </ListCardHeader>
+              )}
               <AppliedFilters
-                facets={jobPositionFacets}
+                facets={facets}
                 values={listFilters.values}
                 onChange={changeFilters}
                 testId="job-positions-applied-filters"
@@ -246,8 +306,26 @@ export function JobPositionsCard({
             rowTestId="job-position-row"
             label="Posturile de lucru ale clientului"
             columns={columns}
-            data={positions.isSuccess ? shown : undefined}
+            data={positions.isSuccess && !waiting ? shown : undefined}
             rowKey={rowKey}
+            selection={
+              readOnly
+                ? undefined
+                : {
+                    state: (row) => chosen.has(row.position.id),
+                    onChange: (changed, checked) => {
+                      const next = new Set(chosen);
+                      for (const { position } of changed) {
+                        if (checked) next.add(position.id);
+                        else next.delete(position.id);
+                      }
+                      setChosen(next);
+                    },
+                    label: (row) => `Alege ${row.position.name}`,
+                    pageLabel: 'Alege toate posturile afișate',
+                    testId: 'job-position-select',
+                  }
+            }
             onRowClick={(row) =>
               void navigate({
                 to: '/clienti/$clientId/posturi/$jobPositionId',
@@ -255,7 +333,7 @@ export function JobPositionsCard({
                 params: { clientId, jobPositionId: row.position.id },
               })
             }
-            status={positions.status}
+            status={waiting ? 'pending' : positions.status}
             sort={{
               sort: search.sort ?? defaultJobPositionSort.sort,
               order: search.order ?? defaultJobPositionSort.order,
@@ -293,14 +371,49 @@ export function JobPositionsCard({
                   </Button>
                 }
               >
-                Clientul nu are posturi din categoria aleasă. Scoate filtrul de mai sus sau pornește
-                din nou de la toate posturile.
+                Niciun post al clientului nu se potrivește filtrelor. Scoate un filtru de mai sus
+                sau pornește din nou de la toate posturile.
               </EmptyState>
             }
           />
         </>
       )}
       <JobPositionDialog clientId={clientId} editing={editing} onClose={() => setEditing(null)} />
+      <BulkInstructionsDialog
+        open={picking === 'ssm' || picking === 'su'}
+        domain={instructionsDomain}
+        rows={pickedRows}
+        busy={bulk.running !== null}
+        onApply={(moduleIds) => bulk.addInstructions(pickedRows, instructionsDomain, moduleIds)}
+        onClose={closeBulkDialog}
+      />
+      <BulkEvaluationDialog
+        open={picking === 'evaluation'}
+        rows={pickedRows}
+        busy={bulk.running !== null}
+        onApply={(profileId) => bulk.addEvaluation(pickedRows, profileId)}
+        onClose={closeBulkDialog}
+      />
+      {picking === 'equipment' && (
+        <ConfirmDialog
+          open
+          destructive={false}
+          testId="job-positions-bulk-equipment"
+          title="Unele posturi au deja echipament"
+          confirmLabel="Notează restul"
+          pendingLabel="Se salvează…"
+          onConfirm={async () => {
+            await bulk.markNoEquipment(withoutDecision(pickedRows));
+            closeBulkDialog();
+          }}
+          onClose={closeBulkDialog}
+        >
+          {withEquipment(pickedRows).length === 1
+            ? 'Un post ales are articole de echipament și rămâne cum este.'
+            : `${positionNoun(withEquipment(pickedRows).length)} alese au articole de echipament și rămân cum sunt.`}{' '}
+          Notăm că {positionNoun(withoutDecision(pickedRows).length)} nu necesită echipament.
+        </ConfirmDialog>
+      )}
       <ClientRiskSheetCopiesDialog
         clientId={clientId}
         open={copying}

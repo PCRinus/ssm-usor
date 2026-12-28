@@ -810,29 +810,42 @@ their tab bars read.
 - `/clienti/:clientId/posturi`: the "Posturi de lucru" section of a client, second after
   "Angajați", in `src/features/job-positions/` ([ADR 006](architecture/adr-006-job-positions.md)). The
   card has no heading: it opens with its toolbar, the Filtre button, the count ("17 posturi",
-  filtered "12 din 17 posturi") and "De stabilit: N posturi" in plain text (posts with the
-  equipment, either domain's instructions, or a sheet missing or without factors still to
-  decide), with "Adaugă un post" at the right end. The table is the shared `DataTable` over
+  filtered "12 din 17 posturi") and "N posturi de completat" (posts with the equipment, either
+  domain's instructions, the risk sheet or the medical sheet still to fill in), a button that
+  filters to exactly those, with "Descarcă fișele pentru controlul periodic" and "Adaugă un
+  post" at the right end. The table is the shared `DataTable` over
   `GET /clients/{clientId}/job-positions` and `GET …/risk-evaluations`, read whole: no
   paging, and the browser sorts and filters (`job-position-list.ts`), the address keeping
-  `sort` (`name`, the default; `employees`; `risk`), `order` and `staffCategory` with
-  `replace`. Columns: Post (the name, and under it the short category, the work zone and an
+  `sort` (`name`, the default; `employees`; `risk`), `order`, `staffCategory` and `missing`
+  (what is left to fill in; a post matches any of the chosen) with `replace`. Columns: Post (the name, and under it the short category, the work zone and an
   own interval), Lucrători (the count linking to "Angajați" with `jobPosition`, and
   "N de instruit" in red from `employeesToTrainCount`, linking with `attention=toTrain` too),
   EIP, Instrucțiuni SSM, Instrucțiuni SU and Fișa de evaluare a riscurilor ("Nivel global
-  2,00" with the factors under it, amber over 3.5), each badge amber while undecided. On the
+  2,00" with the factors under it, amber over 3.5) and the medical sheet. Each state is a text
+  link to its section, amber with a chevron while it waits for something, not a badge. On the
   risk column the first click puts the highest level first, sheets without factors and posts
   not evaluated stay last either way, and the name breaks ties; Lucrători also starts with
-  the most. The one filter group is "Categorie de personal". The dialog adds or replaces a
-  position; the category defaults to execution, the shorter training interval, and the
+  the most. The filter groups are "Categorie de personal" and "De completat". The dialog adds
+  or replaces a position; a new one has no category chosen, so that a manager is never saved
+  unnoticed under the other training interval, and the
   zone's hint says it is a kind of place, not an address. A `409` with the reason
   `job_position_name_taken` goes on the name field with the way out: name the two apart.
   Editing says that contract titles do not follow a rename. "Șterge" confirms first, and its
   button stays off while the position has current employees; a `409` with
   `job_position_held` covers people who joined in the meantime. A client with no posts gets
-  the empty state alone, with its own add button. An archived client is read-only: every
-  badge grey, no "de instruit" and no "De stabilit", the filter kept. The name links to the
-  position's page, as does a click on the row.
+  the empty state alone, with its own add button. An archived client is read-only: no amber
+  states, no selection, no "de instruit", no "de completat" and no "De completat" filter. The
+  name links to the position's page, as does a click on the row.
+  Checking rows swaps the toolbar for a selection bar ("N posturi alese", "Deselectează") with
+  four actions that go through the single-post routes, one post at a time and four at once
+  (`use-bulk-position-actions.ts`): "Nu necesită EIP" (posts with equipment entries are left
+  as they are, after a confirmation when the choice mixes both), "Instrucțiuni SSM" and
+  "Instrucțiuni SU" (the picked modules are added to what each post applies) and "Aplică
+  evaluarea" (a library profile; a post without a sheet gets one first, and one with factors
+  is warned about, as the new ones are added after them). A failed post does not undo the
+  rest: the toast names those that failed and only they stay chosen; after a run with no
+  failure nothing stays chosen. Posts a filter hides are not acted on, and a dialog keeps the
+  rows it opened with.
 - `/clienti/:clientId/posturi/:jobPositionId`: a position's page, full page like an
   employee's, in `src/features/protective-equipment/` ([ADR 011](architecture/adr-011-protective-equipment.md)).
   There is no request for one position: the page reads the client's list, which the section
@@ -840,7 +853,9 @@ their tab bars read.
   client and the current employee count. It shows the interval,
   the employee count linking to "Angajați", the activities, "Modifică" opening the same
   dialog, and the "Echipament individual de protecție" card over
-  `GET …/job-positions/{id}/equipment`. An undecided post shows why it matters and the
+  `GET …/job-positions/{id}/equipment`. The links to the page's sections carry a dot, amber
+  while the section waits for something and green once done, and only the first waiting
+  section has the dark button. An undecided post shows why it matters and the
   button "Postul nu necesită echipament" (`PATCH …/protective-equipment` with `false`); a
   post that needs none shows a notice with "Reia decizia" (`null`). Entries are rows of
   risk, item, "2 buc. / 12 luni" (or "/ consum"), and the allocation mode; the row and the
@@ -932,13 +947,19 @@ their tab bars read.
   print as its seat) has a county, locality or address line that reads differently, the row
   says so and "Folosește această adresă" adopts it, leaving alone what the client lacks.
   The third card lists the people the client designates by decision, with their roles as
-  badges, and names the roles nobody holds yet, which is what generating will ask for. Its
+  badges, and names the roles nobody holds yet, which is what generating will ask for; before
+  anyone is listed they stand as two lists, SSM and SU, each role opening the dialog with it
+  ticked. Its
   dialog can pick one of the client's current employees, which fills the name (first names
   first, as documents print it) and the job title; both stay editable, and a person who is
   not an employee is typed in by hand. At least one role is required, and roles are sent in
-  the order the decisions list them. A `409` means the employee is already listed and a `400`
-  on `employeeId` that they belong to another client; both are reported on the employee
-  field. The dialog also offers the two fire-safety roles and "Loc de muncă", one active
+  the order the decisions list them. An employee has one entry per client, so picking someone
+  already listed (or the legal representative, when listed) while adding takes that entry over:
+  a note says so, the roles held stay ticked and locked, and saving replaces the entry with the
+  new roles added. A `409` for an employee added meanwhile refreshes the list, which does the
+  same; on editing it is reported on the employee field, as is a `400` on `employeeId`, for an
+  employee of another client. The dialog also offers the two fire-safety roles and "Punct de
+  lucru", one active
   workplace or, by default, all of them; a person tied to one is listed with "Numai la …".
   The workplace and person routes replace the whole row, so every save, including "Folosește
   această adresă" and "Folosește această funcție", sends the fire-safety fields as saved.
@@ -954,8 +975,8 @@ their tab bars read.
   deșeurile", empty for the workers on duty, which decision 7 then names, and the checkbox "În
   spațiile clientului lucrează și alte firme (chiriași, prestatori)", which adds their quarterly
   control to decision 9. The checkbox and its row are shown from ten current employees, the
-  headcount from which decision 9 exists (ADR 020), or once it is ticked. While the API says no row
-  exists the card reads "Necompletat", and its form opens on two hours, three months for both
+  headcount from which decision 9 exists (ADR 020), or once it is ticked. A field nothing was
+  said about reads "—". While the API says no row exists, the form opens on two hours, three months for both
   categories and the occupational safety schedule's first month and days, with the note
   "Valori de pornire; salvează pentru a le păstra.". Nothing links the two schedules after
   that.
@@ -979,7 +1000,11 @@ their tab bars read.
   code as the trade writes it, "P6", then its agent and capacity; the inventory number,
   location and year; the last and next service, an overdue one marked; the servicing firm) and
   a table of its installations, each added, edited and deleted through a dialog, a deletion
-  after a confirmation that warns when it removes a workplace's last extinguisher. Under the
+  after a confirmation that warns when it removes a workplace's last extinguisher. A new
+  equipment entry asks "Câte bucăți" (1 to 20), saved as that many separate units without an
+  inventory number; if saving stops part of the way, the field keeps the number still missing.
+  "Duplică" in a unit's menu opens a new entry with its data, without the inventory number and
+  the location. Under the
   equipment, "N stingătoare · minim orientativ M (anexa 6)", or "cel puțin unul pe nivel" for
   dwellings, once the workplace has an area and a norm; it is a hint and never blocks
   anything. A client without a workplace gets a link to add one in "Detalii".
@@ -1683,12 +1708,13 @@ employees`, adds the chosen found sheets (`POST …/found-sheets`), uploads the 
   `PUT …/instructions` with the `domain`. A row's cross removes one module the same way.
   "Copiază de la alt post" adds another position's modules of the domain. The SSM card keeps
   the `instructions-*` test ids and the SU card uses `fire-instructions-*`. The positions table has
-  an "Instrucțiuni SSM" and an "Instrucțiuni SU" column, each a badge amber while undecided,
-  linking to its card; the row menu has both cards.
+  an "Instrucțiuni SSM" and an "Instrucțiuni SU" column, each a text link to its card, amber
+  while undecided; the row menu has both cards.
 - `ResponsiveFormDialog` and `FormDialogContent` (`src/components/form-dialog.tsx`) keep
   the title and actions in view while the fields scroll. The risk factor and risk zone editors,
   protective equipment entry, occupational medicine answers and work choices, profile application,
-  factor copying, training and instruction picker share this layout. From Tailwind's `sm`
+  factor copying, training, instruction picker and the positions table's bulk instruction and
+  evaluation pickers share this layout. From Tailwind's `sm`
   breakpoint (40rem) they use a centred dialog. Below it (`useIsPhone`) they use a bottom drawer.
   Both refuse dismissal during a save, including a downward swipe.
 - Risk evaluations ([ADR 015](architecture/adr-015-risk-assessment.md)), in

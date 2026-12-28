@@ -1635,9 +1635,9 @@ export const helpTopics = {
   },
   'posturi.de-stabilit': {
     path: '/clienti/posturi/',
-    anchor: 'posturile-de-stabilit',
+    anchor: 'posturile-de-completat',
     title: 'Posturi și riscuri',
-    heading: 'Posturile de stabilit',
+    heading: 'Posturile de completat',
   },
   'posturi.documentatie': {
     path: '/clienti/posturi/',

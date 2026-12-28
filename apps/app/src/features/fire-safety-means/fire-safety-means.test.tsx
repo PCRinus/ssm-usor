@@ -406,6 +406,114 @@ describe('client fire-safety means', () => {
     );
   });
 
+  it('adds several identical units at once, none with an inventory number', async () => {
+    mockFireMeansApi();
+    mount();
+    const user = userEvent.setup();
+
+    await user.click(within(await cardOf('Sediu social')).getByTestId('fire-equipment-add'));
+    await user.selectOptions(await screen.findByTestId('fire-equipment-agent'), 'powder');
+    await user.type(screen.getByTestId('fire-equipment-capacity'), '6');
+    await user.type(screen.getByTestId('fire-equipment-label'), 'A-1');
+    await user.clear(screen.getByTestId('fire-equipment-count'));
+    await user.type(screen.getByTestId('fire-equipment-count'), '3');
+    expect(screen.getByTestId<HTMLInputElement>('fire-equipment-label').disabled).toBe(true);
+    expect(screen.getByTestId('fire-equipment-save').textContent).toBe('Adaugă 3 bucăți');
+    await user.click(screen.getByTestId('fire-equipment-save'));
+
+    expect(await screen.findByText('Am adăugat 3 echipamente.')).toBeTruthy();
+    const added = bodiesOf(equipmentPath, 'POST');
+    expect(added).toHaveLength(3);
+    for (const body of added) {
+      expect(body).toMatchObject({ agent: 'powder', capacity: 6, label: null });
+    }
+  });
+
+  it('after a failure part of the way, asks only for the units still missing', async () => {
+    let calls = 0;
+    mockFireMeansApi({
+      createEquipment: () => {
+        calls += 1;
+        return calls === 3
+          ? Response.json({ code: 'error', message: 'Broken.' }, { status: 500 })
+          : Response.json({ equipment: { ...officeP6, id: `new-${calls}` } }, { status: 201 });
+      },
+    });
+    mount();
+    const user = userEvent.setup();
+
+    await user.click(within(await cardOf('Sediu social')).getByTestId('fire-equipment-add'));
+    await user.selectOptions(await screen.findByTestId('fire-equipment-kind'), 'fire_blanket');
+    await user.clear(screen.getByTestId('fire-equipment-count'));
+    await user.type(screen.getByTestId('fire-equipment-count'), '5');
+    await user.click(screen.getByTestId('fire-equipment-save'));
+
+    expect((await screen.findByTestId('fire-equipment-error')).textContent).toContain(
+      'Am adăugat 2 din 5.'
+    );
+    expect(screen.getByTestId<HTMLInputElement>('fire-equipment-count').value).toBe('3');
+  });
+
+  it('names no quantity on the button that is not a whole number', async () => {
+    mockFireMeansApi();
+    mount();
+    const user = userEvent.setup();
+
+    await user.click(within(await cardOf('Sediu social')).getByTestId('fire-equipment-add'));
+    await user.clear(await screen.findByTestId('fire-equipment-count'));
+    await user.type(screen.getByTestId('fire-equipment-count'), '1.5');
+
+    expect(screen.getByTestId('fire-equipment-save').textContent).toBe('Adaugă');
+  });
+
+  it('refuses more than twenty units', async () => {
+    mockFireMeansApi();
+    mount();
+    const user = userEvent.setup();
+
+    await user.click(within(await cardOf('Sediu social')).getByTestId('fire-equipment-add'));
+    await user.selectOptions(await screen.findByTestId('fire-equipment-kind'), 'fire_blanket');
+    await user.clear(screen.getByTestId('fire-equipment-count'));
+    await user.type(screen.getByTestId('fire-equipment-count'), '21');
+    await user.click(screen.getByTestId('fire-equipment-save'));
+
+    expect((await screen.findByTestId('fire-equipment-count-error')).textContent).toContain(
+      'de la 1 la 20'
+    );
+    expect(bodiesOf(equipmentPath, 'POST')).toEqual([]);
+  });
+
+  it('duplicates a unit into a new one, without its inventory number and spot', async () => {
+    mockFireMeansApi();
+    mount();
+    const user = userEvent.setup();
+
+    const [row] = within(await cardOf('Sediu social')).getAllByTestId('fire-equipment-row');
+    await user.click(within(row!).getByTestId('fire-equipment-actions'));
+    await user.click(await screen.findByTestId('fire-equipment-duplicate'));
+    expect((await screen.findByTestId<HTMLInputElement>('fire-equipment-label')).value).toBe('');
+    expect(screen.getByTestId<HTMLInputElement>('fire-equipment-location').value).toBe('');
+    await user.click(screen.getByTestId('fire-equipment-save'));
+
+    await waitFor(() =>
+      expect(bodiesOf(equipmentPath, 'POST')).toEqual([
+        {
+          workplaceId: office.id,
+          kind: 'extinguisher',
+          agent: 'powder',
+          capacity: 6,
+          wheeled: false,
+          label: null,
+          location: null,
+          manufacturedYear: 2021,
+          lastServiceOn: '2026-03-12',
+          nextServiceOn: '2027-03-12',
+          maintainer: 'Pyro Service SRL',
+        },
+      ])
+    );
+  });
+
   it('edits a unit from its row', async () => {
     mockFireMeansApi();
     mount();
@@ -796,7 +904,7 @@ describe('client fire-safety means', () => {
     const dialog = await screen.findByTestId('fire-building-dialog');
     await user.click(within(dialog).getByTestId('fire-building-save'));
     expect((await within(dialog).findByTestId('fire-building-error')).textContent).toBe(
-      'Locul de muncă a devenit un șantier temporar sau mobil, care nu are clădire.'
+      'Punctul de lucru a devenit un șantier temporar sau mobil, care nu are clădire.'
     );
   });
 
@@ -876,7 +984,7 @@ describe('client fire-safety means', () => {
 
     const empty = await screen.findByTestId('fire-means-no-workplace');
     expect(
-      within(empty).getByRole('link', { name: 'Adaugă un loc de muncă' }).getAttribute('href')
+      within(empty).getByRole('link', { name: 'Adaugă un punct de lucru' }).getAttribute('href')
     ).toBe(`/clienti/${clientId}/detalii?focus=add-workplace`);
   });
 

@@ -54,6 +54,7 @@ export function WorkplaceMeansCard({
   readOnly,
   onAddEquipment,
   onEditEquipment,
+  onDuplicateEquipment,
   onDeleteEquipment,
   onAddInstallation,
   onEditInstallation,
@@ -72,6 +73,7 @@ export function WorkplaceMeansCard({
   readOnly: boolean;
   onAddEquipment: () => void;
   onEditEquipment: (unit: FireEquipment) => void;
+  onDuplicateEquipment: (unit: FireEquipment) => void;
   onDeleteEquipment: (unit: FireEquipment) => void;
   onAddInstallation: () => void;
   onEditInstallation: (installation: FireInstallation) => void;
@@ -121,7 +123,7 @@ export function WorkplaceMeansCard({
         />
         {equipment.length === 0 ? (
           <p data-testid="fire-equipment-empty" className="text-sm text-muted-foreground">
-            Niciun stingător încă. Documentele SU cer cel puțin unul la fiecare loc de muncă.
+            Niciun stingător încă. Documentele SU cer cel puțin unul la fiecare punct de lucru.
           </p>
         ) : (
           <Table>
@@ -178,6 +180,7 @@ export function WorkplaceMeansCard({
                         name={unitTitle(unit)}
                         testId="fire-equipment"
                         onEdit={() => onEditEquipment(unit)}
+                        onDuplicate={() => onDuplicateEquipment(unit)}
                         onDelete={() => onDeleteEquipment(unit)}
                       />
                     </TableCell>

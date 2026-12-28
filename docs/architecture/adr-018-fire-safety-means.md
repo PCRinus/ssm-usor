@@ -67,7 +67,7 @@ The head of the workplace, who completes the posted sheet and trains at the work
 
 The coordinator holds every designation of decision 1, with the technician "după caz" beside them as the sample prints. That is provisional too, ADR 016's question 4.
 
-A responsible person can be tied to one workplace, optionally; none means all of them, which is what the dialog offers by default ("Toate locurile de muncă"). The posted sheet of a workplace prints the persons tied to it and those tied to none. The tie is a composite foreign key to the workplace and its client, so a person never points at another client's workplace.
+A responsible person can be tied to one workplace, optionally; none means all of them, which is what the dialog offers by default ("Toate punctele de lucru"). The posted sheet of a workplace prints the persons tied to it and those tied to none. The tie is a composite foreign key to the workplace and its client, so a person never points at another client's workplace.
 
 ### What a workplace adds
 

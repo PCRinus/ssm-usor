@@ -172,7 +172,7 @@ function InstallationForm({
           {workplaces.length > 1 && (
             <Field
               id="fire-installation-workplace"
-              label="Loc de muncă"
+              label="Punct de lucru"
               mark="required"
               error={errors.workplaceId}
               className="sm:col-span-2"

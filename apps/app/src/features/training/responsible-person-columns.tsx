@@ -114,7 +114,7 @@ export function responsiblePersonColumns({
             )}
             {person.workplaceId && workplaceNames && (
               <CellNote data-testid="responsible-workplace-name">
-                numai la {workplaceNames.get(person.workplaceId) ?? 'un loc de muncă arhivat'}
+                numai la {workplaceNames.get(person.workplaceId) ?? 'un punct de lucru arhivat'}
               </CellNote>
             )}
           </>

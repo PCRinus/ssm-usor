@@ -53,6 +53,9 @@ const personRowId = (id: string) => `responsible-person-${id}`;
 
 const rowKey = (person: ResponsiblePerson) => person.id;
 
+const isFireRole = (role: ResponsiblePersonRole) =>
+  role === 'fire_safety_coordinator' || role === 'fire_intervention_leader';
+
 // `readOnly` is an archived client.
 export function ResponsiblePersonsCard({
   clientId,
@@ -198,7 +201,11 @@ export function ResponsiblePersonsCard({
   }
 
   const empty = persons.isSuccess && persons.data.items.length === 0;
-  const showMissing = persons.isSuccess && !empty && missing.length > 0;
+  const showMissing = persons.isSuccess && missing.length > 0;
+  const missingBySet = [
+    { title: 'Pentru documentele SSM', roles: missing.filter(({ role }) => !isFireRole(role)) },
+    { title: 'Pentru documentele SU', roles: missing.filter(({ role }) => isFireRole(role)) },
+  ].filter(({ roles }) => roles.length > 0);
 
   return (
     <SectionCard
@@ -208,9 +215,9 @@ export function ResponsiblePersonsCard({
       help="instruire.persoane-responsabile"
       actionClassName="max-sm:contents"
       action={
-        (showMissing || !readOnly) && (
+        ((showMissing && !empty) || !readOnly) && (
           <>
-            {showMissing && (
+            {showMissing && !empty && (
               <p
                 data-testid="responsible-missing"
                 className="self-center text-sm font-medium text-warning-foreground max-sm:order-last max-sm:basis-full sm:mr-2"
@@ -254,11 +261,40 @@ export function ResponsiblePersonsCard({
         </Notice>
       )}
       {empty ? (
-        <p data-testid="responsible-persons-empty" className="text-sm text-muted-foreground">
-          {readOnly
-            ? 'Nu au fost desemnate persoane responsabile pentru acest client.'
-            : 'Nicio persoană responsabilă încă.'}
-        </p>
+        <div data-testid="responsible-persons-empty" className="grid gap-4 text-sm">
+          <p className="text-muted-foreground">
+            {readOnly
+              ? 'Nu au fost desemnate persoane responsabile pentru acest client.'
+              : 'Nicio persoană responsabilă încă. Apasă pe o responsabilitate ca să numești pe cineva.'}
+          </p>
+          {showMissing && (
+            <div data-testid="responsible-missing" className="grid gap-4 sm:grid-cols-2">
+              {missingBySet.map(({ title, roles }) => (
+                <div key={title}>
+                  <p className="font-semibold">{title}</p>
+                  <ul>
+                    {roles.map(({ role, label }) => (
+                      <li key={role}>
+                        {readOnly ? (
+                          label
+                        ) : (
+                          <button
+                            type="button"
+                            data-testid={`responsible-missing-${role}`}
+                            className="min-h-8 text-left font-medium text-warning-foreground hover:underline"
+                            onClick={() => addFor(role)}
+                          >
+                            {label} <span aria-hidden="true">›</span>
+                          </button>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
       ) : persons.isError ? (
         <LoadFailed
           error={persons.error}

@@ -1,5 +1,6 @@
 import { trainingIntervalLabel } from '@ssm-usor/contracts';
 import { Button } from '@ssm-usor/ui/components/button';
+import { cn } from '@ssm-usor/ui/lib/utils';
 import { type ErrorComponentProps, getRouteApi, Link } from '@tanstack/react-router';
 import { useState } from 'react';
 
@@ -29,6 +30,7 @@ import { RiskFactorSheetCard } from '@/features/risk-factor-sheets/risk-factor-s
 
 import { JobPositionBack } from './job-position-back';
 import { JobPositionDialog } from './job-position-dialog';
+import { isMissing, type JobPositionGap, jobPositionGaps } from './job-position-list';
 import { JobPositionPending } from './job-position-pending';
 import { employeeCountLabel, staffCategoryLabels } from './job-position-schema';
 import { positionSections } from './position-sections';
@@ -37,12 +39,20 @@ const jobPositionRoute = getRouteApi('/_authenticated/clienti/$clientId/posturi/
 const clientRoute = getRouteApi('/_authenticated/clienti/$clientId');
 
 const sectionLinks = [
-  { hash: positionSections.details, label: 'Postul' },
-  { hash: positionSections.equipment, label: 'Echipament de protecție' },
-  { hash: positionSections.instructions, label: 'Instrucțiuni SSM' },
-  { hash: positionSections.fireInstructions, label: 'Instrucțiuni SU' },
-  { hash: positionSections.riskEvaluation, label: 'Fișa de evaluare a riscurilor' },
-  { hash: positionSections.riskFactorSheet, label: 'Fișa pentru medicina muncii' },
+  { hash: positionSections.details, label: 'Postul', gap: null },
+  { hash: positionSections.equipment, label: 'Echipament de protecție', gap: 'equipment' },
+  { hash: positionSections.instructions, label: 'Instrucțiuni SSM', gap: 'instructions' },
+  { hash: positionSections.fireInstructions, label: 'Instrucțiuni SU', gap: 'fireInstructions' },
+  {
+    hash: positionSections.riskEvaluation,
+    label: 'Fișa de evaluare a riscurilor',
+    gap: 'riskEvaluation',
+  },
+  {
+    hash: positionSections.riskFactorSheet,
+    label: 'Fișa pentru medicina muncii',
+    gap: 'riskFactorSheet',
+  },
 ] as const;
 
 export function JobPositionPage() {
@@ -102,6 +112,22 @@ export function JobPositionPage() {
   );
   if (!position) return positions.data ? <JobPositionNotFound /> : <JobPositionPending />;
 
+  const evaluation = riskEvaluation.data?.evaluation;
+  const row = {
+    position,
+    evaluation: riskEvaluation.data
+      ? evaluation
+        ? {
+            id: evaluation.id,
+            factorCount: evaluation.factors.length,
+            globalRiskLevel: evaluation.globalRiskLevel,
+          }
+        : null
+      : undefined,
+  };
+  const firstMissing = jobPositionGaps.find((gap) => isMissing[gap](row));
+  const known = (gap: JobPositionGap) => gap !== 'riskEvaluation' || row.evaluation !== undefined;
+
   return (
     <div data-testid="job-position-page" className="grid gap-5">
       <div className="grid gap-3">
@@ -121,7 +147,7 @@ export function JobPositionPage() {
         />
         <nav aria-label="Secțiunile postului">
           <ul className="flex flex-wrap gap-2">
-            {sectionLinks.map(({ hash, label }) => (
+            {sectionLinks.map(({ hash, label, gap }) => (
               <li key={hash}>
                 <Button asChild variant="secondary" size="sm">
                   <Link
@@ -131,6 +157,7 @@ export function JobPositionPage() {
                     hash={hash}
                     data-testid="job-position-section-link"
                   >
+                    {!readOnly && gap && known(gap) && <SectionDot missing={isMissing[gap](row)} />}
                     {label}
                   </Link>
                 </Button>
@@ -181,6 +208,7 @@ export function JobPositionPage() {
         clientId={clientId}
         position={position}
         readOnly={readOnly}
+        primary={firstMissing === 'equipment'}
       />
       <PositionInstructionsCard
         id={positionSections.instructions}
@@ -188,6 +216,7 @@ export function JobPositionPage() {
         clientId={clientId}
         position={position}
         readOnly={readOnly}
+        primary={firstMissing === 'instructions'}
       />
       <PositionInstructionsCard
         id={positionSections.fireInstructions}
@@ -195,18 +224,21 @@ export function JobPositionPage() {
         clientId={clientId}
         position={position}
         readOnly={readOnly}
+        primary={firstMissing === 'fireInstructions'}
       />
       <PositionRiskEvaluationCard
         id={positionSections.riskEvaluation}
         clientId={clientId}
         position={position}
         readOnly={readOnly}
+        primary={firstMissing === 'riskEvaluation'}
       />
       <RiskFactorSheetCard
         id={positionSections.riskFactorSheet}
         clientId={clientId}
         position={position}
         readOnly={readOnly}
+        primary={firstMissing === 'riskFactorSheet'}
       />
       <JobPositionDialog
         clientId={clientId}
@@ -214,6 +246,19 @@ export function JobPositionPage() {
         onClose={() => setEditing(false)}
       />
     </div>
+  );
+}
+
+function SectionDot({ missing }: { missing: boolean }) {
+  return (
+    <>
+      <span
+        aria-hidden="true"
+        data-testid={missing ? 'job-position-section-missing' : 'job-position-section-done'}
+        className={cn('size-2 rounded-full', missing ? 'bg-chart-3' : 'bg-success-foreground')}
+      />
+      <span className="sr-only">{missing ? 'De completat:' : 'Complet:'}</span>
+    </>
   );
 }
 
