@@ -1712,7 +1712,8 @@ employees`, adds the chosen found sheets (`POST …/found-sheets`), uploads the 
 - `ResponsiveFormDialog` and `FormDialogContent` (`src/components/form-dialog.tsx`) keep
   the title and actions in view while the fields scroll. The risk factor and risk zone editors,
   protective equipment entry, occupational medicine answers and work choices, profile application,
-  factor copying, training and instruction picker share this layout. From Tailwind's `sm`
+  factor copying, training, instruction picker and the positions table's bulk instruction and
+  evaluation pickers share this layout. From Tailwind's `sm`
   breakpoint (40rem) they use a centred dialog. Below it (`useIsPhone`) they use a bottom drawer.
   Both refuse dismissal during a save, including a downward swipe.
 - Risk evaluations ([ADR 015](architecture/adr-015-risk-assessment.md)), in
