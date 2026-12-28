@@ -272,12 +272,16 @@ export function DocumentsCard<Set extends DocumentSet>({
     <Button
       ref={generateRef}
       variant={
-        firstActionable || (!empty && (hasPrimaryBulkStep || bulkRunning)) ? 'secondary' : 'default'
+        empty && firstActionable
+          ? 'bordered'
+          : firstActionable || (!empty && (hasPrimaryBulkStep || bulkRunning))
+            ? 'secondary'
+            : 'default'
       }
       data-testid="documents-generate"
       size={empty ? 'lg' : 'default'}
       disabled={bulkRunning}
-      className={cn(empty && 'max-sm:h-12 max-sm:w-full')}
+      className={cn(empty && 'max-sm:h-12 max-sm:w-full', empty && firstActionable && 'bg-card')}
       onClick={openGenerate}
     >
       <Sparkles aria-hidden="true" />

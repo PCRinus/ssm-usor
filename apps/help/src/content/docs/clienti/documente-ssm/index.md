@@ -116,9 +116,9 @@ Poți părăsi pagina cât timp rulează operațiunea. Dacă vreun document nu a
 
 ## Generarea
 
-Dacă lipsesc date pentru setul de bază, apasă **Începe completarea** deasupra dosarelor. Completează primul câmp, apoi alege **Următorul pas** sau revino din bara de jos.
+Dacă lipsesc date pentru setul de bază, apasă **Începe completarea** deasupra secțiunilor. Completează primul câmp, apoi apasă **Următorul pas** sau revino din bara de jos.
 
-Cu **Vezi lista** verifici toate câmpurile. Cu **Copiază ce lipsește** poți cere unui admin datele organizației.
+Apasă **Vezi lista**. Dacă nu ești admin, apasă **Copiază ce lipsește** pentru datele organizației.
 
 În listă poți declara că nu există grupuri sensibile sau substanțe periculoase. **Nu există zone** apare dacă nu ai nici zone, nici sugestii.
 
@@ -126,7 +126,7 @@ Apasă **Generează documentația**. Scrie numărul primei decizii și data docu
 
 ### Documente care așteaptă date
 
-Deschide dosarul marcat cu galben. Sub tabel vezi ce lipsește pentru fiecare document marcat **Așteaptă date**.
+Deschide secțiunea documentului. Sub tabel vezi ce lipsește pentru fiecare document marcat **Așteaptă date**.
 
 Poți genera restul setului fără:
 

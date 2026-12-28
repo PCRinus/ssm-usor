@@ -156,9 +156,11 @@ function GenerateDocumentsForm({
     !asksPeriod &&
     lackingTypeKeys.length > 0 &&
     lackingTypeKeys.every((typeKey) => waiting.some((each) => each.typeKey === typeKey));
-  const canGenerate = ready && !onlyWaiting;
+  const nothingToGenerate = !asksPeriod && lackingTypeKeys.length === 0;
+  const canGenerate = ready && !onlyWaiting && !nothingToGenerate;
 
   const onSubmit = form.handleSubmit(async (values) => {
+    if (!canGenerate) return;
     try {
       const result = await generate.mutateAsync({
         clientId,
@@ -208,7 +210,7 @@ function GenerateDocumentsForm({
       }
       footer={
         <>
-          {canGenerate || form.formState.isDirty ? (
+          {canGenerate || (form.formState.isDirty && !nothingToGenerate) ? (
             <FormDialogCancel disabled={busy} />
           ) : (
             <Button type="button" variant="ghost" disabled={busy} onClick={onClose}>
@@ -283,7 +285,12 @@ function GenerateDocumentsForm({
             lucrătorului, înainte de semnare.
           </Notice>
         )}
-        {checking || !readiness.isSuccess || (onlyWaiting && ready) ? null : !ready ? (
+        {nothingToGenerate && ready && (
+          <Notice variant="info">Toate documentele din acest set sunt deja generate.</Notice>
+        )}
+        {checking ||
+        !readiness.isSuccess ||
+        ((onlyWaiting || nothingToGenerate) && ready) ? null : !ready ? (
           <div data-testid="generate-missing" className="grid gap-4">
             <p className="text-sm">
               <strong data-testid="generate-missing-count" className="font-semibold">

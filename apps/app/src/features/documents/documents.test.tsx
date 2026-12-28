@@ -276,7 +276,7 @@ describe('client documents', () => {
     const strip = await screen.findByTestId('document-readiness');
     expect(strip.textContent).toContain('3 de completat pentru setul de bază');
     expect(strip.textContent).toContain('Firmă și puncte de lucru (1)');
-    expect(screen.getByTestId('documents-generate').dataset.variant).toBe('secondary');
+    expect(screen.getByTestId('documents-generate').dataset.variant).toBe('bordered');
     const start = within(strip).getByRole('link', { name: 'Începe completarea' });
     expect(start.dataset.variant).toBe('default');
     await user.click(start);
@@ -373,7 +373,9 @@ describe('client documents', () => {
       readiness: { ready: true, missing: [], waitingDocuments },
     });
     mount();
-    await screen.findByText('1 emis · 9.2 așteaptă zonele cu risc');
+    await screen.findByText('9.2 așteaptă zonele cu risc');
+    expect(await summaryOf('9')).toBe('1 emis · 9.2 așteaptă zonele cu risc');
+    expect(screen.getByText('1 emis').className).not.toContain('text-warning-foreground');
     expect(await summaryOf('14')).toBe('Ciornă');
     expect(screen.queryByTestId('document-readiness')).toBeNull();
   });
@@ -655,6 +657,48 @@ describe('client documents', () => {
     expect(within(place!).getByRole('link').getAttribute('href')).toBe(
       '/organizatie/date-firma?focus=legal-name'
     );
+  });
+
+  it('names missing measures for zones already decided', async () => {
+    mockApi({
+      readiness: {
+        ready: true,
+        missing: [],
+        waitingDocuments: [{ typeKey: 'risk_zones_record', missing: ['risk_zones.measures'] }],
+      },
+    });
+    mount();
+    expect(await screen.findByText('9.2 așteaptă măsuri pentru zonele cu risc')).toBeTruthy();
+  });
+
+  it('offers only close after resolving the last gap in a fully generated pack', async () => {
+    mockApi({
+      items: documentTypeKeys.map((typeKey) => ({ ...report, id: crypto.randomUUID(), typeKey })),
+      readiness: {
+        ready: false,
+        missing: ['risk_evaluations.sensitive_groups'],
+        incompleteRiskEvaluations: [
+          {
+            evaluationId: null,
+            kind: 'sensitive_groups',
+            jobPositionId: null,
+            name: 'Grupuri sensibile',
+            missing: ['factors'],
+          },
+        ],
+      },
+    });
+    mount();
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Vezi lista' }));
+    await user.click(await screen.findByTestId('sensitive-groups-none'));
+    const dialog = within(screen.getByTestId('generate-documents-dialog'));
+    await dialog.findByText('Toate documentele din acest set sunt deja generate.');
+    expect(dialog.queryByTestId('generate-submit')).toBeNull();
+    expect(dialog.queryByTestId('generate-issue-date')).toBeNull();
+    expect(dialog.queryByTestId('generate-first-number')).toBeNull();
+    await user.click(dialog.getByText('Închide', { selector: 'button' }));
+    expect(requests('/documents/generate', 'POST')).toHaveLength(0);
   });
 
   it('has nothing to generate once every document the client needs exists', async () => {

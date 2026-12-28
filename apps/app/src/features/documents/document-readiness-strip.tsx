@@ -31,7 +31,7 @@ export function DocumentReadinessStrip({
   return (
     <div
       data-testid="document-readiness"
-      className="flex min-w-0 flex-col gap-3 rounded-xl border border-warning-border bg-card px-4 py-3 sm:flex-row sm:items-center sm:px-6 sm:py-2.5"
+      className="flex min-w-0 flex-col gap-3 rounded-lg border border-warning-border bg-card px-4 py-3 sm:flex-row sm:items-center sm:px-6 sm:py-2.5"
     >
       <div className="grid min-w-0 flex-1 grid-cols-[auto_1fr] items-center gap-x-2 gap-y-0.5">
         <span aria-hidden="true" className="size-2 rounded-full bg-warning-foreground" />

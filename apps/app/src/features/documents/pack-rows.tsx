@@ -71,7 +71,9 @@ export function MissingDocumentRow({
       </TableCell>
       <TableCell className={packCells.status}>
         {waiting ? (
-          <span className="text-sm font-medium text-warning-foreground">Așteaptă date</span>
+          <span className="text-sm font-medium whitespace-nowrap text-warning-foreground">
+            Așteaptă date
+          </span>
         ) : (
           <Badge variant="outline" className="border-dashed text-muted-foreground">
             Negenerat

@@ -112,10 +112,15 @@ export function SectionCaption({
       data-testid="pack-section-caption"
       className={cn('flex flex-wrap gap-x-2 text-xs text-muted-foreground', className)}
     >
-      {sectionCaption(section).map((part) => (
+      {sectionCaption(section).map((part, index) => (
         <span
           key={part.text}
-          className={cn(part.tone === 'warning' && 'font-medium text-warning-foreground')}
+          className={cn(
+            part.tone === 'warning' && 'font-medium text-warning-foreground',
+            index > 0 &&
+              section.waiting.length > 0 &&
+              "before:mr-2 before:text-muted-foreground before:content-['·']"
+          )}
         >
           {part.text}
         </span>
