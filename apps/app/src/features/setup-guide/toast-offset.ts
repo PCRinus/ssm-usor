@@ -29,8 +29,8 @@ const gap = 16;
 const width: Record<GuideView, number> = { expanded: 372, collapsed: 340 };
 export const guidePhoneBarClearance = 'calc(9.5rem + env(safe-area-inset-bottom, 0px))';
 const wayBackDesktopBottom = 'calc(5.25rem + env(safe-area-inset-bottom, 0px))';
-const wayBackPhoneBottom = 'calc(12.25rem + env(safe-area-inset-bottom, 0px))';
-const wayBackAbovePhoneGuideBottom = 'calc(21.75rem + env(safe-area-inset-bottom, 0px))';
+const wayBackPhoneBottom = 'calc(9.25rem + env(safe-area-inset-bottom, 0px))';
+const wayBackAbovePhoneGuideBottom = 'calc(18.75rem + env(safe-area-inset-bottom, 0px))';
 
 export const guideDesktopClearance = (view: GuideView) => guideInset + width[view] + gap;
 

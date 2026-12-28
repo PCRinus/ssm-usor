@@ -114,7 +114,7 @@ Poți părăsi pagina cât timp rulează operațiunea. Dacă vreun document nu a
 
 Apasă **Generează documentația** sau **Generează documentele lipsă** și scrie data documentelor, de obicei data de început a contractului de prestări servicii, și numărul primei decizii.
 
-Dacă lipsesc date, fereastra le listează pe secțiuni. Apasă un rând ca să deschizi câmpul, apoi revino din bara de jos sau treci la următorul. Pentru grupurile sensibile, zonele cu risc fără sugestii și substanțele periculoase poți declara direct din listă că nu există. Dacă nu ești admin și lipsesc date ale organizației, apasă **Copiază ce lipsește**.
+Dacă lipsesc date, fereastra le listează pe secțiuni. Apasă un rând ca să deschizi câmpul, apoi revino din bara de jos sau apasă **Următorul pas**. Pentru grupurile sensibile, zonele cu risc fără sugestii și substanțele periculoase poți declara direct din listă că nu există. Dacă nu ești admin și lipsesc date ale organizației, apasă **Copiază ce lipsește**.
 
 Două documente nu opresc generarea celorlalte:
 

@@ -1147,7 +1147,7 @@ utilizează substanțe`) and a specialist `"Copiază ce lipsește"` button with 
   with their own sticky action bar such as `/instructiuni/*` and client imports), clears the setup
   guide footprint from `toast-offset.ts`, subscribes to `MutationCache` successes to refresh
   readiness after saves, deletes or archives, and shows a live remaining count, one return button
-  (`"Înapoi la …"`), `"Următoarea dată ›"` chaining, a dismiss button, and a combined bottom offset
+  (`"Înapoi la …"`), `"Următorul pas ›"` chaining, a dismiss button, and a combined bottom offset
   for Sonner toasts; while the bar is visible, `useSavedToast()` invalidates the trip's readiness
   and overview and shows a plain confirmation toast (`wayBackSavedToastId`) dismissed on bar
   navigation. `focus` takes `generate` (open the dialog) or a type key of the set, the

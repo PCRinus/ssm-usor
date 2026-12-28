@@ -1,4 +1,4 @@
-import { countOf, type DocumentSet, documentSetOf } from '@ssm-usor/contracts';
+import { type DocumentSet, documentSetOf } from '@ssm-usor/contracts';
 import { Button } from '@ssm-usor/ui/components/button';
 import { toast } from '@ssm-usor/ui/lib/toast';
 import { cn } from '@ssm-usor/ui/lib/utils';
@@ -74,19 +74,19 @@ function originTitle(wayBack: WayBack): string {
   }
 }
 
-function returnButtonLabel(wayBack: WayBack): string {
+function returnButtonSuffix(wayBack: WayBack): string {
   switch (wayBack.to) {
     case 'documents':
-      return 'Înapoi la Documentație SSM';
+      return ' la Documentație SSM';
     case 'fire-safety-documents':
-      return 'Înapoi la Documentație SU';
+      return ' la Documentație SU';
     case 'document':
-      return 'Înapoi la document';
+      return ' la document';
     case 'client-contract':
     case 'lead-contract':
-      return 'Înapoi la contract';
+      return ' la contract';
     case 'training-sheet':
-      return wayBack.domain === 'su' ? 'Înapoi la Fișa SU' : 'Înapoi la Fișa SSM';
+      return wayBack.domain === 'su' ? ' la Fișa SU' : ' la Fișa SSM';
   }
 }
 
@@ -318,11 +318,11 @@ export function WayBackBar() {
                     className="inline-flex items-center gap-1.5 font-medium text-brand-lime"
                   >
                     <CircleCheck aria-hidden="true" className="size-4 shrink-0" />
-                    Toate datele sunt completate
+                    Gata de generat
                   </span>
                 ) : (
                   <span data-testid="way-back-remaining" className="text-primary-foreground/85">
-                    {countOf(totalRemaining, 'dată rămasă', 'date rămase')}
+                    {totalRemaining} de completat
                   </span>
                 )}
               </>
@@ -339,11 +339,17 @@ export function WayBackBar() {
           >
             <X aria-hidden="true" className="size-4" />
           </Button>
-          <div className="col-span-2 grid gap-2 sm:order-2 sm:flex sm:flex-wrap sm:items-center">
+          <div
+            className={cn(
+              'col-span-2 grid gap-2 sm:order-2 sm:flex sm:flex-wrap sm:items-center',
+              nextRow && 'grid-cols-2'
+            )}
+          >
             <Button
               type="button"
               size="sm"
               data-testid="way-back-return"
+              aria-label={`Înapoi${returnButtonSuffix(wayBack)}`}
               onClick={() => void returnToOrigin()}
               className={cn(
                 'max-sm:h-10 max-sm:w-full',
@@ -352,8 +358,13 @@ export function WayBackBar() {
                   : 'bg-card text-foreground hover:bg-card/90'
               )}
             >
-              <ArrowLeft aria-hidden="true" className="size-4" />
-              {returnButtonLabel(wayBack)}
+              <ArrowLeft aria-hidden="true" className="size-4 shrink-0" />
+              <span>
+                Înapoi
+                <span className={nextRow ? 'hidden sm:inline' : undefined}>
+                  {returnButtonSuffix(wayBack)}
+                </span>
+              </span>
             </Button>
             {nextRow && (
               <Button
@@ -363,8 +374,8 @@ export function WayBackBar() {
                 onClick={() => void goToNext()}
                 className="bg-card text-foreground hover:bg-card/90 max-sm:h-10 max-sm:w-full"
               >
-                Următoarea dată
-                <ChevronRight aria-hidden="true" className="size-4" />
+                Următorul pas
+                <ChevronRight aria-hidden="true" className="size-4 shrink-0" />
               </Button>
             )}
           </div>

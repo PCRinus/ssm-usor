@@ -212,11 +212,11 @@ describe('persistent contextual return bar', () => {
     );
     const bar = await screen.findByTestId('way-back-bar');
     expect(within(bar).getByTestId('way-back-origin').textContent).toBe('Documentație SSM');
-    expect(within(bar).getByTestId('way-back-remaining').textContent).toBe('2 date rămase');
-    expect(within(bar).getByTestId('way-back-return').textContent).toContain(
-      'Înapoi la Documentație SSM'
+    expect(within(bar).getByTestId('way-back-remaining').textContent).toBe('2 de completat');
+    expect(within(bar).getByRole('button', { name: 'Înapoi la Documentație SSM' })).toBe(
+      within(bar).getByTestId('way-back-return')
     );
-    expect(within(bar).getByTestId('way-back-next').textContent).toContain('Următoarea dată');
+    expect(within(bar).getByTestId('way-back-next').textContent).toContain('Următorul pas');
 
     // Saving a legal representative field centrally invalidates readiness and drops the bar count.
     const roleInput = await screen.findByTestId('details-representative-role');
@@ -225,7 +225,7 @@ describe('persistent contextual return bar', () => {
     expect(await screen.findByText('Reprezentantul legal a fost salvat.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Înapoi la generare' })).toBeNull();
     await waitFor(() =>
-      expect(within(bar).getByTestId('way-back-remaining').textContent).toBe('1 dată rămasă')
+      expect(within(bar).getByTestId('way-back-remaining').textContent).toBe('1 de completat')
     );
 
     await user.click(within(bar).getByTestId('way-back-next'));
@@ -278,7 +278,7 @@ describe('persistent contextual return bar', () => {
 
     const bar = await screen.findByTestId('way-back-bar');
     await waitFor(() =>
-      expect(within(bar).getByTestId('way-back-remaining').textContent).toBe('2 date rămase')
+      expect(within(bar).getByTestId('way-back-remaining').textContent).toBe('2 de completat')
     );
     expect(within(bar).queryByTestId('way-back-next')).toBeNull();
   });
@@ -324,9 +324,7 @@ describe('persistent contextual return bar', () => {
 
     const bar = await screen.findByTestId('way-back-bar');
     await waitFor(() =>
-      expect(within(bar).getByTestId('way-back-remaining').textContent).toBe(
-        'Toate datele sunt completate'
-      )
+      expect(within(bar).getByTestId('way-back-remaining').textContent).toBe('Gata de generat')
     );
   });
 
@@ -400,9 +398,7 @@ describe('persistent contextual return bar', () => {
     expect(screen.queryByRole('button', { name: 'Înapoi la generare' })).toBeNull();
     const bar = await screen.findByTestId('way-back-bar');
     await waitFor(() =>
-      expect(within(bar).getByTestId('way-back-remaining').textContent).toBe(
-        'Toate datele sunt completate'
-      )
+      expect(within(bar).getByTestId('way-back-remaining').textContent).toBe('Gata de generat')
     );
   });
 
@@ -427,18 +423,18 @@ describe('persistent contextual return bar', () => {
 
     expect(combineToasterOffset(null, true)).toEqual({
       offset: { bottom: 'calc(5.25rem + env(safe-area-inset-bottom, 0px))' },
-      mobileOffset: { bottom: 'calc(12.25rem + env(safe-area-inset-bottom, 0px))' },
+      mobileOffset: { bottom: 'calc(9.25rem + env(safe-area-inset-bottom, 0px))' },
     });
     expect(combineToasterOffset({ view: 'expanded', phone: false }, true)).toEqual({
       offset: {
         right: guideDesktopClearance('expanded'),
         bottom: 'calc(5.25rem + env(safe-area-inset-bottom, 0px))',
       },
-      mobileOffset: { bottom: 'calc(12.25rem + env(safe-area-inset-bottom, 0px))' },
+      mobileOffset: { bottom: 'calc(9.25rem + env(safe-area-inset-bottom, 0px))' },
     });
     expect(combineToasterOffset({ view: 'collapsed', phone: true }, true)).toEqual({
-      offset: { bottom: 'calc(21.75rem + env(safe-area-inset-bottom, 0px))' },
-      mobileOffset: { bottom: 'calc(21.75rem + env(safe-area-inset-bottom, 0px))' },
+      offset: { bottom: 'calc(18.75rem + env(safe-area-inset-bottom, 0px))' },
+      mobileOffset: { bottom: 'calc(18.75rem + env(safe-area-inset-bottom, 0px))' },
     });
   });
 
@@ -461,7 +457,7 @@ describe('persistent contextual return bar', () => {
 
     const bar = await screen.findByTestId('way-back-bar');
     await waitFor(() =>
-      expect(within(bar).getByTestId('way-back-remaining').textContent).toBe('2 date rămase')
+      expect(within(bar).getByTestId('way-back-remaining').textContent).toBe('2 de completat')
     );
     expect(within(bar).queryByTestId('way-back-next')).toBeNull();
   });
@@ -490,7 +486,7 @@ describe('persistent contextual return bar', () => {
     const bar = await screen.findByTestId('way-back-bar');
     expect(bar.getAttribute('aria-label')).toBe('Revenire la documentație');
     await waitFor(() =>
-      expect(within(bar).getByTestId('way-back-remaining').textContent).toBe('1 dată rămasă')
+      expect(within(bar).getByTestId('way-back-remaining').textContent).toBe('1 de completat')
     );
 
     const user = userEvent.setup();
@@ -500,9 +496,7 @@ describe('persistent contextual return bar', () => {
     await user.click(within(confirmDialog).getByRole('button', { name: 'Arhivează' }));
 
     await waitFor(() =>
-      expect(within(bar).getByTestId('way-back-remaining').textContent).toBe(
-        'Toate datele sunt completate'
-      )
+      expect(within(bar).getByTestId('way-back-remaining').textContent).toBe('Gata de generat')
     );
   });
 });
