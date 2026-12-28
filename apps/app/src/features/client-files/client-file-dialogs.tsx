@@ -1,13 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Button } from '@ssm-usor/ui/components/button';
-import {
-  DialogBody,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@ssm-usor/ui/components/dialog';
 import { Input } from '@ssm-usor/ui/components/input';
 import { Notice } from '@ssm-usor/ui/components/notice';
 import { Textarea } from '@ssm-usor/ui/components/textarea';
@@ -23,9 +15,12 @@ import {
 import { ApiHttpError } from '@/api/http';
 import { useApi } from '@/api/use-api';
 import { replayMask } from '@/app/observability/replay-masking';
-import { useHoldOpen } from '@/components/close-guard';
 import { ConfirmDialog } from '@/components/confirm-dialog';
-import { FormDialog } from '@/components/form-dialog';
+import {
+  FormDialogCancel,
+  FormDialogContent,
+  ResponsiveFormDialog,
+} from '@/components/form-dialog';
 import { Field } from '@/components/form-field';
 import { maskPeople } from '@/components/mask-people';
 import { useRevealErrors } from '@/components/use-reveal-errors';
@@ -68,7 +63,7 @@ export function RenameClientFileDialog({
   onClose: () => void;
 }) {
   return (
-    <FormDialog open={file !== null} onClose={onClose}>
+    <ResponsiveFormDialog open={file !== null} onClose={onClose}>
       {file && (
         <RenameForm
           key={file.id}
@@ -78,7 +73,7 @@ export function RenameClientFileDialog({
           onClose={onClose}
         />
       )}
-    </FormDialog>
+    </ResponsiveFormDialog>
   );
 }
 
@@ -102,7 +97,6 @@ function RenameForm({
   const formRef = useRevealErrors(form);
   const { errors } = form.formState;
   const busy = update.isPending;
-  useHoldOpen(busy);
 
   const onSubmit = form.handleSubmit(async (values) => {
     try {
@@ -125,62 +119,68 @@ function RenameForm({
   });
 
   return (
-    <DialogContent data-testid="client-file-dialog" className="sm:max-w-lg" showCloseButton={!busy}>
-      <form ref={formRef} onSubmit={(event) => void onSubmit(event)} aria-busy={busy} noValidate>
-        <DialogHeader>
-          <DialogTitle>Redenumește fișierul</DialogTitle>
-          <DialogDescription className="wrap-anywhere">
-            Încărcat ca „<span {...(personal && replayMask)}>{file.originalFileName}</span>”. Poți
-            adăuga și o notă despre el.
-          </DialogDescription>
-        </DialogHeader>
-        <DialogBody className="mt-5 grid gap-5">
-          <Field id="client-file-name" label="Nume" mark="required" error={errors.name}>
-            <Input
-              id="client-file-name"
-              data-testid="client-file-name"
-              autoComplete="off"
-              maxLength={200}
-              disabled={busy}
-              aria-invalid={Boolean(errors.name)}
-              aria-describedby={errors.name ? 'client-file-name-error' : undefined}
-              {...form.register('name')}
-            />
-          </Field>
-          <Field
-            id="client-file-note"
-            label="Notă"
-            mark="optional"
-            hint="De exemplu ce conține fișierul sau până când este valabil."
-            error={errors.note}
-          >
-            <Textarea
-              id="client-file-note"
-              data-testid="client-file-note"
-              rows={4}
-              maxLength={2000}
-              disabled={busy}
-              aria-invalid={Boolean(errors.note)}
-              aria-describedby={errors.note ? 'client-file-note-error' : 'client-file-note-hint'}
-              {...form.register('note')}
-            />
-          </Field>
-          {errors.root?.server && (
-            <Notice variant="destructive" data-testid="client-file-dialog-error">
-              {errors.root.server.message}
-            </Notice>
-          )}
-        </DialogBody>
-        <DialogFooter className="mt-6">
-          <Button type="button" variant="ghost" disabled={busy} onClick={onClose}>
-            Renunță
-          </Button>
+    <FormDialogContent
+      data-testid="client-file-dialog"
+      className="sm:max-w-lg"
+      title="Redenumește fișierul"
+      description={
+        <span className="wrap-anywhere">
+          Încărcat ca „<span {...(personal && replayMask)}>{file.originalFileName}</span>”. Poți
+          adăuga și o notă despre el.
+        </span>
+      }
+      dirty={form.formState.isDirty}
+      saving={busy}
+      form={{ ref: formRef, onSubmit: (event) => void onSubmit(event) }}
+      error={
+        errors.root?.server && (
+          <Notice variant="destructive" data-testid="client-file-dialog-error">
+            {errors.root.server.message}
+          </Notice>
+        )
+      }
+      footer={
+        <>
+          <FormDialogCancel disabled={busy} />
           <Button type="submit" data-testid="client-file-save" disabled={busy}>
             {busy ? 'Se salvează…' : 'Salvează'}
           </Button>
-        </DialogFooter>
-      </form>
-    </DialogContent>
+        </>
+      }
+    >
+      <div className="grid gap-5">
+        <Field id="client-file-name" label="Nume" mark="required" error={errors.name}>
+          <Input
+            id="client-file-name"
+            data-testid="client-file-name"
+            autoComplete="off"
+            maxLength={200}
+            disabled={busy}
+            aria-invalid={Boolean(errors.name)}
+            aria-describedby={errors.name ? 'client-file-name-error' : undefined}
+            {...form.register('name')}
+          />
+        </Field>
+        <Field
+          id="client-file-note"
+          label="Notă"
+          mark="optional"
+          hint="De exemplu ce conține fișierul sau până când este valabil."
+          error={errors.note}
+        >
+          <Textarea
+            id="client-file-note"
+            data-testid="client-file-note"
+            rows={4}
+            maxLength={2000}
+            disabled={busy}
+            aria-invalid={Boolean(errors.note)}
+            aria-describedby={errors.note ? 'client-file-note-error' : 'client-file-note-hint'}
+            {...form.register('note')}
+          />
+        </Field>
+      </div>
+    </FormDialogContent>
   );
 }
 

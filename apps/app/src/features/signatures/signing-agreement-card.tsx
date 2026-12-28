@@ -4,14 +4,6 @@ import { signingContractClauseText } from '@ssm-usor/document-engine/signing';
 import { Badge } from '@ssm-usor/ui/components/badge';
 import { Button } from '@ssm-usor/ui/components/button';
 import { Checkbox } from '@ssm-usor/ui/components/checkbox';
-import {
-  DialogBody,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@ssm-usor/ui/components/dialog';
 import { Label } from '@ssm-usor/ui/components/label';
 import { Notice } from '@ssm-usor/ui/components/notice';
 import { Skeleton } from '@ssm-usor/ui/components/skeleton';
@@ -47,10 +39,13 @@ import {
 import { apiErrorBody } from '@/api/http';
 import { useApi } from '@/api/use-api';
 import { openedFromRecord, openedHere } from '@/app/opener';
-import { useHoldOpen } from '@/components/close-guard';
 import { DatePicker } from '@/components/date-picker';
 import { FileLinkButton } from '@/components/file-link-button';
-import { FormDialog } from '@/components/form-dialog';
+import {
+  FormDialogCancel,
+  FormDialogContent,
+  ResponsiveFormDialog,
+} from '@/components/form-dialog';
 import { Field } from '@/components/form-field';
 import { LoadFailed } from '@/components/load-failed';
 import { Masked } from '@/components/replay';
@@ -618,7 +613,6 @@ function useAgreementChange(employee: AgreementEmployee, done: string, onClose: 
   const { request, queryClient } = useApi();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  useHoldOpen(busy);
 
   async function save(change: () => Promise<SigningAgreementStateRequest>) {
     setBusy(true);
@@ -672,9 +666,9 @@ function PaperAgreementDialog({
   onClose: () => void;
 }) {
   return (
-    <FormDialog open={open} onClose={onClose}>
+    <ResponsiveFormDialog open={open} onClose={onClose}>
       {open && <PaperAgreementForm employee={employee} onClose={onClose} />}
-    </FormDialog>
+    </ResponsiveFormDialog>
   );
 }
 
@@ -685,7 +679,8 @@ function PaperAgreementForm({
   employee: AgreementEmployee;
   onClose: () => void;
 }) {
-  const [signedOn, setSignedOn] = useState(todayIso);
+  const [today] = useState(todayIso);
+  const [signedOn, setSignedOn] = useState(today);
   const [scan, setScan] = useState<ScanChoice>(noScan);
   const [dateError, setDateError] = useState<string | null>(null);
   const upload = useScanUpload(employee, setScan);
@@ -713,71 +708,75 @@ function PaperAgreementForm({
   }
 
   return (
-    <DialogContent
+    <FormDialogContent
       data-testid="signing-agreement-paper-dialog"
       className="sm:max-w-md"
-      showCloseButton={!busy}
-    >
-      <form onSubmit={(event) => void submit(event)} aria-busy={busy} noValidate>
-        <DialogHeader>
-          <DialogTitle>Actul semnat pe hârtie</DialogTitle>
-          <DialogDescription>
-            Actul adițional semnat de mână de{' '}
-            <Masked className="font-medium text-foreground">{formatEmployeeName(employee)}</Masked>{' '}
-            și de angajator.
-          </DialogDescription>
-        </DialogHeader>
-        <DialogBody className="mt-5 grid gap-5">
-          <Field
-            id="signing-agreement-signed-on"
-            label="Data semnării"
-            error={dateError ? { type: 'manual', message: dateError } : undefined}
-          >
-            <DatePicker
-              id="signing-agreement-signed-on"
-              testId="signing-agreement-signed-on"
-              value={signedOn}
-              max={todayIso()}
-              disabled={busy}
-              invalid={Boolean(dateError)}
-              describedBy={dateError ? 'signing-agreement-signed-on-error' : undefined}
-              onChange={setSignedOn}
-              required
-            />
-          </Field>
-          <Label className="flex items-start gap-2">
-            <Checkbox
-              checked={coversStatements}
-              disabled={busy}
-              onCheckedChange={(checked) => setCoversStatements(checked === true)}
-            />
-            Actul acoperă și declarațiile date în cercetarea unui eveniment (versiunea 2).
-          </Label>
-          <AgreementScanField
-            id="signing-agreement-file"
-            label="Scanul actului"
-            clientId={employee.clientId}
-            employeeId={employee.id}
-            value={scan}
-            onChange={setScan}
-            disabled={busy}
-          />
-        </DialogBody>
-        {error && (
-          <Notice variant="destructive" data-testid="signing-agreement-error" className="mt-4">
+      title="Actul semnat pe hârtie"
+      description={
+        <>
+          Actul adițional semnat de mână de{' '}
+          <Masked className="font-medium text-foreground">{formatEmployeeName(employee)}</Masked> și
+          de angajator.
+        </>
+      }
+      dirty={
+        signedOn !== today || Boolean(scan.file) || scan.existingId !== '' || !coversStatements
+      }
+      saving={busy}
+      form={{ onSubmit: (event) => void submit(event) }}
+      error={
+        error && (
+          <Notice variant="destructive" data-testid="signing-agreement-error">
             {error}
           </Notice>
-        )}
-        <DialogFooter className="mt-6">
-          <Button type="button" variant="ghost" disabled={busy} onClick={onClose}>
-            Renunță
-          </Button>
+        )
+      }
+      footer={
+        <>
+          <FormDialogCancel disabled={busy} />
           <Button type="submit" data-testid="signing-agreement-paper-submit" disabled={busy}>
             {busy ? 'Se salvează…' : 'Înregistrează'}
           </Button>
-        </DialogFooter>
-      </form>
-    </DialogContent>
+        </>
+      }
+    >
+      <div className="grid gap-5">
+        <Field
+          id="signing-agreement-signed-on"
+          label="Data semnării"
+          error={dateError ? { type: 'manual', message: dateError } : undefined}
+        >
+          <DatePicker
+            id="signing-agreement-signed-on"
+            testId="signing-agreement-signed-on"
+            value={signedOn}
+            max={todayIso()}
+            disabled={busy}
+            invalid={Boolean(dateError)}
+            describedBy={dateError ? 'signing-agreement-signed-on-error' : undefined}
+            onChange={setSignedOn}
+            required
+          />
+        </Field>
+        <Label className="flex items-start gap-2">
+          <Checkbox
+            checked={coversStatements}
+            disabled={busy}
+            onCheckedChange={(checked) => setCoversStatements(checked === true)}
+          />
+          Actul acoperă și declarațiile date în cercetarea unui eveniment (versiunea 2).
+        </Label>
+        <AgreementScanField
+          id="signing-agreement-file"
+          label="Scanul actului"
+          clientId={employee.clientId}
+          employeeId={employee.id}
+          value={scan}
+          onChange={setScan}
+          disabled={busy}
+        />
+      </div>
+    </FormDialogContent>
   );
 }
 
@@ -793,9 +792,9 @@ function WithdrawalDialog({
   onClose: () => void;
 }) {
   return (
-    <FormDialog open={open} onClose={onClose}>
+    <ResponsiveFormDialog open={open} onClose={onClose}>
       {open && <WithdrawalForm employee={employee} signedSince={signedSince} onClose={onClose} />}
-    </FormDialog>
+    </ResponsiveFormDialog>
   );
 }
 
@@ -808,7 +807,8 @@ function WithdrawalForm({
   signedSince: string | null;
   onClose: () => void;
 }) {
-  const [requestedOn, setRequestedOn] = useState(todayIso);
+  const [today] = useState(todayIso);
+  const [requestedOn, setRequestedOn] = useState(today);
   const [scan, setScan] = useState<ScanChoice>(noScan);
   const [dateError, setDateError] = useState<string | null>(null);
   const upload = useScanUpload(employee, setScan);
@@ -836,63 +836,60 @@ function WithdrawalForm({
   }
 
   return (
-    <DialogContent
+    <FormDialogContent
       data-testid="signing-agreement-withdraw-dialog"
       className="sm:max-w-md"
-      showCloseButton={!busy}
-    >
-      <form onSubmit={(event) => void submit(event)} aria-busy={busy} noValidate>
-        <DialogHeader>
-          <DialogTitle>Revenirea la semnarea de mână</DialogTitle>
-          <DialogDescription>
-            De acum, fișele lui se semnează de mână. Cererile de semnare electronică în așteptare se
-            anulează; actul și semnăturile de până atunci rămân la dosar.
-          </DialogDescription>
-        </DialogHeader>
-        <DialogBody className="mt-5 grid gap-5">
-          <Field
-            id="signing-agreement-requested-on"
-            label="Data cererii"
-            error={dateError ? { type: 'manual', message: dateError } : undefined}
-          >
-            <DatePicker
-              id="signing-agreement-requested-on"
-              testId="signing-agreement-requested-on"
-              value={requestedOn}
-              min={signedSince ?? undefined}
-              max={todayIso()}
-              disabled={busy}
-              invalid={Boolean(dateError)}
-              describedBy={dateError ? 'signing-agreement-requested-on-error' : undefined}
-              onChange={setRequestedOn}
-              required
-            />
-          </Field>
-          <AgreementScanField
-            id="signing-agreement-request-file"
-            label="Cererea scrisă"
-            clientId={employee.clientId}
-            employeeId={employee.id}
-            value={scan}
-            onChange={setScan}
-            disabled={busy}
-          />
-        </DialogBody>
-        {error && (
-          <Notice variant="destructive" data-testid="signing-agreement-error" className="mt-4">
+      title="Revenirea la semnarea de mână"
+      description="De acum, fișele lui se semnează de mână. Cererile de semnare electronică în așteptare se anulează; actul și semnăturile de până atunci rămân la dosar."
+      dirty={requestedOn !== today || Boolean(scan.file) || scan.existingId !== ''}
+      saving={busy}
+      form={{ onSubmit: (event) => void submit(event) }}
+      error={
+        error && (
+          <Notice variant="destructive" data-testid="signing-agreement-error">
             {error}
           </Notice>
-        )}
-        <DialogFooter className="mt-6">
-          <Button type="button" variant="ghost" disabled={busy} onClick={onClose}>
-            Renunță
-          </Button>
+        )
+      }
+      footer={
+        <>
+          <FormDialogCancel disabled={busy} />
           <Button type="submit" data-testid="signing-agreement-withdraw-submit" disabled={busy}>
             {busy ? 'Se salvează…' : 'Înregistrează revenirea'}
           </Button>
-        </DialogFooter>
-      </form>
-    </DialogContent>
+        </>
+      }
+    >
+      <div className="grid gap-5">
+        <Field
+          id="signing-agreement-requested-on"
+          label="Data cererii"
+          error={dateError ? { type: 'manual', message: dateError } : undefined}
+        >
+          <DatePicker
+            id="signing-agreement-requested-on"
+            testId="signing-agreement-requested-on"
+            value={requestedOn}
+            min={signedSince ?? undefined}
+            max={todayIso()}
+            disabled={busy}
+            invalid={Boolean(dateError)}
+            describedBy={dateError ? 'signing-agreement-requested-on-error' : undefined}
+            onChange={setRequestedOn}
+            required
+          />
+        </Field>
+        <AgreementScanField
+          id="signing-agreement-request-file"
+          label="Cererea scrisă"
+          clientId={employee.clientId}
+          employeeId={employee.id}
+          value={scan}
+          onChange={setScan}
+          disabled={busy}
+        />
+      </div>
+    </FormDialogContent>
   );
 }
 
@@ -908,9 +905,9 @@ function ContractClauseDialog({
   onClose: () => void;
 }) {
   return (
-    <FormDialog open={mode !== null} onClose={onClose}>
+    <ResponsiveFormDialog open={mode !== null} onClose={onClose}>
       {mode && <ContractClause employee={employee} mode={mode} onClose={onClose} />}
-    </FormDialog>
+    </ResponsiveFormDialog>
   );
 }
 
@@ -953,62 +950,63 @@ function ContractClause({
   }
 
   return (
-    <DialogContent
+    <FormDialogContent
       data-testid="signing-agreement-clause-dialog"
       className="sm:max-w-2xl"
-      showCloseButton={!busy}
-    >
-      <DialogHeader>
-        <DialogTitle>Clauza în contractul de muncă</DialogTitle>
-        <DialogDescription>
-          Pentru un lucrător nou: clauza intră în contractul individual de muncă în locul actului
-          adițional.
-        </DialogDescription>
-      </DialogHeader>
-      <DialogBody>
-        {details.isPending && !me.data ? (
-          <Skeleton className="h-40 w-full" />
-        ) : (
-          <div
-            data-testid="signing-agreement-clause-text"
-            className="grid max-h-80 gap-3 overflow-y-auto rounded-md border bg-muted/40 p-4 text-sm leading-relaxed"
-          >
-            {paragraphs.map((paragraph) => (
-              <p key={paragraph}>{paragraph}</p>
-            ))}
-          </div>
-        )}
-      </DialogBody>
-      {error && (
-        <Notice variant="destructive" data-testid="signing-agreement-error">
-          {error}
-        </Notice>
-      )}
-      <DialogFooter>
-        <Button type="button" variant="ghost" disabled={busy} onClick={onClose}>
-          {mode === 'record' ? 'Renunță' : 'Închide'}
-        </Button>
-        <Button
-          type="button"
-          variant="secondary"
-          data-testid="signing-agreement-clause-copy"
-          disabled={!providerName}
-          onClick={() => void copy()}
-        >
-          {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
-          {copied ? 'Copiată' : 'Copiază clauza'}
-        </Button>
-        {mode === 'record' && (
+      title="Clauza în contractul de muncă"
+      description="Pentru un lucrător nou: clauza intră în contractul individual de muncă în locul actului adițional."
+      saving={busy}
+      error={
+        error && (
+          <Notice variant="destructive" data-testid="signing-agreement-error">
+            {error}
+          </Notice>
+        )
+      }
+      footer={
+        <>
+          {mode === 'record' ? (
+            <FormDialogCancel disabled={busy} />
+          ) : (
+            <Button type="button" variant="ghost" onClick={onClose}>
+              Închide
+            </Button>
+          )}
           <Button
             type="button"
-            data-testid="signing-agreement-in-contract-confirm"
-            disabled={busy}
-            onClick={() => void save(async () => ({ state: 'in_contract', textVersion: 2 }))}
+            variant="secondary"
+            data-testid="signing-agreement-clause-copy"
+            disabled={!providerName}
+            onClick={() => void copy()}
           >
-            {busy ? 'Se salvează…' : 'Clauza e în contract'}
+            {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
+            {copied ? 'Copiată' : 'Copiază clauza'}
           </Button>
-        )}
-      </DialogFooter>
-    </DialogContent>
+          {mode === 'record' && (
+            <Button
+              type="button"
+              data-testid="signing-agreement-in-contract-confirm"
+              disabled={busy}
+              onClick={() => void save(async () => ({ state: 'in_contract', textVersion: 2 }))}
+            >
+              {busy ? 'Se salvează…' : 'Clauza e în contract'}
+            </Button>
+          )}
+        </>
+      }
+    >
+      {details.isPending && !me.data ? (
+        <Skeleton className="h-40 w-full" />
+      ) : (
+        <div
+          data-testid="signing-agreement-clause-text"
+          className="grid gap-3 overflow-y-auto rounded-md border bg-muted/40 p-4 text-sm leading-relaxed sm:max-h-80"
+        >
+          {paragraphs.map((paragraph) => (
+            <p key={paragraph}>{paragraph}</p>
+          ))}
+        </div>
+      )}
+    </FormDialogContent>
   );
 }

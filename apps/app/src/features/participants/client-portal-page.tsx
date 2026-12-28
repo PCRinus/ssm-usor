@@ -87,25 +87,21 @@ export function ClientPortalPage({ client }: { client: Client }) {
         onClose={() => setInvitingAdministrator(false)}
         onMessage={setMessage}
       />
-      {inviting && (
-        <InviteEmployeeDialog
-          employee={inviting}
-          open
-          onClose={() => setInviting(null)}
-          onMessage={setMessage}
-        />
-      )}
-      {batch && (
-        <BulkInviteDialog
-          clientId={client.id}
-          source={{ chosen: batch }}
-          open
-          onClose={(sent) => {
-            setBatch(null);
-            if (sent) roster.clearChoice();
-          }}
-        />
-      )}
+      <InviteEmployeeDialog
+        employee={inviting}
+        open={inviting !== null}
+        onClose={() => setInviting(null)}
+        onMessage={setMessage}
+      />
+      <BulkInviteDialog
+        clientId={client.id}
+        source={batch && { chosen: batch }}
+        open={batch !== null}
+        onClose={(sent) => {
+          setBatch(null);
+          if (sent) roster.clearChoice();
+        }}
+      />
       {accessDialog}
     </>
   );

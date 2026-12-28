@@ -6,15 +6,6 @@ import {
   typedInvitationAddress,
 } from '@ssm-usor/contracts';
 import { Button } from '@ssm-usor/ui/components/button';
-import {
-  Dialog,
-  DialogBody,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@ssm-usor/ui/components/dialog';
 import { Input } from '@ssm-usor/ui/components/input';
 import { Notice } from '@ssm-usor/ui/components/notice';
 import { Skeleton } from '@ssm-usor/ui/components/skeleton';
@@ -29,6 +20,11 @@ import {
   inviteEmployeeParticipants,
 } from '@/api/generated/api';
 import { useApi } from '@/api/use-api';
+import {
+  FormDialogCancel,
+  FormDialogContent,
+  ResponsiveFormDialog,
+} from '@/components/form-dialog';
 import { HelpLink } from '@/components/help-link';
 import { maskPeople } from '@/components/mask-people';
 import { Masked } from '@/components/replay';
@@ -74,7 +70,7 @@ export function BulkInviteDialog({
   onClose,
 }: {
   clientId: string;
-  source: BulkInviteSource;
+  source: BulkInviteSource | null;
   open: boolean;
   onClose: (sent: boolean) => void;
 }) {
@@ -82,7 +78,7 @@ export function BulkInviteDialog({
   const [sent, setSent] = useState(false);
   const close = () => {
     setSent(false);
-    if ('importId' in source) {
+    if (source && 'importId' in source) {
       void queryClient.invalidateQueries({
         queryKey: getListImportPortalInviteesQueryKey(clientId, source.importId),
       });
@@ -93,9 +89,8 @@ export function BulkInviteDialog({
     onClose(sent);
   };
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && close()}>
-      {/* Mounted per opening, so a reopened dialog starts from the employees' rows again. */}
-      {open && (
+    <ResponsiveFormDialog open={open} onClose={close}>
+      {open && source && (
         <BulkInviteForm
           clientId={clientId}
           source={source}
@@ -103,7 +98,7 @@ export function BulkInviteDialog({
           onClose={close}
         />
       )}
-    </Dialog>
+    </ResponsiveFormDialog>
   );
 }
 
@@ -246,138 +241,46 @@ function BulkInviteForm({
   };
   const leftOut = candidates.length - toSend.length;
 
+  const dirty = editing && candidates.some((invitee) => textOf(invitee) !== storedAddress(invitee));
+
   return (
-    <DialogContent
+    <FormDialogContent
       data-testid="bulk-invite-dialog"
       className="sm:max-w-3xl"
-      showCloseButton={phase.step !== 'sending'}
-      onEscapeKeyDown={(event) => phase.step === 'sending' && event.preventDefault()}
-      onInteractOutside={(event) => phase.step === 'sending' && event.preventDefault()}
-    >
-      <form
-        onSubmit={(event) => {
+      title={
+        fromImport ? 'Invită în portal lucrătorii din fișe' : 'Invită în portal lucrătorii aleși'
+      }
+      description={
+        <>
+          Fiecare primește adresa portalului și intră cu un cod primit la aceeași adresă, fără
+          parolă. Invitația e valabilă 30 de zile.{' '}
+          <HelpLink
+            topic={fromImport ? 'angajati.invitatie-din-fise' : 'portal.invitarea-mai-multor'}
+          >
+            Află mai mult
+          </HelpLink>
+        </>
+      }
+      dirty={dirty}
+      saving={phase.step === 'sending'}
+      form={{
+        onSubmit: (event) => {
           event.preventDefault();
           if (editing && toSend.length > 0) void send();
-        }}
-        aria-busy={phase.step === 'sending'}
-        noValidate
-      >
-        <DialogHeader>
-          <DialogTitle>
-            {fromImport
-              ? 'Invită în portal lucrătorii din fișe'
-              : 'Invită în portal lucrătorii aleși'}
-          </DialogTitle>
-          <DialogDescription>
-            Fiecare primește adresa portalului și intră cu un cod primit la aceeași adresă, fără
-            parolă. Invitația e valabilă 30 de zile.{' '}
-            <HelpLink
-              topic={fromImport ? 'angajati.invitatie-din-fise' : 'portal.invitarea-mai-multor'}
-            >
-              Află mai mult
-            </HelpLink>
-          </DialogDescription>
-        </DialogHeader>
-        <DialogBody className="mt-5 grid gap-6">
-          <PortalSteps />
-          {invitees.isError ? (
-            <Notice variant="destructive" data-testid="bulk-invite-load-error">
-              Lista lucrătorilor nu a putut fi încărcată. Închide dialogul și încearcă din nou.
-            </Notice>
-          ) : !rows ? (
-            <div className="grid gap-2" data-testid="bulk-invite-loading">
-              <Skeleton className="h-9 w-full" />
-              <Skeleton className="h-9 w-full" />
-              <Skeleton className="h-9 w-full" />
-            </div>
-          ) : (
-            <>
-              {candidates.length === 0 && (
-                <Notice variant="info" data-testid="bulk-invite-nobody">
-                  {!fromImport
-                    ? 'Toți lucrătorii aleși au deja acces la portal sau o invitație.'
-                    : onPortal.length > 0
-                      ? 'Toți lucrătorii din fișe au deja acces la portal sau o invitație.'
-                      : 'Importul nu a adus lucrători actuali de invitat.'}
-                </Notice>
-              )}
-              {withAddress.length > 0 && (
-                <InviteeGroup
-                  testId="bulk-invite-with-address"
-                  title="Primesc invitația"
-                  count={withAddress.length}
-                  note="Cine are și email și telefon primește invitația pe email."
-                >
-                  <RowList rows={withAddress} render={row} />
-                </InviteeGroup>
-              )}
-              {withoutAddress.length > 0 && (
-                <InviteeGroup
-                  testId="bulk-invite-without-address"
-                  title={fromImport ? 'Fără email sau telefon pe fișă' : 'Fără email sau telefon'}
-                  count={withoutAddress.length}
-                  description="Scrie unul ca să-l inviți acum. Gol, rămâne neinvitat; îl inviți oricând din pagina lui sau din Portal și semnături."
-                >
-                  <RowList rows={withoutAddress} render={row} />
-                </InviteeGroup>
-              )}
-              {onPortal.length > 0 && (
-                <InviteeGroup
-                  testId="bulk-invite-on-portal"
-                  title="Au deja acces sau invitație"
-                  count={onPortal.length}
-                >
-                  <RowList
-                    rows={onPortal}
-                    render={(invitee) => (
-                      <li
-                        key={invitee.employeeId}
-                        className="flex items-center justify-between gap-3 py-2 text-sm"
-                      >
-                        <PersonName invitee={invitee} />
-                        <span className="text-xs text-muted-foreground">
-                          {invitee.portal === 'participant' ? 'În portal' : 'Invitat'}
-                        </span>
-                      </li>
-                    )}
-                  />
-                </InviteeGroup>
-              )}
-              <div className="grid gap-1.5 rounded-lg bg-muted/60 px-3.5 py-3 text-sm">
-                <p className="grid grid-cols-[1rem_minmax(0,1fr)] gap-2.5">
-                  <IdCard className="mt-0.5 size-4" aria-hidden="true" />
-                  <span data-testid="bulk-invite-saved-note">
-                    Adresele scrise aici se salvează în datele lucrătorilor.
-                    {formers.length > 0 && <> {formerEmployeesSentence(formers)}</>}
-                  </span>
-                </p>
-                <p
-                  data-testid="bulk-invite-sms"
-                  className="grid grid-cols-[1rem_minmax(0,1fr)] gap-2.5"
-                >
-                  <Smartphone className="mt-0.5 size-4" aria-hidden="true" />
-                  <span>
-                    {smsOff
-                      ? 'În perioada de probă nu trimitem SMS: invitațiile pleacă doar pe email. SMS-urile pornesc când alegi un plan.'
-                      : bySms.length > 0
-                        ? `${capitalized(invitationCount(bySms.length))} pleacă prin SMS. ${romanianOnlyHint}`
-                        : romanianOnlyHint}
-                  </span>
-                </p>
-              </div>
-            </>
-          )}
-        </DialogBody>
-        {phase.step === 'sent' && (
+        },
+      }}
+      error={
+        phase.step === 'sent' && (
           <Notice
             variant={phase.notInvited > 0 ? 'warning' : 'success'}
             data-testid="bulk-invite-summary"
-            className="mt-4"
           >
             {sentSummary(phase.invited, phase.notInvited)}
           </Notice>
-        )}
-        <DialogFooter className="mt-5 items-center border-t pt-4 sm:gap-3">
+        )
+      }
+      footer={
+        <>
           <span
             data-testid="bulk-invite-count"
             className="text-sm text-muted-foreground tabular-nums max-sm:order-1 max-sm:basis-full empty:hidden sm:mr-auto"
@@ -395,14 +298,7 @@ function BulkInviteForm({
             </Button>
           ) : (
             <>
-              <Button
-                type="button"
-                variant="ghost"
-                disabled={phase.step === 'sending'}
-                onClick={onClose}
-              >
-                Renunță
-              </Button>
+              <FormDialogCancel disabled={phase.step === 'sending'} />
               <Button
                 type="submit"
                 data-testid="bulk-invite-submit"
@@ -413,9 +309,100 @@ function BulkInviteForm({
               </Button>
             </>
           )}
-        </DialogFooter>
-      </form>
-    </DialogContent>
+        </>
+      }
+    >
+      <div className="grid gap-6">
+        <PortalSteps />
+        {invitees.isError ? (
+          <Notice variant="destructive" data-testid="bulk-invite-load-error">
+            Lista lucrătorilor nu a putut fi încărcată. Închide dialogul și încearcă din nou.
+          </Notice>
+        ) : !rows ? (
+          <div className="grid gap-2" data-testid="bulk-invite-loading">
+            <Skeleton className="h-9 w-full" />
+            <Skeleton className="h-9 w-full" />
+            <Skeleton className="h-9 w-full" />
+          </div>
+        ) : (
+          <>
+            {candidates.length === 0 && (
+              <Notice variant="info" data-testid="bulk-invite-nobody">
+                {!fromImport
+                  ? 'Toți lucrătorii aleși au deja acces la portal sau o invitație.'
+                  : onPortal.length > 0
+                    ? 'Toți lucrătorii din fișe au deja acces la portal sau o invitație.'
+                    : 'Importul nu a adus lucrători actuali de invitat.'}
+              </Notice>
+            )}
+            {withAddress.length > 0 && (
+              <InviteeGroup
+                testId="bulk-invite-with-address"
+                title="Primesc invitația"
+                count={withAddress.length}
+                note="Cine are și email și telefon primește invitația pe email."
+              >
+                <RowList rows={withAddress} render={row} />
+              </InviteeGroup>
+            )}
+            {withoutAddress.length > 0 && (
+              <InviteeGroup
+                testId="bulk-invite-without-address"
+                title={fromImport ? 'Fără email sau telefon pe fișă' : 'Fără email sau telefon'}
+                count={withoutAddress.length}
+                description="Scrie unul ca să-l inviți acum. Gol, rămâne neinvitat; îl inviți oricând din pagina lui sau din Portal și semnături."
+              >
+                <RowList rows={withoutAddress} render={row} />
+              </InviteeGroup>
+            )}
+            {onPortal.length > 0 && (
+              <InviteeGroup
+                testId="bulk-invite-on-portal"
+                title="Au deja acces sau invitație"
+                count={onPortal.length}
+              >
+                <RowList
+                  rows={onPortal}
+                  render={(invitee) => (
+                    <li
+                      key={invitee.employeeId}
+                      className="flex items-center justify-between gap-3 py-2 text-sm"
+                    >
+                      <PersonName invitee={invitee} />
+                      <span className="text-xs text-muted-foreground">
+                        {invitee.portal === 'participant' ? 'În portal' : 'Invitat'}
+                      </span>
+                    </li>
+                  )}
+                />
+              </InviteeGroup>
+            )}
+            <div className="grid gap-1.5 rounded-lg bg-muted/60 px-3.5 py-3 text-sm">
+              <p className="grid grid-cols-[1rem_minmax(0,1fr)] gap-2.5">
+                <IdCard className="mt-0.5 size-4" aria-hidden="true" />
+                <span data-testid="bulk-invite-saved-note">
+                  Adresele scrise aici se salvează în datele lucrătorilor.
+                  {formers.length > 0 && <> {formerEmployeesSentence(formers)}</>}
+                </span>
+              </p>
+              <p
+                data-testid="bulk-invite-sms"
+                className="grid grid-cols-[1rem_minmax(0,1fr)] gap-2.5"
+              >
+                <Smartphone className="mt-0.5 size-4" aria-hidden="true" />
+                <span>
+                  {smsOff
+                    ? 'În perioada de probă nu trimitem SMS: invitațiile pleacă doar pe email. SMS-urile pornesc când alegi un plan.'
+                    : bySms.length > 0
+                      ? `${capitalized(invitationCount(bySms.length))} pleacă prin SMS. ${romanianOnlyHint}`
+                      : romanianOnlyHint}
+                </span>
+              </p>
+            </div>
+          </>
+        )}
+      </div>
+    </FormDialogContent>
   );
 }
 

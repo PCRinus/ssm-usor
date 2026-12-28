@@ -8,17 +8,12 @@ import {
   safetySheetDraftFields,
 } from '@ssm-usor/contracts';
 import { Button } from '@ssm-usor/ui/components/button';
-import {
-  DialogBody,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@ssm-usor/ui/components/dialog';
+import { DialogClose } from '@ssm-usor/ui/components/dialog';
+import { DrawerClose } from '@ssm-usor/ui/components/drawer';
 import { Input } from '@ssm-usor/ui/components/input';
 import { Notice } from '@ssm-usor/ui/components/notice';
 import { Textarea } from '@ssm-usor/ui/components/textarea';
+import { useIsPhone } from '@ssm-usor/ui/hooks/use-mobile';
 import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 
@@ -30,8 +25,7 @@ import {
 import { apiErrorReason, ApiHttpError } from '@/api/http';
 import { useApi } from '@/api/use-api';
 import { replayShow } from '@/app/observability/replay-masking';
-import { useHoldOpen } from '@/components/close-guard';
-import { FormDialog } from '@/components/form-dialog';
+import { FormDialogContent, ResponsiveFormDialog } from '@/components/form-dialog';
 import { Field } from '@/components/form-field';
 import { useRevealErrors } from '@/components/use-reveal-errors';
 import { Tag } from '@/features/imports/review-parts';
@@ -77,34 +71,27 @@ export function SubstanceDialog({
   editing: SubstanceEditing;
   onClose: () => void;
 }) {
-  const [readingSheet, setReadingSheet] = useState(false);
   return (
-    <FormDialog open={editing !== null} onClose={onClose}>
+    <ResponsiveFormDialog open={editing !== null} onClose={onClose}>
       {editing && (
         <SubstanceForm
           key={editing === 'new' ? 'new' : editing.id}
           clientId={clientId}
           substance={editing === 'new' ? null : editing}
-          readingSheet={readingSheet}
-          onReadingSheet={setReadingSheet}
           onClose={onClose}
         />
       )}
-    </FormDialog>
+    </ResponsiveFormDialog>
   );
 }
 
 function SubstanceForm({
   clientId,
   substance,
-  readingSheet,
-  onReadingSheet,
   onClose,
 }: {
   clientId: string;
   substance: FireSubstance | null;
-  readingSheet: boolean;
-  onReadingSheet: (reading: boolean) => void;
   onClose: () => void;
 }) {
   const { request, queryClient } = useApi();
@@ -119,9 +106,9 @@ function SubstanceForm({
   const { errors } = form.formState;
   const [fromSheet, setFromSheet] = useState<ReadonlySet<SafetySheetDraftField>>(new Set());
   const [offers, setOffers] = useState<Partial<Record<SafetySheetDraftField, string>>>({});
+  const [readingSheet, setReadingSheet] = useState(false);
+  const phone = useIsPhone();
   const busy = create.isPending || update.isPending;
-  // Closed while its sheet is read, the dialog would lose a reading already charged.
-  useHoldOpen(busy || readingSheet);
 
   // The answer arrives after renders the reading began in; it must see the marks as they are now.
   const fromSheetNow = useRef(fromSheet);
@@ -278,6 +265,9 @@ function SubstanceForm({
         id={id}
         data-testid={id}
         autoComplete="off"
+        // The sheet's button comes first, but most entries are still typed by hand. A phone
+        // would answer with its keyboard over the form.
+        autoFocus={name === 'name' && !phone}
         disabled={busy}
         aria-invalid={Boolean(errors[name])}
         aria-describedby={describedBy(name, id, Boolean(hint))}
@@ -287,103 +277,97 @@ function SubstanceForm({
     </Field>
   );
 
+  // FormDialogCancel takes no test id; a plain close button goes through the same guard.
+  const cancel = (
+    <Button
+      type="button"
+      variant="ghost"
+      data-slot="button"
+      data-testid="fire-substance-cancel"
+      disabled={busy || readingSheet}
+    >
+      Renunță
+    </Button>
+  );
+
   return (
-    <DialogContent
+    <FormDialogContent
       data-testid="fire-substance-dialog"
       className="sm:max-w-2xl"
-      showCloseButton={!(busy || readingSheet)}
-      onOpenAutoFocus={(event) => {
-        // The sheet's button comes first, but most entries are still typed by hand.
-        event.preventDefault();
-        document.getElementById('fire-substance-name')?.focus();
-      }}
-    >
-      <form
-        {...replayShow}
-        ref={formRef}
-        onSubmit={(event) => void onSubmit(event)}
-        aria-busy={busy}
-        noValidate
-      >
-        <DialogHeader>
-          <DialogTitle>{substance ? 'Modifică substanța' : 'Adaugă o substanță'}</DialogTitle>
-          <DialogDescription>
-            Denumirea, clasificarea și cantitatea se văd pe produs. Restul se copiază din fișa cu
-            date de securitate a produsului, de la secțiunea arătată sub fiecare câmp. Documentele
-            SU cer câmpurile fără „opțional”. Poți salva și fără ele.
-          </DialogDescription>
-        </DialogHeader>
-        <DialogBody className="mt-5 grid gap-5 sm:grid-cols-2">
-          <SafetySheetReader
-            clientId={clientId}
-            disabled={busy}
-            onReading={onReadingSheet}
-            onDraft={applyDraft}
-          />
-          {text('name', 'fire-substance-name', 'Denumirea')}
-          {text(
-            'classification',
-            'fire-substance-classification',
-            'Clasificarea (CLP)',
-            'Din fișa cu date de securitate, secțiunea 2: clasa de pericol și frazele H, de exemplu „Flam. Gas 1, H220”.'
-          )}
-          {text(
-            'quantity',
-            'fire-substance-quantity',
-            'Cantitatea deținută',
-            'de exemplu, 2 butelii de 11 kg'
-          )}
-          <h3 className="border-t pt-5 font-semibold sm:col-span-2">
-            Din fișa cu date de securitate
-          </h3>
-          {fireSubstanceDetails.map((detail) => {
-            const id = detailIds[detail];
-            const hint = substanceDetailHint(detail);
-            return (
-              <Field
-                key={detail}
-                id={id}
-                label={fireSubstanceDetailLabels[detail].label}
-                mark="optional"
-                hint={hint}
-                error={errors[detail]}
-                className="sm:col-span-2"
-              >
-                <Textarea
-                  id={id}
-                  data-testid={id}
-                  rows={2}
-                  placeholder={substanceDetailPlaceholders[detail]}
-                  disabled={busy}
-                  aria-invalid={Boolean(errors[detail])}
-                  aria-describedby={describedBy(detail, id, true)}
-                  {...register(detail)}
-                />
-                {sheetNote(detail, id)}
-              </Field>
-            );
-          })}
-        </DialogBody>
-        {errors.root?.server && (
-          <Notice variant="destructive" data-testid="fire-substance-error" className="mt-4">
+      title={substance ? 'Modifică substanța' : 'Adaugă o substanță'}
+      description="Denumirea, clasificarea și cantitatea se văd pe produs. Restul se copiază din fișa cu date de securitate a produsului, de la secțiunea arătată sub fiecare câmp. Documentele SU cer câmpurile fără „opțional”. Poți salva și fără ele."
+      // Offers from a reading already charged are lost with the dialog, like typed text.
+      dirty={form.formState.isDirty || Object.keys(offers).length > 0}
+      // Closed while its sheet is read, the dialog would lose a reading already charged.
+      saving={busy || readingSheet}
+      form={{ ...replayShow, ref: formRef, onSubmit: (event) => void onSubmit(event) }}
+      error={
+        errors.root?.server && (
+          <Notice variant="destructive" data-testid="fire-substance-error">
             {errors.root.server.message}
           </Notice>
-        )}
-        <DialogFooter className="mt-6">
-          <Button
-            type="button"
-            variant="ghost"
-            data-testid="fire-substance-cancel"
-            disabled={busy || readingSheet}
-            onClick={onClose}
-          >
-            Renunță
-          </Button>
+        )
+      }
+      footer={
+        <>
+          {phone ? <DrawerClose render={cancel} /> : <DialogClose asChild>{cancel}</DialogClose>}
           <Button type="submit" data-testid="fire-substance-save" disabled={busy || readingSheet}>
             {busy ? 'Se salvează…' : substance ? 'Salvează' : 'Adaugă'}
           </Button>
-        </DialogFooter>
-      </form>
-    </DialogContent>
+        </>
+      }
+    >
+      <div className="grid gap-5 sm:grid-cols-2">
+        <SafetySheetReader
+          clientId={clientId}
+          disabled={busy}
+          onReading={setReadingSheet}
+          onDraft={applyDraft}
+        />
+        {text('name', 'fire-substance-name', 'Denumirea')}
+        {text(
+          'classification',
+          'fire-substance-classification',
+          'Clasificarea (CLP)',
+          'Din fișa cu date de securitate, secțiunea 2: clasa de pericol și frazele H, de exemplu „Flam. Gas 1, H220”.'
+        )}
+        {text(
+          'quantity',
+          'fire-substance-quantity',
+          'Cantitatea deținută',
+          'de exemplu, 2 butelii de 11 kg'
+        )}
+        <h3 className="border-t pt-5 font-semibold sm:col-span-2">
+          Din fișa cu date de securitate
+        </h3>
+        {fireSubstanceDetails.map((detail) => {
+          const id = detailIds[detail];
+          const hint = substanceDetailHint(detail);
+          return (
+            <Field
+              key={detail}
+              id={id}
+              label={fireSubstanceDetailLabels[detail].label}
+              mark="optional"
+              hint={hint}
+              error={errors[detail]}
+              className="sm:col-span-2"
+            >
+              <Textarea
+                id={id}
+                data-testid={id}
+                rows={2}
+                placeholder={substanceDetailPlaceholders[detail]}
+                disabled={busy}
+                aria-invalid={Boolean(errors[detail])}
+                aria-describedby={describedBy(detail, id, true)}
+                {...register(detail)}
+              />
+              {sheetNote(detail, id)}
+            </Field>
+          );
+        })}
+      </div>
+    </FormDialogContent>
   );
 }

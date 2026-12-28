@@ -1048,11 +1048,11 @@ their tab bars read.
   `droppedCodes` is above zero, and each refusal is worded by its reason, saying the credits came
   back only when the answer's `creditsRefunded` is true. A second sheet adds its marks to the
   first one's; editing or clearing a field drops its mark and its offer, and both are in the
-  field's `aria-describedby`. While a sheet is read the dialog cannot be closed (its
-  `onOpenChange` ignores a close, "Renunță" is disabled and the close button hidden) and the
+  field's `aria-describedby`. While a sheet is read the dialog cannot be closed (it counts as
+  saving, "Renunță" is disabled and the close button hidden or disabled) and the
   notice says so; it is one notice with one button throughout, so the focus stays on it. Every
   reading invalidates the `me` query, so the balance is fresh for the next one. The quantity and the storage place are never filled. The name field keeps
-  the dialog's first focus.
+  the dialog's first focus from 40rem up; on a phone nothing opens the keyboard.
 - `/clienti/:clientId/documente-ssm`: the "Documentație SSM" section of a client (ADR 005), in
   `src/features/documents/`. The card is the whole pack (`buildPack` in `pack-status.ts`): every
   document of the set once, in the binder's sections (`documentSections`), under its most
@@ -1591,7 +1591,7 @@ employees`, adds the chosen found sheets (`POST …/found-sheets`), uploads the 
   `fetch` reports no upload progress. Each row then reads "În așteptare", the percentage, "Se
   verifică…" while the API checks and stores the file, and "Încărcat" or the API's reason in
   Romanian. Nothing can be cancelled once sending starts: "Renunță", the close button,
-  Escape and a click outside do nothing until every file has an answer, because a request cut
+  Escape, a swipe down and a click outside do nothing until every file has an answer, because a request cut
   off late may still have stored its file. When all of them were stored the dialog closes and
   one toast says what was uploaded; after any failure it stays open, says how many failed,
   and offers only "Închide".
@@ -1738,7 +1738,13 @@ employees`, adds the chosen found sheets (`POST …/found-sheets`), uploads the 
   editors for items, posts, worker fields, trainings and annual tests, and both import
   confirmations also use this layout. Voiding a statement, filing one by code, import
   previews, source documents, instruction text, unplaced pages and abandoning an import
-  keep their existing dialogs.
+  keep their existing dialogs. The layout also covers the fire safety means (equipment, building,
+  installation, substance, periodic check), the portal invitations (one employee, the client's
+  administrator, many employees), the Radar zone, renaming and uploading client files, sending
+  the service contract, marking a paper signature, the signing agreement's three dialogs, the
+  duties sheet signed on paper, and the evacuation plan's new-plan wizard and free-tool
+  feedback. Short confirmations and the ones that ask for a reason before destroying something
+  stay centred.
   Keep the responsive root mounted and put draft state inside it. The root keeps the closing
   drawer's content through the slide and remounts the draft on every opening. Use `error` for
   save failures above the footer and keep field errors by their inputs. From Tailwind's `sm`

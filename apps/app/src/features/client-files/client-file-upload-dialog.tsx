@@ -1,15 +1,6 @@
 import { formatEmployeeName } from '@ssm-usor/contracts';
 import { Button } from '@ssm-usor/ui/components/button';
 import { Checkbox } from '@ssm-usor/ui/components/checkbox';
-import {
-  Dialog,
-  DialogBody,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@ssm-usor/ui/components/dialog';
 import { Notice } from '@ssm-usor/ui/components/notice';
 import { Progress } from '@ssm-usor/ui/components/progress';
 import { cn } from '@ssm-usor/ui/lib/utils';
@@ -17,6 +8,11 @@ import { Check, File as FileIcon, FileUp, Upload, X } from 'lucide-react';
 import { type FormEvent, useRef, useState } from 'react';
 
 import { replayMask } from '@/app/observability/replay-masking';
+import {
+  FormDialogCancel,
+  FormDialogContent,
+  ResponsiveFormDialog,
+} from '@/components/form-dialog';
 import { Masked } from '@/components/replay';
 
 import {
@@ -46,7 +42,7 @@ export function UploadClientFilesDialog({
   onClose: () => void;
 }) {
   return (
-    <Dialog open={files !== null} onOpenChange={(open) => !open && onClose()}>
+    <ResponsiveFormDialog open={files !== null} onClose={onClose}>
       {files && (
         <UploadForm
           clientId={clientId}
@@ -57,7 +53,7 @@ export function UploadClientFilesDialog({
           onClose={onClose}
         />
       )}
-    </Dialog>
+    </ResponsiveFormDialog>
   );
 }
 
@@ -101,124 +97,25 @@ function UploadForm({
     start(canChooseOwnersOnly && ownersOnly);
   }
 
-  // No cancel while sending: a request cut off late may still have stored its file.
-  const holdOpen = (event: Event) => {
-    if (sending) event.preventDefault();
-  };
-
   return (
-    <DialogContent
+    <FormDialogContent
       data-testid="client-files-upload-dialog"
       className="sm:max-w-lg"
-      {...(employee ? {} : { 'aria-describedby': undefined })}
-      showCloseButton={!sending}
-      onEscapeKeyDown={holdOpen}
-      onInteractOutside={holdOpen}
-    >
-      <form onSubmit={onSubmit} aria-busy={sending} noValidate>
-        <DialogHeader>
-          <DialogTitle>Încarcă fișiere</DialogTitle>
-          {employee && (
-            <DialogDescription data-testid="client-files-upload-employee">
-              Pentru lucrătorul{' '}
-              <Masked className="font-medium text-foreground">
-                {formatEmployeeName(employee)}
-              </Masked>
-              .
-            </DialogDescription>
-          )}
-        </DialogHeader>
-        <DialogBody className="mt-4 grid gap-5">
-          {phase === 'finished' && failedCount > 0 && (
-            <Notice variant="destructive" data-testid="client-files-upload-failed">
-              {failedCount === 1
-                ? 'Un fișier nu a fost încărcat. Motivul este scris sub numele lui.'
-                : `${fileCountLabel(failedCount)} nu au fost încărcate. Motivul este scris sub numele fiecăruia.`}
-            </Notice>
-          )}
-          {choosing && (
-            <div
-              data-testid="client-files-upload-drop"
-              className={cn(
-                'grid justify-items-center gap-3 rounded-lg border border-dashed p-6 text-center transition-colors',
-                drop.dragging && 'border-primary bg-primary/5'
-              )}
-              {...drop.handlers}
-            >
-              <FileUp className="size-6 text-muted-foreground" aria-hidden="true" />
-              <p className="text-sm text-muted-foreground">Trage fișierele aici sau</p>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                data-testid="client-files-choose"
-                onClick={() => fileInput.current?.click()}
-              >
-                <Upload aria-hidden="true" />
-                Alege fișiere
-              </Button>
-              <p className="text-xs text-muted-foreground">
-                PDF, imagini, Word sau Excel, de cel mult 25 MB fiecare.
-              </p>
-              <input
-                ref={fileInput}
-                type="file"
-                multiple
-                data-testid="client-files-input"
-                className="hidden"
-                accept={clientFileAccept}
-                onChange={(event) => {
-                  add(Array.from(event.target.files ?? []));
-                  // Emptied, so that choosing the same file again is still a change.
-                  event.target.value = '';
-                }}
-              />
-            </div>
-          )}
-          {chosen.length > 0 && (
-            <ul className="grid gap-2" aria-label="Fișiere alese">
-              {chosen.map((entry) => (
-                <ChosenFileRow
-                  key={entry.key}
-                  entry={entry}
-                  personal={Boolean(employee)}
-                  removable={choosing}
-                  onRemove={() => remove(entry.key)}
-                />
-              ))}
-            </ul>
-          )}
-          {canChooseOwnersOnly && (
-            <div className="flex items-start gap-3">
-              <Checkbox
-                id="client-files-owners-only"
-                data-testid="client-files-owners-only"
-                className="mt-0.5"
-                checked={ownersOnly}
-                disabled={!choosing}
-                aria-describedby="client-files-owners-only-hint"
-                onCheckedChange={(checked) => setOwnersOnly(checked === true)}
-              />
-              <div className="grid gap-0.5">
-                <label htmlFor="client-files-owners-only" className="text-sm font-medium">
-                  Doar pentru admini
-                </label>
-                <p id="client-files-owners-only-hint" className="text-xs text-muted-foreground">
-                  Se aplică tuturor fișierelor din listă. Specialiștii nu le vor vedea.
-                </p>
-              </div>
-            </div>
-          )}
-          {lead && (
-            <p
-              data-testid="client-files-upload-lead-hint"
-              className="text-sm text-muted-foreground"
-            >
-              Până devine client, fișierele lui sunt vizibile doar adminilor.
-            </p>
-          )}
-        </DialogBody>
-        <DialogFooter className="mt-6">
+      title="Încarcă fișiere"
+      description={
+        employee && (
+          <span data-testid="client-files-upload-employee">
+            Pentru lucrătorul{' '}
+            <Masked className="font-medium text-foreground">{formatEmployeeName(employee)}</Masked>.
+          </span>
+        )
+      }
+      dirty={choosing && (readyCount > 0 || ownersOnly)}
+      // No cancel while sending: a request cut off late may still have stored its file.
+      saving={sending}
+      form={{ onSubmit }}
+      footer={
+        <>
           {phase === 'finished' ? (
             <Button
               type="button"
@@ -230,9 +127,7 @@ function UploadForm({
             </Button>
           ) : (
             <>
-              <Button type="button" variant="ghost" disabled={sending} onClick={onClose}>
-                Renunță
-              </Button>
+              <FormDialogCancel disabled={sending} />
               <Button
                 type="submit"
                 data-testid="client-files-upload-submit"
@@ -242,9 +137,97 @@ function UploadForm({
               </Button>
             </>
           )}
-        </DialogFooter>
-      </form>
-    </DialogContent>
+        </>
+      }
+    >
+      <div className="grid gap-5">
+        {phase === 'finished' && failedCount > 0 && (
+          <Notice variant="destructive" data-testid="client-files-upload-failed">
+            {failedCount === 1
+              ? 'Un fișier nu a fost încărcat. Motivul este scris sub numele lui.'
+              : `${fileCountLabel(failedCount)} nu au fost încărcate. Motivul este scris sub numele fiecăruia.`}
+          </Notice>
+        )}
+        {choosing && (
+          <div
+            data-testid="client-files-upload-drop"
+            className={cn(
+              'grid justify-items-center gap-3 rounded-lg border border-dashed p-6 text-center transition-colors',
+              drop.dragging && 'border-primary bg-primary/5'
+            )}
+            {...drop.handlers}
+          >
+            <FileUp className="size-6 text-muted-foreground" aria-hidden="true" />
+            <p className="text-sm text-muted-foreground">Trage fișierele aici sau</p>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              data-testid="client-files-choose"
+              onClick={() => fileInput.current?.click()}
+            >
+              <Upload aria-hidden="true" />
+              Alege fișiere
+            </Button>
+            <p className="text-xs text-muted-foreground">
+              PDF, imagini, Word sau Excel, de cel mult 25 MB fiecare.
+            </p>
+            <input
+              ref={fileInput}
+              type="file"
+              multiple
+              data-testid="client-files-input"
+              className="hidden"
+              accept={clientFileAccept}
+              onChange={(event) => {
+                add(Array.from(event.target.files ?? []));
+                // Emptied, so that choosing the same file again is still a change.
+                event.target.value = '';
+              }}
+            />
+          </div>
+        )}
+        {chosen.length > 0 && (
+          <ul className="grid gap-2" aria-label="Fișiere alese">
+            {chosen.map((entry) => (
+              <ChosenFileRow
+                key={entry.key}
+                entry={entry}
+                personal={Boolean(employee)}
+                removable={choosing}
+                onRemove={() => remove(entry.key)}
+              />
+            ))}
+          </ul>
+        )}
+        {canChooseOwnersOnly && (
+          <div className="flex items-start gap-3">
+            <Checkbox
+              id="client-files-owners-only"
+              data-testid="client-files-owners-only"
+              className="mt-0.5"
+              checked={ownersOnly}
+              disabled={!choosing}
+              aria-describedby="client-files-owners-only-hint"
+              onCheckedChange={(checked) => setOwnersOnly(checked === true)}
+            />
+            <div className="grid gap-0.5">
+              <label htmlFor="client-files-owners-only" className="text-sm font-medium">
+                Doar pentru admini
+              </label>
+              <p id="client-files-owners-only-hint" className="text-xs text-muted-foreground">
+                Se aplică tuturor fișierelor din listă. Specialiștii nu le vor vedea.
+              </p>
+            </div>
+          </div>
+        )}
+        {lead && (
+          <p data-testid="client-files-upload-lead-hint" className="text-sm text-muted-foreground">
+            Până devine client, fișierele lui sunt vizibile doar adminilor.
+          </p>
+        )}
+      </div>
+    </FormDialogContent>
   );
 }
 

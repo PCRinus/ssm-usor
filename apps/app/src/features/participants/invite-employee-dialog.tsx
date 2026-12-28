@@ -1,12 +1,5 @@
 import type { ParticipantChannel } from '@ssm-usor/contracts';
 import { Button } from '@ssm-usor/ui/components/button';
-import {
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@ssm-usor/ui/components/dialog';
 import { Notice } from '@ssm-usor/ui/components/notice';
 import { toast } from '@ssm-usor/ui/lib/toast';
 import { Link } from '@tanstack/react-router';
@@ -15,8 +8,11 @@ import { useState } from 'react';
 import { useInviteEmployeeParticipant } from '@/api/generated/api';
 import { useApi } from '@/api/use-api';
 import { openedHere } from '@/app/opener';
-import { useHoldOpen } from '@/components/close-guard';
-import { FormDialog } from '@/components/form-dialog';
+import {
+  FormDialogCancel,
+  FormDialogContent,
+  ResponsiveFormDialog,
+} from '@/components/form-dialog';
 import { HelpLink } from '@/components/help-link';
 import { maskPeople } from '@/components/mask-people';
 import { Masked } from '@/components/replay';
@@ -47,16 +43,17 @@ export function InviteEmployeeDialog({
   onClose,
   onMessage,
 }: {
-  employee: InvitedEmployee;
+  employee: InvitedEmployee | null;
   open: boolean;
   onClose: () => void;
   onMessage: (message: ParticipantMessage) => void;
 }) {
   return (
-    <FormDialog open={open} onClose={onClose}>
-      {/* Mounted per opening, so a reopened dialog starts again from the proposed address. */}
-      {open && <InviteEmployeeForm employee={employee} onClose={onClose} onMessage={onMessage} />}
-    </FormDialog>
+    <ResponsiveFormDialog open={open} onClose={onClose}>
+      {open && employee && (
+        <InviteEmployeeForm employee={employee} onClose={onClose} onMessage={onMessage} />
+      )}
+    </ResponsiveFormDialog>
   );
 }
 
@@ -82,10 +79,10 @@ function InviteEmployeeForm({
   ).flatMap(([channel, address, blocked]) => (address ? [{ channel, address, blocked }] : []));
   const sendable = options.filter((option) => !option.blocked);
   // ADR 023: email first, since every signing code sent by SMS is paid for.
-  const [channel, setChannel] = useState<ParticipantChannel | null>(sendable[0]?.channel ?? null);
+  const [proposed] = useState<ParticipantChannel | null>(sendable[0]?.channel ?? null);
+  const [channel, setChannel] = useState(proposed);
   const [error, setError] = useState<string | null>(null);
   const busy = invite.isPending;
-  useHoldOpen(busy);
 
   async function send() {
     const picked = sendable.find((option) => option.channel === channel);
@@ -113,128 +110,127 @@ function InviteEmployeeForm({
   }
 
   return (
-    <DialogContent
+    <FormDialogContent
       data-testid="participant-invite-dialog"
       className="sm:max-w-md"
-      showCloseButton={!busy}
-    >
-      <form
-        onSubmit={(event) => {
+      title="Invită în portal"
+      description={
+        <>
+          Trimitem adresa portalului. Lucrătorul intră cu un cod primit la aceeași adresă, fără
+          parolă, și își vede instruirile, fișele și datele. Invitația este valabilă 30 de zile.{' '}
+          <HelpLink topic="angajati.invitatie">Află mai mult</HelpLink>
+        </>
+      }
+      dirty={channel !== proposed}
+      saving={busy}
+      form={{
+        onSubmit: (event) => {
           event.preventDefault();
           void send();
-        }}
-        aria-busy={busy}
-        noValidate
-      >
-        <DialogHeader>
-          <DialogTitle>Invită în portal</DialogTitle>
-          <DialogDescription>
-            Trimitem adresa portalului. Lucrătorul intră cu un cod primit la aceeași adresă, fără
-            parolă, și își vede instruirile, fișele și datele. Invitația este valabilă 30 de zile.{' '}
-            <HelpLink topic="angajati.invitatie">Află mai mult</HelpLink>
-          </DialogDescription>
-        </DialogHeader>
-        {options.length === 0 ? (
-          <Notice
-            variant="info"
-            data-testid="participant-invite-no-address"
-            className="mt-5"
-            action={
-              <Button asChild variant="outline" size="sm">
-                <Link
-                  to="/clienti/$clientId/angajati/$employeeId/editare"
-                  params={{ clientId: employee.clientId, employeeId: employee.id }}
-                  state={openedHere}
-                >
-                  Modifică datele
-                </Link>
-              </Button>
-            }
-          >
-            Lucrătorul nu are email sau telefon. Adaugă unul în datele lui, apoi trimite invitația.{' '}
-            <HelpLink topic="angajati.invitatie-fara-adresa">De ce?</HelpLink>
-          </Notice>
-        ) : (
-          <>
-            <fieldset className="mt-5 grid gap-2">
-              <legend className="mb-2 text-sm font-medium">Trimite invitația pe</legend>
-              {options.map((option) => (
-                <label
-                  key={option.channel}
-                  data-testid="participant-invite-option"
-                  className="flex cursor-pointer items-start gap-3 rounded-lg border p-3 text-sm has-checked:border-primary has-checked:bg-muted/50 has-disabled:cursor-not-allowed has-disabled:text-muted-foreground"
-                >
-                  <input
-                    type="radio"
-                    name="participant-invite-channel"
-                    value={option.channel}
-                    checked={channel === option.channel}
-                    disabled={busy || Boolean(option.blocked)}
-                    onChange={() => setChannel(option.channel)}
-                    className="mt-0.5 size-4 shrink-0 accent-primary"
-                  />
-                  <span className="grid min-w-0 gap-0.5">
-                    <Masked className="font-medium break-all">{option.address}</Masked>
-                    {option.blocked ? (
-                      <span
-                        data-testid="participant-invite-blocked"
-                        className="text-warning-foreground"
-                      >
-                        {smsBlockLabels[option.blocked]}
-                      </span>
-                    ) : (
-                      <span className="text-muted-foreground">
-                        {option.channel === 'email' ? 'Email' : channelLabels.sms}
-                      </span>
-                    )}
-                  </span>
-                </label>
-              ))}
-            </fieldset>
-            {smsBlock && (smsBlock === 'trial' || sendable.length === 0) && (
-              <Notice
-                variant="info"
-                data-testid="participant-invite-sms-notice"
-                className="mt-4"
-                action={
-                  sendable.length === 0 && (
-                    <Button asChild variant="outline" size="sm">
-                      <Link
-                        to="/clienti/$clientId/angajati/$employeeId/editare"
-                        params={{ clientId: employee.clientId, employeeId: employee.id }}
-                        state={openedHere}
-                      >
-                        Modifică datele
-                      </Link>
-                    </Button>
-                  )
-                }
-              >
-                {smsBlock === 'foreign'
-                  ? `Lucrătorul are doar ${foreignNumberLabel(employee.phone ?? '')}, iar SMS trimitem doar spre numere din România. Adaugă-i o adresă de email, apoi trimite invitația.`
-                  : sendable.length > 0
-                    ? trialSmsNotice
-                    : 'În perioada de probă nu trimitem SMS, iar lucrătorul are doar un număr de telefon. Adaugă-i o adresă de email, apoi trimite invitația.'}
-              </Notice>
-            )}
-          </>
-        )}
-        {error && (
-          <Notice variant="destructive" data-testid="participant-invite-error" className="mt-4">
+        },
+      }}
+      error={
+        error && (
+          <Notice variant="destructive" data-testid="participant-invite-error">
             {error}
           </Notice>
-        )}
-        <DialogFooter className="mt-6">
-          <Button type="button" variant="ghost" disabled={busy} onClick={onClose}>
-            Renunță
-          </Button>
+        )
+      }
+      footer={
+        <>
+          <FormDialogCancel disabled={busy} />
           {sendable.length > 0 && (
             <Button type="submit" data-testid="participant-invite-submit" disabled={busy}>
               {busy ? 'Se trimite…' : 'Trimite invitația'}
             </Button>
           )}
-        </DialogFooter>
-      </form>
-    </DialogContent>
+        </>
+      }
+    >
+      {options.length === 0 ? (
+        <Notice
+          variant="info"
+          data-testid="participant-invite-no-address"
+          action={
+            <Button asChild variant="outline" size="sm">
+              <Link
+                to="/clienti/$clientId/angajati/$employeeId/editare"
+                params={{ clientId: employee.clientId, employeeId: employee.id }}
+                state={openedHere}
+              >
+                Modifică datele
+              </Link>
+            </Button>
+          }
+        >
+          Lucrătorul nu are email sau telefon. Adaugă unul în datele lui, apoi trimite invitația.{' '}
+          <HelpLink topic="angajati.invitatie-fara-adresa">De ce?</HelpLink>
+        </Notice>
+      ) : (
+        <>
+          <fieldset className="grid gap-2">
+            <legend className="mb-2 text-sm font-medium">Trimite invitația pe</legend>
+            {options.map((option) => (
+              <label
+                key={option.channel}
+                data-testid="participant-invite-option"
+                className="flex cursor-pointer items-start gap-3 rounded-lg border p-3 text-sm has-checked:border-primary has-checked:bg-muted/50 has-disabled:cursor-not-allowed has-disabled:text-muted-foreground"
+              >
+                <input
+                  type="radio"
+                  name="participant-invite-channel"
+                  value={option.channel}
+                  checked={channel === option.channel}
+                  disabled={busy || Boolean(option.blocked)}
+                  onChange={() => setChannel(option.channel)}
+                  className="mt-0.5 size-4 shrink-0 accent-primary"
+                />
+                <span className="grid min-w-0 gap-0.5">
+                  <Masked className="font-medium break-all">{option.address}</Masked>
+                  {option.blocked ? (
+                    <span
+                      data-testid="participant-invite-blocked"
+                      className="text-warning-foreground"
+                    >
+                      {smsBlockLabels[option.blocked]}
+                    </span>
+                  ) : (
+                    <span className="text-muted-foreground">
+                      {option.channel === 'email' ? 'Email' : channelLabels.sms}
+                    </span>
+                  )}
+                </span>
+              </label>
+            ))}
+          </fieldset>
+          {smsBlock && (smsBlock === 'trial' || sendable.length === 0) && (
+            <Notice
+              variant="info"
+              data-testid="participant-invite-sms-notice"
+              className="mt-4"
+              action={
+                sendable.length === 0 && (
+                  <Button asChild variant="outline" size="sm">
+                    <Link
+                      to="/clienti/$clientId/angajati/$employeeId/editare"
+                      params={{ clientId: employee.clientId, employeeId: employee.id }}
+                      state={openedHere}
+                    >
+                      Modifică datele
+                    </Link>
+                  </Button>
+                )
+              }
+            >
+              {smsBlock === 'foreign'
+                ? `Lucrătorul are doar ${foreignNumberLabel(employee.phone ?? '')}, iar SMS trimitem doar spre numere din România. Adaugă-i o adresă de email, apoi trimite invitația.`
+                : sendable.length > 0
+                  ? trialSmsNotice
+                  : 'În perioada de probă nu trimitem SMS, iar lucrătorul are doar un număr de telefon. Adaugă-i o adresă de email, apoi trimite invitația.'}
+            </Notice>
+          )}
+        </>
+      )}
+    </FormDialogContent>
   );
 }
