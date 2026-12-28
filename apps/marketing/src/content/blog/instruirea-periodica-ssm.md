@@ -30,7 +30,7 @@ Participă toți lucrătorii, inclusiv cei detașați, cei delegați și cei pu�
 
 **Instruirea o face conducătorul locului de muncă** (art. 96 alin. 1), iar demonstrațiile practice sunt obligatorii (art. 96 alin. 5). În tematică, trece separat ce are de explicat și ce are de arătat.
 
-Tematicile le poate întocmi serviciul extern, serviciul intern, lucrătorul desemnat sau angajatorul care și-a asumat atribuțiile SSM. Oricine le scrie, **angajatorul le aprobă**, iar tematicile rămân la persoana care face instruirea (art. 97).
+Tematicile le poate întocmi [serviciul extern, serviciul intern, lucrătorul desemnat](/blog/lucrator-desemnat-serviciu-intern-sau-extern-ssm/) sau angajatorul care și-a asumat atribuțiile SSM. Oricine le scrie, **angajatorul le aprobă**, iar tematicile rămân la persoana care face instruirea (art. 97).
 
 Dacă le întocmești tu, trimite-le din timp la aprobat, apoi verifică dacă au ajuns la fiecare conducător de loc de muncă. Păstrează o copie a variantei aprobate, ca să o poți compara cu materialul trecut în fișe.
 
@@ -61,7 +61,7 @@ Instruirea suplimentară se adaugă celei programate și se face în **șapte ca
 
 - un lucrător a lipsit **peste 30 de zile lucrătoare**;
 - s-au schimbat prevederile SSM pentru activitățile de la locul de muncă sau de pe post ori s-au schimbat instrucțiunile proprii, inclusiv pentru că riscurile au evoluat sau au apărut unele noi;
-- lucrătorul își reia activitatea după un accident de muncă;
+- lucrătorul își reia activitatea după un [accident de muncă](/blog/declararea-accidentului-de-munca/);
 - se fac lucrări speciale;
 - se introduce un echipament de muncă sau se modifică unul existent;
 - se modifică tehnologiile existente sau procedurile de lucru;

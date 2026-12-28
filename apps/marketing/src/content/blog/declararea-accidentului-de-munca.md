@@ -82,7 +82,7 @@ ITM cercetează și evenimentele cu incapacitate temporară de muncă dacă prin
 
 ### Cum numești comisia
 
-Când cercetarea îți revine, numești de îndată, prin decizie scrisă, o comisie de **cel puțin 3 persoane**. Una trebuie să fie lucrătorul desemnat (salariatul numit pentru SSM), un reprezentant al serviciului intern sau un reprezentant al serviciului extern, cu pregătirea cerută de norme (art. 116 alin. 2–5 și 9).
+Când cercetarea îți revine, numești de îndată, prin decizie scrisă, o comisie de **cel puțin 3 persoane**. Una trebuie să fie [lucrătorul desemnat](/blog/lucrator-desemnat-serviciu-intern-sau-extern-ssm/) (salariatul numit pentru SSM), un reprezentant al serviciului intern sau un reprezentant al serviciului extern, cu pregătirea cerută de norme (art. 116 alin. 2–5 și 9).
 
 Toți membrii au nevoie de pregătire tehnică potrivită. Nu pot intra în comisie cei implicați în organizarea și conducerea locului de muncă respectiv sau cei care au avut o responsabilitate în producerea evenimentului.
 

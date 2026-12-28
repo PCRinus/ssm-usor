@@ -71,7 +71,7 @@ Un proces-verbal poate ajunge deci și la câteva săptămâni după control, a�
 
 Și acum trebuie să pui la dispoziția inspectorilor documentele pe care ți le cer la control (art. 21 din Legea nr. 108/1999). Dacă trece proiectul, după ce te înrolezi, inspectorii ți le vor putea cere **prin SPV-IM**, iar tu le vei putea trimite tot pe acolo (art. 21 alin. (2), în forma propusă).
 
-La un control pe securitate și sănătate în muncă (SSM), de exemplu, ți se pot cere fișele de instruire, evaluarea riscurilor sau instrucțiunile proprii, adică regulile de SSM scrise pentru firma ta. Dacă de ele se ocupă un serviciu extern, adică firma de SSM cu care ai contract, anunț-o imediat ce primești cererea.
+La un control pe securitate și sănătate în muncă (SSM), de exemplu, ți se pot cere [fișele de instruire](/blog/instruirea-periodica-ssm/), [evaluarea riscurilor](/calculator-risc-incdpm/) sau instrucțiunile proprii, adică regulile de SSM scrise pentru firma ta. Dacă de ele se ocupă un [serviciu extern](/blog/lucrator-desemnat-serviciu-intern-sau-extern-ssm/), adică firma de SSM cu care ai contract, anunț-o imediat ce primești cererea.
 
 ## Ce nu știm încă
 
@@ -87,6 +87,6 @@ Uită-te o dată pe lună pe site-ul Ministerului Muncii, la „Transparență d
 
 ## Dacă lucrezi într-un serviciu extern
 
-Proiectul nu spune nimic despre serviciile externe de prevenire și protecție, nici dacă vei avea un cont din care să-ți vezi toți clienții. Nici despre raportul semestrial nu scrie nimic: deocamdată îl trimiți la ITM ca până acum.
+Proiectul nu spune nimic despre serviciile externe de prevenire și protecție, nici dacă vei avea un cont din care să-ți vezi toți clienții. Nici despre [raportul semestrial](/blog/raportul-semestrial-serviciu-extern-ssm/) nu scrie nimic: deocamdată îl trimiți la ITM ca până acum.
 
 Când un client te întreabă dacă îl înrolezi tu, spune-i că încă nu se știe cum se va face. Stabilește însă cu el cum ajung la tine cererile de la ITM și cât de repede. Dacă vrei să te ocupi și de SPV-IM în locul lui, nu semna nimic până nu apare ordinul.

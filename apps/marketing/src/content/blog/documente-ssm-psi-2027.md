@@ -67,7 +67,7 @@ Normele nu fixează o zi anume pentru cele patru. Ianuarie e potrivit: raportul 
 
 ## Raportul anual SSM: ce scrii și unde îl trimiți
 
-Cu **cel puțin 50 de lucrători**, trebuie să ai un comitet de securitate și sănătate în muncă (CSSM). Așa cer Normele metodologice aprobate prin H.G. nr. 1425/2006 (art. 57 alin. 1). Inspectorul de muncă îl poate impune și unei firme mai mici, în funcție de activitate și de riscuri (art. 57 alin. 2).
+Cu **cel puțin 50 de lucrători**, trebuie să ai un [comitet de securitate și sănătate în muncă (CSSM)](/blog/comitetul-de-securitate-si-sanatate-in-munca/). Așa cer Normele metodologice aprobate prin H.G. nr. 1425/2006 (art. 57 alin. 1). Inspectorul de muncă îl poate impune și unei firme mai mici, în funcție de activitate și de riscuri (art. 57 alin. 2).
 
 **Cel puțin o dată pe an**, îi prezinți comitetului un raport scris (art. 69 alin. 1) despre:
 
@@ -83,7 +83,7 @@ Dacă ai sub 50 de lucrători și nu ai comitet, atribuțiile lui le au reprezen
 
 ## Tematica și graficul anual de instruire PSI
 
-Instructajul periodic PSI se face după o tematică anuală și un grafic de instruire, amândouă aprobate de conducerea firmei (art. 22 din Dispozițiile generale aprobate prin O.M.A.I. nr. 712/2005). Conținutul lor îl stabilește cadrul tehnic PSI sau persoana autorizată (art. 27 alin. 1 lit. h din Legea nr. 307/2006).
+[Instructajul periodic PSI](/blog/instruirea-salariatilor-situatii-de-urgenta/) se face după o tematică anuală și un grafic de instruire, amândouă aprobate de conducerea firmei (art. 22 din Dispozițiile generale aprobate prin O.M.A.I. nr. 712/2005). Conținutul lor îl stabilește cadrul tehnic PSI sau persoana autorizată (art. 27 alin. 1 lit. h din Legea nr. 307/2006).
 
 În **tematică** intră, de regulă (art. 23 din O.M.A.I. nr. 712/2005):
 
@@ -126,7 +126,7 @@ Raportul **semestrial** evaluează capacitatea de apărare împotriva incendiilo
 
 ## Îți trebuie și o tematică anuală SSM?
 
-Nu neapărat. Instruirea periodică SSM se face după tematici aprobate de tine, dar articolul care le cere nu spune că trebuie una nouă în fiecare an (art. 97 din H.G. nr. 1425/2006).
+Nu neapărat. [Instruirea periodică SSM](/blog/instruirea-periodica-ssm/) se face după tematici aprobate de tine, dar articolul care le cere nu spune că trebuie una nouă în fiecare an (art. 97 din H.G. nr. 1425/2006).
 
 Instruirea în sine are însă termen: între două instruiri periodice trec **cel mult 6 luni**, iar pentru personalul tehnico-administrativ **cel mult 12 luni** (art. 96 alin. 2¹–3).
 
@@ -134,7 +134,7 @@ Instruirea în sine are însă termen: între două instruiri periodice trec **c
 
 Articolele despre documentele de mai jos nu cer să le refaci doar pentru că a început alt an.
 
-**Evaluarea riscurilor** o revizuiești cel puțin când (art. 15 alin. 3 din H.G. nr. 1425/2006):
+**[Evaluarea riscurilor](/calculator-risc-incdpm/)** o revizuiești cel puțin când (art. 15 alin. 3 din H.G. nr. 1425/2006):
 
 - s-au schimbat tehnologia, echipamentele, substanțele chimice sau amenajarea locurilor de muncă;
 - s-a produs un eveniment, de exemplu un accident;
@@ -142,11 +142,11 @@ Articolele despre documentele de mai jos nu cer să le refaci doar pentru că a 
 - pe post lucrează cineva dintr-un grup sensibil la riscuri specifice;
 - se execută lucrări speciale.
 
-**Planul de prevenire și protecție** se revizuiește când se modifică condițiile de muncă, apar riscuri noi sau se produce un eveniment (art. 46 alin. 1).
+**[Planul de prevenire și protecție](/blog/planul-de-prevenire-si-protectie/)** se revizuiește când se modifică condițiile de muncă, apar riscuri noi sau se produce un eveniment (art. 46 alin. 1).
 
 **Fișele individuale de instruire SSM** se păstrează de la angajare până la încetarea raporturilor de muncă (art. 81 alin. 5). Nu le arunca la sfârșitul anului.
 
-**Celelalte documente PSI** se actualizează când s-a modificat legislația pe care se bazează, s-a schimbat personalul cu atribuții ori s-au schimbat clădirile, instalațiile sau specificul activității (art. 19 din O.M.A.I. nr. 163/2007).
+**Celelalte [documente PSI](/blog/documente-psi-obligatorii/)** se actualizează când s-a modificat legislația pe care se bazează, s-a schimbat personalul cu atribuții ori s-au schimbat clădirile, instalațiile sau specificul activității (art. 19 din O.M.A.I. nr. 163/2007).
 
 Uită-te și în planul de prevenire și protecție la coloana cu termenul de realizare al fiecărei măsuri (anexa nr. 7 la H.G. nr. 1425/2006) și notează ce are scadența în 2027.
 
@@ -162,6 +162,6 @@ Dacă ai un serviciu extern, trimite-i lista de la primul punct înainte să acc
 
 ## Dacă lucrezi într-un serviciu extern
 
-Trimiți raportul semestrial de activitate la ITM în **15 zile de la încheierea semestrului** (art. 34 din H.G. nr. 1425/2006), adică până pe **15 ianuarie 2027**. Pe 6 și 7 ianuarie sunt sărbători legale, iar pe 8 personalul bugetar are liber (art. 1 din H.G. nr. 1060/2026). Trimite-l pe 4 sau 5 ianuarie, ca să nu rămână pentru săptămâna termenului.
+Trimiți [raportul semestrial de activitate la ITM](/blog/raportul-semestrial-serviciu-extern-ssm/) în **15 zile de la încheierea semestrului** (art. 34 din H.G. nr. 1425/2006), adică până pe **15 ianuarie 2027**. Pe 6 și 7 ianuarie sunt sărbători legale, iar pe 8 personalul bugetar are liber (art. 1 din H.G. nr. 1060/2026). Trimite-l pe 4 sau 5 ianuarie, ca să nu rămână pentru săptămâna termenului.
 
 Tot atunci, cere-le clienților lista schimbărilor din 2026, ca să știi ce dosare revizuiești întâi.

@@ -33,7 +33,7 @@ image:
 
 Ai evaluarea riscurilor, iar acum ai pe birou și planul de prevenire și protecție. Citește-l înainte să îl semnezi, pentru că tot tu trebuie să îl aplici.
 
-Planul adună măsurile tehnice, sanitare, organizatorice și de altă natură prin care îi ferești pe lucrători de accidente de muncă și de boli profesionale. Legea securității și sănătății în muncă (SSM) nr. 319/2006 îți cere să îl întocmești pe baza evaluării riscurilor și să îl aplici potrivit condițiilor de muncă din firma ta (art. 13 lit. b). Detaliile sunt în Normele metodologice aprobate prin H.G. nr. 1425/2006.
+Planul adună măsurile tehnice, sanitare, organizatorice și de altă natură prin care îi ferești pe lucrători de accidente de muncă și de boli profesionale. Legea securității și sănătății în muncă (SSM) nr. 319/2006 îți cere să îl întocmești pe baza [evaluării riscurilor](/calculator-risc-incdpm/) și să îl aplici potrivit condițiilor de muncă din firma ta (art. 13 lit. b). Detaliile sunt în Normele metodologice aprobate prin H.G. nr. 1425/2006.
 
 ## De la evaluarea riscurilor la plan
 
@@ -68,11 +68,11 @@ Planul trebuie să cuprindă **cel puțin informațiile din formularul din anexa
 
 Ca sfat de lucru, scrie în coloana 8 o dată exactă și în coloana 9 numele unui om. Evită „cât mai repede” și „conducerea”.
 
-Sub tabel, formularul are mențiunile „Avizat CSSM” și „Angajator”. CSSM este comitetul de securitate și sănătate în muncă.
+Sub tabel, formularul are mențiunile „Avizat CSSM” și „Angajator”. CSSM este [comitetul de securitate și sănătate în muncă](/blog/comitetul-de-securitate-si-sanatate-in-munca/).
 
 ## Cine întocmește planul?
 
-Obligația de a întocmi planul este a ta (art. 46 alin. 1). Poți organiza activitățile de prevenire și protecție în mai multe feluri (art. 14):
+Obligația de a întocmi planul este a ta (art. 46 alin. 1). Poți [organiza activitățile de prevenire și protecție](/blog/lucrator-desemnat-serviciu-intern-sau-extern-ssm/) în mai multe feluri (art. 14):
 
 - te ocupi chiar tu de ele, în condițiile prevăzute de lege;
 - desemnezi unul sau mai mulți lucrători;
@@ -101,7 +101,7 @@ Revizuiești planul în **trei situații** (art. 46 alin. 1):
 
 - ori de câte ori se modifică condițiile de muncă;
 - când apar riscuri noi;
-- după ce s-a produs un eveniment.
+- după ce s-a produs un [eveniment](/blog/declararea-accidentului-de-munca/).
 
 Evaluarea riscurilor are propria listă. O revizuiești **cel puțin** în aceste situații (art. 15 alin. 3):
 

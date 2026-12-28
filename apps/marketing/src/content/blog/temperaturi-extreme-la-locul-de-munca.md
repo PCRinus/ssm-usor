@@ -44,7 +44,7 @@ Angajatorul trebuie să afle, direct sau prin personalul cu atribuții în domen
 
 Angajatorul trebuie să ia măsuri ca microclimatul de la locul de muncă să rămână în limitele din normele generale de protecție a muncii. Cine stabilește aceste măsuri depinde de client (art. 3):
 
-- dacă în firmă funcționează un CSSM, le stabilește comitetul;
+- dacă în firmă funcționează un [CSSM](/blog/comitetul-de-securitate-si-sanatate-in-munca/), le stabilește comitetul;
 - dacă nu funcționează un CSSM, le stabilește angajatorul împreună cu reprezentanții sindicatelor sau, după caz, cu reprezentanții aleși ai salariaților;
 - în instituțiile și unitățile finanțate din fonduri bugetare și extrabugetare, le stabilesc ordonatorii de credite, respectiv conducătorii instituțiilor.
 
@@ -129,4 +129,4 @@ Verifică întâi dacă sunt la zi controalele medicale, cum sunt organizate pri
 
 Urmărește prognoza, direct sau prin persoana care se ocupă de protecția muncii în firma ta. Pregătește din timp ce trebuie să primească oamenii. Pe caniculă: apă minerală, dușuri, pauze la umbră și echipament de protecție. Pe ger, cei care lucrează afară primesc ceai fierbinte, echipament de protecție și un loc în care să se încălzească.
 
-Vorbește de pe acum cu reprezentanții sindicatului sau cu reprezentanții aleși ai salariaților despre program, ca să nu începeți discuția în a doua zi de caniculă. Dacă ai un serviciu extern de securitate și sănătate în muncă, cere-i o propunere de măsuri pentru fiecare punct de lucru.
+Vorbește de pe acum cu reprezentanții sindicatului sau cu reprezentanții aleși ai salariaților despre program, ca să nu începeți discuția în a doua zi de caniculă. Dacă ai un [serviciu extern](/blog/lucrator-desemnat-serviciu-intern-sau-extern-ssm/) de securitate și sănătate în muncă, cere-i o propunere de măsuri pentru fiecare punct de lucru.

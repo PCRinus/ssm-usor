@@ -62,7 +62,7 @@ Lista completă de acte și evidențe se aplică firmelor cu **cel puțin număr
 - dispoziția privind organizarea și responsabilitățile;
 - instrucțiunile de apărare împotriva incendiilor și atribuțiile salariaților la locurile de muncă;
 - dispoziția privind lucrul cu foc deschis și fumatul;
-- dispoziția privind organizarea instruirii personalului;
+- dispoziția privind organizarea [instruirii personalului](/blog/instruirea-salariatilor-situatii-de-urgenta/);
 - dispoziția de constituire a serviciului privat pentru situații de urgență sau contractul ori convenția cu un alt serviciu privat;
 - dispoziția de sistare a lucrărilor de construcții ori de oprire a funcționării sau utilizării unei construcții ori amenajări, dacă se anulează avizul sau autorizația de securitate la incendiu;
 - regulile pentru utilizarea, manipularea, transportul și depozitarea substanțelor periculoase specifice produselor firmei;
@@ -103,7 +103,7 @@ Pe lângă actele administratorului, dosarul cuprinde **cel puțin** (art. 18 di
 
 ### Evaluările și controalele
 
-- raportul anual de evaluare a nivelului de apărare împotriva incendiilor;
+- [raportul anual de evaluare a nivelului de apărare împotriva incendiilor](/blog/documente-ssm-psi-2027/);
 - rapoartele controalelor preventive proprii și ale autorității de stat competente;
 - programele sau planurile cu măsuri proprii ori rezultate din constatările autorităților de control.
 
@@ -157,7 +157,7 @@ Firma care nu îndeplinește niciun criteriu desemnează un angajat propriu, car
 
 Ca persoană autorizată, ai aceleași obligații principale ca un cadru tehnic angajat (art. 27 alin. (1) din lege):
 
-- urmărești dacă se respectă măsurile de apărare la investiții și în exploatare, inclusiv cele care au stat la baza autorizației, dacă spațiile sunt dotate cu stingătoare și dacă funcționează stingătoarele, iluminatul de siguranță și instalațiile cu rol în securitatea la incendiu;
+- urmărești dacă se respectă măsurile de apărare la investiții și în exploatare, inclusiv cele care au stat la baza autorizației, dacă spațiile sunt dotate cu [stingătoare](/calculator-stingatoare/) și dacă funcționează stingătoarele, iluminatul de siguranță și instalațiile cu rol în securitatea la incendiu;
 - întocmești graficele de verificare și urmărești dacă sunt respectate;
 - organizezi exerciții de evacuare și intervenție, planificate și inopinate;
 - stabilești conținutul documentelor de instruire și faci instructajele stabilite de administrator;
