@@ -1707,8 +1707,8 @@ employees`, adds the chosen found sheets (`POST …/found-sheets`), uploads the 
   `PUT …/instructions` with the `domain`. A row's cross removes one module the same way.
   "Copiază de la alt post" adds another position's modules of the domain. The SSM card keeps
   the `instructions-*` test ids and the SU card uses `fire-instructions-*`. The positions table has
-  an "Instrucțiuni SSM" and an "Instrucțiuni SU" column, each a badge amber while undecided,
-  linking to its card; the row menu has both cards.
+  an "Instrucțiuni SSM" and an "Instrucțiuni SU" column, each a text link to its card, amber
+  while undecided; the row menu has both cards.
 - `ResponsiveFormDialog` and `FormDialogContent` (`src/components/form-dialog.tsx`) keep
   the title and actions in view while the fields scroll. The risk factor and risk zone editors,
   protective equipment entry, occupational medicine answers and work choices, profile application,
