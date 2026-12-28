@@ -71,7 +71,7 @@ Un proces-verbal poate ajunge deci și la câteva săptămâni după control, a�
 
 Și acum trebuie să pui la dispoziția inspectorilor documentele pe care ți le cer la control (art. 21 din Legea nr. 108/1999). Dacă trece proiectul, după ce te înrolezi, inspectorii ți le vor putea cere **prin SPV-IM**, iar tu le vei putea trimite tot pe acolo (art. 21 alin. (2), în forma propusă).
 
-La un control pe securitate și sănătate în muncă (SSM), de exemplu, ți se pot cere [fișele de instruire](/blog/instruirea-periodica-ssm/), [evaluarea riscurilor](/calculator-risc-incdpm/) sau instrucțiunile proprii, adică regulile de SSM scrise pentru firma ta. Dacă de ele se ocupă un [serviciu extern](/blog/lucrator-desemnat-serviciu-intern-sau-extern-ssm/), adică firma de SSM cu care ai contract, anunț-o imediat ce primești cererea.
+La un control pe securitate și sănătate în muncă (SSM), de exemplu, ți se pot cere [fișele de instruire](/blog/instruirea-periodica-ssm/), evaluarea riscurilor sau instrucțiunile proprii, adică regulile de SSM scrise pentru firma ta. Dacă de ele se ocupă un [serviciu extern](/blog/lucrator-desemnat-serviciu-intern-sau-extern-ssm/), adică firma de SSM cu care ai contract, anunț-o imediat ce primești cererea.
 
 ## Ce nu știm încă
 

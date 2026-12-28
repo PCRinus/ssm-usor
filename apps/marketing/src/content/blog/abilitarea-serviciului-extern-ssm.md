@@ -105,7 +105,7 @@ Inspecția Muncii ține pe pagina ei de internet lista serviciilor abilitate și
 
 ## Ce ai de făcut după ce primești certificatul
 
-În contractul cu fiecare angajator treci și ce activități vei face, cum colaborezi cu [lucrătorii desemnați, cu serviciile interne sau cu alte servicii externe](/blog/lucrator-desemnat-serviciu-intern-sau-extern-ssm/) și cum rezolvați litigiile (art. 33 alin. 1).
+În contractul cu fiecare angajator treci și ce activități vei face, cum colaborezi cu [lucrătorii desemnați](/blog/lucrator-desemnat-serviciu-intern-sau-extern-ssm/), cu serviciile interne sau cu alte servicii externe și cum rezolvați litigiile (art. 33 alin. 1).
 
 De două ori pe an faci [raportul de activitate](/blog/raportul-semestrial-serviciu-extern-ssm/), după modelul din anexa nr. 10. Îl trimiți **în 15 zile de la încheierea semestrului** la ITM-ul pe raza căruia ai sediul social (art. 34). De cum primești certificatul, pune în calendar câte un termen pentru fiecare semestru.
 

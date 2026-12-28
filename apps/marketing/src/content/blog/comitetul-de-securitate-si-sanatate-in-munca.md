@@ -133,7 +133,7 @@ Pune în calendar câte o ședință pe trimestru și notează până când treb
 
 Comitetul de securitate și sănătate în muncă (CSSM) este grupul în care firma și salariații discută condițiile de lucru. Îl conduci tu sau reprezentantul tău legal. Le dai membrilor toate informațiile de care au nevoie ca să își dea avizul, adică părerea lor oficială (art. 68):
 
-- îi informezi despre [evaluarea riscurilor](/calculator-risc-incdpm/) și despre măsurile de prevenire și protecție, de prim ajutor, de prevenire și stingere a incendiilor și de evacuare (art. 71);
+- îi informezi despre evaluarea riscurilor și despre măsurile de prevenire și protecție, de prim ajutor, de prevenire și stingere a incendiilor și de evacuare (art. 71);
 - le dai spre analiză documentația despre caracteristicile echipamentelor de muncă și de protecție, ca să fie alese cele mai potrivite (art. 70);
 - când salariații se plâng de condițiile de muncă sau de felul în care își face treaba serviciul intern ori extern de prevenire și protecție, le comunici membrilor comitetului punctul tău de vedere sau, dacă este cazul, pe cel al medicului de medicina muncii ori al serviciului (art. 72).
 
