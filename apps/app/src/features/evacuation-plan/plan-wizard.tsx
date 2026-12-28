@@ -133,6 +133,7 @@ function WizardSteps({ initialClient, draft, close }: WizardProps) {
       }
       dirty={plan.dirty}
       saving={plan.busy}
+      error={plan.error && <Notice variant="destructive">{plan.error}</Notice>}
       form={{
         onSubmit: (event) => {
           event.preventDefault();
@@ -296,7 +297,6 @@ function PlanFields({
     plans,
     copies,
     copy,
-    error,
     busy,
   } = plan;
   return (
@@ -407,7 +407,6 @@ function PlanFields({
           )}
         </>
       )}
-      {error && <Notice variant="destructive">{error}</Notice>}
     </fieldset>
   );
 }

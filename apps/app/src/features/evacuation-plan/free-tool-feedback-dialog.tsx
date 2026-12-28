@@ -121,8 +121,9 @@ function FeedbackForm({
           planului.
         </>
       }
-      // Once it is on its way, closing loses nothing.
-      dirty={rating !== null && (submitState === 'idle' || submitState === 'error')}
+      dirty={rating !== null && !submitted}
+      // Closed mid-send, a failure would go unseen.
+      saving={submitState === 'submitting'}
       form={{ onSubmit: (event) => void handleSubmit(event) }}
       footer={
         submitted ? (
@@ -131,7 +132,7 @@ function FeedbackForm({
           </Button>
         ) : (
           <>
-            <FormDialogCancel />
+            <FormDialogCancel disabled={submitState === 'submitting'} />
             {rating !== null && (
               <Button
                 type="submit"
