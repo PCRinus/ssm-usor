@@ -8,6 +8,7 @@ import {
   missingDataPlaces,
   missingDataRows,
   type ServiceContractState,
+  waitingDataRows,
 } from '@ssm-usor/contracts';
 
 import {
@@ -49,9 +50,16 @@ async function readClientRow(db: DataClient, clientId: string) {
   return data;
 }
 
-function missingDataCounts(readiness: readonly DocumentReadinessResponse[]) {
+function missingDataCounts(
+  readiness: readonly DocumentReadinessResponse[],
+  generatedWaitingTypes: ReadonlySet<string>
+) {
   const rows = new Map(
-    readiness.flatMap((set) => missingDataRows(set).map((row) => [row.key, row.place] as const))
+    readiness.flatMap((set) =>
+      [...missingDataRows(set), ...waitingDataRows(set, generatedWaitingTypes)].map(
+        (row) => [row.key, row.place] as const
+      )
+    )
   );
   const counts = Object.fromEntries(missingDataPlaces.map((place) => [place, 0])) as Record<
     MissingDataPlace,
@@ -59,6 +67,20 @@ function missingDataCounts(readiness: readonly DocumentReadinessResponse[]) {
   >;
   for (const place of rows.values()) counts[place] += 1;
   return counts;
+}
+
+const waitingDocumentTypeKeys = ['risk_zones_record', 'risk_factor_sheets'] as const;
+
+async function generatedWaitingDocumentTypes(db: DataClient, clientId: string) {
+  const { data, error } = await db
+    .from('client_documents')
+    .select('type_key, document_revisions!inner(status)')
+    .eq('client_id', clientId)
+    .is('work_accident_case_id', null)
+    .in('type_key', [...waitingDocumentTypeKeys])
+    .in('document_revisions.status', ['draft', 'issued']);
+  if (error) throw fromDatabaseError(error, 'waiting document types');
+  return new Set(data.map((row) => row.type_key));
 }
 
 async function lastTrainingHeldOn(db: DataClient, clientId: string) {
@@ -200,6 +222,7 @@ export const getClientOverview: RouteHandler<typeof getClientOverviewRoute, ApiE
   const [
     row,
     [ssmFacts, suFacts],
+    generatedWaiting,
     behind,
     heldOn,
     signatures,
@@ -211,6 +234,7 @@ export const getClientOverview: RouteHandler<typeof getClientOverviewRoute, ApiE
   ] = await Promise.all([
     readClientRow(db, clientId),
     loadFactsOfBothSets(db, clientId, membership),
+    generatedWaitingDocumentTypes(db, clientId),
     countDocumentsBehind(db, membership.organizationId, clientId),
     lastTrainingHeldOn(db, clientId),
     pendingSignatureCount(db, clientId),
@@ -233,6 +257,7 @@ export const getClientOverview: RouteHandler<typeof getClientOverviewRoute, ApiE
     issuedCount: documentation.issuedCount,
     totalCount: documentation.totalCount,
     missingDataCount: missingDataRows(readiness).length,
+    waitingDataCount: waitingDataRows(readiness, generatedWaiting).length,
     behindCount,
   });
   return c.json(
@@ -247,7 +272,7 @@ export const getClientOverview: RouteHandler<typeof getClientOverviewRoute, ApiE
           occupationalSafety: setOf(work.documentation, ssm, behind.occupational_safety),
           fireSafety: setOf(work.fireSafetyDocumentation, su, behind.fire_safety),
         },
-        missingData: missingDataCounts([ssm, su]),
+        missingData: missingDataCounts([ssm, su], generatedWaiting),
         fireChecks: fireChecksOf(suFacts, today),
         // The zones card shows no suggestions once "no zones" is declared or the client is archived.
         riskZoneSuggestionCount:

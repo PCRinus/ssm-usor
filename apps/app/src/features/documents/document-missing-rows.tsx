@@ -5,15 +5,20 @@ import {
 } from '@ssm-usor/contracts';
 import { Skeleton } from '@ssm-usor/ui/components/skeleton';
 
-import { getGetDocumentReadinessQueryKey, useGetDocumentReadiness } from '@/api/generated/api';
+import {
+  getGetDocumentReadinessQueryKey,
+  getListRiskZonesQueryKey,
+  useGetDocumentReadiness,
+  useListRiskZones,
+} from '@/api/generated/api';
 import { useApi } from '@/api/use-api';
 import { useMe } from '@/features/account/use-me';
 import { MissingDataList } from '@/features/missing-data/missing-data-list';
 import { documentMissingGroups } from '@/features/missing-data/missing-rows';
 import { useStartWayBack } from '@/features/missing-data/way-back';
-import { SensitiveGroupsNoneButton } from '@/features/risk-evaluations/sensitive-groups-none-button';
 
 import { setParams } from './document-sets';
+import { MissingRowAction } from './missing-row-action';
 
 export function DocumentMissingRows({
   clientId,
@@ -43,6 +48,20 @@ export function DocumentMissingRows({
   const isOwner = useMe().data?.membership?.role === 'owner';
   const startWayBack = useStartWayBack();
 
+  const riskZones = useListRiskZones(clientId, {
+    request,
+    query: {
+      queryKey: key(getListRiskZonesQueryKey(clientId)),
+      enabled: missing.includes('risk_zones.decided'),
+    },
+  });
+  const canDeclareNoRiskZones = Boolean(
+    riskZones.data &&
+    riskZones.data.state === 'undecided' &&
+    riskZones.data.zones.length === 0 &&
+    riskZones.data.suggestions.length === 0
+  );
+
   if (readiness.isPending) return <Skeleton className="h-16 w-full" />;
   const groups = documentMissingGroups({
     missing,
@@ -55,14 +74,17 @@ export function DocumentMissingRows({
     unansweredRiskSheets: readiness.data?.unansweredRiskSheets,
     currentEmployeeCount: readiness.data?.currentEmployeeCount,
     canEditOrganization: isOwner,
+    canDeclareNoRiskZones,
     set,
   });
   return (
     <MissingDataList
       groups={groups}
       testId={testId}
-      onFollow={() => startWayBack({ userId, clientId, to: 'document', typeKey })}
-      renderAction={() => <SensitiveGroupsNoneButton clientId={clientId} />}
+      onFollow={(row) =>
+        startWayBack({ userId, clientId, to: 'document', typeKey, currentKey: row.key })
+      }
+      renderAction={(action) => <MissingRowAction clientId={clientId} action={action} />}
     />
   );
 }

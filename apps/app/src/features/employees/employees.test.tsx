@@ -1581,7 +1581,7 @@ describe('training sheet fields on employees (ADR 021)', () => {
     await user.click(screen.getByTestId('employee-submit'));
 
     expect(await screen.findByText('Datele lucrătorului au fost salvate.')).toBeTruthy();
-    await user.click(await screen.findByRole('button', { name: 'Înapoi la fișă' }));
+    await user.click(await screen.findByTestId('way-back-return'));
     await screen.findByTestId('employee-training-tab');
     expect(runtime.router.state.location.pathname).toBe(`${detailPage}/instruire/su`);
   });

@@ -159,8 +159,16 @@ function mockApi({
           workersRepresentativeClash: null,
           undecidedJobPositions: [],
           incompleteRiskEvaluations: [],
+          waitingDocuments: [],
+          unansweredRiskSheets: { positions: [], workplaces: [] },
+          incompleteFireSubstances: [],
+          workplacesWithoutExtinguisher: [],
           ...readiness,
         });
+      }
+      if (pathname === `/clients/${clientId}/fire-substances/state`) {
+        readiness = { ready: true, missing: [] };
+        return Response.json({ state: 'none' });
       }
       if (pathname === `/clients/${clientId}/document-details`) {
         return Response.json({ documentDetails });
@@ -666,7 +674,7 @@ describe('client fire-safety documents', () => {
     await waitFor(() => expect(document.activeElement).toBe(role));
     await user.type(role, 'Administrator');
     await user.click(screen.getByTestId('legal-representative-save'));
-    await user.click(await screen.findByRole('button', { name: 'Înapoi la generare' }));
+    await user.click(await screen.findByTestId('way-back-return'));
 
     expect(await screen.findByTestId('generate-documents-dialog')).toBeTruthy();
     await waitFor(() => expect(runtime.router.state.location.pathname).toBe(firePath));
@@ -972,4 +980,19 @@ describe('evacuation plan suggestions', () => {
     expect(await screen.findByRole('link', { name: 'Vezi planurile' })).toBeTruthy();
     expect(screen.queryByText(/Verifică dacă pe un nivel/)).toBeNull();
   });
+});
+
+it('declares no dangerous substances in one click from the SU generate dialog', async () => {
+  mockApi({
+    readiness: { ready: false, missing: ['fire.substances'] },
+  });
+  mount();
+  const user = userEvent.setup();
+
+  await user.click(await screen.findByTestId('documents-generate'));
+  const dialog = await screen.findByTestId('generate-documents-dialog');
+  await user.click(within(dialog).getByTestId('fire-substances-none-inline'));
+
+  await waitFor(() => expect(within(dialog).queryByTestId('generate-missing')).toBeNull());
+  expect(requests('/fire-substances/state', 'PUT')).toHaveLength(1);
 });

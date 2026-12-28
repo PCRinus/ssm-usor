@@ -17,6 +17,8 @@ import { ExternalLink, Plus } from 'lucide-react';
 import { useState } from 'react';
 
 import {
+  getGetClientOverviewQueryKey,
+  getGetDocumentReadinessQueryKey,
   getListFireSubstancesQueryKey,
   useDeleteFireSubstance,
   useListFireSubstances,
@@ -125,7 +127,11 @@ export function SubstancesCard({
   });
 
   const refresh = () =>
-    queryClient.invalidateQueries({ queryKey: getListFireSubstancesQueryKey(clientId) });
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: getListFireSubstancesQueryKey(clientId) }),
+      queryClient.invalidateQueries({ queryKey: getGetDocumentReadinessQueryKey(clientId) }),
+      queryClient.invalidateQueries({ queryKey: getGetClientOverviewQueryKey(clientId) }),
+    ]);
 
   async function choose(next: Exclude<FireSubstancesState, 'undecided'>) {
     setError(null);

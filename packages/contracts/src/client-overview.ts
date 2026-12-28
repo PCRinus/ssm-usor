@@ -95,6 +95,10 @@ type ReadinessRows = {
     missing: readonly RiskEvaluationGap[];
   }[];
   unansweredRiskSheets?: { positions: readonly { id: string }[] };
+  waitingDocuments?: readonly {
+    typeKey: string;
+    missing: readonly MissingDocumentData[];
+  }[];
 };
 
 /**
@@ -144,14 +148,37 @@ export function missingDataRows({
   ];
 }
 
+/**
+ * The rows of documents that wait on data of their own (9.2 and 14) and are not generated yet,
+ * excluding any row already counted as a blocker of the set.
+ */
+export function waitingDataRows(
+  readiness: ReadinessRows,
+  generatedTypeKeys: ReadonlySet<string> = new Set()
+): { key: string; place: MissingDataPlace }[] {
+  const blockingKeys = new Set(missingDataRows(readiness).map((row) => row.key));
+  const rows = new Map<string, MissingDataPlace>();
+  for (const doc of readiness.waitingDocuments ?? []) {
+    if (generatedTypeKeys.has(doc.typeKey)) continue;
+    for (const row of missingDataRows({ ...readiness, missing: doc.missing })) {
+      if (!blockingKeys.has(row.key) && !rows.has(row.key)) {
+        rows.set(row.key, row.place);
+      }
+    }
+  }
+  return [...rows.entries()].map(([key, place]) => ({ key, place }));
+}
+
 const countSchema = z.int().min(0);
 
 const overviewDocumentationSchema = z.object({
   state: z.enum(documentationStates),
   issuedCount: countSchema,
   totalCount: countSchema,
-  // The rows of the set's missing-data list.
+  // The blocking rows of the set's missing-data list.
   missingDataCount: countSchema,
+  // The rows of applicable waiting documents (9.2 and 14) that are not generated yet.
+  waitingDataCount: countSchema,
   // The documents of the set made from an older template or older instructions.
   behindCount: countSchema,
 });

@@ -29,7 +29,6 @@ import { Label } from '@ssm-usor/ui/components/label';
 import { NativeSelect, NativeSelectOption } from '@ssm-usor/ui/components/native-select';
 import { Notice } from '@ssm-usor/ui/components/notice';
 import { Textarea } from '@ssm-usor/ui/components/textarea';
-import { toast } from '@ssm-usor/ui/lib/toast';
 import type { ReactNode } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 
@@ -50,6 +49,7 @@ import { Field } from '@/components/form-field';
 import { HelpLink } from '@/components/help-link';
 import { Segmented } from '@/components/segmented';
 import { useRevealErrors } from '@/components/use-reveal-errors';
+import { useSavedToast } from '@/features/missing-data/saved-toast';
 import { commonFailure } from '@/lib/api-errors';
 import { LocalityCombobox } from '@/lib/localities/locality-combobox';
 
@@ -194,6 +194,7 @@ function WorkplaceForm({
   onClose: () => void;
 }) {
   const { request, queryClient } = useApi();
+  const savedToast = useSavedToast();
   const create = useCreateWorkplace({ request });
   const update = useUpdateWorkplace({ request });
   const form = useForm<WorkplaceFormValues>({
@@ -250,7 +251,7 @@ function WorkplaceForm({
           predicate: ({ queryKey: [path] }) => typeof path === 'string' && postSheet.test(path),
         }),
       ]);
-      toast.success(
+      savedToast(
         workplace ? 'Punctul de lucru a fost salvat.' : 'Punctul de lucru a fost adăugat.'
       );
       onSaved?.(saved.workplace);

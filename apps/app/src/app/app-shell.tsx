@@ -79,6 +79,7 @@ import { MyImportsProvider } from '@/features/imports/my-imports';
 import { useMyImports } from '@/features/imports/use-my-imports';
 import { RegenerationsProvider } from '@/features/legislation/regenerations';
 import { behindCountOf, useBehindSummary } from '@/features/legislation/use-behind-summary';
+import { WayBackBar } from '@/features/missing-data/way-back-bar';
 import { captureSearchOpened } from '@/features/search/analytics';
 import { SearchBox } from '@/features/search/search-box';
 import { useSearchShortcut } from '@/features/search/search-shortcut';
@@ -727,6 +728,7 @@ export function AppShell() {
                     </Suspense>
                   )}
                 </main>
+                {!editorPage && <WayBackBar />}
                 {!editorPage && (
                   <footer className="flex flex-wrap items-center justify-between gap-2 border-t px-5 py-4 text-xs text-muted-foreground sm:px-8 lg:px-10">
                     <span>© {new Date().getFullYear()} SSM Ușor</span>

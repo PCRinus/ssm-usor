@@ -10,9 +10,10 @@ export function SensitiveGroupsNoneButton({ clientId }: { clientId: string }) {
   return (
     <Button
       type="button"
-      variant="outline"
+      variant="secondary"
       size="sm"
       data-testid="sensitive-groups-none"
+      className="max-sm:w-full"
       disabled={pending}
       onClick={async () => {
         const failure = await declare('none');

@@ -1,6 +1,7 @@
 import { countOf, printedDate } from '@ssm-usor/contracts';
 
 import type { ClientOverviewResponseOverview as ClientOverview } from '@/api/generated/api';
+import { riskZonesSection } from '@/features/risk-evaluations/risk-evaluation-schema';
 import { overviewState } from '@/features/work-accidents/work-accident-format';
 
 import { contractStateLabels } from './lead-contract-states';
@@ -11,9 +12,9 @@ export type TodoTarget =
   | { kind: 'import'; importId: string }
   | { kind: 'fireSafetyMeans' }
   | { kind: 'workers'; attention: 'toTrain' | 'trainingDue' }
-  | { kind: 'documents' }
-  | { kind: 'fireSafetyDocuments' }
-  | { kind: 'positions' }
+  | { kind: 'documents'; focus?: 'generate' }
+  | { kind: 'fireSafetyDocuments'; focus?: 'generate' }
+  | { kind: 'positions'; hash?: string }
   | { kind: 'portal' }
   | { kind: 'contract' };
 
@@ -144,13 +145,33 @@ export function todoRows(overview: ClientOverview, expiresOn: (iso: string) => s
   ] as const;
   for (const { key, name, set } of sets) {
     const target =
-      key === 'ssm' ? { kind: 'documents' as const } : { kind: 'fireSafetyDocuments' as const };
-    if (set.missingDataCount > 0) {
+      key === 'ssm'
+        ? { kind: 'documents' as const, focus: 'generate' as const }
+        : { kind: 'fireSafetyDocuments' as const, focus: 'generate' as const };
+    if (set.missingDataCount > 0 && set.waitingDataCount > 0) {
+      rows.push({
+        key: `missing-${key}`,
+        tone: 'todo',
+        strong: countOf(set.missingDataCount, 'dată lipsă', 'date lipsă'),
+        after: ` pentru Documentația ${name} și ${countOf(set.waitingDataCount, 'dată', 'date')} pentru documentele în așteptare`,
+        action: 'Completează datele',
+        target,
+      });
+    } else if (set.missingDataCount > 0) {
       rows.push({
         key: `missing-${key}`,
         tone: 'todo',
         strong: countOf(set.missingDataCount, 'dată lipsă', 'date lipsă'),
         after: ` pentru Documentația ${name}`,
+        action: 'Completează datele',
+        target,
+      });
+    } else if (set.waitingDataCount > 0) {
+      rows.push({
+        key: `missing-${key}`,
+        tone: 'todo',
+        strong: countOf(set.waitingDataCount, 'dată lipsă', 'date lipsă'),
+        after: ` pentru documentele ${name} în așteptare`,
         action: 'Completează datele',
         target,
       });
@@ -182,7 +203,7 @@ export function todoRows(overview: ClientOverview, expiresOn: (iso: string) => s
       ),
       after: ' de verificat',
       action: 'Vezi zonele sugerate',
-      target: { kind: 'positions' },
+      target: { kind: 'positions', hash: riskZonesSection },
     });
   }
 
@@ -218,7 +239,9 @@ const complete: RowState = { tone: 'done', text: 'Complet' };
 
 function documentationState(set: ClientOverview['documentation']['occupationalSafety']): RowState {
   // The counts of these two are in "Ce e de făcut".
-  if (set.missingDataCount > 0) return { tone: 'todo', text: 'date lipsă' };
+  if (set.missingDataCount > 0 || set.waitingDataCount > 0) {
+    return { tone: 'todo', text: 'date lipsă' };
+  }
   if (set.behindCount > 0) return { tone: 'todo', text: 'de actualizat' };
   if (set.state === 'none') return { tone: 'todo', text: 'negenerată' };
   if (set.state === 'in_progress') {

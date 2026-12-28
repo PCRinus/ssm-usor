@@ -79,7 +79,7 @@ Numărul documentelor aplicabile se schimbă odată cu clientul. De la 10 lucră
 
 - un import cu părți de verificat, mereu primul, pentru că are termen;
 - verificări depășite la mijloacele de apărare și lucrători de instruit ori scadenți în 30 de zile;
-- date lipsă pentru documentații, documente de actualizat și zone de risc sugerate;
+- date lipsă pentru documentații, inclusiv pentru documentele **9.2** și **14** care așteaptă date, documente de actualizat și zone de risc sugerate;
 - contractul care se încheie în 60 de zile, pentru admini, și semnături în așteptare în portal.
 
 Un client nou fără date afișează **Primii pași**, în ordinea în care se completează secțiunile.

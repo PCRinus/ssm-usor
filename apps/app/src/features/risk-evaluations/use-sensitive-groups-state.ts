@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
 import {
+  getGetClientOverviewQueryKey,
   getGetDocumentReadinessQueryKey,
   getListRiskEvaluationsQueryKey,
   useUpdateSensitiveGroupsState,
@@ -37,6 +38,7 @@ export function useSensitiveGroupsState(clientId: string) {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: getListRiskEvaluationsQueryKey(clientId) }),
       queryClient.invalidateQueries({ queryKey: getGetDocumentReadinessQueryKey(clientId) }),
+      queryClient.invalidateQueries({ queryKey: getGetClientOverviewQueryKey(clientId) }),
     ]);
     return message;
   }

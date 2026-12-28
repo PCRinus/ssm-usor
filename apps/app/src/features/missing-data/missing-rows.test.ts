@@ -392,8 +392,55 @@ describe('the rows of the generation form', () => {
       canEditOrganization: false,
     });
     expect(organization!.hint).toBe('Le completează un admin al organizației.');
+    expect(organization!.copyText).toBe(
+      'Pentru generarea documentației SSM lipsesc următoarele date ale organizației:\n- Denumirea legală\n- Funcția reprezentantului legal'
+    );
     expect(organization!.rows.map((row) => row.target)).toEqual([null, null]);
+    expect(profile!.copyText).toBeUndefined();
     expect(profile!.rows[0]!.target).not.toBeNull();
+  });
+
+  it('attaches 1-click inline actions for risk_zones.decided (only when allowed) and undecided/empty fire.substances', () => {
+    const [zonesBlocked] = documentMissingGroups({
+      missing: ['risk_zones.decided'],
+      clientId,
+      clash: null,
+      undecidedJobPositions: [],
+      canEditOrganization: true,
+    });
+    expect(zonesBlocked!.rows[0]!.action).toBeUndefined();
+
+    const [zonesAllowed] = documentMissingGroups({
+      missing: ['risk_zones.decided'],
+      clientId,
+      clash: null,
+      undecidedJobPositions: [],
+      canEditOrganization: true,
+      canDeclareNoRiskZones: true,
+    });
+    expect(zonesAllowed!.rows[0]!.action).toBe('declare_no_risk_zones');
+
+    const [emptySubstances] = documentMissingGroups({
+      missing: ['fire.substances'],
+      clientId,
+      clash: null,
+      undecidedJobPositions: [],
+      incompleteFireSubstances: [],
+      canEditOrganization: true,
+      set: 'fire_safety',
+    });
+    expect(emptySubstances!.rows[0]!.action).toBe('declare_no_fire_substances');
+
+    const [incompleteSubstances] = documentMissingGroups({
+      missing: ['fire.substances'],
+      clientId,
+      clash: null,
+      undecidedJobPositions: [],
+      incompleteFireSubstances: [{ id: 's1', name: 'Diluant', missing: ['quantity'] }],
+      canEditOrganization: true,
+      set: 'fire_safety',
+    });
+    expect(incompleteSubstances!.rows[0]!.action).toBeUndefined();
   });
 
   it('name the two people behind a clash with the legal representative', () => {

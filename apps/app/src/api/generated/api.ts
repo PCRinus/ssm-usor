@@ -1247,6 +1247,8 @@ export type ClientOverviewResponseOverviewDocumentationOccupationalSafety = {
   /** @minimum 0 */
   missingDataCount: number;
   /** @minimum 0 */
+  waitingDataCount: number;
+  /** @minimum 0 */
   behindCount: number;
 };
 
@@ -1267,6 +1269,8 @@ export type ClientOverviewResponseOverviewDocumentationFireSafety = {
   totalCount: number;
   /** @minimum 0 */
   missingDataCount: number;
+  /** @minimum 0 */
+  waitingDataCount: number;
   /** @minimum 0 */
   behindCount: number;
 };

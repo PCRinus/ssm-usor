@@ -107,6 +107,7 @@ function routes(overrides: UpstreamRoutes = {}): UpstreamRoutes {
   return {
     '/rest/v1/rpc/current_membership': () => [membershipRow({ role: 'owner' })],
     '/rest/v1/client_list': () => [clientListRow],
+    '/rest/v1/client_documents': () => [],
     '/rest/v1/rpc/documents_behind_counts': () => ({ occupational_safety: 2, fire_safety: 1 }),
     '/rest/v1/trainings': () => [{ held_on: '2026-11-12' }],
     '/rest/v1/work_accident_cases': () => [],
@@ -237,6 +238,7 @@ describe('GET /clients/{clientId}/overview', () => {
             issuedCount: 18,
             totalCount: 22,
             missingDataCount: 4,
+            waitingDataCount: 0,
             behindCount: 2,
           },
           fireSafety: {
@@ -244,6 +246,7 @@ describe('GET /clients/{clientId}/overview', () => {
             issuedCount: 0,
             totalCount: 30,
             missingDataCount: 3,
+            waitingDataCount: 0,
             behindCount: 1,
           },
         },
@@ -285,6 +288,60 @@ describe('GET /clients/{clientId}/overview', () => {
     expect(callsTo('/rest/v1/rpc/documents_behind_counts').map((call) => call.body)).toEqual([
       { p_organization_id: membershipRow().organization_id, p_client_id: clientId },
     ]);
+  });
+
+  it('includes unresolved waiting documents (9.2 and 14) in counts and skips already generated ones', async () => {
+    readiness.bySet = {
+      occupational_safety: {
+        missing: [],
+        waitingDocuments: [
+          { typeKey: 'risk_zones_record', missing: ['risk_zones.decided'] },
+          {
+            typeKey: 'risk_factor_sheets',
+            missing: [
+              'client.phone',
+              'risk_factor_sheets.workplaces',
+              'risk_factor_sheets.positions',
+            ],
+          },
+        ],
+        unansweredRiskSheets: {
+          positions: [{ id: positionId, name: 'Sudor' }],
+          workplaces: [{ id: workshop, name: 'Atelier' }],
+        },
+      },
+      fire_safety: { missing: [] },
+    };
+    mockUpstream(routes());
+    const first = clientOverviewResponseSchema.parse(
+      await (await request(`/clients/${clientId}/overview`)).json()
+    );
+    expect(first.overview.documentation.occupationalSafety.missingDataCount).toBe(0);
+    expect(first.overview.documentation.occupationalSafety.waitingDataCount).toBe(4);
+    expect(first.overview.missingData).toMatchObject({
+      company: 1,
+      workplaces: 1,
+      jobPositions: 1,
+      riskEvaluations: 1,
+    });
+
+    mockUpstream(
+      routes({
+        '/rest/v1/client_documents': () => [
+          { type_key: 'risk_zones_record', document_revisions: [{ status: 'issued' }] },
+        ],
+      })
+    );
+    const second = clientOverviewResponseSchema.parse(
+      await (await request(`/clients/${clientId}/overview`)).json()
+    );
+    expect(second.overview.documentation.occupationalSafety.waitingDataCount).toBe(3);
+    expect(second.overview.missingData).toMatchObject({
+      company: 1,
+      workplaces: 1,
+      jobPositions: 1,
+      riskEvaluations: 0,
+    });
   });
 
   it('gives an import ready for review with its deadline', async () => {

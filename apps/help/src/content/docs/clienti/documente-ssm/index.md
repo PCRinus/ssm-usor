@@ -23,7 +23,9 @@ sources:
   - apps/app/src/features/documents/document-row.tsx
   - apps/app/src/features/documents/annex-row.tsx
   - apps/app/src/features/documents/document-confirm-dialog.tsx
+  - apps/app/src/features/documents/missing-row-action.tsx
   - apps/app/src/features/documents/generate-documents-dialog.tsx
+  - apps/app/src/features/missing-data/way-back-bar.tsx
   - apps/app/src/features/documents/bulk-pack.ts
   - apps/app/src/features/documents/pack-bulk-steps.tsx
   - apps/app/src/features/documents/bulk-confirm-dialog.tsx
@@ -110,14 +112,16 @@ Poți părăsi pagina cât timp rulează operațiunea. Dacă vreun document nu a
 
 ## Generarea
 
-Apasă **Generează documentația** sau **Generează documentele lipsă**. Fereastra cere data documentelor, de obicei data de început a contractului de prestări servicii, și numărul primei decizii. Dacă lipsesc date obligatorii, fereastra le listează pe rânduri care duc direct la câmpurile lor.
+Apasă **Generează documentația** sau **Generează documentele lipsă** și scrie data documentelor, de obicei data de început a contractului de prestări servicii, și numărul primei decizii.
+
+Dacă lipsesc date, fereastra le listează pe secțiuni. Apasă un rând ca să deschizi câmpul, apoi revino din bara de jos sau apasă **Următorul pas**. Pentru grupurile sensibile, zonele cu risc fără sugestii și substanțele periculoase poți declara direct din listă că nu există. Dacă nu ești admin și lipsesc date ale organizației, apasă **Copiază ce lipsește**.
 
 Două documente nu opresc generarea celorlalte:
 
-- **9.2**, evidența zonelor cu risc ridicat și specific, cât timp clientul nu are zone adăugate și nici declarația că nu are (vezi [Ce cer documentele 9.1, 9.2 și 10](/evaluari-de-risc/#ce-cer-documentele-91-92-și-10));
-- **14**, cât timp un post sau un punct de lucru are întrebări fără răspuns ori lipsesc adresa completă a sediului sau telefonul de contact.
+- **9.2**, cât timp clientul nu are zone adăugate și nici declarația că nu are (vezi [Ce cer documentele 9.1, 9.2 și 10](/evaluari-de-risc/#ce-cer-documentele-91-92-și-10));
+- **14**, cât timp un post sau un punct de lucru are întrebări fără răspuns ori lipsesc adresa sediului sau telefonul de contact.
 
-După ce completezi ce lipsește, generează-le cu **Generează documentele lipsă**.
+După ce completezi, generează-le cu **Generează documentele lipsă**.
 
 ## Descărcarea documentației
 

@@ -3,7 +3,7 @@ import { type ComponentProps, useSyncExternalStore } from 'react';
 
 import type { GuideView } from './guide-storage';
 
-interface GuideFootprint {
+export interface GuideFootprint {
   view: GuideView;
   phone: boolean;
 }
@@ -27,17 +27,52 @@ const getFootprint = () => footprint;
 const guideInset = 24;
 const gap = 16;
 const width: Record<GuideView, number> = { expanded: 372, collapsed: 340 };
-const aboveBar = 'calc(9.5rem + env(safe-area-inset-bottom, 0px))';
+export const guidePhoneBarClearance = 'calc(9.5rem + env(safe-area-inset-bottom, 0px))';
 
-export function useToasterOffset(): Pick<
-  ComponentProps<typeof Toaster>,
-  'offset' | 'mobileOffset'
-> {
-  const current = useSyncExternalStore(subscribe, getFootprint, getFootprint);
-  if (!current) return {};
-  if (!current.phone) return { offset: { right: guideInset + width[current.view] + gap } };
-  // The sheet dims the page under it, so a toast may cover it.
-  if (current.view === 'expanded') return {};
-  // Sonner's mobile layout starts at 600 px and the app's phone layout at 768 px.
-  return { offset: { bottom: aboveBar }, mobileOffset: { bottom: aboveBar } };
+export const guideDesktopClearance = (view: GuideView) => guideInset + width[view] + gap;
+
+export function useGuideFootprint() {
+  return useSyncExternalStore(subscribe, getFootprint, getFootprint);
+}
+
+export function combineToasterOffset(
+  guide: GuideFootprint | null,
+  wayBackBarClearance: number | null
+): Pick<ComponentProps<typeof Toaster>, 'offset' | 'mobileOffset'> {
+  if (wayBackBarClearance === null) {
+    if (!guide) return {};
+    if (!guide.phone) return { offset: { right: guideDesktopClearance(guide.view) } };
+    // The sheet dims the page under it, so a toast may cover it.
+    if (guide.view === 'expanded') return {};
+    // Sonner's mobile layout starts at 600 px and the app's phone layout at 768 px.
+    return {
+      offset: { bottom: guidePhoneBarClearance },
+      mobileOffset: { bottom: guidePhoneBarClearance },
+    };
+  }
+  const barBottom = `${wayBackBarClearance}px`;
+  if (!guide || (guide.phone && guide.view === 'expanded')) {
+    return {
+      offset: { bottom: barBottom },
+      mobileOffset: { bottom: barBottom },
+    };
+  }
+  if (!guide.phone) {
+    return {
+      offset: { right: guideDesktopClearance(guide.view), bottom: barBottom },
+      mobileOffset: { bottom: barBottom },
+    };
+  }
+  const stackedBottom = `max(${barBottom}, ${guidePhoneBarClearance})`;
+  return {
+    offset: { bottom: stackedBottom },
+    mobileOffset: { bottom: stackedBottom },
+  };
+}
+
+export function useToasterOffset(
+  wayBackBarClearance: number | null = null
+): Pick<ComponentProps<typeof Toaster>, 'offset' | 'mobileOffset'> {
+  const current = useGuideFootprint();
+  return combineToasterOffset(current, wayBackBarClearance);
 }

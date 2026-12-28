@@ -4,7 +4,6 @@ import {
   type DocumentSet,
   documentSetTypeKeys,
   isDatedDocumentType,
-  numberedTitle,
 } from '@ssm-usor/contracts';
 import { Button } from '@ssm-usor/ui/components/button';
 import {
@@ -26,8 +25,10 @@ import {
   type ClientDocumentListResponse,
   getGetDocumentReadinessQueryKey,
   getListClientDocumentsQueryKey,
+  getListRiskZonesQueryKey,
   useGenerateClientDocuments,
   useGetDocumentReadiness,
+  useListRiskZones,
 } from '@/api/generated/api';
 import { apiErrorBody, ApiHttpError } from '@/api/http';
 import { useApi } from '@/api/use-api';
@@ -40,13 +41,8 @@ import { LoadFailed } from '@/components/load-failed';
 import { useRevealErrors } from '@/components/use-reveal-errors';
 import { useMe } from '@/features/account/use-me';
 import { MissingDataList } from '@/features/missing-data/missing-data-list';
-import {
-  countRows,
-  documentMissingGroups,
-  missingCountLabel,
-} from '@/features/missing-data/missing-rows';
+import { countRows, missingCountLabel } from '@/features/missing-data/missing-rows';
 import { useStartWayBack } from '@/features/missing-data/way-back';
-import { SensitiveGroupsNoneButton } from '@/features/risk-evaluations/sensitive-groups-none-button';
 import { commonFailure } from '@/lib/api-errors';
 import { todayIso } from '@/lib/dates';
 
@@ -54,7 +50,6 @@ import {
   appliesAt,
   fireSafetyHeadcountRule,
   fromFiftyWorkersGap,
-  notGeneratedTitles,
   periodHint,
   workersRepresentativesRule,
 } from './document-labels';
@@ -65,6 +60,8 @@ import {
   type GenerateDocumentsFormValues,
   toGenerateDocumentsRequest,
 } from './generate-documents-schema';
+import { MissingRowAction } from './missing-row-action';
+import { buildReadinessSections, hasRiskZonesDecidedGap } from './readiness-sections';
 
 export function GenerateDocumentsDialog({
   set,
@@ -152,36 +149,28 @@ function GenerateDocumentsForm({
   const { errors } = form.formState;
   const busy = generate.isPending;
   useHoldOpen(busy);
-  const missing = readiness.data
-    ? documentMissingGroups({
-        missing: readiness.data.missing,
-        clientId,
-        clash: readiness.data.workersRepresentativeClash,
-        currentEmployeeCount: readiness.data.currentEmployeeCount,
-        undecidedJobPositions: readiness.data.undecidedJobPositions,
-        incompleteRiskEvaluations: readiness.data.incompleteRiskEvaluations,
-        incompleteFireSubstances: readiness.data.incompleteFireSubstances,
-        workplacesWithoutExtinguisher: readiness.data.workplacesWithoutExtinguisher,
-        canEditOrganization: isOwner,
-        set,
-      })
-    : [];
-  // A document that exists is not generated with the set, whatever it waits for.
-  const waiting = (readiness.data?.waitingDocuments ?? [])
-    .filter((each) => !generatedTypeKeys.includes(each.typeKey))
-    .map((each) => ({
-      typeKey: each.typeKey,
-      title: numberedTitle(each.typeKey, notGeneratedTitles[each.typeKey]),
-      groups: documentMissingGroups({
-        missing: each.missing,
-        clientId,
-        clash: null,
-        undecidedJobPositions: [],
-        unansweredRiskSheets: readiness.data?.unansweredRiskSheets,
-        canEditOrganization: isOwner,
-        set,
-      }),
-    }));
+  const needsRiskZonesCheck = hasRiskZonesDecidedGap(readiness.data, generatedTypeKeys);
+  const riskZones = useListRiskZones(clientId, {
+    request,
+    query: {
+      queryKey: key(getListRiskZonesQueryKey(clientId)),
+      enabled: needsRiskZonesCheck,
+    },
+  });
+  const canDeclareNoRiskZones = Boolean(
+    riskZones.data &&
+    riskZones.data.state === 'undecided' &&
+    riskZones.data.zones.length === 0 &&
+    riskZones.data.suggestions.length === 0
+  );
+  const { blocking: missing, waiting } = buildReadinessSections({
+    readiness: readiness.data,
+    clientId,
+    set,
+    canEditOrganization: isOwner,
+    canDeclareNoRiskZones,
+    generatedTypeKeys,
+  });
   // The cached answer predates what was filled in since, so it waits for the one asked above.
   const checking = readiness.isPending || (readiness.isFetching && !readiness.isFetchedAfterMount);
   const fiftyWorkersGap =
@@ -322,15 +311,16 @@ function GenerateDocumentsForm({
               <MissingDataList
                 groups={missing}
                 testId="generate-missing"
-                onFollow={() => {
+                onFollow={(row) => {
                   startWayBack({
                     userId,
                     clientId,
                     to: occupationalSafety ? 'documents' : 'fire-safety-documents',
+                    currentKey: row.key,
                   });
                   onClose();
                 }}
-                renderAction={() => <SensitiveGroupsNoneButton clientId={clientId} />}
+                renderAction={(action) => <MissingRowAction clientId={clientId} action={action} />}
               />
             </div>
           ) : (
@@ -448,14 +438,18 @@ function GenerateDocumentsForm({
                 <MissingDataList
                   groups={each.groups}
                   testId="generate-waiting"
-                  onFollow={() => {
+                  onFollow={(row) => {
                     startWayBack({
                       userId,
                       clientId,
                       to: occupationalSafety ? 'documents' : 'fire-safety-documents',
+                      currentKey: row.key,
                     });
                     onClose();
                   }}
+                  renderAction={(action) => (
+                    <MissingRowAction clientId={clientId} action={action} />
+                  )}
                 />
               </div>
             ))}

@@ -6,7 +6,6 @@ import {
 } from '@ssm-usor/contracts';
 import { Button } from '@ssm-usor/ui/components/button';
 import { useIsMobile } from '@ssm-usor/ui/hooks/use-mobile';
-import { toast } from '@ssm-usor/ui/lib/toast';
 import { keepPreviousData } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { Archive, BriefcaseBusiness, Gauge, Library, Plus, SearchX } from 'lucide-react';
@@ -35,6 +34,7 @@ import { useListSearch } from '@/components/list-filters/use-list-search';
 import { LoadFailed } from '@/components/load-failed';
 import { Masked } from '@/components/replay';
 import { SearchInput } from '@/components/search-input';
+import { useSavedToast } from '@/features/missing-data/saved-toast';
 import { isEmptyOrLoading } from '@/lib/list-state';
 
 import { type ProfileArchiveChange, ProfileArchiveDialog } from './profile-archive-dialog';
@@ -94,6 +94,7 @@ export function RiskLibrary({ search }: { search: RiskLibrarySearch }) {
   const { page = 1, sort = defaultSort.sort, order = defaultSort.order, status, q } = search;
   const archived = status === 'archived';
   const { request, key } = useApi();
+  const savedToast = useSavedToast();
   const navigate = useNavigate({ from: `${libraryPath}/` });
   const cache = useProfileCache();
   const phone = useIsMobile();
@@ -173,7 +174,7 @@ export function RiskLibrary({ search }: { search: RiskLibrarySearch }) {
       submit: async (name) => {
         const { profile } = await create.mutateAsync({ data: { name } });
         await cache.saved(profile);
-        toast.success('Evaluarea a fost creată.');
+        savedToast('Evaluarea a fost creată.');
         await open(profile.id);
       },
     });
