@@ -4,7 +4,7 @@ description: Cine poate face evaluarea riscurilor SSM în firma ta, cu ce pregă
 lede: Afli dacă poți face chiar tu evaluarea, pe cine pui s-o facă dacă nu poți și cum îți dai seama că cea din dosar trebuie revizuită.
 topics:
   - ssm
-published: 2026-12-28
+published: 2026-12-29
 sources:
   - act: lege-319-2006
     portalId: 73772
