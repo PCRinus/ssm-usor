@@ -74,7 +74,7 @@ Când este debifată:
 - documentele SU nu cer date SU ori stingătoare pentru sediu și îl lasă deoparte din liste (5.1, 5.2, 1.8, 5.4, registre, 7.2 și 3.1). Lista **5.1** notează că la adresa lui nu se desfășoară activitate;
 - adresa sediului rămâne adresa firmei, de exemplu pe fișa obiectivului (7.1);
 - sediul dispare din **Mijloace de apărare**, dar datele lui revin dacă bifezi din nou;
-- sediul nu poate fi ales pentru lucrători sau persoane responsabile. Persoanele legate dinainte apar pentru toate locurile de muncă.
+- sediul nu poate fi ales pentru lucrători sau persoane responsabile. Persoanele legate dinainte apar pentru toate punctele de lucru.
 
 Nu o poți debifa fără alt punct de lucru activ sau cât timp lucrează acolo lucrători actuali. Un punct de lucru în care nu se mai lucrează nu are această opțiune: [arhivează-l](#arhivarea-unui-punct-de-lucru).
 

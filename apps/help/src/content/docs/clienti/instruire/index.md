@@ -69,9 +69,9 @@ Secțiunea ține datele cerute de deciziile SU privind fumatul, deșeurile și c
 
 ## Persoane responsabile
 
-Aceeași persoană poate avea mai multe responsabilități. Alege un lucrător sau administratorul din **Lucrător**, ori scrie numele și funcția pentru cineva care nu este lucrător. Un lucrător apare o singură dată în listă: modifică-l ca să îi adaugi responsabilități.
+Aceeași persoană poate avea mai multe responsabilități. Alege un lucrător sau administratorul din **Lucrător**, ori scrie numele și funcția pentru cineva care nu este lucrător. Un lucrător apare o singură dată în listă. Dacă alegi la adăugare pe cineva deja trecut, rolurile bifate se adaugă la cele pe care le are.
 
-La **Loc de muncă**, alege punctul de lucru de care răspunde persoana sau lasă **Toate locurile de muncă**. Documentele SU o trec pe fișa acelui loc. Sediul social fără activitate nu poate fi ales.
+La **Punct de lucru**, alege punctul de care răspunde persoana sau lasă **Toate punctele de lucru**. Documentele SU o trec pe fișa acelui loc. Sediul social fără activitate nu poate fi ales.
 
 **Funcția** se copiază din fișa lucrătorului când îl alegi și nu se mai actualizează singură, pentru că o decizie este un act al clientului. Dacă funcția din contract s-a schimbat, în rând apare **În contract: …**. Apasă **Folosește această funcție** ca să o actualizezi.
 
