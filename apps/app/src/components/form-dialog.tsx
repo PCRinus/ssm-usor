@@ -127,7 +127,7 @@ export function ResponsiveFormDialog({
         </ResponsiveContext>
       </Drawer>
       <ConfirmDialog
-        open={confirming}
+        open={open && confirming}
         testId="discard-changes"
         title="Închizi fără să salvezi?"
         confirmLabel="Închide fără salvare"

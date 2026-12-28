@@ -619,6 +619,49 @@ describe("an employee's training tabs", () => {
     expect(requests('POST', trainingsPath)).toHaveLength(0);
   });
 
+  it.each(['choosing a signer', 'using the signer name'])(
+    'asks before discarding a training after only %s',
+    async (action) => {
+      const accountId = 'c2d3e4f5-6a7b-48c9-8d0e-1f2a3b4c5d6e';
+      const { training } = detailOf([popescu, taranu]);
+      const useName = action === 'using the signer name';
+      mockApi({
+        [`GET ${employeePath}/training-records`]: () => Response.json({ items: [periodicRecord] }),
+        [`GET ${trainingsPath}/${trainingId}`]: () =>
+          Response.json({
+            training: {
+              ...training,
+              signers: { ...training.signers, trainer: useName ? accountId : null },
+            },
+          }),
+        [`GET /clients/${clientId}/signer-candidates`]: () =>
+          Response.json({
+            items: [
+              {
+                accountId,
+                name: 'Ana Ene',
+                jobTitle: 'Inspector SSM',
+                kind: 'member',
+                employeeId: null,
+              },
+            ],
+          }),
+      });
+      mountApp(authFixture(makeSession()).client, `${employeePage}/instruire/ssm`);
+      const user = userEvent.setup();
+      await user.click(await screen.findByTestId('training-record-row-menu'));
+      await user.click(await screen.findByTestId('training-record-edit'));
+      const dialog = within(await screen.findByTestId('training-dialog'));
+      if (useName) {
+        await user.click(await dialog.findByTestId('training-trainer-signer-use-name'));
+      } else {
+        await user.selectOptions(await dialog.findByTestId('training-trainer-signer'), accountId);
+      }
+      await user.click(dialog.getByRole('button', { name: 'Renunță' }));
+      expect(await screen.findByTestId('discard-changes-dialog')).toBeTruthy();
+    }
+  );
+
   it('edits a training shared with others for everyone, saying so', async () => {
     mockApi({
       [`GET ${employeePath}/training-records`]: () => Response.json({ items: [periodicRecord] }),

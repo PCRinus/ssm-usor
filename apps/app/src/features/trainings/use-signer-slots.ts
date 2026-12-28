@@ -79,7 +79,7 @@ export function useSignerSlots(
     pick: (field, accountId) => {
       setPickedSigners((current) => new Set([...current, field]));
       form.clearErrors(field);
-      form.setValue(field, accountId);
+      form.setValue(field, accountId, { shouldDirty: true });
     },
     nameTyped: (nameField) => {
       const field = signerOfName[nameField];

@@ -115,7 +115,7 @@ function DialogFooter({ className, ...props }: React.ComponentProps<'div'>) {
     <div
       data-slot="dialog-footer"
       className={cn(
-        'flex flex-wrap-reverse gap-2 sm:flex-nowrap sm:justify-end max-sm:[&>[data-slot=button]]:h-11 max-sm:[&>[data-slot=button]]:flex-1 max-sm:[&>[data-slot=button][data-variant=ghost]]:border max-sm:[&>[data-slot=button][data-variant=ghost]]:border-input',
+        'flex flex-wrap-reverse gap-2 sm:flex-nowrap sm:justify-end max-sm:[&>[data-slot=button]]:h-11 max-sm:[&>[data-slot=button]]:flex-1 max-sm:[&>[data-slot=button][data-variant=ghost]]:border max-sm:[&>[data-slot=button][data-variant=ghost]]:border-input max-sm:[&>[data-slot=button][data-variant=ghost]]:bg-card',
         className
       )}
       {...props}

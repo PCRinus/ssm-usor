@@ -84,7 +84,7 @@ function DrawerFooter({ className, ...props }: React.ComponentProps<'div'>) {
     <div
       data-slot="drawer-footer"
       className={cn(
-        'flex shrink-0 flex-wrap-reverse gap-2 [&>[data-slot=button]]:h-11 [&>[data-slot=button]]:flex-1 max-sm:[&>[data-slot=button][data-variant=ghost]]:border max-sm:[&>[data-slot=button][data-variant=ghost]]:border-input border-t bg-background px-4 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom,0px))]',
+        'flex shrink-0 flex-wrap-reverse gap-2 [&>[data-slot=button]]:h-11 [&>[data-slot=button]]:flex-1 [&>[data-slot=button][data-variant=ghost]]:border [&>[data-slot=button][data-variant=ghost]]:border-input [&>[data-slot=button][data-variant=ghost]]:bg-card border-t bg-background px-4 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom,0px))]',
         className
       )}
       {...props}
