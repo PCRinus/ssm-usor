@@ -45,7 +45,7 @@ Din comitet fac parte (art. 58 alin. 1):
 - reprezentanții lucrătorilor cu răspunderi specifice în domeniul SSM;
 - medicul de medicina muncii.
 
-Președinte este angajatorul sau reprezentantul său legal (art. 62). Secretar este lucrătorul desemnat sau reprezentantul serviciului intern de prevenire și protecție (art. 58 alin. 3). Reprezentantul serviciului extern nu apare printre ei, așa că stabilește cu clientul cine este secretarul înainte să redactezi decizia.
+Președinte este angajatorul sau reprezentantul său legal (art. 62). Secretar este [lucrătorul desemnat sau reprezentantul serviciului intern](/blog/lucrator-desemnat-serviciu-intern-sau-extern-ssm/) de prevenire și protecție (art. 58 alin. 3). Reprezentantul serviciului extern nu apare printre ei, așa că stabilește cu clientul cine este secretarul înainte să redactezi decizia.
 
 Numărul minim de reprezentanți ai lucrătorilor depinde de mărimea unității (art. 60 alin. 3):
 
@@ -99,12 +99,12 @@ După ședință, secretarul afișează copii ale procesului-verbal la loc vizib
 
 Pornește de la atribuțiile comitetului (art. 67). Printre altele, comitetul:
 
-- analizează politica de SSM și planul de prevenire și protecție și face propuneri pentru ele;
+- analizează politica de SSM și [planul de prevenire și protecție](/blog/planul-de-prevenire-si-protectie/) și face propuneri pentru ele;
 - urmărește cum se pune în aplicare planul, ce mijloace se alocă și cât ajută acestea la îmbunătățirea condițiilor de muncă;
 - analizează introducerea de tehnologii noi și alegerea, cumpărarea, întreținerea și folosirea echipamentelor de muncă și de protecție;
 - propune măsuri de amenajare a locurilor de muncă, ținând seama de grupurile sensibile la riscuri specifice;
 - analizează cererile lucrătorilor despre condițiile de muncă și propunerile lor de prevenire, pe care propune să le treacă în plan;
-- analizează cauzele accidentelor de muncă, ale îmbolnăvirilor profesionale și ale evenimentelor și poate propune măsuri tehnice în plus față de cele dispuse după cercetare;
+- analizează cauzele [accidentelor de muncă](/blog/declararea-accidentului-de-munca/), ale îmbolnăvirilor profesionale și ale evenimentelor și poate propune măsuri tehnice în plus față de cele dispuse după cercetare;
 - face verificări proprii despre cum se aplică instrucțiunile proprii și cele de lucru și scrie un raport cu ce a constatat;
 - urmărește cum se respectă reglementările de SSM și măsurile dispuse de inspectorul de muncă și de inspectorii sanitari;
 - analizează activitatea serviciului extern și dacă acesta trebuie păstrat sau înlocuit.

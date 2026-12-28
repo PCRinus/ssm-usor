@@ -86,7 +86,7 @@ Când preiei un client, uită-te în grafic la tehnicienii care lucrează direct
 
 ### Durata, tematica și graficul
 
-Instructajul periodic durează **cel puțin două ore** și se face cu toate categoriile de salariați (art. 21). Conducerea clientului aprobă tematica anuală și graficul de instruire (art. 22). În grafic apar intervalele și zilele de instructaj, pe locuri de muncă și categorii de salariați (art. 25).
+Instructajul periodic durează **cel puțin două ore** și se face cu toate categoriile de salariați (art. 21). Conducerea clientului aprobă [tematica anuală și graficul de instruire](/blog/documente-ssm-psi-2027/) (art. 22). În grafic apar intervalele și zilele de instructaj, pe locuri de muncă și categorii de salariați (art. 25).
 
 Tematica se adaptează la fiecare categorie de salariați și cuprinde, de regulă, legislația, obligațiile lor, riscurile și măsurile de prevenire, instalațiile de protecție și ce fac la o intervenție (art. 23). În timpul anului, cine ține instructajele o completează, dacă e cazul, cu concluziile trase din controale, din modificările legislației și din incendiile, exploziile și alte situații de urgență de pe raza unității sau din activități similare (art. 24).
 
@@ -103,7 +103,7 @@ Cel care instruiește trebuie să îndeplinească **toate condițiile**: să fie
 Pot fi desemnați (art. 54 alin. (1)):
 
 - cei cu atribuții de conducere în unitate, departament, compartiment sau sector ori șefii locurilor de muncă unde este prevăzut instructajul;
-- cadrele tehnice din domeniul apărării împotriva incendiilor sau personalul de specialitate în protecția civilă (inspectorii de protecție civilă);
+- [cadrele tehnice](/blog/documente-psi-obligatorii/) din domeniul apărării împotriva incendiilor sau personalul de specialitate în protecția civilă (inspectorii de protecție civilă);
 - șefii serviciilor voluntare sau private de urgență.
 
 Tot ei verifică dacă oamenii și-au însușit cunoștințele (art. 54 alin. (2)).

@@ -52,7 +52,7 @@ Dacă nu știi sigur că ai trimis raportul pentru un semestru trecut, caută î
 
 ## Când îți pierzi certificatul de abilitare
 
-În afara cazurilor speciale din norme, un serviciu extern poate lucra numai cu un certificat de abilitare, eliberat de Comisia de abilitare și avizare (art. 36 alin. 1). Fiecare inspectorat teritorial de muncă are o astfel de comisie (art. 36 alin. 2).
+În afara cazurilor speciale din norme, un serviciu extern poate lucra numai cu un [certificat de abilitare](/blog/abilitarea-serviciului-extern-ssm/), eliberat de Comisia de abilitare și avizare (art. 36 alin. 1). Fiecare inspectorat teritorial de muncă are o astfel de comisie (art. 36 alin. 2).
 
 Comisia care ți-a eliberat certificatul îl retrage dacă **nu ai depus în termen două rapoarte semestriale consecutive** (art. 41 alin. 1).
 

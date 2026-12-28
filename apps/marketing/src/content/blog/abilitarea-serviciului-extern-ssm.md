@@ -105,9 +105,9 @@ Inspecția Muncii ține pe pagina ei de internet lista serviciilor abilitate și
 
 ## Ce ai de făcut după ce primești certificatul
 
-În contractul cu fiecare angajator treci și ce activități vei face, cum colaborezi cu lucrătorii desemnați, cu serviciile interne sau cu alte servicii externe și cum rezolvați litigiile (art. 33 alin. 1).
+În contractul cu fiecare angajator treci și ce activități vei face, cum colaborezi cu [lucrătorii desemnați](/blog/lucrator-desemnat-serviciu-intern-sau-extern-ssm/), cu serviciile interne sau cu alte servicii externe și cum rezolvați litigiile (art. 33 alin. 1).
 
-De două ori pe an faci raportul de activitate, după modelul din anexa nr. 10. Îl trimiți **în 15 zile de la încheierea semestrului** la ITM-ul pe raza căruia ai sediul social (art. 34). De cum primești certificatul, pune în calendar câte un termen pentru fiecare semestru.
+De două ori pe an faci [raportul de activitate](/blog/raportul-semestrial-serviciu-extern-ssm/), după modelul din anexa nr. 10. Îl trimiți **în 15 zile de la încheierea semestrului** la ITM-ul pe raza căruia ai sediul social (art. 34). De cum primești certificatul, pune în calendar câte un termen pentru fiecare semestru.
 
 Trebuie să reînnoiești certificatul când se schimbă forma juridică, denumirea, sediul social sau conducătorul serviciului (art. 42 alin. 1–2). Ai **maximum 10 zile lucrătoare de la modificare** să depui la secretariatul comisiei cererea din anexa nr. 8A, cu lista modificărilor și documentele care le dovedesc (art. 43). Poți anunța schimbarea și prin punctul de contact unic electronic (art. 42 alin. 5). Comisia analizează modificările și emite un certificat nou (art. 42 alin. 6).
 

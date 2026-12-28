@@ -36,7 +36,7 @@ Normele metodologice aprobate prin H.G. nr. 1425/2006 îți dau patru variante (
 - înființezi unul sau mai multe servicii interne, fiecare ca structură separată în firma ta (art. 24);
 - apelezi la servicii externe, care lucrează pentru tine pe bază de contract (art. 28).
 
-Indiferent ce alegi, ai de acoperit aceleași activități: evaluarea riscurilor, planul de prevenire și protecție, instrucțiunile proprii, instruirea oamenilor, controalele interne la locurile de muncă și altele (art. 15 alin. 1).
+Indiferent ce alegi, ai de acoperit aceleași activități: [evaluarea riscurilor](/calculator-risc-incdpm/), [planul de prevenire și protecție](/blog/planul-de-prevenire-si-protectie/), instrucțiunile proprii, [instruirea oamenilor](/blog/instruirea-periodica-ssm/), controalele interne la locurile de muncă și altele (art. 15 alin. 1).
 
 ## Ce variante ai după numărul de lucrători
 
