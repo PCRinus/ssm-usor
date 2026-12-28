@@ -1,4 +1,4 @@
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -186,6 +186,7 @@ function mockApi({
 }
 
 afterEach(() => {
+  cleanup();
   endWayBack();
   setGuideFootprint(null);
   vi.restoreAllMocks();
@@ -404,115 +405,175 @@ describe('persistent contextual return bar', () => {
   });
 
   it('clears the setup guide on wide and narrow desktop/phone and tracks live bar top clearance', async () => {
-    mockApi();
-    startWayBack({ userId: 'user-one', clientId, to: 'documents' });
-    mountApp(authFixture(makeSession()).client, `/clienti/${clientId}/detalii`);
-
-    const bar = await screen.findByTestId('way-back-bar');
-    const card = within(bar).getByTestId('way-back-bar-card');
-    expect(bar.getAttribute('data-guide-offset')).toBeNull();
-
-    // Wide desktop (>= 1024px): reserves right space for setup guide.
-    act(() => setGuideFootprint({ view: 'collapsed', phone: false }));
-    expect(bar.getAttribute('data-guide-offset')).toBe('desktop');
-    expect(bar.style.paddingRight).toBe(`${guideDesktopClearance('collapsed')}px`);
-
-    act(() => setGuideFootprint({ view: 'expanded', phone: false }));
-    expect(bar.style.paddingRight).toBe(`${guideDesktopClearance('expanded')}px`);
-
-    // Phone collapsed guide: lifts the bar above the docked phone guide.
-    act(() => setGuideFootprint({ view: 'collapsed', phone: true }));
-    expect(bar.getAttribute('data-guide-offset')).toBe('phone');
-    expect(bar.style.bottom).toBe(guidePhoneBarClearance);
-
-    // Live measurement: tracks sticky lift at page end and wrapped bar height on scroll/resize.
     const originalInnerHeight = window.innerHeight;
-    Object.defineProperty(window, 'innerHeight', { value: 900, configurable: true });
-    let rect = { top: 812, height: 56 };
-    vi.spyOn(card, 'getBoundingClientRect').mockImplementation(
-      () =>
-        ({
-          top: rect.top,
-          bottom: rect.top + rect.height,
-          height: rect.height,
-          left: 0,
-          right: 1100,
-          width: 1100,
-          x: 0,
-          y: rect.top,
-          toJSON: () => ({}),
-        }) as DOMRect
-    );
-
-    act(() => {
-      window.dispatchEvent(new Event('scroll'));
-    });
-    await waitFor(() => expect(getWayBackBarClearance()).toBe(100));
-
-    // Page end: sticky bar rises above the footer.
-    rect = { top: 775, height: 56 };
-    act(() => {
-      window.dispatchEvent(new Event('scroll'));
-    });
-    await waitFor(() => expect(getWayBackBarClearance()).toBe(137));
-
-    // Wrapped taller bar at 1024px page end.
-    rect = { top: 730, height: 101 };
-    act(() => {
-      window.dispatchEvent(new Event('resize'));
-    });
-    await waitFor(() => expect(getWayBackBarClearance()).toBe(182));
-
-    expect(combineToasterOffset(null, 137)).toEqual({
-      offset: { bottom: '137px' },
-      mobileOffset: { bottom: '137px' },
-    });
-    expect(combineToasterOffset({ view: 'expanded', phone: false }, 182)).toEqual({
-      offset: { right: guideDesktopClearance('expanded'), bottom: '182px' },
-      mobileOffset: { bottom: '182px' },
-    });
-    expect(combineToasterOffset({ view: 'collapsed', phone: true }, 294)).toEqual({
-      offset: { bottom: `max(294px, ${guidePhoneBarClearance})` },
-      mobileOffset: { bottom: `max(294px, ${guidePhoneBarClearance})` },
-    });
-
-    Object.defineProperty(window, 'innerHeight', {
-      value: originalInnerHeight,
-      configurable: true,
-    });
-  });
-
-  it('avoids cramped right reserve for the desktop setup guide below 1024px', async () => {
-    const originalMatchMedia = window.matchMedia;
-    Object.defineProperty(window, 'matchMedia', {
-      configurable: true,
-      value: (query: string) => ({
-        matches: query === '(max-width: 1023px)',
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn((query: string) => ({
+        matches: query === '(width >= 64rem)',
         media: query,
-        addEventListener: () => {},
-        removeEventListener: () => {},
-      }),
-    });
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      }))
+    );
+    Object.defineProperty(window, 'innerHeight', { value: 900, configurable: true });
     try {
       mockApi();
       startWayBack({ userId: 'user-one', clientId, to: 'documents' });
       mountApp(authFixture(makeSession()).client, `/clienti/${clientId}/detalii`);
 
       const bar = await screen.findByTestId('way-back-bar');
+      const card = within(bar).getByTestId('way-back-bar-card');
+      expect(bar.getAttribute('data-guide-offset')).toBeNull();
+
+      // Wide desktop (>= 1024px): reserves right space for setup guide.
       act(() => setGuideFootprint({ view: 'collapsed', phone: false }));
-      expect(bar.getAttribute('data-guide-offset')).toBe('phone');
-      expect(bar.style.paddingRight).toBe('');
-      expect(bar.style.bottom).toBe(guidePhoneBarClearance);
+      expect(bar.getAttribute('data-guide-offset')).toBe('desktop');
+      expect(bar.style.paddingRight).toBe(`${guideDesktopClearance('collapsed')}px`);
 
       act(() => setGuideFootprint({ view: 'expanded', phone: false }));
-      expect(bar.getAttribute('data-guide-offset')).toBeNull();
-      expect(bar.style.paddingRight).toBe('');
+      expect(bar.style.paddingRight).toBe(`${guideDesktopClearance('expanded')}px`);
+
+      // Phone collapsed guide: lifts the bar above the docked phone guide.
+      act(() => setGuideFootprint({ view: 'collapsed', phone: true }));
+      expect(bar.getAttribute('data-guide-offset')).toBe('phone');
+      expect(bar.style.bottom).toBe(guidePhoneBarClearance);
+
+      // Live measurement: tracks sticky lift at page end and wrapped bar height on scroll/resize.
+      let rect = { top: 812, height: 56 };
+      vi.spyOn(card, 'getBoundingClientRect').mockImplementation(
+        () =>
+          ({
+            top: rect.top,
+            bottom: rect.top + rect.height,
+            height: rect.height,
+            left: 0,
+            right: 1100,
+            width: 1100,
+            x: 0,
+            y: rect.top,
+            toJSON: () => ({}),
+          }) as DOMRect
+      );
+
+      act(() => {
+        window.dispatchEvent(new Event('scroll'));
+      });
+      await waitFor(() => expect(getWayBackBarClearance()).toBe(100));
+
+      // Page end: sticky bar rises above the footer.
+      rect = { top: 775, height: 56 };
+      act(() => {
+        window.dispatchEvent(new Event('scroll'));
+      });
+      await waitFor(() => expect(getWayBackBarClearance()).toBe(137));
+
+      // Wrapped taller bar at 1024px page end.
+      rect = { top: 730, height: 101 };
+      act(() => {
+        window.dispatchEvent(new Event('resize'));
+      });
+      await waitFor(() => expect(getWayBackBarClearance()).toBe(182));
+
+      expect(combineToasterOffset(null, 137)).toEqual({
+        offset: { bottom: '137px' },
+        mobileOffset: { bottom: '137px' },
+      });
+      expect(combineToasterOffset({ view: 'expanded', phone: false }, 182)).toEqual({
+        offset: { right: guideDesktopClearance('expanded'), bottom: '182px' },
+        mobileOffset: { bottom: '182px' },
+      });
+      expect(combineToasterOffset({ view: 'collapsed', phone: true }, 294)).toEqual({
+        offset: { bottom: `max(294px, ${guidePhoneBarClearance})` },
+        mobileOffset: { bottom: `max(294px, ${guidePhoneBarClearance})` },
+      });
     } finally {
-      Object.defineProperty(window, 'matchMedia', {
+      Object.defineProperty(window, 'innerHeight', {
+        value: originalInnerHeight,
         configurable: true,
-        value: originalMatchMedia,
       });
     }
+  });
+
+  it('re-measures clearance when the parent content column resizes without scroll or resize events', async () => {
+    const originalResizeObserver = globalThis.ResizeObserver;
+    const originalInnerHeight = window.innerHeight;
+    const observers: { callback: ResizeObserverCallback; targets: Element[] }[] = [];
+    class FakeResizeObserver implements ResizeObserver {
+      private entry: { callback: ResizeObserverCallback; targets: Element[] };
+      constructor(callback: ResizeObserverCallback) {
+        this.entry = { callback, targets: [] };
+        observers.push(this.entry);
+      }
+      observe(target: Element) {
+        this.entry.targets.push(target);
+      }
+      unobserve() {}
+      disconnect() {
+        this.entry.targets = [];
+      }
+    }
+    globalThis.ResizeObserver = FakeResizeObserver;
+    Object.defineProperty(window, 'innerHeight', { value: 900, configurable: true });
+    try {
+      mockApi();
+      startWayBack({ userId: 'user-one', clientId, to: 'documents' });
+      mountApp(authFixture(makeSession()).client, `/clienti/${clientId}/detalii`);
+
+      const bar = await screen.findByTestId('way-back-bar');
+      const card = within(bar).getByTestId('way-back-bar-card');
+      const column = bar.parentElement!;
+      const columnObserver = observers.find((each) => each.targets.includes(column));
+      expect(columnObserver).toBeDefined();
+
+      // Simulate navigating to a shorter page where the bar rises above the footer at scroll 0.
+      vi.spyOn(card, 'getBoundingClientRect').mockReturnValue({
+        top: 760,
+        bottom: 816,
+        height: 56,
+        left: 0,
+        right: 1100,
+        width: 1100,
+        x: 0,
+        y: 760,
+        toJSON: () => ({}),
+      } as DOMRect);
+
+      act(() => {
+        columnObserver!.callback([], {} as ResizeObserver);
+      });
+      await waitFor(() => expect(getWayBackBarClearance()).toBe(152));
+    } finally {
+      globalThis.ResizeObserver = originalResizeObserver;
+      Object.defineProperty(window, 'innerHeight', {
+        value: originalInnerHeight,
+        configurable: true,
+      });
+    }
+  });
+
+  it('avoids cramped right reserve for the desktop setup guide below 1024px', async () => {
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn((query: string) => ({
+        matches: false,
+        media: query,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      }))
+    );
+    mockApi();
+    startWayBack({ userId: 'user-one', clientId, to: 'documents' });
+    mountApp(authFixture(makeSession()).client, `/clienti/${clientId}/detalii`);
+
+    const bar = await screen.findByTestId('way-back-bar');
+    act(() => setGuideFootprint({ view: 'collapsed', phone: false }));
+    expect(bar.getAttribute('data-guide-offset')).toBe('phone');
+    expect(bar.style.paddingRight).toBe('');
+    expect(bar.style.bottom).toBe(guidePhoneBarClearance);
+
+    act(() => setGuideFootprint({ view: 'expanded', phone: false }));
+    expect(bar.getAttribute('data-guide-offset')).toBeNull();
+    expect(bar.style.paddingRight).toBe('');
   });
 
   it('does not loop onto a second missing row that shares the same focus target', async () => {

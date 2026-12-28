@@ -1,10 +1,11 @@
 import { type DocumentSet, documentSetOf } from '@ssm-usor/contracts';
 import { Button } from '@ssm-usor/ui/components/button';
+import { useIsDesktop } from '@ssm-usor/ui/hooks/use-mobile';
 import { toast } from '@ssm-usor/ui/lib/toast';
 import { cn } from '@ssm-usor/ui/lib/utils';
 import { useLocation, useNavigate, useRouter } from '@tanstack/react-router';
 import { ArrowLeft, ChevronRight, CircleCheck, X } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 
 import {
   getGetClientOverviewQueryKey,
@@ -37,26 +38,6 @@ const normalizeHash = (hash: string) => hash.replace(/^#/, '');
 
 const toastGap = 12;
 const fallbackClearance = 84;
-const narrowDesktopQuery = '(max-width: 1023px)';
-
-function useWideDesktop() {
-  const read = () =>
-    typeof window === 'undefined'
-      ? true
-      : typeof window.matchMedia === 'function'
-        ? !window.matchMedia(narrowDesktopQuery).matches
-        : window.innerWidth >= 1024;
-  const [wide, setWide] = useState(read);
-  useEffect(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
-    const media = window.matchMedia(narrowDesktopQuery);
-    const update = () => setWide(!media.matches);
-    update();
-    media.addEventListener('change', update);
-    return () => media.removeEventListener('change', update);
-  }, []);
-  return wide;
-}
 
 const normalizeSearch = (searchStr: string) => {
   const params = new URLSearchParams(searchStr);
@@ -119,7 +100,7 @@ export function WayBackBar() {
   const isOwner = me.data?.membership?.role === 'owner';
   const { request, ready, key, queryClient } = useApi();
   const guide = useGuideFootprint();
-  const wideDesktop = useWideDesktop();
+  const wideDesktop = useIsDesktop();
   const router = useRouter();
   const navigate = useNavigate();
   const location = useLocation();
@@ -176,6 +157,8 @@ export function WayBackBar() {
     measure();
     const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(schedule) : null;
     if (barRef.current) observer?.observe(barRef.current);
+    const column = barRef.current?.closest('aside')?.parentElement;
+    if (column) observer?.observe(column);
     window.addEventListener('scroll', schedule, { passive: true });
     window.addEventListener('resize', schedule, { passive: true });
     return () => {
@@ -185,7 +168,7 @@ export function WayBackBar() {
       window.removeEventListener('resize', schedule);
       setWayBackBarClearance(null);
     };
-  }, [active, desktopGuideReserve, liftedAboveGuide]);
+  }, [active, desktopGuideReserve, liftedAboveGuide, location.pathname]);
 
   // Refreshes the remaining count after mutations that do not call `useSavedToast()` (such as
   // archiving a workplace or deleting equipment or a job position).
