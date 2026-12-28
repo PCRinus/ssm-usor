@@ -343,6 +343,34 @@ describe('client responsible persons', () => {
     expect(await screen.findByText('Persoana a fost salvată.')).toBeTruthy();
   });
 
+  it('keeps a role the listed person was given after the form took them over', async () => {
+    const items = [{ ...manager, roles: ['first_aid'] }];
+    mockApi({ items });
+    const runtime = mount();
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByTestId('responsible-missing-imminent_danger'));
+    await user.click(await screen.findByTestId('responsible-employee'));
+    await user.type(screen.getByTestId('responsible-employee-search'), 'mana');
+    await user.click(
+      await within(await screen.findByRole('listbox')).findByRole('option', { name: /Luca/ })
+    );
+    await screen.findByTestId('responsible-listed');
+
+    items[0] = { ...manager, roles: ['first_aid', 'risk_evaluation_team'] };
+    await runtime.queryClient.refetchQueries();
+    await waitFor(() =>
+      expect(
+        screen.getByTestId('responsible-role-risk_evaluation_team').getAttribute('aria-checked')
+      ).toBe('true')
+    );
+    await user.click(screen.getByTestId('responsible-save'));
+
+    await waitFor(() => expect(bodiesOf(itemPath, 'PUT')).toHaveLength(1));
+    const [{ roles }] = bodiesOf(itemPath, 'PUT') as [{ roles: string[] }];
+    expect([...roles].sort()).toEqual(['first_aid', 'imminent_danger', 'risk_evaluation_team']);
+  });
+
   it('takes over the entry added meanwhile, instead of failing on the duplicate', async () => {
     const items: unknown[] = [];
     mockApi({

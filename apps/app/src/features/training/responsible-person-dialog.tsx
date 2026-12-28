@@ -185,6 +185,11 @@ function ResponsiblePersonForm({
               samePerson(item.fullName, administrator.fullName)
         );
   const stored = person ?? listed;
+  // Adding never takes a role away: that is done on the person's entry. The representative
+  // stays free, so a legal representative holding it can be fixed.
+  const kept = (role: ResponsiblePersonRole) =>
+    Boolean(listed?.roles.includes(role)) &&
+    !(role === 'workers_representative' && administratorChosen);
   const takeOverListed = useEffectEvent(() => {
     if (!listed) return;
     const before = form.getValues();
@@ -222,7 +227,11 @@ function ResponsiblePersonForm({
       : undefined;
 
   const onSubmit = form.handleSubmit(async (values) => {
-    const data = toResponsiblePersonRequest(values);
+    // From the entry as it is now: a refetch since it was taken over may have added a role.
+    const data = toResponsiblePersonRequest({
+      ...values,
+      roles: [...values.roles, ...(listed?.roles.filter(kept) ?? [])],
+    });
     try {
       if (stored) {
         await update.mutateAsync({ clientId, responsiblePersonId: stored.id, data });
@@ -492,19 +501,14 @@ function ResponsiblePersonForm({
                       role === 'workers_representative' &&
                       administratorChosen &&
                       !field.value.includes(role);
-                    // Adding never takes a role away: that is done on the person's entry. The
-                    // representative stays free, so a legal representative holding it can be fixed.
-                    const kept =
-                      Boolean(listed?.roles.includes(role)) &&
-                      !(role === 'workers_representative' && administratorChosen);
                     return (
                       <div key={role} className="flex items-start gap-3">
                         <Checkbox
                           id={id}
                           data-testid={id}
                           className="mt-0.5"
-                          checked={field.value.includes(role)}
-                          disabled={busy || blocked || kept}
+                          checked={kept(role) || field.value.includes(role)}
+                          disabled={busy || blocked || kept(role)}
                           aria-describedby={`${id}-description`}
                           onCheckedChange={(checked) =>
                             field.onChange(

@@ -53,6 +53,13 @@ const route = getRouteApi('/_authenticated/clienti/$clientId/posturi/');
 
 const rowKey = (row: JobPositionRow) => row.position.id;
 
+const withEquipment = (rows: readonly JobPositionRow[]) =>
+  rows.filter(({ position }) => position.equipmentCount > 0);
+const withoutDecision = (rows: readonly JobPositionRow[]) =>
+  rows.filter(
+    ({ position }) => position.equipmentCount === 0 && position.needsProtectiveEquipment !== false
+  );
+
 // The posts a client employs people in (ADR 006). `readOnly` is an archived client.
 export function JobPositionsCard({
   clientId,
@@ -82,11 +89,15 @@ export function JobPositionsCard({
   const [copying, setCopying] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set());
-  const [bulkDialog, setBulkDialog] = useState<BulkAction | null>(null);
-  const bulk = useBulkPositionActions(clientId, (failedIds) => {
-    // What failed stays chosen, alone, so it can be tried again as it is.
-    if (failedIds.length > 0) setChosen(new Set(failedIds));
-  });
+  // The rows are fixed when the dialog opens: the refetch after saving must not change what it
+  // says while it is still on screen.
+  const [bulkDialog, setBulkDialog] = useState<{
+    action: BulkAction;
+    rows: readonly JobPositionRow[];
+    open: boolean;
+  } | null>(null);
+  // Only what failed stays chosen, to be tried again. A row a filter now hides must not stay ticked.
+  const bulk = useBulkPositionActions(clientId, (failedIds) => setChosen(new Set(failedIds)));
   const addRef = useRef<HTMLButtonElement>(null);
   useFocusRequest(focus === 'add-position', {
     ready: positions.isSuccess,
@@ -116,10 +127,6 @@ export function JobPositionsCard({
   const waiting = Boolean(listFilters.values.missing) && evaluations.isPending;
   // A post a filter hides is not acted on.
   const selected = readOnly ? [] : shown.filter((row) => chosen.has(row.position.id));
-  const withEquipment = selected.filter(({ position }) => position.equipmentCount > 0);
-  const withoutDecision = selected.filter(
-    ({ position }) => position.equipmentCount === 0 && position.needsProtectiveEquipment !== false
-  );
   const all = rows.length;
   const undecided =
     readOnly || !evaluations.isSuccess ? 0 : rows.filter((row) => isUndecided(row)).length;
@@ -144,12 +151,20 @@ export function JobPositionsCard({
     [clientId, readOnly]
   );
 
+  const picking = bulkDialog?.open ? bulkDialog.action : null;
+  const pickedRows = bulkDialog?.rows ?? [];
+  const instructionsDomain = bulkDialog?.action === 'su' ? 'su' : 'ssm';
+  const closeBulkDialog = () => setBulkDialog((current) => current && { ...current, open: false });
+
   function bulkAction(action: BulkAction) {
-    if (action !== 'equipment') return setBulkDialog(action);
-    if (withEquipment.length > 0 && withoutDecision.length > 0) return setBulkDialog(action);
-    if (withoutDecision.length > 0) return void bulk.markNoEquipment(withoutDecision);
+    const open = () => setBulkDialog({ action, rows: selected, open: true });
+    if (action !== 'equipment') return open();
+    const equipped = withEquipment(selected);
+    const undecidedRows = withoutDecision(selected);
+    if (equipped.length > 0 && undecidedRows.length > 0) return open();
+    if (undecidedRows.length > 0) return void bulk.markNoEquipment(undecidedRows);
     toast.info(
-      withEquipment.length > 0
+      equipped.length > 0
         ? 'Posturile alese au deja articole de echipament; au rămas cum erau.'
         : 'Posturile alese sunt deja notate că nu necesită echipament.'
     );
@@ -364,24 +379,22 @@ export function JobPositionsCard({
         </>
       )}
       <JobPositionDialog clientId={clientId} editing={editing} onClose={() => setEditing(null)} />
-      {(bulkDialog === 'ssm' || bulkDialog === 'su') && (
-        <BulkInstructionsDialog
-          domain={bulkDialog}
-          rows={selected}
-          busy={bulk.running !== null}
-          onApply={(moduleIds) => bulk.addInstructions(selected, bulkDialog, moduleIds)}
-          onClose={() => setBulkDialog(null)}
-        />
-      )}
-      {bulkDialog === 'evaluation' && (
-        <BulkEvaluationDialog
-          rows={selected}
-          busy={bulk.running !== null}
-          onApply={(profileId) => bulk.addEvaluation(selected, profileId)}
-          onClose={() => setBulkDialog(null)}
-        />
-      )}
-      {bulkDialog === 'equipment' && (
+      <BulkInstructionsDialog
+        open={picking === 'ssm' || picking === 'su'}
+        domain={instructionsDomain}
+        rows={pickedRows}
+        busy={bulk.running !== null}
+        onApply={(moduleIds) => bulk.addInstructions(pickedRows, instructionsDomain, moduleIds)}
+        onClose={closeBulkDialog}
+      />
+      <BulkEvaluationDialog
+        open={picking === 'evaluation'}
+        rows={pickedRows}
+        busy={bulk.running !== null}
+        onApply={(profileId) => bulk.addEvaluation(pickedRows, profileId)}
+        onClose={closeBulkDialog}
+      />
+      {picking === 'equipment' && (
         <ConfirmDialog
           open
           destructive={false}
@@ -390,15 +403,15 @@ export function JobPositionsCard({
           confirmLabel="Notează restul"
           pendingLabel="Se salvează…"
           onConfirm={async () => {
-            await bulk.markNoEquipment(withoutDecision);
-            setBulkDialog(null);
+            await bulk.markNoEquipment(withoutDecision(pickedRows));
+            closeBulkDialog();
           }}
-          onClose={() => setBulkDialog(null)}
+          onClose={closeBulkDialog}
         >
-          {withEquipment.length === 1
+          {withEquipment(pickedRows).length === 1
             ? 'Un post ales are articole de echipament și rămâne cum este.'
-            : `${positionNoun(withEquipment.length)} alese au articole de echipament și rămân cum sunt.`}{' '}
-          Notăm că {positionNoun(withoutDecision.length)} nu necesită echipament.
+            : `${positionNoun(withEquipment(pickedRows).length)} alese au articole de echipament și rămân cum sunt.`}{' '}
+          Notăm că {positionNoun(withoutDecision(pickedRows).length)} nu necesită echipament.
         </ConfirmDialog>
       )}
       <ClientRiskSheetCopiesDialog

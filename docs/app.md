@@ -843,8 +843,9 @@ their tab bars read.
   "Instrucțiuni SU" (the picked modules are added to what each post applies) and "Aplică
   evaluarea" (a library profile; a post without a sheet gets one first, and one with factors
   is warned about, as the new ones are added after them). A failed post does not undo the
-  rest: the toast names those that failed and only they stay chosen. Posts a filter hides are
-  not acted on.
+  rest: the toast names those that failed and only they stay chosen; after a run with no
+  failure nothing stays chosen. Posts a filter hides are not acted on, and a dialog keeps the
+  rows it opened with.
 - `/clienti/:clientId/posturi/:jobPositionId`: a position's page, full page like an
   employee's, in `src/features/protective-equipment/` ([ADR 011](architecture/adr-011-protective-equipment.md)).
   There is no request for one position: the page reads the client's list, which the section

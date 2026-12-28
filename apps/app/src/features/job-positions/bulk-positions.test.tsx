@@ -135,6 +135,27 @@ describe('the posts chosen together', () => {
       moduleIds: [office.id],
     });
     await waitFor(() => expect(screen.queryByTestId('bulk-instructions-dialog')).toBeNull());
+    expect(screen.queryByTestId('job-positions-selection')).toBeNull();
+  });
+
+  it('starts each opening of a picker with nothing picked', async () => {
+    mockBulkApi();
+    const user = await chooseAll();
+    const open = async () => {
+      await user.click(screen.getByTestId('job-positions-bulk-ssm'));
+      return within(await screen.findByTestId('bulk-instructions-dialog'));
+    };
+
+    let dialog = await open();
+    const [first] = await dialog.findAllByTestId('bulk-instructions-pick-option');
+    await user.click(first!);
+    await user.click(dialog.getByRole('button', { name: 'Renunță' }));
+    await waitFor(() => expect(screen.queryByTestId('bulk-instructions-dialog')).toBeNull());
+
+    dialog = await open();
+    expect(
+      dialog.getByRole<HTMLButtonElement>('button', { name: 'Adaugă la posturi' }).disabled
+    ).toBe(true);
   });
 
   it('names the posts that failed and keeps only those chosen', async () => {

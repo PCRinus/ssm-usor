@@ -429,7 +429,7 @@ function EquipmentForm({
               ? 'Se salvează…'
               : unit
                 ? 'Salvează'
-                : several && Number(count) <= 20
+                : several && Number.isInteger(Number(count)) && Number(count) <= 20
                   ? `Adaugă ${countOf(Number(count), 'bucată', 'bucăți')}`
                   : 'Adaugă'}
           </Button>

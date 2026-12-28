@@ -454,6 +454,18 @@ describe('client fire-safety means', () => {
     expect(screen.getByTestId<HTMLInputElement>('fire-equipment-count').value).toBe('3');
   });
 
+  it('names no quantity on the button that is not a whole number', async () => {
+    mockFireMeansApi();
+    mount();
+    const user = userEvent.setup();
+
+    await user.click(within(await cardOf('Sediu social')).getByTestId('fire-equipment-add'));
+    await user.clear(await screen.findByTestId('fire-equipment-count'));
+    await user.type(screen.getByTestId('fire-equipment-count'), '1.5');
+
+    expect(screen.getByTestId('fire-equipment-save').textContent).toBe('Adaugă');
+  });
+
   it('refuses more than twenty units', async () => {
     mockFireMeansApi();
     mount();
