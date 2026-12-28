@@ -1,5 +1,5 @@
 import { byRomanianName, countOf, staffCategories, type StaffCategory } from '@ssm-usor/contracts';
-import { Users } from 'lucide-react';
+import { ListTodo, Users } from 'lucide-react';
 
 import type { DataTableSort } from '@/components/data-table/columns';
 import type { ListFilterFacet } from '@/components/list-filters/types';
@@ -21,7 +21,17 @@ export const defaultJobPositionSort: DataTableSort & { sort: JobPositionSortKey 
   order: 'asc',
 };
 
-export const jobPositionFilterKeys = ['staffCategory'] as const;
+// What a post can still lack, in the order its page lists the sections.
+export const jobPositionGaps = [
+  'equipment',
+  'instructions',
+  'fireInstructions',
+  'riskEvaluation',
+  'riskFactorSheet',
+] as const;
+export type JobPositionGap = (typeof jobPositionGaps)[number];
+
+export const jobPositionFilterKeys = ['staffCategory', 'missing'] as const;
 export type JobPositionFilterKey = (typeof jobPositionFilterKeys)[number];
 
 // A client's posts are few and read whole, so they sort and filter here; the address keeps the
@@ -29,12 +39,14 @@ export type JobPositionFilterKey = (typeof jobPositionFilterKeys)[number];
 export const jobPositionListSearch = {
   ...listSortSearchSchema(jobPositionSortKeys).shape,
   staffCategory: filterSearchSchema(staffCategories),
+  missing: filterSearchSchema(jobPositionGaps),
 };
 
 export type JobPositionListSearch = {
   sort?: JobPositionSortKey;
   order?: DataTableSort['order'];
   staffCategory?: StaffCategory[];
+  missing?: JobPositionGap[];
 };
 
 const categoryOrder: StaffCategory[] = ['execution', 'technical_administrative'];
@@ -51,11 +63,31 @@ export const jobPositionFacets: ListFilterFacet<JobPositionFilterKey>[] = [
       short: staffCategoryShortLabels[category],
     })),
   },
+  {
+    key: 'missing',
+    label: 'De completat',
+    icon: ListTodo,
+    column: 'right',
+    options: [
+      { value: 'equipment', label: 'Echipament de protecție', short: 'EIP' },
+      { value: 'instructions', label: 'Instrucțiuni SSM' },
+      { value: 'fireInstructions', label: 'Instrucțiuni SU' },
+      {
+        value: 'riskEvaluation',
+        label: 'Fișa de evaluare a riscurilor',
+        short: 'Fișa de evaluare',
+      },
+      { value: 'riskFactorSheet', label: 'Medicina muncii' },
+    ],
+  },
 ];
 
 export const positionNoun = (count: number) => countOf(count, 'post', 'posturi');
 
-export type PositionEvaluation = Pick<RiskEvaluationSummary, 'factorCount' | 'globalRiskLevel'>;
+export type PositionEvaluation = Pick<
+  RiskEvaluationSummary,
+  'id' | 'factorCount' | 'globalRiskLevel'
+>;
 
 export interface JobPositionRow {
   position: JobPosition;
@@ -70,8 +102,11 @@ function riskRank(evaluation: PositionEvaluation | null | undefined) {
 
 export function shownJobPositions(rows: readonly JobPositionRow[], search: JobPositionListSearch) {
   const categories = search.staffCategory;
+  const gaps = search.missing;
   const kept = rows.filter(
-    ({ position }) => !categories || categories.includes(position.staffCategory)
+    (row) =>
+      (!categories || categories.includes(row.position.staffCategory)) &&
+      (!gaps || gaps.some((gap) => isMissing[gap](row)))
   );
   const sort = search.sort ?? defaultJobPositionSort.sort;
   const direction = (search.order ?? defaultJobPositionSort.order) === 'asc' ? 1 : -1;
@@ -90,12 +125,14 @@ export function shownJobPositions(rows: readonly JobPositionRow[], search: JobPo
 }
 
 // A level over the limit is a finding about the post, not a decision still to take.
-export function isUndecided({ position, evaluation }: JobPositionRow) {
-  return (
-    position.needsProtectiveEquipment === null ||
-    position.instructionCount === 0 ||
-    position.fireInstructionCount === 0 ||
-    riskRank(evaluation) > 0 ||
-    position.riskSheetUnansweredCount > 0
-  );
+export const isMissing: Record<JobPositionGap, (row: JobPositionRow) => boolean> = {
+  equipment: ({ position }) => position.needsProtectiveEquipment === null,
+  instructions: ({ position }) => position.instructionCount === 0,
+  fireInstructions: ({ position }) => position.fireInstructionCount === 0,
+  riskEvaluation: ({ evaluation }) => riskRank(evaluation) > 0,
+  riskFactorSheet: ({ position }) => position.riskSheetUnansweredCount > 0,
+};
+
+export function isUndecided(row: JobPositionRow) {
+  return jobPositionGaps.some((gap) => isMissing[gap](row));
 }

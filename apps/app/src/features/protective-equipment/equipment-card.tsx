@@ -72,11 +72,13 @@ export function EquipmentCard({
   clientId,
   position,
   readOnly,
+  primary,
 }: {
   id: string;
   clientId: string;
   position: JobPosition;
   readOnly: boolean;
+  primary: boolean;
 }) {
   const { request, queryClient, key } = useApi();
   const savedToast = useSavedToast();
@@ -226,7 +228,7 @@ export function EquipmentCard({
           actions={
             !readOnly && (
               <>
-                {addAction('Adaugă un articol', 'default')}
+                {addAction('Adaugă un articol', primary ? 'default' : 'secondary')}
                 <Button
                   variant="secondary"
                   size="sm"

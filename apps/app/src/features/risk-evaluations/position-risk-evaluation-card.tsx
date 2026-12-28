@@ -34,11 +34,13 @@ export function PositionRiskEvaluationCard({
   clientId,
   position,
   readOnly,
+  primary,
 }: {
   id: string;
   clientId: string;
   position: JobPosition;
   readOnly: boolean;
+  primary: boolean;
 }) {
   const { request, key } = useApi();
   const query = useGetJobPositionRiskEvaluation(clientId, position.id, {
@@ -113,6 +115,7 @@ export function PositionRiskEvaluationCard({
           actions={
             !readOnly && (
               <Button
+                variant={primary ? 'default' : 'secondary'}
                 size="sm"
                 data-testid="position-risk-start"
                 disabled={pending}

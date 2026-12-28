@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { clientConflictReasons, type StaffCategory } from '@ssm-usor/contracts';
 import { Button } from '@ssm-usor/ui/components/button';
 import {
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -215,7 +216,7 @@ function JobPositionForm({
             {position || draft ? ', chiar dacă redenumești postul.' : '.'}
           </DialogDescription>
         </DialogHeader>
-        <div className={cn('mt-5 grid gap-5', draft?.aside && 'sm:grid-cols-2')}>
+        <DialogBody className={cn('mt-5 grid gap-5', draft?.aside && 'sm:grid-cols-2')}>
           <Field id="job-position-name" label="Denumire" mark="required" error={errors.name}>
             <Input
               id="job-position-name"
@@ -336,7 +337,7 @@ function JobPositionForm({
             />
           </Field>
           {draft?.aside}
-        </div>
+        </DialogBody>
         {errors.root?.server && (
           <Notice variant="destructive" data-testid="job-position-error" className="mt-4">
             {errors.root.server.message}

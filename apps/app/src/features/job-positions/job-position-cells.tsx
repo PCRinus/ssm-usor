@@ -11,7 +11,7 @@ import { ChevronRight, MoreHorizontal } from 'lucide-react';
 
 import { openedHere } from '@/app/opener';
 
-import { DecisionBadge } from './decision-badge';
+import { cellLinkClass, type CellState } from './cell-link';
 import { employeeCountLabel, type JobPosition } from './job-position-schema';
 import { type PositionSection, positionSections } from './position-sections';
 
@@ -59,11 +59,20 @@ export function WorkersCell({
   );
 }
 
+export function CellLinkLabel({ state, label }: { state: CellState; label: string }) {
+  return (
+    <>
+      {label}
+      {state === 'todo' && <ChevronRight aria-hidden="true" className="size-3.5 opacity-60" />}
+    </>
+  );
+}
+
 export function StateLink({
   clientId,
   position,
   section,
-  decision,
+  state,
   readOnly,
   label,
   testId,
@@ -71,24 +80,22 @@ export function StateLink({
   clientId: string;
   position: JobPosition;
   section: PositionSection;
-  decision: boolean | null;
+  state: CellState;
   readOnly: boolean;
   label: string;
   testId: string;
 }) {
   return (
-    <DecisionBadge asChild decision={decision} readOnly={readOnly}>
-      <Link
-        to="/clienti/$clientId/posturi/$jobPositionId"
-        state={openedHere}
-        params={{ clientId, jobPositionId: position.id }}
-        hash={section}
-        data-testid={testId}
-      >
-        {label}
-        <ChevronRight aria-hidden="true" />
-      </Link>
-    </DecisionBadge>
+    <Link
+      to="/clienti/$clientId/posturi/$jobPositionId"
+      state={openedHere}
+      params={{ clientId, jobPositionId: position.id }}
+      hash={section}
+      data-testid={testId}
+      className={cellLinkClass(state, readOnly)}
+    >
+      <CellLinkLabel state={state} label={label} />
+    </Link>
   );
 }
 

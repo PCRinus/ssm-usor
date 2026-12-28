@@ -58,7 +58,7 @@ test('a client has the posts its employees fill, and a specialist keeps the list
 
   // Both posts still have to decide their equipment and instructions; the list says so, and
   // each state leads to its section of the post's page, below the sticky header.
-  await expect(page.getByTestId('job-positions-undecided')).toHaveText('De stabilit: 2 posturi');
+  await expect(page.getByTestId('job-positions-undecided')).toHaveText('2 posturi de completat');
   await expect(accountant.getByTestId('job-position-equipment')).toHaveText('De stabilit');
   await accountant.getByTestId('job-position-instructions').click();
   await expect(page).toHaveURL(/\/posturi\/[0-9a-f-]+#instructions$/);
@@ -87,6 +87,7 @@ test('a client has the posts its employees fill, and a specialist keeps the list
   // The same name in another case is the same position.
   await page.getByTestId('job-position-add').click();
   await page.getByTestId('job-position-name').fill('SUDOR');
+  await page.getByTestId('job-position-category').selectOption('execution');
   await page.getByTestId('job-position-save').click();
   await expect(page.getByText(/are deja un post cu această denumire/)).toBeVisible();
   await page.getByRole('button', { name: 'Renunță' }).click();
@@ -141,6 +142,7 @@ test('a new hire goes into a post from the employee form, and can be moved to an
   await page.getByTestId('employee-job-position-add').click();
   await expect(page.getByTestId('job-position-name')).toHaveValue('Electrician');
   await page.getByTestId('job-position-zone').fill('Teren');
+  await page.getByTestId('job-position-category').selectOption('execution');
   await page.getByTestId('job-position-save').click();
   await expect(page.getByTestId('job-position-dialog')).toHaveCount(0);
   await expect(page.getByTestId('employee-job-position')).toContainText('Electrician');
@@ -187,6 +189,7 @@ test('a new hire goes into a post from the employee form, and can be moved to an
   await page.getByTestId('employee-position').click();
   await page.getByTestId('employee-position-add').click();
   await page.getByTestId('job-position-name').fill('Șef de echipă');
+  await page.getByTestId('job-position-category').selectOption('execution');
   await page.getByTestId('job-position-save').click();
   await expect(page.getByTestId('job-position-dialog')).toHaveCount(0);
   await page.getByTestId('employee-job-position-save').click();

@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { isUndecided, type JobPositionRow, shownJobPositions } from './job-position-list';
+import {
+  isUndecided,
+  jobPositionGaps,
+  type JobPositionRow,
+  shownJobPositions,
+} from './job-position-list';
 import type { JobPosition } from './job-position-schema';
 
 const position = (name: string, overrides: Partial<JobPosition> = {}): JobPosition => ({
@@ -30,8 +35,8 @@ const row = (
   overrides: Partial<JobPosition> = {}
 ): JobPositionRow => ({ position: position(name, overrides), evaluation });
 
-const level = (globalRiskLevel: number) => ({ factorCount: 5, globalRiskLevel });
-const noFactors = { factorCount: 0, globalRiskLevel: null };
+const level = (globalRiskLevel: number) => ({ id: 'evaluation', factorCount: 5, globalRiskLevel });
+const noFactors = { id: 'evaluation', factorCount: 0, globalRiskLevel: null };
 
 const rows = [
   row('Zidar', level(2.5), { employeeCount: 4 }),
@@ -125,6 +130,29 @@ describe('shownJobPositions', () => {
     const before = names(rows);
     shownJobPositions(rows, { sort: 'risk', order: 'desc' });
     expect(names(rows)).toEqual(before);
+  });
+});
+
+describe('the missing filter', () => {
+  const posts = [
+    row('Complet', level(2)),
+    row('Fără EIP', level(2), { needsProtectiveEquipment: null }),
+    row('Fără SU', level(2), { fireInstructionCount: 0 }),
+    row('Fără fișă', null),
+    row('Fără medicină', level(2), { riskSheetUnansweredCount: 3 }),
+  ];
+
+  it('keeps the posts lacking any of the sections chosen', () => {
+    expect(names(shownJobPositions(posts, { missing: ['equipment'] }))).toEqual(['Fără EIP']);
+    expect(
+      names(shownJobPositions(posts, { missing: ['fireInstructions', 'riskEvaluation'] }))
+    ).toEqual(['Fără fișă', 'Fără SU']);
+  });
+
+  it('shows with every section chosen the posts the count counts', () => {
+    expect(shownJobPositions(posts, { missing: [...jobPositionGaps] })).toHaveLength(
+      posts.filter(isUndecided).length
+    );
   });
 });
 

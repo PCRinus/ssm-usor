@@ -1,6 +1,5 @@
 import { trainingIntervalLabel } from '@ssm-usor/contracts';
 import { Link } from '@tanstack/react-router';
-import { ChevronRight } from 'lucide-react';
 
 import { openedHere } from '@/app/opener';
 import { CellEmpty, CellNote } from '@/components/data-table/cell-note';
@@ -17,8 +16,8 @@ import {
 } from '@/features/risk-evaluations/risk-evaluation-schema';
 import { riskSheetMissingNote } from '@/features/risk-factor-sheets/risk-sheet-state';
 
-import { DecisionBadge } from './decision-badge';
-import { PositionMenu, StateLink, WorkersCell } from './job-position-cells';
+import { cellLinkClass, type CellState } from './cell-link';
+import { CellLinkLabel, PositionMenu, StateLink, WorkersCell } from './job-position-cells';
 import type { JobPositionRow } from './job-position-list';
 import { type JobPosition, staffCategoryShortLabels } from './job-position-schema';
 import { positionSections } from './position-sections';
@@ -108,7 +107,13 @@ export function jobPositionColumns({
             clientId={clientId}
             position={position}
             section={positionSections.equipment}
-            decision={position.needsProtectiveEquipment}
+            state={
+              position.needsProtectiveEquipment === null
+                ? 'todo'
+                : position.needsProtectiveEquipment
+                  ? 'done'
+                  : 'none'
+            }
             readOnly={readOnly}
             label={equipmentStateLabel(position)}
             testId="job-position-equipment"
@@ -131,7 +136,7 @@ export function jobPositionColumns({
               section={
                 domain === 'ssm' ? positionSections.instructions : positionSections.fireInstructions
               }
-              decision={count > 0 || null}
+              state={count > 0 ? 'done' : 'todo'}
               readOnly={readOnly}
               label={instructionStateLabel(count)}
               testId={
@@ -152,23 +157,18 @@ export function jobPositionColumns({
         const { position, evaluation } = row.original;
         if (evaluation === undefined) return <CellEmpty />;
         const evaluated = evaluation !== null && evaluation.factorCount > 0;
+        const state: CellState = evaluationNeedsAttention(evaluation) ? 'todo' : 'done';
         return (
           <>
-            <DecisionBadge
-              asChild
-              decision={!evaluationNeedsAttention(evaluation) || null}
-              readOnly={readOnly}
+            <Link
+              to="/clienti/$clientId/posturi/$jobPositionId/fisa-de-evaluare"
+              state={openedHere}
+              params={{ clientId, jobPositionId: position.id }}
+              data-testid="job-position-risk"
+              className={cellLinkClass(state, readOnly)}
             >
-              <Link
-                to="/clienti/$clientId/posturi/$jobPositionId/fisa-de-evaluare"
-                state={openedHere}
-                params={{ clientId, jobPositionId: position.id }}
-                data-testid="job-position-risk"
-              >
-                {evaluationLevelLabel(evaluation)}
-                <ChevronRight aria-hidden="true" />
-              </Link>
-            </DecisionBadge>
+              <CellLinkLabel state={state} label={evaluationLevelLabel(evaluation)} />
+            </Link>
             {evaluated && evaluation.globalRiskLevel !== null && (
               <CellNote data-testid="job-position-factors">
                 {factorsNote(evaluation.factorCount)}
@@ -196,7 +196,7 @@ export function jobPositionColumns({
               clientId={clientId}
               position={position}
               section={positionSections.riskFactorSheet}
-              decision={complete || null}
+              state={complete ? 'complete' : 'todo'}
               readOnly={readOnly}
               label={complete ? 'Completă' : 'De completat'}
               testId="job-position-risk-sheet"

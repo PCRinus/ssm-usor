@@ -33,7 +33,6 @@ export const jobPositionFormSchema = z
       .trim()
       .min(2, 'Introdu denumirea postului (cel puțin 2 caractere).')
       .max(160, 'Denumirea are cel mult 160 de caractere.'),
-    // Empty only for a position an import proposes without one, so the member picks it.
     staffCategory: z
       .enum(['', ...staffCategories])
       .refine((value) => value !== '', 'Alege categoria de personal.')
@@ -58,10 +57,11 @@ export const jobPositionFormSchema = z
 export type JobPositionFormInput = z.input<typeof jobPositionFormSchema>;
 export type JobPositionFormValues = z.output<typeof jobPositionFormSchema>;
 
-export const emptyJobPositionForm: JobPositionFormValues = {
+export const emptyJobPositionForm: JobPositionFormInput = {
   name: '',
-  // The shorter interval, so a mistake errs towards training too often.
-  staffCategory: 'execution',
+  // Never preselected: a manager saved unnoticed under the other category would train at the
+  // wrong interval.
+  staffCategory: '',
   workZone: '',
   activities: '',
   trainingIntervalMonths: '',

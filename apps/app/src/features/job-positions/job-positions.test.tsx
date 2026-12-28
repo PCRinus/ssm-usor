@@ -307,7 +307,7 @@ describe("a client's job positions", () => {
     expect(runtime.router.state.location.hash).toBe('fire-instructions');
   });
 
-  it('counts the posts with a decision still to take, the sheet included', async () => {
+  it('counts the posts still to fill in, the sheet included, and shows them on a click', async () => {
     const done = {
       ...barista,
       id: '3f1d2c4b-5a6e-4f7a-8b9c-0d1e2f3a4b5c',
@@ -318,16 +318,31 @@ describe("a client's job positions", () => {
       items: [barista, manager, done],
       evaluations: [summaryFor(barista, 2.1), summaryFor(manager, 2.2), summaryFor(done, 4.2)],
     });
-    mount();
+    const runtime = mount();
+    const user = userEvent.setup();
     await screen.findAllByTestId('job-position-row');
     await waitFor(() =>
       expect(screen.getByTestId('job-positions-undecided').textContent).toBe(
-        'De stabilit: 2 posturi'
+        '2 posturi de completat'
       )
     );
     expect(
-      screen.getByRole('link', { name: 'Ajutor: De stabilit' }).getAttribute('href')
-    ).toContain('/clienti/posturi/#posturile-de-stabilit');
+      screen.getByRole('link', { name: 'Ajutor: Posturi de completat' }).getAttribute('href')
+    ).toContain('/clienti/posturi/#posturile-de-completat');
+
+    await user.click(screen.getByTestId('job-positions-undecided'));
+    await waitFor(() =>
+      expect(runtime.router.state.location.search).toEqual({
+        missing: [
+          'equipment',
+          'instructions',
+          'fireInstructions',
+          'riskEvaluation',
+          'riskFactorSheet',
+        ],
+      })
+    );
+    expect(screen.getByTestId('job-positions-count').textContent).toBe('2 din 3 posturi');
   });
 
   it('asks for nothing once every position has decided', async () => {
@@ -340,7 +355,7 @@ describe("a client's job positions", () => {
       expect(screen.getAllByTestId('job-position-risk')[0]!.textContent).toBe('Nivel global 2,00')
     );
     expect(screen.queryByTestId('job-positions-undecided')).toBeNull();
-    expect(screen.queryByRole('link', { name: 'Ajutor: De stabilit' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Ajutor: Posturi de completat' })).toBeNull();
   });
 
   it('shows the sheet by its global level, amber over the acceptable limit', async () => {
@@ -351,7 +366,9 @@ describe("a client's job positions", () => {
       expect(within(first!).getByTestId('job-position-risk').textContent).toBe('Nivel global 3,92')
     );
     expect(within(first!).getByTestId('job-position-factors').textContent).toBe('14 factori');
-    expect(within(first!).getByTestId('job-position-risk').className).toContain('bg-warning');
+    expect(within(first!).getByTestId('job-position-risk').className).toContain(
+      'text-warning-foreground'
+    );
     expect(within(second!).getByTestId('job-position-risk').textContent).toBe('Neevaluat');
     expect(within(second!).queryByTestId('job-position-factors')).toBeNull();
   });
@@ -367,13 +384,13 @@ describe("a client's job positions", () => {
     expect(screen.getAllByTestId('job-position-add')).toHaveLength(1);
   });
 
-  it('adds a position, in the execution category unless told otherwise', async () => {
+  it('adds a position only once the specialist has chosen its staff category', async () => {
     mockPositionsApi();
     mount();
     const user = userEvent.setup();
 
     await user.click(await screen.findByTestId('job-position-add'));
-    expect(screen.getByTestId<HTMLSelectElement>('job-position-category').value).toBe('execution');
+    expect(screen.getByTestId<HTMLSelectElement>('job-position-category').value).toBe('');
     expect(
       within(screen.getByTestId('job-position-dialog'))
         .getByRole('link', { name: 'Ajutor: Categorie de personal' })
@@ -384,6 +401,10 @@ describe("a client's job positions", () => {
 
     await user.type(screen.getByTestId('job-position-name'), '  Lucrător comercial ');
     await user.type(screen.getByTestId('job-position-zone'), 'Gelaterie');
+    await user.click(screen.getByTestId('job-position-save'));
+    expect(await screen.findByText('Alege categoria de personal.')).toBeTruthy();
+    expect(bodiesOf(listPath, 'POST')).toHaveLength(0);
+    await user.selectOptions(screen.getByTestId('job-position-category'), 'execution');
     await user.click(screen.getByTestId('job-position-save'));
 
     await waitFor(() => expect(bodiesOf(listPath, 'POST')).toHaveLength(1));
@@ -411,6 +432,7 @@ describe("a client's job positions", () => {
 
     await user.click(await screen.findByTestId('job-position-add'));
     await user.type(screen.getByTestId('job-position-name'), 'Barman preparator');
+    await user.selectOptions(screen.getByTestId('job-position-category'), 'execution');
     await user.click(screen.getByTestId('job-position-save'));
 
     expect(await screen.findByText(/are deja un post cu această denumire/)).toBeTruthy();
@@ -430,6 +452,7 @@ describe("a client's job positions", () => {
 
     await user.click(await screen.findByTestId('job-position-add'));
     await user.type(screen.getByTestId('job-position-name'), 'Barman preparator');
+    await user.selectOptions(screen.getByTestId('job-position-category'), 'execution');
     await user.click(screen.getByTestId('job-position-save'));
 
     expect((await screen.findByTestId('job-position-error')).textContent).toContain('arhivat');
@@ -473,6 +496,7 @@ describe("a client's job positions", () => {
     await user.click(await screen.findByTestId('job-position-add'));
     await user.type(screen.getByTestId('job-position-name'), 'Sudor');
     const interval = screen.getByTestId<HTMLSelectElement>('job-position-interval');
+    await user.selectOptions(screen.getByTestId('job-position-category'), 'execution');
     expect([...interval.options].map((option) => option.value)).toEqual([
       '',
       '1',
@@ -549,7 +573,7 @@ describe("a client's job positions", () => {
     );
   });
 
-  it('is read-only for an archived client, every badge grey, and still filters', async () => {
+  it('is read-only for an archived client, nothing marked to do, and still filters', async () => {
     mockPositionsApi({ client: { ...sampleClient, archivedAt: '2026-09-18T10:00:00+00:00' } });
     const runtime = mount();
     const user = userEvent.setup();
@@ -559,7 +583,9 @@ describe("a client's job positions", () => {
     expect(screen.queryByTestId('job-position-to-train')).toBeNull();
     await waitFor(() => expect(screen.getAllByTestId('job-position-risk')).toHaveLength(2));
     await screen.findByTestId('sensitive-groups-state');
-    expect(screen.getByTestId('job-positions-page').querySelector('.bg-warning')).toBeNull();
+    const page = screen.getByTestId('job-positions-page');
+    expect(page.querySelector('.text-warning-foreground')).toBeNull();
+    expect(screen.queryAllByTestId('job-position-select')).toHaveLength(0);
 
     await user.click(screen.getByTestId('job-positions-filters'));
     await user.click(await screen.findByRole('checkbox', { name: 'Personal de execuție' }));
@@ -645,7 +671,7 @@ describe("a client's job positions", () => {
     await waitFor(() => expect(runtime.router.state.location.search).toEqual({}));
   });
 
-  it('opens its one filter group at once in the phone sheet', async () => {
+  it('filters by staff category from a group of the phone sheet', async () => {
     const media = window.matchMedia;
     vi.stubGlobal(
       'matchMedia',
@@ -657,11 +683,7 @@ describe("a client's job positions", () => {
     await screen.findAllByTestId('job-position-row');
     await user.click(screen.getByTestId('job-positions-filters'));
     const sheet = await screen.findByTestId('job-positions-filters-sheet');
-    expect(
-      within(sheet)
-        .getByTestId('job-positions-filters-group-staffCategory')
-        .getAttribute('aria-expanded')
-    ).toBe('true');
+    await user.click(within(sheet).getByTestId('job-positions-filters-group-staffCategory'));
     await user.click(within(sheet).getByRole('checkbox', { name: 'Personal de execuție' }));
     await user.click(within(sheet).getByTestId('job-positions-filters-apply'));
     await waitFor(() =>
