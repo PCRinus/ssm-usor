@@ -91,6 +91,7 @@ test('a client has the posts its employees fill, and a specialist keeps the list
   await page.getByTestId('job-position-save').click();
   await expect(page.getByText(/are deja un post cu această denumire/)).toBeVisible();
   await page.getByRole('button', { name: 'Renunță' }).click();
+  await page.getByTestId('discard-changes-confirm').click();
 
   await accountant.getByTestId('job-position-actions').click();
   await page.getByTestId('job-position-edit').click();

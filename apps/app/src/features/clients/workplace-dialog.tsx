@@ -517,7 +517,8 @@ function WorkplaceForm({
                                 ? [...field.value, facility]
                                 : field.value.filter((item) => item !== facility)
                             );
-                            if (checked === true) form.setValue('noSanitaryFacilities', false);
+                            if (checked === true)
+                              form.setValue('noSanitaryFacilities', false, { shouldDirty: true });
                           }}
                         />
                         <Label
@@ -545,7 +546,8 @@ function WorkplaceForm({
                       disabled={busy}
                       onCheckedChange={(checked) => {
                         field.onChange(checked === true);
-                        if (checked === true) form.setValue('sanitaryFacilities', []);
+                        if (checked === true)
+                          form.setValue('sanitaryFacilities', [], { shouldDirty: true });
                       }}
                     />
                     <Label htmlFor="workplace-sanitary-none" className="font-normal">

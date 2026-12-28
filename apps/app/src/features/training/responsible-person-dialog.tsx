@@ -336,7 +336,7 @@ function ResponsiblePersonForm({
       }
     >
       {person && pointedRole === 'workers_representative' && (
-        <Notice variant="warning" data-testid="responsible-clash" className="mt-5">
+        <Notice variant="warning" data-testid="responsible-clash" className="mb-5">
           <Masked>{person.fullName}</Masked> are același nume ca reprezentantul legal al clientului,
           așa că nu poate fi și reprezentantul lucrătorilor. Debifează rolul aici și numește alt
           lucrător.

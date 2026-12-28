@@ -206,7 +206,6 @@ function StatusForm({
           label="Data încetării"
           hint={`Angajat din ${formatDate(employee.hiredAt)}.`}
           error={dateError ? { type: 'manual', message: dateError } : undefined}
-          className="mt-5"
         >
           <DatePicker
             id="terminatedAt"

@@ -345,6 +345,7 @@ test("the workers' representative is an employee other than the legal representa
     'are același nume ca reprezentantul legal al clientului, „Maria Popescu”'
   );
   await page.getByRole('button', { name: 'Renunță' }).click();
+  await page.getByTestId('discard-changes-confirm').click();
 
   await designate('vasile', /Vasile/);
   await expect(page.getByText('Persoana a fost adăugată.')).toBeVisible();

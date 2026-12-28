@@ -169,7 +169,7 @@ function StartContent({
       }
     >
       {unsavedSelection && (
-        <Notice variant="warning" className="mt-4 shrink-0">
+        <Notice variant="warning" className="mb-5 shrink-0">
           Dacă începi să scrii, pierzi modificările nesalvate din lista postului. Apasă „Renunță” ca
           să revii la listă și să le salvezi.
         </Notice>
