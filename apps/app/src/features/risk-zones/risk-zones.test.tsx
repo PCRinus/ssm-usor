@@ -599,6 +599,9 @@ describe('the risk zones card', () => {
     const location = within(editor).getByTestId('risk-zone-location');
     await user.clear(location);
     await user.type(location, 'subsol');
+    await user.click(within(editor).getByRole('button', { name: 'Renunță' }));
+    await user.click(await screen.findByRole('button', { name: 'Rămâi' }));
+    expect(within(editor).getByDisplayValue('subsol')).toBe(location);
     await user.click(within(editor).getByTestId('risk-zone-save'));
     await waitFor(() =>
       expect(bodiesOf(`${zonesPath}/${panel.id}`, 'PUT')).toEqual([

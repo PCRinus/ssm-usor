@@ -1,3 +1,4 @@
+import { Button } from '@ssm-usor/ui/components/button';
 import {
   Dialog,
   DialogBody,
@@ -25,10 +26,14 @@ import {
   type ReactNode,
   type RefObject,
   use,
+  useCallback,
+  useLayoutEffect,
+  useRef,
   useState,
 } from 'react';
 
 import { SavingContext, useCloseGuard, useHoldOpen } from './close-guard';
+import { ConfirmDialog } from './confirm-dialog';
 
 export function CloseGuard({
   savingRef,
@@ -60,6 +65,8 @@ export function FormDialog({
 
 // Keep the form's state above the two different portal trees when the viewport changes.
 const ResponsiveContext = createContext<{
+  contentRef: RefObject<HTMLDivElement | null>;
+  setDirty: (dirty: boolean) => void;
   phone: boolean;
   open: boolean;
   onOpenChange: ReturnType<typeof useCloseGuard>['onOpenChange'];
@@ -70,13 +77,24 @@ export function ResponsiveFormDialog({
   onClose,
   children,
 }: ComponentProps<typeof FormDialog>) {
-  const { savingRef, onOpenChange } = useCloseGuard(onClose);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const dirtyRef = useRef(false);
+  const setDirty = useCallback((dirty: boolean) => {
+    dirtyRef.current = dirty;
+  }, []);
+  const [confirming, setConfirming] = useState(false);
+  const { savingRef, onOpenChange } = useCloseGuard((details) => {
+    if (!dirtyRef.current) return onClose();
+    details?.cancel();
+    setConfirming(true);
+  });
   const phone = useIsPhone();
   // Reopening during the exit slide must start a fresh draft, even for the same editing target.
   const [opening, setOpening] = useState(0);
   const [wasOpen, setWasOpen] = useState(open);
   if (open !== wasOpen) {
     setWasOpen(open);
+    setConfirming(false);
     if (open) setOpening((count) => count + 1);
   }
 
@@ -101,11 +119,52 @@ export function ResponsiveFormDialog({
           onOpenChange(next, details);
         }}
       >
-        <ResponsiveContext key={opening} value={{ phone, open, onOpenChange }}>
+        <ResponsiveContext
+          key={opening}
+          value={{ phone, open, onOpenChange, setDirty, contentRef }}
+        >
           {phone && !open ? shown : children}
         </ResponsiveContext>
       </Drawer>
+      <ConfirmDialog
+        open={open && confirming}
+        testId="discard-changes"
+        title="Închizi fără să salvezi?"
+        confirmLabel="Închide fără salvare"
+        pendingLabel="Se închide…"
+        cancelLabel="Rămâi"
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          if (open) contentRef.current?.focus({ preventScroll: true });
+        }}
+        onClose={() => setConfirming(false)}
+        onConfirm={() => {
+          setConfirming(false);
+          if (!savingRef.current) onClose();
+        }}
+      >
+        Ce ai completat și nu ai salvat se pierde.
+      </ConfirmDialog>
     </CloseGuard>
+  );
+}
+
+export function FormDialogCancel({
+  disabled,
+  className,
+}: Pick<ComponentProps<typeof Button>, 'disabled' | 'className'>) {
+  const root = use(ResponsiveContext);
+  if (!root) throw new Error('FormDialogCancel needs a ResponsiveFormDialog.');
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      className={className}
+      disabled={disabled}
+      onClick={() => root.onOpenChange(false)}
+    >
+      Renunță
+    </Button>
   );
 }
 
@@ -117,6 +176,7 @@ export function FormDialogContent({
   error,
   footer,
   form,
+  dirty = false,
   saving = false,
   className,
   bodyRef,
@@ -129,6 +189,7 @@ export function FormDialogContent({
   error?: ReactNode;
   footer?: ReactNode;
   form?: ComponentProps<'form'>;
+  dirty?: boolean;
   saving?: boolean;
   className?: string;
   bodyRef?: RefObject<HTMLDivElement | null>;
@@ -136,9 +197,14 @@ export function FormDialogContent({
 }) {
   const root = use(ResponsiveContext);
   useHoldOpen(saving);
+  const setDirty = root?.setDirty;
+  useLayoutEffect(() => {
+    setDirty?.(dirty);
+    return () => setDirty?.(false);
+  }, [dirty, setDirty]);
   if (!root) throw new Error('FormDialogContent needs a ResponsiveFormDialog.');
 
-  const { phone, open, onOpenChange } = root;
+  const { phone, open, onOpenChange, contentRef } = root;
   const content = phone ? (
     <>
       <DrawerHeader className="items-start">
@@ -160,9 +226,7 @@ export function FormDialogContent({
         {children}
       </DrawerBody>
       {error && <div className="shrink-0 px-4 pb-3">{error}</div>}
-      {footer && (
-        <DrawerFooter className="flex flex-col-reverse [&>button]:h-11">{footer}</DrawerFooter>
-      )}
+      {footer && <DrawerFooter>{footer}</DrawerFooter>}
     </>
   ) : (
     <>
@@ -188,7 +252,7 @@ export function FormDialogContent({
 
   if (phone) {
     return (
-      <DrawerContent data-testid={testId} className="h-auto max-h-[92dvh]">
+      <DrawerContent ref={contentRef} data-testid={testId} className="h-auto max-h-[92dvh]">
         {wrapped}
       </DrawerContent>
     );
@@ -196,6 +260,7 @@ export function FormDialogContent({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
+        ref={contentRef}
         data-testid={testId}
         showCloseButton={!saving}
         className={className}

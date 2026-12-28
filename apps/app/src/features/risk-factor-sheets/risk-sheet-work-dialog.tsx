@@ -26,7 +26,11 @@ import {
   getGetRiskFactorSheetQueryOptions,
 } from '@/api/generated/api';
 import { useApi } from '@/api/use-api';
-import { FormDialogContent, ResponsiveFormDialog } from '@/components/form-dialog';
+import {
+  FormDialogCancel,
+  FormDialogContent,
+  ResponsiveFormDialog,
+} from '@/components/form-dialog';
 import { HelpLink } from '@/components/help-link';
 import type { JobPosition } from '@/features/job-positions/job-position-schema';
 
@@ -232,6 +236,11 @@ function WorkForm({
     const together = tied.length > 0 && group.includes(question) ? group : [question];
     setOverrides({ ...overrides, ...Object.fromEntries(together.map((each) => [each, on])) });
   };
+  const dirty =
+    (['kinds', 'extras', 'posts'] as const).some((key) => {
+      const original = new Set<string>(initial[key]);
+      return original.size !== choice[key].length || choice[key].some((id) => !original.has(id));
+    }) || changes.some((question) => ticked(question) !== additions.includes(question));
   const chosen = changes.filter(ticked);
   const proposed = {
     ...current,
@@ -281,6 +290,7 @@ function WorkForm({
           <HelpLink topic="medicina-muncii.combinare">Cum se adună</HelpLink>
         </>
       }
+      dirty={dirty}
       saving={saving}
       error={
         failure && (
@@ -291,9 +301,7 @@ function WorkForm({
       }
       footer={
         <>
-          <Button type="button" variant="ghost" disabled={saving} onClick={onClose}>
-            Renunță
-          </Button>
+          <FormDialogCancel disabled={saving} />
           <Button
             type="button"
             data-testid="risk-sheet-work-apply"

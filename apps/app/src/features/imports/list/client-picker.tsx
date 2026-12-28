@@ -18,7 +18,6 @@ import {
   DrawerTitle,
 } from '@ssm-usor/ui/components/drawer';
 import { useIsMobile } from '@ssm-usor/ui/hooks/use-mobile';
-import { cn } from '@ssm-usor/ui/lib/utils';
 import { Check, X } from 'lucide-react';
 import { useId, useState } from 'react';
 
@@ -170,16 +169,15 @@ function PickerBody({
 
   const actions = (
     <>
+      <Button variant="ghost" onClick={onClose}>
+        Renunță
+      </Button>
       <Button
-        className={cn(phone && 'h-11')}
         data-testid="imports-client-continue"
         disabled={!chosen}
         onClick={() => chosen && onPick(chosen)}
       >
         Continuă
-      </Button>
-      <Button variant="ghost" className={cn(phone && 'h-11')} onClick={onClose}>
-        Renunță
       </Button>
     </>
   );
@@ -207,7 +205,7 @@ function PickerBody({
         <DialogTitle>{title}</DialogTitle>
       </DialogHeader>
       <DialogBody className="mt-2">{list}</DialogBody>
-      <DialogFooter className="mt-2 sm:flex-row-reverse sm:justify-start">{actions}</DialogFooter>
+      <DialogFooter className="mt-2">{actions}</DialogFooter>
     </>
   );
 }

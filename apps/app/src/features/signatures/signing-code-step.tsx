@@ -169,14 +169,12 @@ export function SigningCodeStep({
           {failure}
         </Notice>
       )}
-      <DialogFooter className="items-center sm:justify-between">
-        {renewal ? (
-          <span />
-        ) : (
+      <DialogFooter className="items-center">
+        {!renewal && (
           <Button
             type="button"
             variant="link"
-            className="px-0"
+            className="px-0 max-sm:min-w-full sm:mr-auto"
             data-testid="signing-resend"
             disabled={busy}
             onClick={onResend}
@@ -184,16 +182,15 @@ export function SigningCodeStep({
             N-a ajuns? Cere un cod nou
           </Button>
         )}
-        <div className="flex flex-col-reverse gap-2 self-stretch sm:flex-row sm:self-auto">
-          <Button type="button" variant="ghost" disabled={busy} onClick={onClose}>
-            Renunță
+
+        <Button type="button" variant="ghost" disabled={busy} onClick={onClose}>
+          Renunță
+        </Button>
+        {!renewal && (
+          <Button type="submit" data-testid="signing-submit" disabled={busy}>
+            {signing ? 'Se semnează…' : 'Semnează'}
           </Button>
-          {!renewal && (
-            <Button type="submit" data-testid="signing-submit" disabled={busy}>
-              {signing ? 'Se semnează…' : 'Semnează'}
-            </Button>
-          )}
-        </div>
+        )}
       </DialogFooter>
     </form>
   );

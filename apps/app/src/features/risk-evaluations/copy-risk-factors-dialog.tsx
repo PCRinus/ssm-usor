@@ -10,7 +10,11 @@ import {
 } from '@/api/generated/api';
 import { useApi } from '@/api/use-api';
 import { replayShow } from '@/app/observability/replay-masking';
-import { FormDialogContent, ResponsiveFormDialog } from '@/components/form-dialog';
+import {
+  FormDialogCancel,
+  FormDialogContent,
+  ResponsiveFormDialog,
+} from '@/components/form-dialog';
 import { Field } from '@/components/form-field';
 import { LoadFailed } from '@/components/load-failed';
 import { useSavedToast } from '@/features/missing-data/saved-toast';
@@ -87,12 +91,11 @@ export function CopyRiskFactorsDialog({
             are deja. Ajustează apoi clasele la acest loc de muncă.
           </>
         }
+        dirty={source !== ''}
         saving={copy.isPending}
         footer={
           <>
-            <Button type="button" variant="ghost" disabled={copy.isPending} onClick={close}>
-              Renunță
-            </Button>
+            <FormDialogCancel disabled={copy.isPending} />
             <Button
               type="button"
               data-testid="risk-factors-copy-confirm"

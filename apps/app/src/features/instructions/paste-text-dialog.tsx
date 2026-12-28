@@ -194,7 +194,7 @@ function PasteContent({
           </div>
         )}
       </div>
-      <DialogFooter className="flex-wrap gap-2">
+      <DialogFooter>
         <Button type="button" variant="ghost" onClick={onClose}>
           Renunță
         </Button>

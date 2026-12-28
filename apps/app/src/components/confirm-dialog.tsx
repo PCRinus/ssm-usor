@@ -22,6 +22,7 @@ export function ConfirmDialog({
   destructive = true,
   confirmDisabled = false,
   error,
+  onCloseAutoFocus,
   onConfirm,
   onClose,
   children,
@@ -40,6 +41,7 @@ export function ConfirmDialog({
   error?: string | null;
   // A returned promise keeps the dialog busy until it settles, refreshes after the request included.
   onConfirm: () => unknown;
+  onCloseAutoFocus?: (event: Event) => void;
   onClose: () => void;
   children: ReactNode;
 }) {
@@ -64,7 +66,11 @@ export function ConfirmDialog({
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && !pending && onClose()}>
-      <DialogContent data-testid={`${testId}-dialog`} className="sm:max-w-md">
+      <DialogContent
+        onCloseAutoFocus={onCloseAutoFocus}
+        data-testid={`${testId}-dialog`}
+        className="sm:max-w-md"
+      >
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{children}</DialogDescription>

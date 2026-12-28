@@ -18,7 +18,11 @@ import {
 import { ApiHttpError } from '@/api/http';
 import { useApi } from '@/api/use-api';
 import { replayShow } from '@/app/observability/replay-masking';
-import { FormDialogContent, ResponsiveFormDialog } from '@/components/form-dialog';
+import {
+  FormDialogCancel,
+  FormDialogContent,
+  ResponsiveFormDialog,
+} from '@/components/form-dialog';
 import { Field } from '@/components/form-field';
 import { useRevealErrors } from '@/components/use-reveal-errors';
 import { useSavedToast } from '@/features/missing-data/saved-toast';
@@ -156,13 +160,12 @@ function EquipmentEntryForm({
           dotare se generează din aceste articole.
         </>
       }
+      dirty={form.formState.isDirty}
       saving={busy}
       form={{ ...replayShow, ref: formRef, onSubmit: (event) => void onSubmit(event) }}
       footer={
         <>
-          <Button type="button" variant="ghost" disabled={busy} onClick={onClose}>
-            Renunță
-          </Button>
+          <FormDialogCancel disabled={busy} />
           <Button type="submit" data-testid="equipment-save" disabled={busy}>
             {busy ? 'Se salvează…' : entry ? 'Salvează' : 'Adaugă'}
           </Button>

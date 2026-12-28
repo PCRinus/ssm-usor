@@ -27,7 +27,11 @@ import {
 import { apiErrorReason, ApiHttpError } from '@/api/http';
 import { useApi } from '@/api/use-api';
 import { replayShow } from '@/app/observability/replay-masking';
-import { FormDialogContent, ResponsiveFormDialog } from '@/components/form-dialog';
+import {
+  FormDialogCancel,
+  FormDialogContent,
+  ResponsiveFormDialog,
+} from '@/components/form-dialog';
 import { Field } from '@/components/form-field';
 import { type ComboboxItem, SearchCombobox } from '@/components/search-combobox';
 import { useRevealErrors } from '@/components/use-reveal-errors';
@@ -387,19 +391,12 @@ function RiskZoneForm({
       data-testid="risk-zone-editor"
       title={label.title}
       description={clientName}
+      dirty={form.formState.isDirty}
       saving={busy}
       form={{ ...replayShow, ref: formRef, onSubmit: (event) => void onSubmit(event) }}
       footer={
         <>
-          <Button
-            type="button"
-            variant="ghost"
-            className="mr-auto max-sm:hidden"
-            disabled={busy}
-            onClick={onClose}
-          >
-            Renunță
-          </Button>
+          <FormDialogCancel className="sm:mr-auto" disabled={busy} />
           {submit}
         </>
       }

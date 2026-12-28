@@ -104,7 +104,7 @@ export function StatementCorrectionDialog({
             <Button
               type="submit"
               data-testid="statement-correction-send"
-              className="h-12"
+              className="min-h-12"
               disabled={busy || note.trim() === ''}
             >
               {busy && <LoaderCircle aria-hidden="true" className="animate-spin" />}

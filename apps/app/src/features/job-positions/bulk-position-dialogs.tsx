@@ -9,7 +9,11 @@ import {
   useListEvaluationProfileChoices,
 } from '@/api/generated/api';
 import { useApi } from '@/api/use-api';
-import { FormDialogContent, ResponsiveFormDialog } from '@/components/form-dialog';
+import {
+  FormDialogCancel,
+  FormDialogContent,
+  ResponsiveFormDialog,
+} from '@/components/form-dialog';
 import { ProfileChoices } from '@/features/evaluation-profiles/profile-choices';
 import { moduleCountLabel } from '@/features/instructions/instruction-schema';
 import { ModuleChecklist, ModuleSearch } from '@/features/instructions/module-checklist';
@@ -71,6 +75,7 @@ function BulkInstructionsForm({
       className="sm:max-w-xl"
       title={`Instrucțiuni ${label} pentru ${positionNoun(rows.length)}`}
       description="Instrucțiunile bifate se adaugă la fiecare post ales. Cele pe care un post le aplică deja rămân."
+      dirty={selected.size > 0}
       saving={busy}
       toolbar={
         <div className="grid gap-4">
@@ -85,9 +90,7 @@ function BulkInstructionsForm({
       error={error && <Notice variant="destructive">{error}</Notice>}
       footer={
         <>
-          <Button type="button" variant="ghost" disabled={busy} onClick={onClose}>
-            Renunță
-          </Button>
+          <FormDialogCancel disabled={busy} />
           <Button
             type="button"
             data-testid={testId('save')}
@@ -165,13 +168,12 @@ function BulkEvaluationForm({ open, rows, busy, onApply, onClose }: BulkDialogPr
       className="sm:max-w-lg"
       title={`Aplică evaluarea la ${positionNoun(rows.length)}`}
       description="Factorii evaluării alese, cu clasele și măsurile lor, ajung în fișa fiecărui post ales. Posturile fără fișă primesc una."
+      dirty={selected !== ''}
       saving={busy}
       error={error && <Notice variant="destructive">{error}</Notice>}
       footer={
         <>
-          <Button type="button" variant="ghost" disabled={busy} onClick={onClose}>
-            Renunță
-          </Button>
+          <FormDialogCancel disabled={busy} />
           <Button
             type="button"
             data-testid="bulk-evaluation-save"

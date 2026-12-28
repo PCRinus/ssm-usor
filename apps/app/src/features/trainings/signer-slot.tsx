@@ -51,7 +51,7 @@ export function SignerSlot({
         onChange={(accountId) => slots.pick(field, accountId)}
         onUseSignerName={(name) => {
           markTyped(nameField);
-          form.setValue(nameField, name, { shouldValidate: isSubmitted });
+          form.setValue(nameField, name, { shouldValidate: isSubmitted, shouldDirty: true });
           form.clearErrors(field);
         }}
       />

@@ -55,6 +55,7 @@ Variants live in `packages/ui/src/components/button.tsx`.
 - Consequential but not destructive (move a worker to former workers): the red Filtre recipe, `destructive-soft` (or `destructive-outline`): red border, soft red fill, red text and icon; the dialog's confirm too. The reverse action stays neutral.
 - A `⋯` menu only with two or more actions. One action is a visible button.
 - Add and create buttons appear only on the tab where the new item lands, never on Arhivate or Foști. Do not copy a precedent's placement.
+- Dialog and drawer footers put Cancel first and the main action last. On phones, buttons are 44 px tall and sit side by side when they fit. Longer pairs wrap with the main action on top. The full-width rule applies only to panels.
 - Phones: panel actions leave the heading row and become full-width buttons under the content (`max-sm:w-full`).
 - Name every button in words that say its outcome ("Descarcă pentru semnare pe hârtie"), never a bare symbol. An edit button carries its label; a pencil means only "edit".
 - Marketing free-tool cards: each free tool on the homepage carries the `.pill` "Instrument gratuit" tag above its title, and its open/launch action uses the dark primary button (`.button.primary`), including on companion tools below the flagship.

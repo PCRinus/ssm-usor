@@ -377,10 +377,10 @@ function BulkInviteForm({
             {sentSummary(phase.invited, phase.notInvited)}
           </Notice>
         )}
-        <DialogFooter className="mt-5 items-center gap-3 border-t pt-4 sm:justify-between">
+        <DialogFooter className="mt-5 items-center border-t pt-4 sm:gap-3">
           <span
             data-testid="bulk-invite-count"
-            className="text-sm text-muted-foreground tabular-nums"
+            className="text-sm text-muted-foreground tabular-nums max-sm:order-1 max-sm:basis-full empty:hidden sm:mr-auto"
           >
             {phase.step === 'sending'
               ? `Se trimit: ${phase.done} din ${phase.total}`
@@ -388,32 +388,31 @@ function BulkInviteForm({
                 ? pendingSummary(toSend.length, leftOut)
                 : null}
           </span>
-          <span className="flex flex-col-reverse gap-2 sm:flex-row">
-            {phase.step === 'sent' ? (
-              <Button type="button" data-testid="bulk-invite-done" onClick={onClose}>
-                Închide
+
+          {phase.step === 'sent' ? (
+            <Button type="button" data-testid="bulk-invite-done" onClick={onClose}>
+              Închide
+            </Button>
+          ) : (
+            <>
+              <Button
+                type="button"
+                variant="ghost"
+                disabled={phase.step === 'sending'}
+                onClick={onClose}
+              >
+                Renunță
               </Button>
-            ) : (
-              <>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  disabled={phase.step === 'sending'}
-                  onClick={onClose}
-                >
-                  Renunță
-                </Button>
-                <Button
-                  type="submit"
-                  data-testid="bulk-invite-submit"
-                  disabled={phase.step === 'sending' || toSend.length === 0}
-                >
-                  <Send aria-hidden="true" />
-                  {phase.step === 'sending' ? 'Se trimit…' : sendLabel(toSend.length)}
-                </Button>
-              </>
-            )}
-          </span>
+              <Button
+                type="submit"
+                data-testid="bulk-invite-submit"
+                disabled={phase.step === 'sending' || toSend.length === 0}
+              >
+                <Send aria-hidden="true" />
+                {phase.step === 'sending' ? 'Se trimit…' : sendLabel(toSend.length)}
+              </Button>
+            </>
+          )}
         </DialogFooter>
       </form>
     </DialogContent>

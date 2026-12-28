@@ -1731,7 +1731,13 @@ employees`, adds the chosen found sheets (`POST …/found-sheets`), uploads the 
   factor copying, training, instruction picker and the positions table's bulk instruction and
   evaluation pickers share this layout. From Tailwind's `sm`
   breakpoint (40rem) they use a centred dialog. Below it (`useIsPhone`) they use a bottom drawer.
-  Both refuse dismissal during a save, including a downward swipe.
+  Pass `dirty` to `FormDialogContent` for changes since opening and use `FormDialogCancel` for
+  “Renunță”. It follows the same path as Escape, the close button, the backdrop and a downward
+  swipe. A dirty form asks before discarding changes. A pending save blocks dismissal entirely.
+  After saving, call the owner's `onClose` directly, even if the draft still counts as dirty.
+  In `DialogFooter` and `DrawerFooter`, put Cancel first and the main action last. On phones
+  the buttons share a row at 44 px tall, with a visible border on ghost buttons. When labels
+  need more space, the main action wraps above Cancel.
 - Risk evaluations ([ADR 015](architecture/adr-015-risk-assessment.md)), in
   `src/features/risk-evaluations/`. The position page's last card, "Fișa de evaluare a riscurilor" (ADR 036), reads
   `GET …/job-positions/{id}/risk-evaluation`: without an evaluation it says that generating
