@@ -99,7 +99,7 @@ export function jobPositionColumns({
     helper.display({
       id: 'equipment',
       header: 'EIP',
-      meta: { headerClassName: 'min-w-32', skeletonClassName: 'w-20' },
+      meta: { headerClassName: 'min-w-28', skeletonClassName: 'w-20' },
       cell: ({ row }) => {
         const { position } = row.original;
         return (
@@ -125,7 +125,7 @@ export function jobPositionColumns({
       helper.display({
         id: domain === 'ssm' ? 'instructions' : 'fireInstructions',
         header: headerLines('Instrucțiuni', domain === 'ssm' ? 'SSM' : 'SU'),
-        meta: { headerClassName: 'min-w-38', skeletonClassName: 'w-24' },
+        meta: { headerClassName: 'min-w-34', skeletonClassName: 'w-24' },
         cell: ({ row }) => {
           const { position } = row.original;
           const count = instructionCountOf(position, domain);
