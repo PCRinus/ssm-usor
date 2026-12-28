@@ -274,12 +274,15 @@ test('an employee is designated once, and the administrator is added by hand', a
     'Echipa de evaluare a riscurilor, Pericol grav și iminent'
   );
 
-  // The database lists an employee once per client; the dialog says where to change them.
+  // The database lists an employee once per client, so a new role goes on the entry there is.
   await pickEmployee();
+  await expect(page.getByTestId('responsible-listed')).toContainText('este deja în listă');
+  await expect(page.getByTestId('responsible-role-first_aid')).toBeDisabled();
   await page.getByTestId('responsible-role-imminent_danger').click();
   await page.getByTestId('responsible-save').click();
-  await expect(page.getByTestId('responsible-employee-error')).toContainText('este deja în listă');
-  await page.getByRole('button', { name: 'Renunță' }).click();
+  await expect(page.getByText('Persoana a fost salvată.')).toBeVisible();
+  await expect(page.getByTestId('responsible-row')).toHaveCount(1);
+  await expect(page.getByTestId('responsible-row')).toContainText('Pericol grav și iminent');
 
   // The administrator is often designated without being an employee.
   await page.getByTestId('responsible-add').click();

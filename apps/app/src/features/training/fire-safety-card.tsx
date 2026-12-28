@@ -413,9 +413,7 @@ function FireScheduleForm({
   );
 }
 
-const unset = (label = 'Necompletat') => (
-  <span className="font-normal text-muted-foreground">{label}</span>
-);
+const unset = (label: string) => <span className="font-normal text-muted-foreground">{label}</span>;
 
 function FireRulesCard({
   saved,
@@ -470,7 +468,7 @@ function FireRulesCard({
           </Fact>
           {saved.smokingPolicy === 'designated_places' && (
             <Fact label="Locul pentru fumat" testId="fire-smoking-place">
-              {saved.smokingPlace ?? unset()}
+              {saved.smokingPlace}
             </Fact>
           )}
           <Fact label="Firma care preia deșeurile" testId="fire-waste-contractor">
@@ -485,7 +483,7 @@ function FireRulesCard({
             </Fact>
           )}
           <Fact label="Deșeuri colectate" wide testId="fire-waste-kinds">
-            {saved.wasteKinds.length === 0 ? unset() : <WasteChips kinds={saved.wasteKinds} />}
+            {saved.wasteKinds.length > 0 ? <WasteChips kinds={saved.wasteKinds} /> : null}
           </Fact>
         </FactList>
       )}
