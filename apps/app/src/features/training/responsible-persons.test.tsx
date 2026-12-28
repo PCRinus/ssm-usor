@@ -343,6 +343,35 @@ describe('client responsible persons', () => {
     expect(await screen.findByText('Persoana a fost salvată.')).toBeTruthy();
   });
 
+  it('takes over the entry added meanwhile, instead of failing on the duplicate', async () => {
+    const items: unknown[] = [];
+    mockApi({
+      items,
+      create: () => {
+        items.push({ ...manager, roles: ['first_aid'] });
+        return Response.json({ error: 'conflict', message: 'Conflict' }, { status: 409 });
+      },
+    });
+    mount();
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByTestId('responsible-add'));
+    await user.click(await screen.findByTestId('responsible-employee'));
+    await user.type(screen.getByTestId('responsible-employee-search'), 'mana');
+    await user.click(
+      await within(await screen.findByRole('listbox')).findByRole('option', { name: /Luca/ })
+    );
+    await user.click(screen.getByTestId('responsible-role-imminent_danger'));
+    await user.click(screen.getByTestId('responsible-save'));
+    await screen.findByTestId('responsible-listed');
+    expect(screen.queryByTestId('responsible-employee-error')).toBeNull();
+    await user.click(screen.getByTestId('responsible-save'));
+
+    await waitFor(() =>
+      expect(bodiesOf(itemPath, 'PUT')).toMatchObject([{ roles: ['first_aid', 'imminent_danger'] }])
+    );
+  });
+
   it("drops the listed person's roles and workplace when someone else is picked", async () => {
     mockApi({
       items: [{ ...manager, roles: ['first_aid'], workplaceId: shop.id }],

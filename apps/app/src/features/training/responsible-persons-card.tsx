@@ -267,7 +267,7 @@ export function ResponsiblePersonsCard({
               ? 'Nu au fost desemnate persoane responsabile pentru acest client.'
               : 'Nicio persoană responsabilă încă. Apasă pe o responsabilitate ca să numești pe cineva.'}
           </p>
-          {showMissing && !readOnly && (
+          {showMissing && (
             <div data-testid="responsible-missing" className="grid gap-4 sm:grid-cols-2">
               {missingBySet.map(({ title, roles }) => (
                 <div key={title}>
@@ -275,14 +275,18 @@ export function ResponsiblePersonsCard({
                   <ul>
                     {roles.map(({ role, label }) => (
                       <li key={role}>
-                        <button
-                          type="button"
-                          data-testid={`responsible-missing-${role}`}
-                          className="min-h-8 text-left font-medium text-warning-foreground hover:underline"
-                          onClick={() => addFor(role)}
-                        >
-                          {label} <span aria-hidden="true">›</span>
-                        </button>
+                        {readOnly ? (
+                          label
+                        ) : (
+                          <button
+                            type="button"
+                            data-testid={`responsible-missing-${role}`}
+                            className="min-h-8 text-left font-medium text-warning-foreground hover:underline"
+                            onClick={() => addFor(role)}
+                          >
+                            {label} <span aria-hidden="true">›</span>
+                          </button>
+                        )}
                       </li>
                     ))}
                   </ul>
