@@ -1,7 +1,8 @@
 import { cn } from '@ssm-usor/ui/lib/utils';
 
-// `todo` is amber text with a chevron; an archived client has nothing left to do.
 export type CellState = 'todo' | 'done' | 'complete' | 'none';
+
+// An archived client has nothing left to do, so what it still lacks reads muted.
 
 export const cellLinkClass = (state: CellState, readOnly: boolean) =>
   cn(

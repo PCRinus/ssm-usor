@@ -54,7 +54,6 @@ import {
 import { saveFailure } from './save-failure';
 
 // `null` is closed; otherwise the workplace whose card asked, and the unit to edit or null.
-// `copyOf` fills a new entry from a unit already there.
 export type EquipmentEditing = {
   workplaceId: string;
   unit: FireEquipment | null;

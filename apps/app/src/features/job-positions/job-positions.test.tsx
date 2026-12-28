@@ -87,11 +87,11 @@ function mockPositionsApi({
     if (pathname.endsWith('/equipment')) {
       return Response.json({ items: [], needsProtectiveEquipment: null });
     }
-    if (pathname.startsWith(`${listPath}/`))
-      return method === 'DELETE' ? remove(init) : update(init);
     if (pathname.endsWith('/instructions')) {
       return Response.json({ items: [] });
     }
+    if (pathname.startsWith(`${listPath}/`))
+      return method === 'DELETE' ? remove(init) : update(init);
   });
 }
 
@@ -177,6 +177,22 @@ describe("a client's job positions", () => {
     await screen.findAllByTestId('job-position-row');
     expect(runtime.router.state.location.pathname).toBe(listPage);
     expect(runtime.router.history.location.state.__TSR_index).toBe(listIndex);
+  });
+
+  it('marks what a post still lacks, with one dark button on the first section waiting', async () => {
+    mockPositionsApi();
+    mountApp(authFixture(makeSession()).client, `${listPage}/${barista.id}`);
+    const page = await screen.findByTestId('job-position-page');
+
+    // Equipment and SU instructions are settled, SSM instructions and the evaluation are not.
+    await waitFor(() =>
+      expect(within(page).getAllByTestId('job-position-section-missing')).toHaveLength(2)
+    );
+    expect(within(page).getAllByTestId('job-position-section-done')).toHaveLength(3);
+    const pick = await screen.findByTestId('instructions-pick');
+    expect(pick.getAttribute('data-variant')).toBe('default');
+    const start = await screen.findByRole('button', { name: 'Începe evaluarea' });
+    expect(start.getAttribute('data-variant')).toBe('secondary');
   });
 
   it("leaves the client's arrow its own opener after a position", async () => {

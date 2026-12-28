@@ -106,7 +106,6 @@ const maxUnitsAdded = 20;
 export const equipmentFormSchema = z
   .object({
     workplaceId: z.string().min(1, 'Alege punctul de lucru.'),
-    // How many identical units a new entry stands for; each is saved as its own.
     count: z
       .string()
       .trim()
