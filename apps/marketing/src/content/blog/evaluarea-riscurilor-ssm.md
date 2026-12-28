@@ -15,6 +15,7 @@ sources:
       - art. 9
       - art. 12
       - art. 17
+      - art. 35
       - art. 39
   - act: hg-1425-2006
     portalId: 76337
@@ -35,7 +36,7 @@ Poate ai în dosar o evaluare a riscurilor făcută acum câțiva ani sau abia a
 
 ## Cine trebuie să aibă evaluarea riscurilor
 
-**Orice angajator** trebuie să facă evaluarea și să aibă documentul, fie că are doi salariați, fie că are două sute. Legea nr. 319/2006 a securității și sănătății în muncă (SSM) îți cere să evaluezi riscurile inclusiv pentru grupurile sensibile la riscuri specifice (art. 12 alin. 1 lit. a). Trebuie să ai documentul și dacă evaluarea o face altcineva pentru tine, așa că cere-l când e gata.
+**Orice angajator** trebuie să facă evaluarea și să aibă documentul, fie că are doi salariați, fie că are două sute. Legea nr. 319/2006 a securității și sănătății în muncă (SSM) îți cere să evaluezi riscurile inclusiv pentru grupurile sensibile la riscuri specifice (art. 12 alin. 1 lit. a), cum ar fi femeile gravide, tinerii sau persoanele cu dizabilități (art. 35). Trebuie să ai documentul și dacă evaluarea o face altcineva pentru tine, așa că cere-l când e gata.
 
 ## Cine poate face evaluarea riscurilor SSM
 
@@ -60,22 +61,22 @@ Cu **10–49 de lucrători**, mai ai o condiție de îndeplinit: riscurile pe ca
 
 ### Ce alegi dacă nu îndeplinești condițiile sau ai o firmă mai mare
 
-- **Până la 49 de lucrători:** desemnezi un lucrător, organizezi un serviciu intern sau apelezi la un serviciu extern (art. 16 alin. 2 și art. 17 alin. 2).
+- **Până la 49 de lucrători:** desemnezi unul sau mai mulți lucrători ori organizezi un serviciu intern și/sau apelezi la un serviciu extern (art. 16 alin. 2 și art. 17 alin. 2).
 - **Între 50 și 249 de lucrători:** desemnezi unul sau mai mulți lucrători ori organizezi un serviciu intern. Dacă ai activități din anexa nr. 5, serviciul intern este obligatoriu (art. 18 alin. 1 și 2).
 - **Peste 250 de lucrători:** organizezi cel puțin un serviciu intern (art. 19 alin. 1).
 
-Dacă nu poți organiza în firmă activitățile de prevenire și protecție pentru că îți lipsește personalul competent, trebuie să apelezi la servicii externe (art. 8 alin. 4 din Legea nr. 319/2006).
+Indiferent de mărimea firmei, trebuie să apelezi la un serviciu extern pentru activitățile pe care nu le poți face cu oamenii tăi (art. 16–19). Și într-o firmă cu 100 de salariați, evaluarea o poate face un serviciu extern, dacă oamenii tăi nu au capacitatea necesară. Rămâi însă obligat să ai lucrători desemnați sau serviciu intern.
 
 ## Ce pregătire trebuie să aibă persoana care face evaluarea
 
-Lucrătorul desemnat este un salariat cu normă întreagă. Îl numești printr-o decizie scrisă în care îi treci numele și prenumele. În fișa postului treci activitățile de prevenire și protecție pentru care are capacitatea, timpul și mijloacele necesare (art. 20). Atribuțiile lui trebuie să fie în principal de SSM. Poate primi și alte atribuții, dar numai dacă le completează pe cele de SSM (art. 8 alin. 6 din Legea nr. 319/2006).
+Lucrătorul desemnat este un salariat cu normă întreagă, numit printr-o decizie scrisă. În fișa postului treci activitățile de prevenire și protecție pentru care are capacitatea, timpul și mijloacele necesare (art. 20).
 
 Lucrătorul desemnat trebuie să aibă cel puțin pregătire de nivel mediu, pe care o dovedește cu diploma de studii și certificatul de curs (art. 21 și art. 49):
 
 - liceu teoretic cu profil real sau liceu tehnologic cu profil tehnic;
 - un curs SSM de **cel puțin 80 de ore**.
 
-În serviciul intern lucrează salariați ai tăi cu normă întreagă. Specialiștii din echipă au cel puțin nivelul mediu de pregătire, iar șeful serviciului are nevoie de nivelul superior (art. 23). Pentru nivelul superior sunt necesare (art. 50):
+În serviciul intern lucrează tot salariați ai tăi cu normă întreagă. Specialiștii au cel puțin nivelul mediu, iar șeful serviciului are nevoie de nivelul superior (art. 23). Pentru nivelul superior sunt necesare (art. 50):
 
 - studii universitare absolvite în științe inginerești sau în științe agricole și silvice;
 - cursul SSM de cel puțin 80 de ore;
@@ -87,14 +88,14 @@ Cu serviciul extern lucrezi pe bază de contract (art. 28). Trebuie să îi spui
 
 ## Ce trebuie să analizeze evaluarea
 
-Persoana care face evaluarea analizează pericolele și riscurile **pentru fiecare loc de muncă sau post de lucru**, pe patru componente (art. 15 alin. 1):
+Evaluarea se face **pentru fiecare loc de muncă sau post de lucru**, pe patru componente (art. 15 alin. 1):
 
 - executantul, adică omul care lucrează acolo;
 - sarcina de muncă, adică ce are de făcut;
 - mijloacele de muncă, adică echipamentele pe care le folosește;
 - mediul de muncă, adică locul și condițiile în care lucrează.
 
-Compară lista posturilor din firmă cu evaluarea și bifează posturile pe rând. Completează evaluarea dacă lipsește un post și actualizeaz-o dacă în ea apar utilaje pe care nu le mai ai. Uită-te și dacă sunt cuprinse grupurile sensibile la riscuri specifice.
+Compară lista posturilor din firmă cu evaluarea și bifează posturile pe rând. Completează evaluarea dacă lipsește un post și actualizeaz-o dacă în ea apar utilaje pe care nu le mai ai.
 
 Evaluezi riscurile și atunci când alegi echipamente, substanțe sau preparate chimice ori când amenajezi locurile de muncă (art. 7 alin. 4 lit. a din Legea nr. 319/2006). E bine s-o faci înainte să semnezi comanda, cât încă mai poți alege altceva.
 
@@ -116,19 +117,19 @@ Trebuie să o revizuiești **cel puțin în aceste cinci situații** (art. 15 al
 
 Pentru fiecare loc de muncă evaluat se stabilesc măsuri tehnice, organizatorice, igienico-sanitare și de altă natură. După ce le analizezi, stabilești de ce oameni și resurse materiale ai nevoie ca să le aplici (art. 46 alin. 2 și 3). Tu decizi ce măsuri de protecție se iau și, după caz, ce echipament de protecție se folosește (art. 12 alin. 1 lit. b din Legea nr. 319/2006).
 
-Protecția colectivă îi apără pe toți cei expuși și are prioritate față de protecția individuală, pe care o poartă fiecare lucrător (art. 7 alin. 3 lit. h din Legea nr. 319/2006).
+Măsurile de protecție colectivă au prioritate față de cele de protecție individuală (art. 7 alin. 3 lit. h din Legea nr. 319/2006).
 
-Trebuie să întocmești și un **plan de prevenire și protecție**, cu cel puțin informațiile din anexa nr. 7 la norme. Îl dai lucrătorilor, reprezentanților lor sau comitetului de securitate și sănătate în muncă, după caz, ca să îl analizeze. Planul **îl semnezi tu**. Îl revizuiești când se schimbă condițiile de muncă, când apar riscuri noi și după un eveniment (art. 46).
+Trebuie să întocmești și un **plan de prevenire și protecție**, cu cel puțin informațiile din anexa nr. 7 la norme. Îl dai la analizat lucrătorilor și/sau reprezentanților lor ori comitetului de securitate și sănătate în muncă, după caz. Planul **îl semnezi tu**. Îl revizuiești când se schimbă condițiile de muncă, când apar riscuri noi și după un eveniment (art. 46).
 
-Lucrătorii desemnați sau reprezentanții lucrătorilor cu răspunderi în domeniu trebuie să aibă acces la evaluare și la măsurile de protecție, ca să își poată îndeplini atribuțiile (art. 17 lit. a din Legea nr. 319/2006). Stabilește de la început cum ajung la documente.
+Lucrătorii desemnați sau reprezentanții lucrătorilor cu răspunderi în domeniu trebuie să aibă acces la evaluare și la măsurile de protecție, ca să își poată îndeplini atribuțiile (art. 17 lit. a din Legea nr. 319/2006).
 
 ## Ce amendă riști dacă lipsește evaluarea de risc
 
 Dacă nu ai evaluarea sau nu ai decis măsurile de protecție, amenda este de **4.000–8.000 lei** (art. 39 alin. 4 din Legea nr. 319/2006).
 
-Separat, legea prevede o amendă de **3.500–7.000 lei** dacă nu respecți obligațiile de la art. 7 alin. 4–6. Una dintre ele este să evaluezi riscurile când alegi echipamente, substanțe sau preparate chimice ori amenajezi locurile de muncă (art. 39 alin. 5).
+Separat, riști o amendă de **3.500–7.000 lei** dacă nu evaluezi riscurile când alegi echipamente, substanțe sau preparate chimice ori amenajezi locurile de muncă (art. 39 alin. 5).
 
-Pentru planul de prevenire și protecție, legea prevede o obligație separată. Dacă nu o respecți, amenda este de **5.000–10.000 lei** (art. 39 alin. 2).
+Dacă nu ai planul de prevenire și protecție, amenda este de **5.000–10.000 lei** (art. 39 alin. 2).
 
 ## Cine răspunde dacă evaluarea o face un serviciu extern
 
