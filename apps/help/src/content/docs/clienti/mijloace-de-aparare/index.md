@@ -42,9 +42,7 @@ Sediul social la care nu se desfășoară activitate nu apare aici (vezi [La sed
 
 ## Stingătoare și echipamente
 
-Fiecare stingător are rândul lui, cu datele de service. La adăugare, **Câte bucăți** creează mai multe stingătoare identice, iar numărul de inventar îl scrii apoi la fiecare. **Duplică**, din meniul rândului, pornește unul nou fără numărul de inventar și amplasament.
-
-Aplicația stabilește codul din agent și capacitate, de exemplu „P6” sau „G3”. Documentele SU le numără pe tipuri în lista mijloacelor (5.1) și în registrul stingătoarelor (6.4).
+Fiecare stingător are rândul și datele lui. La adăugare, **Câte bucăți** creează mai multe identice. Aplicația stabilește codul din agent și capacitate, de exemplu „P6” sau „G3”. Documentele SU le numără pe tipuri în lista mijloacelor (5.1) și în registrul stingătoarelor (6.4).
 
 Documentele SU cer cel puțin un stingător la fiecare punct de lucru activ cu activitate. Dacă ștergi ultimul stingător al unui punct de lucru, setul SU nu se mai poate genera. Sub tabel apare minimul orientativ din anexa 6, care este doar o indicație (vezi [Norma de dotare cu stingătoare](/clienti/detalii/puncte-de-lucru/#norma-de-dotare-cu-stingătoare)).
 
