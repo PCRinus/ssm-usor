@@ -52,14 +52,19 @@ export function EmployeeWorkplaceCombobox({
   // Nobody works at a registered office where no activity takes place (ADR 041).
   const items: ComboboxItem[] = (workplaces ?? [])
     .filter((workplace) => workplace.officeHasActivity || workplace.id === current?.id)
-    .map((workplace) => ({
-      value: workplace.id,
-      label: workplace.name,
-      description: workplace.isRegisteredOffice
-        ? 'Sediu social'
-        : (workplace.locality ?? undefined),
-      search: `${workplace.name}|${workplace.locality ?? ''}|${workplace.id}`,
-    }));
+    .map((workplace) => {
+      const namedRegisteredOffice =
+        workplace.name.trim().toLocaleLowerCase('ro') === 'sediu social';
+      return {
+        value: workplace.id,
+        label: workplace.name,
+        description:
+          workplace.isRegisteredOffice && !namedRegisteredOffice
+            ? 'Sediu social'
+            : (workplace.locality ?? undefined),
+        search: `${workplace.name}|${workplace.locality ?? ''}|${workplace.id}`,
+      };
+    });
   if (current && !items.some((item) => item.value === current.id)) {
     items.push({
       value: current.id,

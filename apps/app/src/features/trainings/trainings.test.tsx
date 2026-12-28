@@ -423,13 +423,24 @@ describe("an employee's training tabs", () => {
     expect(workplaceDetails.queryByTestId('training-material-toggle')).toBeNull();
   });
 
-  it('offers to record the first training when there is none', async () => {
+  it('offers to record the first training at the top and as a secondary action in the empty card', async () => {
     mockApi();
     mountApp(authFixture(makeSession()).client, `${employeePage}/instruire/su`);
     const empty = await screen.findByTestId('training-records-empty');
     expect(empty.textContent).toContain('Nicio instruire înregistrată încă');
     expect(screen.getByTestId('training-state').textContent).toBe('Neinstruit');
-    expect(within(empty).getByTestId('training-record')).toBeTruthy();
+    const primary = within(screen.getByTestId('training-tab-actions')).getByTestId(
+      'training-record'
+    );
+    expect(primary.textContent).toContain('Înregistrează instruirea');
+    expect(primary.getAttribute('data-variant')).toBe('default');
+    const secondary = within(empty).getByTestId('training-record-empty');
+    expect(secondary.getAttribute('data-variant')).toBe('secondary');
+    expect(
+      Array.from(screen.getByTestId('employee-training-tab').querySelectorAll('button, a'))
+        .filter((element) => element.getAttribute('data-variant') === 'default')
+        .map((element) => element.getAttribute('data-testid'))
+    ).toEqual(['training-record']);
   });
 
   it('gives an untrained employee no due date, and says the fire-safety interval comes from the client', async () => {

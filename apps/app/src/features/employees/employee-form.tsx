@@ -62,10 +62,12 @@ export function EmployeeForm({
   const {
     form,
     onSubmit,
+    onSubmitAndAddAnother,
     prefillBirthDate,
     choosePosition,
     workplaces,
     positionsPending,
+    savingAction,
     isSaving,
   } = useEmployeeForm(clientId, employee);
   const formRef = useRevealErrors(form);
@@ -137,26 +139,6 @@ export function EmployeeForm({
         onSubmit={onSubmit}
       >
         <Card className="gap-0 divide-y py-0">
-          <FormSection
-            title="Angajator"
-            description={
-              employee
-                ? 'Angajatorul acestui lucrător nu poate fi schimbat.'
-                : 'Pentru alt angajator, revino la lista de clienți.'
-            }
-          >
-            <Field id="client" label="Client" className="sm:col-span-2">
-              <Input
-                id="client"
-                data-testid="employee-client"
-                className="h-11"
-                value={clientName}
-                readOnly
-                disabled
-              />
-            </Field>
-          </FormSection>
-
           <FormSection title="Identificare" description="Numele din actul de identitate.">
             <Field id="lastName" label="Nume" mark="required" error={errors.lastName}>
               <Input
@@ -261,6 +243,33 @@ export function EmployeeForm({
               />
             </Field>
             <Field
+              id="workplaceId"
+              label="Punct de lucru"
+              help="angajati.punct-de-lucru"
+              error={errors.workplaceId}
+              className="sm:col-span-2"
+            >
+              <Controller
+                control={formControl}
+                name="workplaceId"
+                render={({ field }) => (
+                  <EmployeeWorkplaceCombobox
+                    id="workplaceId"
+                    testId="employee-workplace"
+                    clientId={clientId}
+                    workplaces={workplaces}
+                    current={employee?.workplace ?? null}
+                    value={field.value}
+                    onChange={field.onChange}
+                    onBlur={field.onBlur}
+                    disabled={isSaving}
+                    invalid={Boolean(errors.workplaceId)}
+                    describedBy={describedBy('workplaceId', errors.workplaceId)}
+                  />
+                )}
+              />
+            </Field>
+            <Field
               id="contractNumber"
               label="Nr. contractului individual de muncă"
               mark="optional"
@@ -301,6 +310,86 @@ export function EmployeeForm({
             </Field>
           </FormSection>
 
+          <FormSection
+            title="Pentru fișa individuală SSM"
+            description="Traseul de deplasare este necesar pentru generarea fișei individuale SSM. Poți salva și fără el."
+          >
+            <Field
+              id="commuteRoute"
+              label="Traseul de deplasare"
+              markNote="necesar pentru fișa SSM"
+              hint="De acasă la locul de muncă, pe unde trece."
+              help="angajati.traseu"
+              error={errors.commuteRoute}
+              className="sm:col-span-2"
+            >
+              <Textarea
+                id="commuteRoute"
+                data-testid="employee-commute-route"
+                {...replayShape}
+                rows={3}
+                {...register('commuteRoute')}
+                disabled={isSaving}
+                aria-invalid={Boolean(errors.commuteRoute)}
+                aria-describedby={describedBy('commuteRoute', errors.commuteRoute, true)}
+              />
+            </Field>
+            <Field
+              id="commuteMeans"
+              label="Mijloace de transport"
+              mark="optional"
+              help="angajati.mijloace-de-transport"
+              error={errors.commuteMeansOther}
+            >
+              <Controller
+                control={formControl}
+                name="commuteMeans"
+                render={({ field: means }) => (
+                  <Controller
+                    control={formControl}
+                    name="commuteMeansOther"
+                    render={({ field: other }) => (
+                      <CommuteMeansCombobox
+                        id="commuteMeans"
+                        testId="employee-commute-means"
+                        value={{ means: means.value, other: other.value || null }}
+                        onChange={(next) => {
+                          means.onChange(next.means);
+                          other.onChange(next.other ?? '');
+                        }}
+                        onBlur={means.onBlur}
+                        disabled={isSaving}
+                        invalid={Boolean(errors.commuteMeansOther)}
+                        describedBy={describedBy('commuteMeans', errors.commuteMeansOther)}
+                      />
+                    )}
+                  />
+                )}
+              />
+            </Field>
+            <Field
+              id="commuteMinutes"
+              label="Durata deplasării (minute)"
+              mark="optional"
+              hint="0 dacă nu face navetă."
+              error={errors.commuteMinutes}
+            >
+              <Input
+                id="commuteMinutes"
+                data-testid="employee-commute-minutes"
+                type="number"
+                inputMode="numeric"
+                min={commuteMinutesRange.min}
+                max={commuteMinutesRange.max}
+                step={1}
+                className="h-11"
+                {...register('commuteMinutes')}
+                autoComplete="off"
+                {...control('commuteMinutes', true)}
+              />
+            </Field>
+          </FormSection>
+
           <FormSection title="Contact" description="Pentru portal și codurile de semnare.">
             <Field id="email" label="Email" mark="optional" error={errors.email}>
               <Input
@@ -335,37 +424,10 @@ export function EmployeeForm({
           </FormSection>
 
           <FormSection
-            title="Fișa de instruire"
+            title="Alte date pentru fișă"
             description="Apar pe fișa de instruire. Poți salva și fără ele."
             help="angajati.date-fisa"
           >
-            <Field
-              id="workplaceId"
-              label="Punct de lucru"
-              help="angajati.punct-de-lucru"
-              error={errors.workplaceId}
-              className="sm:col-span-2"
-            >
-              <Controller
-                control={formControl}
-                name="workplaceId"
-                render={({ field }) => (
-                  <EmployeeWorkplaceCombobox
-                    id="workplaceId"
-                    testId="employee-workplace"
-                    clientId={clientId}
-                    workplaces={workplaces}
-                    current={employee?.workplace ?? null}
-                    value={field.value}
-                    onChange={field.onChange}
-                    onBlur={field.onBlur}
-                    disabled={isSaving}
-                    invalid={Boolean(errors.workplaceId)}
-                    describedBy={describedBy('workplaceId', errors.workplaceId)}
-                  />
-                )}
-              />
-            </Field>
             <Field
               id="birthDate"
               label="Data nașterii"
@@ -511,79 +573,6 @@ export function EmployeeForm({
               />
             </Field>
             <Field
-              id="commuteRoute"
-              label="Traseul de deplasare"
-              hint="De acasă la locul de muncă, pe unde trece."
-              help="angajati.traseu"
-              error={errors.commuteRoute}
-              className="sm:col-span-2"
-            >
-              <Textarea
-                id="commuteRoute"
-                data-testid="employee-commute-route"
-                {...replayShape}
-                rows={3}
-                {...register('commuteRoute')}
-                disabled={isSaving}
-                aria-invalid={Boolean(errors.commuteRoute)}
-                aria-describedby={describedBy('commuteRoute', errors.commuteRoute, true)}
-              />
-            </Field>
-            <Field
-              id="commuteMeans"
-              label="Mijloace de transport"
-              mark="optional"
-              help="angajati.mijloace-de-transport"
-              error={errors.commuteMeansOther}
-            >
-              <Controller
-                control={formControl}
-                name="commuteMeans"
-                render={({ field: means }) => (
-                  <Controller
-                    control={formControl}
-                    name="commuteMeansOther"
-                    render={({ field: other }) => (
-                      <CommuteMeansCombobox
-                        id="commuteMeans"
-                        testId="employee-commute-means"
-                        value={{ means: means.value, other: other.value || null }}
-                        onChange={(next) => {
-                          means.onChange(next.means);
-                          other.onChange(next.other ?? '');
-                        }}
-                        onBlur={means.onBlur}
-                        disabled={isSaving}
-                        invalid={Boolean(errors.commuteMeansOther)}
-                        describedBy={describedBy('commuteMeans', errors.commuteMeansOther)}
-                      />
-                    )}
-                  />
-                )}
-              />
-            </Field>
-            <Field
-              id="commuteMinutes"
-              label="Durata deplasării (minute)"
-              mark="optional"
-              hint="0 dacă nu face navetă."
-              error={errors.commuteMinutes}
-            >
-              <Input
-                id="commuteMinutes"
-                data-testid="employee-commute-minutes"
-                type="number"
-                inputMode="numeric"
-                min={commuteMinutesRange.min}
-                max={commuteMinutesRange.max}
-                step={1}
-                className="h-11"
-                {...register('commuteMinutes')}
-                autoComplete="off"
-                {...control('commuteMinutes', true)}
-              />
-            </Field>
-            <Field
               id="notes"
               label="Observații"
               mark="optional"
@@ -610,8 +599,24 @@ export function EmployeeForm({
         )}
         <div className="flex flex-wrap gap-3">
           <Button type="submit" className="h-11" data-testid="employee-submit" disabled={isSaving}>
-            {isSaving ? 'Se salvează…' : employee ? 'Salvează modificările' : 'Salvează lucrătorul'}
+            {isSaving && savingAction !== 'another'
+              ? 'Se salvează…'
+              : employee
+                ? 'Salvează modificările'
+                : 'Salvează și deschide lucrătorul'}
           </Button>
+          {!employee && (
+            <Button
+              type="button"
+              variant="bordered"
+              className="h-11"
+              data-testid="employee-submit-another"
+              disabled={isSaving}
+              onClick={onSubmitAndAddAnother}
+            >
+              {savingAction === 'another' ? 'Se salvează…' : 'Salvează și adaugă alt lucrător'}
+            </Button>
+          )}
           <Button asChild type="button" variant="ghost" className="h-11">
             {employee ? (
               <Link

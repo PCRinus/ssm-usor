@@ -167,6 +167,7 @@ export async function insertClient(c: Context<ApiEnv>, body: CreateClientRequest
       locality: body.locality ?? null,
       address_line: body.addressLine ?? null,
       legal_representative_name: body.legalRepresentativeName ?? null,
+      legal_representative_role: body.legalRepresentativeRole ?? null,
       declared_employee_count: body.declaredEmployeeCount ?? null,
       contact_name: body.contactName ?? null,
       contact_email: body.contactEmail ?? null,
@@ -180,6 +181,25 @@ export async function insertClient(c: Context<ApiEnv>, body: CreateClientRequest
     throw error.code === '23505'
       ? await cuiConflict(db, cui)
       : fromDatabaseError(error, 'create client');
+  }
+  // ADR 041 forbids an inactive registered office without another active workplace, so only an
+  // explicit "yes" creates the initial workplace row here.
+  if (body.stage === 'client' && body.registeredOfficeHasActivity === true) {
+    const workplace = await db.from('client_workplaces').insert({
+      organization_id: membership.organizationId,
+      client_id: data.id,
+      name: 'Sediu social',
+      is_registered_office: true,
+      office_has_activity: true,
+      kind: 'fixed_space',
+      county_code: body.countyCode ?? null,
+      locality: body.locality ?? null,
+      address_line: body.addressLine ?? null,
+      created_by: c.get('user').id,
+    });
+    if (workplace.error) {
+      throw fromDatabaseError(workplace.error, 'create registered office workplace');
+    }
   }
   return toClient(data);
 }

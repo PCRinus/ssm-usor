@@ -121,14 +121,40 @@ describe('TrainingSheetReadiness', () => {
     ]);
   });
 
-  it('starts the way back to the tab when a row is followed, and closes the dialog', async () => {
+  it('links straight to the missing field without a modal when exactly one item is missing', async () => {
+    mockSheetsApi({
+      ssm: { ready: false, missing: ['employee.commute_route'] },
+    });
+    const router = mount('ssm');
+    const notice = await screen.findByTestId('training-sheet-ssm-missing');
+    expect(notice.textContent).toContain(
+      'Fișa SSM nu se poate întocmi încă: lipsește traseul de deplasare.'
+    );
+    expect(within(notice).queryByRole('button', { name: 'Vezi ce lipsește' })).toBeNull();
+
+    await userEvent.click(within(notice).getByRole('link', { name: 'Completează traseul' }));
+
+    await screen.findByRole('heading', { name: 'Modifică lucrătorul' });
+    expect(router.state.location.pathname).toBe(`${employeePage}/editare`);
+    expect(router.state.location.search).toEqual({ focus: 'commute-route' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(currentWayBack('user-one')).toMatchObject({
+      clientId,
+      to: 'training-sheet',
+      employeeId,
+      domain: 'ssm',
+    });
+  });
+
+  it('links straight to the workplace field when only the workplace is missing', async () => {
     mockSheetsApi({ su: { ready: false, missing: ['employee.workplace'] } });
     const router = mount('su');
     const notice = await screen.findByTestId('training-sheet-su-missing');
-    expect(notice.textContent).toContain('Fișa SU nu se poate întocmi încă: 1 dată de completat.');
+    expect(notice.textContent).toContain(
+      'Fișa SU nu se poate întocmi încă: lipsește punctul de lucru.'
+    );
 
-    await userEvent.click(within(notice).getByRole('button', { name: 'Vezi ce lipsește' }));
-    await userEvent.click(await screen.findByTestId('training-sheet-missing-row'));
+    await userEvent.click(within(notice).getByRole('link', { name: 'Alege punctul de lucru' }));
 
     await screen.findByRole('heading', { name: 'Modifică lucrătorul' });
     expect(router.state.location.pathname).toBe(`${employeePage}/editare`);
@@ -139,6 +165,28 @@ describe('TrainingSheetReadiness', () => {
       to: 'training-sheet',
       employeeId,
       domain: 'su',
+    });
+  });
+
+  it('starts the way back to the tab when a row is followed from the dialog, and closes the dialog', async () => {
+    mockSheetsApi({
+      ssm: { ready: false, missing: ['employee.commute_route', 'employee.workplace'] },
+    });
+    const router = mount('ssm');
+    const notice = await screen.findByTestId('training-sheet-ssm-missing');
+    await userEvent.click(within(notice).getByRole('button', { name: 'Vezi ce lipsește' }));
+    const rows = await screen.findAllByTestId('training-sheet-missing-row');
+    await userEvent.click(rows[1]!);
+
+    await screen.findByRole('heading', { name: 'Modifică lucrătorul' });
+    expect(router.state.location.pathname).toBe(`${employeePage}/editare`);
+    expect(router.state.location.search).toEqual({ focus: 'workplace' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(currentWayBack('user-one')).toMatchObject({
+      clientId,
+      to: 'training-sheet',
+      employeeId,
+      domain: 'ssm',
     });
   });
 

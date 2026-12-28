@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { clientConflictReasons, employeeConflictReasons } from '@ssm-usor/contracts';
 import { toast } from '@ssm-usor/ui/lib/toast';
 import { useNavigate } from '@tanstack/react-router';
-import { useEffect, useRef } from 'react';
+import { type FormEventHandler, useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 
 import {
@@ -71,7 +71,6 @@ function issueTarget(path: string): IssueTarget<EmployeeFormValues> | undefined 
 export function useEmployeeForm(clientId: string, employee?: Employee) {
   const { request, queryClient, key } = useApi();
   const navigate = useNavigate();
-  const returnToOpener = useReturnToOpener();
   const returnToRecord = useReturnToOpener(
     employee ? `/clienti/${clientId}/angajati/${employee.id}` : undefined
   );
@@ -82,6 +81,8 @@ export function useEmployeeForm(clientId: string, employee?: Employee) {
   });
   const create = useCreateEmployee({ request });
   const update = useUpdateEmployee({ request });
+  const [savingAction, setSavingAction] = useState<'open' | 'another' | null>(null);
+  const [focusLastNameCount, setFocusLastNameCount] = useState(0);
   const workplaces = useListWorkplaces(clientId, {
     request,
     query: { queryKey: key(getListWorkplacesQueryKey(clientId)) },
@@ -97,6 +98,13 @@ export function useEmployeeForm(clientId: string, employee?: Employee) {
     if (form.getValues('workplaceId') || form.getFieldState('workplaceId').isDirty) return;
     form.resetField('workplaceId', { defaultValue: onlyWorkplace });
   }, [employee, onlyWorkplace, form]);
+
+  useEffect(() => {
+    if (focusLastNameCount === 0 || create.isPending) return;
+    const lastName = document.getElementById('lastName');
+    lastName?.focus();
+    lastName?.scrollIntoView?.({ block: 'center' });
+  }, [focusLastNameCount, create.isPending]);
 
   // The contract title follows the position until the person types one of their own: it is
   // filled while it is empty or still reads what the last choice put there. A saved title
@@ -120,7 +128,8 @@ export function useEmployeeForm(clientId: string, employee?: Employee) {
     }
   }
 
-  const onSubmit = form.handleSubmit(async (values) => {
+  async function save(values: EmployeeFormValues, mode: 'open' | 'another') {
+    setSavingAction(mode);
     try {
       if (employee) {
         const data = toUpdateEmployeeRequest(values, employee);
@@ -128,11 +137,7 @@ export function useEmployeeForm(clientId: string, employee?: Employee) {
         await queryClient.invalidateQueries({
           queryKey: getGetTrainingSheetsQueryKey(clientId, employee.id),
         });
-      } else {
-        await create.mutateAsync({ clientId, data: toCreateEmployeeRequest(values) });
-      }
-      await refreshWorkforce(queryClient, clientId, { employeeId: employee?.id });
-      if (employee) {
+        await refreshWorkforce(queryClient, clientId, { employeeId: employee.id });
         savedToast('Datele lucrătorului au fost salvate.', { returning: true });
         if (returnToRecord()) return;
         await navigate({
@@ -140,12 +145,24 @@ export function useEmployeeForm(clientId: string, employee?: Employee) {
           params: { clientId, employeeId: employee.id },
           state: keepOpener,
         });
-      } else {
-        // The list it returns to is sorted and paged, so the new row may not be in sight.
-        toast.success(maskPeople`${values.lastName} ${values.firstName} a fost adăugat.`);
-        if (returnToOpener()) return;
-        await navigate({ to: '/clienti/$clientId/angajati', params: { clientId } });
+        return;
       }
+      const created = await create.mutateAsync({
+        clientId,
+        data: toCreateEmployeeRequest(values),
+      });
+      await refreshWorkforce(queryClient, clientId, { employeeId: created.employee.id });
+      toast.success(maskPeople`${values.lastName} ${values.firstName} a fost adăugat.`);
+      if (mode === 'another') {
+        filledTitle.current = '';
+        form.reset({ ...emptyEmployeeForm, workplaceId: onlyWorkplace ?? '' });
+        setFocusLastNameCount((count) => count + 1);
+        return;
+      }
+      await navigate({
+        to: '/clienti/$clientId/angajati/$employeeId',
+        params: { clientId, employeeId: created.employee.id },
+      });
     } catch (cause) {
       if (isEmployeesOverStepError(cause)) {
         await refreshEmployeesOverStep(queryClient);
@@ -174,7 +191,9 @@ export function useEmployeeForm(clientId: string, employee?: Employee) {
         }
         if (cause.status === 400 && body?.issues?.length) {
           if (body.issues.some((issue) => issue.path === 'workplaceId')) {
-            await queryClient.invalidateQueries({ queryKey: getListWorkplacesQueryKey(clientId) });
+            await queryClient.invalidateQueries({
+              queryKey: getListWorkplacesQueryKey(clientId),
+            });
           }
           if (body.issues.some((issue) => issue.path === 'jobPositionId')) {
             await queryClient.invalidateQueries({
@@ -206,16 +225,24 @@ export function useEmployeeForm(clientId: string, employee?: Employee) {
       form.setError('root.server', {
         message: 'Nu am putut salva lucrătorul. Verifică conexiunea și încearcă din nou.',
       });
+    } finally {
+      setSavingAction(null);
     }
-  });
+  }
+
+  const onSubmit: FormEventHandler<HTMLFormElement> = (event) =>
+    void form.handleSubmit((values) => save(values, 'open'))(event);
+  const onSubmitAndAddAnother = () => void form.handleSubmit((values) => save(values, 'another'))();
 
   return {
     form,
     onSubmit,
+    onSubmitAndAddAnother,
     prefillBirthDate,
     choosePosition,
     workplaces: workplaces.data?.items,
     positionsPending: positions.isPending,
+    savingAction,
     isSaving: create.isPending || update.isPending,
   };
 }

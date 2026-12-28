@@ -79,7 +79,7 @@ Dacă intervalul apare **Nestabilit**, apasă **Stabilește intervalul** ca să 
 
 ## Înregistrarea unei instruiri
 
-Apasă **Înregistrează o instruire** pe tabul lucrătorului ca să înregistrezi o instruire doar pentru el. Tipul propus urmează ordinea legii: introductiv-generală, la locul de muncă, apoi periodică. O instruire cu mai mulți participanți o înregistrezi o singură dată pe pagina **Instruiri ținute** a clientului, iar ea apare la fiecare participant.
+Apasă **Înregistrează instruirea** sau **Înregistrează o instruire** pe tabul lucrătorului ca să înregistrezi o instruire doar pentru el. Tipul propus urmează ordinea legii: introductiv-generală, la locul de muncă, apoi periodică. O instruire cu mai mulți participanți o înregistrezi o singură dată pe pagina **Instruiri ținute** a clientului, iar ea apare la fiecare participant.
 
 Ziua instruirii nu poate fi în viitor. Fiecare instruire păstrează numele postului pe care îl avea lucrătorul în ziua ei, chiar dacă trece ulterior pe alt post.
 

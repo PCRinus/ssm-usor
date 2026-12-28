@@ -112,6 +112,12 @@ Scrie funcția din contractul individual de muncă. Aplicația propune numele po
 
 În documentele despre lucrător, cum este actul adițional, apare funcția din contract. În cele despre muncă, cum este evaluarea riscurilor, apare postul.
 
+### Punctul de lucru
+
+Alege adresa la care lucrează lucrătorul. Pe fișe, la „Locul de muncă”, se tipăresc punctul de lucru și zona de lucru a postului, de exemplu „Str. Fabricii 3 – Atelier”.
+
+Fișa obiectivului (7.1) din setul SU arată numărul de lucrători din fiecare clădire doar dacă toți lucrătorii actuali au ca punct de lucru o clădire. Dacă un lucrător nu are punct de lucru sau lucrează pe un șantier ori la un sediu fără activitate, în fișă apare doar totalul. Scrie atunci tu numărul pentru fiecare clădire.
+
 ### Numărul contractului
 
 Scrie numărul contractului individual de muncă. Se tipărește pe actul adițional privind semnarea electronică, lângă data angajării.
@@ -136,12 +142,6 @@ Poți salva lucrătorul și fără aceste câmpuri. Dacă lași un câmp gol, ru
 - **Punct de lucru**, pentru ambele fișe, când clientul are mai multe puncte de lucru active.
 
 Grupa sanguină și autorizațiile se tipăresc doar pe fișa SSM, iar studiile doar pe fișa SU. Calificarea, locul nașterii și domiciliul se tipăresc pe amândouă.
-
-### Punctul de lucru
-
-Alege adresa la care lucrează lucrătorul. Pe fișe, la „Locul de muncă”, se tipăresc punctul de lucru și zona de lucru a postului, de exemplu „Str. Fabricii 3 – Atelier”.
-
-Fișa obiectivului (7.1) din setul SU arată numărul de lucrători din fiecare clădire doar dacă toți lucrătorii actuali au ca punct de lucru o clădire. Dacă un lucrător nu are punct de lucru sau lucrează pe un șantier ori la un sediu fără activitate, în fișă apare doar totalul. Scrie atunci tu numărul pentru fiecare clădire.
 
 ### Data nașterii
 

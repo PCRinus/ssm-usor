@@ -1138,6 +1138,13 @@ export interface CreateClientRequest {
    */
   legalRepresentativeName?: string | null;
   /**
+   * @minLength 2
+   * @maxLength 80
+   * @nullable
+   */
+  legalRepresentativeRole?: string | null;
+  registeredOfficeHasActivity?: boolean;
+  /**
    * @minimum 0
    * @maximum 1000000
    * @nullable

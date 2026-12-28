@@ -1,9 +1,10 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from '@ssm-usor/ui/lib/toast';
 import { useNavigate, useRouter } from '@tanstack/react-router';
+import { type FormEventHandler, useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 
-import { getListClientsQueryKey, useCreateClient, useUpdateClient } from '@/api/generated/api';
+import { useCreateClient, useUpdateClient } from '@/api/generated/api';
 import { useApi } from '@/api/use-api';
 import { keepOpener } from '@/app/opener';
 import { useReturnToOpener } from '@/app/use-return-to-opener';
@@ -22,6 +23,8 @@ import {
 import { clientWording, reportClientSaveError } from './client-save-error';
 import { useClientCompanyLookup } from './use-company-lookup';
 
+const defaultRepresentativeRole = 'Administrator';
+
 // With a lead, the form corrects what was entered about it; without, it adds a client or a
 // lead. A client is corrected card by card on its Detalii tab instead.
 export function useClientForm(lead?: Client, newStage: ClientStage = 'client') {
@@ -37,9 +40,38 @@ export function useClientForm(lead?: Client, newStage: ClientStage = 'client') {
   });
   const create = useCreateClient({ request });
   const update = useUpdateClient({ request });
-  const { lookup, lookupCui } = useClientCompanyLookup(form);
+  const { lookup, lookupCui, resetLookup } = useClientCompanyLookup(form);
+  const [savingAction, setSavingAction] = useState<'open' | 'another' | null>(null);
+  const [focusCuiCount, setFocusCuiCount] = useState(0);
+  const roleTouched = useRef(false);
 
-  const onSubmit = form.handleSubmit(async (values) => {
+  useEffect(() => {
+    if (focusCuiCount === 0 || create.isPending) return;
+    const cui = document.getElementById('cui');
+    cui?.focus();
+    cui?.scrollIntoView?.({ block: 'center' });
+  }, [focusCuiCount, create.isPending]);
+
+  function handleRepresentativeNameChange(value: string) {
+    if (roleTouched.current) return;
+    const currentRole = form.getValues('legalRepresentativeRole').trim();
+    if (value.trim().length > 0) {
+      if (!currentRole) {
+        form.setValue('legalRepresentativeRole', defaultRepresentativeRole, {
+          shouldDirty: false,
+        });
+      }
+    } else if (currentRole === defaultRepresentativeRole) {
+      form.setValue('legalRepresentativeRole', '', { shouldDirty: false });
+    }
+  }
+
+  function markRepresentativeRoleTouched() {
+    roleTouched.current = true;
+  }
+
+  async function save(values: ClientFormValues, mode: 'open' | 'another') {
+    setSavingAction(mode);
     try {
       if (lead) {
         const saved = await update.mutateAsync({
@@ -50,28 +82,47 @@ export function useClientForm(lead?: Client, newStage: ClientStage = 'client') {
         await router.invalidate();
         toast.success('Datele ofertei au fost salvate.');
         if (returnToRecord()) return;
-        await navigate({ to: '/oferte/$leadId', params: { leadId: lead.id }, state: keepOpener });
+        await navigate({
+          to: '/oferte/$leadId',
+          params: { leadId: lead.id },
+          state: keepOpener,
+        });
         return;
       }
       const created = await create.mutateAsync({ data: toCreateClientRequest(values, stage) });
-      await queryClient.invalidateQueries({ queryKey: getListClientsQueryKey() });
+      await storeClient(queryClient, created);
       toast.success(words.added(created.client.legalName));
-      // A lead opens, because its notes are on its page. The clients list is sorted and
-      // paged, so the new row may not be in sight: the toast says it is there.
+      if (stage === 'client' && mode === 'another') {
+        roleTouched.current = false;
+        resetLookup();
+        form.reset(emptyClientForm);
+        setFocusCuiCount((count) => count + 1);
+        return;
+      }
       await (stage === 'lead'
         ? navigate({ to: '/oferte/$leadId', params: { leadId: created.client.id } })
-        : navigate({ to: '/clienti' }));
+        : navigate({ to: '/clienti/$clientId', params: { clientId: created.client.id } }));
     } catch (cause) {
       reportClientSaveError(form, cause, stage);
+    } finally {
+      setSavingAction(null);
     }
-  });
+  }
+
+  const onSubmit: FormEventHandler<HTMLFormElement> = (event) =>
+    void form.handleSubmit((values) => save(values, 'open'))(event);
+  const onSubmitAndAddAnother = () => void form.handleSubmit((values) => save(values, 'another'))();
 
   return {
     form,
     onSubmit,
+    onSubmitAndAddAnother,
+    handleRepresentativeNameChange,
+    markRepresentativeRoleTouched,
     lookup,
     lookupCui,
     stage,
+    savingAction,
     isSaving: create.isPending || update.isPending,
   };
 }

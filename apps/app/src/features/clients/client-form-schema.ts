@@ -73,6 +73,11 @@ export const clientFormSchema = z.object({
     (value) => value.length === 0 || value.length >= 2,
     'Numele reprezentantului are cel puțin 2 caractere.'
   ),
+  legalRepresentativeRole: optionalText(80, 'Funcția are cel mult 80 de caractere.').refine(
+    (value) => value.length === 0 || value.length >= 2,
+    'Funcția reprezentantului are cel puțin 2 caractere.'
+  ),
+  registeredOfficeHasActivity: z.enum(['', 'yes', 'no']),
   declaredEmployeeCount: z
     .string()
     .trim()
@@ -111,6 +116,8 @@ export const emptyClientForm: ClientFormValues = {
   locality: '',
   addressLine: '',
   legalRepresentativeName: '',
+  legalRepresentativeRole: '',
+  registeredOfficeHasActivity: '',
   declaredEmployeeCount: '',
   contactName: '',
   contactEmail: '',
@@ -135,6 +142,11 @@ export function toCreateClientRequest(
     locality: textOrNull(values.locality),
     addressLine: textOrNull(values.addressLine),
     legalRepresentativeName: textOrNull(values.legalRepresentativeName),
+    legalRepresentativeRole: textOrNull(values.legalRepresentativeRole),
+    ...(stage === 'client' &&
+      values.registeredOfficeHasActivity !== '' && {
+        registeredOfficeHasActivity: values.registeredOfficeHasActivity === 'yes',
+      }),
     // Only a lead declares a headcount; a client has its employee list (ADR 010).
     ...(stage === 'lead' && {
       declaredEmployeeCount: values.declaredEmployeeCount
@@ -154,6 +166,8 @@ export function toUpdateClientRequest(
 ): UpdateClientRequest {
   const request: Partial<CreateClientRequest> = toCreateClientRequest(values, stage);
   delete request.legalRepresentativeName;
+  delete request.legalRepresentativeRole;
+  delete request.registeredOfficeHasActivity;
   delete request.stage;
   return request as UpdateClientRequest;
 }
@@ -169,6 +183,8 @@ export function toClientForm(client: Client): ClientFormValues {
     locality: client.locality ?? '',
     addressLine: client.addressLine ?? '',
     legalRepresentativeName: client.legalRepresentativeName ?? '',
+    legalRepresentativeRole: '',
+    registeredOfficeHasActivity: '',
     declaredEmployeeCount: client.declaredEmployeeCount?.toString() ?? '',
     contactName: client.contactName ?? '',
     contactEmail: client.contactEmail ?? '',

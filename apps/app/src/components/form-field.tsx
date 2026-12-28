@@ -42,6 +42,7 @@ export function Field({
   id,
   label,
   mark,
+  markNote,
   hint,
   help,
   error,
@@ -54,6 +55,7 @@ export function Field({
   label: string;
   // Left out where the distinction says nothing: a read-only value, a sign-in form.
   mark?: 'required' | 'optional';
+  markNote?: string;
   hint?: ReactNode;
   help?: HelpTopic;
   error?: FieldError;
@@ -99,6 +101,9 @@ export function Field({
           )}
           {mark === 'optional' && (
             <span className="ml-1 font-normal text-muted-foreground">(opțional)</span>
+          )}
+          {!mark && markNote && (
+            <span className="ml-1 font-normal text-muted-foreground">({markNote})</span>
           )}
         </Label>
         {help && <HelpLink topic={help} label={`Ajutor: ${label}`} className="ml-1" />}

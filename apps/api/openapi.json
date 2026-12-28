@@ -1751,6 +1751,15 @@
             "minLength": 2,
             "maxLength": 160
           },
+          "legalRepresentativeRole": {
+            "type": "string",
+            "nullable": true,
+            "minLength": 2,
+            "maxLength": 80
+          },
+          "registeredOfficeHasActivity": {
+            "type": "boolean"
+          },
           "declaredEmployeeCount": {
             "type": "integer",
             "nullable": true,

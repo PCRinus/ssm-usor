@@ -42,7 +42,6 @@ import { trainingLocks, useRecordSignatures } from '@/features/signatures/use-re
 import { TrainingSheetDownload } from '@/features/training-sheets/training-sheet-download';
 import { TrainingSheetReadiness } from '@/features/training-sheets/training-sheet-readiness';
 import { formatDate } from '@/lib/dates';
-import { isEmptyOrLoading } from '@/lib/list-state';
 
 import { DeleteTrainingDialog, type TrainingToDelete } from './delete-training-dialog';
 import { PersonWithTitle, TrainingDuration } from './not-on-sheet';
@@ -257,6 +256,8 @@ export function EmployeeTrainingTab({
   const label = trainingDomainLabels[domain];
   const all = items ?? [];
   const record = () => setTarget({ kind: 'new', domain, phase: nextPhase(all) });
+  const noTrainingsYet = records.isSuccess && all.length === 0;
+  const recordLabel = noTrainingsYet ? 'Înregistrează instruirea' : 'Înregistrează o instruire';
   const recordButton = !readOnly && (
     <Button
       data-testid="training-record"
@@ -265,7 +266,18 @@ export function EmployeeTrainingTab({
       onClick={record}
     >
       <Plus aria-hidden="true" />
-      Înregistrează o instruire
+      {recordLabel}
+    </Button>
+  );
+  const emptyRecordButton = !readOnly && (
+    <Button
+      variant="secondary"
+      data-testid="training-record-empty"
+      disabled={!records.data}
+      onClick={record}
+    >
+      <Plus aria-hidden="true" />
+      {recordLabel}
     </Button>
   );
   const toggle = (row: EmployeeTrainingRecord) =>
@@ -285,7 +297,7 @@ export function EmployeeTrainingTab({
         data-slot="section-actions"
         className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-end"
       >
-        {!isEmptyOrLoading(records.status, all.length) && recordButton}
+        {recordButton}
         <TrainingSheetDownload clientId={clientId} employeeId={employeeId} domain={domain} />
       </div>
       <div data-slot="section-actions" className="empty:hidden">
@@ -360,12 +372,12 @@ export function EmployeeTrainingTab({
           <HelpLink topic="angajati.instruire" label="Ajutor: Instruiri" className="ml-1" />
         </div>
         <div className="overflow-hidden rounded-lg border bg-card">
-          {records.isSuccess && all.length === 0 ? (
+          {noTrainingsYet ? (
             <ListEmpty>
               <EmptyState
                 icon={ClipboardCheck}
                 data-testid="training-records-empty"
-                actions={recordButton}
+                actions={emptyRecordButton}
               >
                 Nicio instruire înregistrată încă. Fiecare instruire {label} a lucrătorului apare
                 aici și în fișa lui individuală.

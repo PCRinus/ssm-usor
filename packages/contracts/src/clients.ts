@@ -37,6 +37,8 @@ export const createClientRequestSchema = z.object({
   locality: optionalText(1, 120),
   addressLine: optionalText(1, 240),
   legalRepresentativeName: optionalText(2, 160),
+  legalRepresentativeRole: optionalText(2, 80),
+  registeredOfficeHasActivity: z.boolean().optional(),
   declaredEmployeeCount: z.int().min(0).max(1_000_000).nullish(),
   contactName: optionalText(2, 160),
   contactEmail: z.email().max(254).nullish(),
@@ -52,6 +54,8 @@ export type CreateClientRequest = z.infer<typeof createClientRequestSchema>;
 // out stays as it is, so that a form without the contact does not erase it; null clears it.
 export const updateClientRequestSchema = createClientRequestSchema.omit({
   legalRepresentativeName: true,
+  legalRepresentativeRole: true,
+  registeredOfficeHasActivity: true,
   stage: true,
 });
 

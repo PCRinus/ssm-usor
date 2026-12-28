@@ -72,7 +72,7 @@ export function useCompanyLookup<V extends CompanyFields>(
     }
   }
 
-  return { lookup, lookupCui };
+  return { lookup, lookupCui, resetLookup: () => setLookup({ status: 'idle' }) };
 }
 
 export function useClientCompanyLookup(form: UseFormReturn<ClientFormValues>) {
