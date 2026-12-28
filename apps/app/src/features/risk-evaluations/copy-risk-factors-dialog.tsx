@@ -1,12 +1,4 @@
 import { Button } from '@ssm-usor/ui/components/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@ssm-usor/ui/components/dialog';
 import { NativeSelect, NativeSelectOption } from '@ssm-usor/ui/components/native-select';
 import { Notice } from '@ssm-usor/ui/components/notice';
 import { useState } from 'react';
@@ -18,6 +10,7 @@ import {
 } from '@/api/generated/api';
 import { useApi } from '@/api/use-api';
 import { replayShow } from '@/app/observability/replay-masking';
+import { FormDialogContent, ResponsiveFormDialog } from '@/components/form-dialog';
 import { Field } from '@/components/form-field';
 import { LoadFailed } from '@/components/load-failed';
 import { useSavedToast } from '@/features/missing-data/saved-toast';
@@ -82,17 +75,36 @@ export function CopyRiskFactorsDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && !copy.isPending && close()}>
-      <DialogContent data-testid="risk-factors-copy-dialog" className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>Copiază factorii altei fișe</DialogTitle>
-          <DialogDescription>
+    <ResponsiveFormDialog open={open} onClose={close}>
+      <FormDialogContent
+        data-testid="risk-factors-copy-dialog"
+        className="sm:max-w-md"
+        title="Copiază factorii altei fișe"
+        description={
+          <>
             Factorii fișei alese, cu clasele și măsurile lor, se adaugă după cei pe care{' '}
             <span className="font-medium text-foreground">{evaluationTitle(evaluation)}</span> îi
             are deja. Ajustează apoi clasele la acest loc de muncă.
-          </DialogDescription>
-        </DialogHeader>
-        <div className="mt-4 grid gap-4">
+          </>
+        }
+        saving={copy.isPending}
+        footer={
+          <>
+            <Button type="button" variant="ghost" disabled={copy.isPending} onClick={close}>
+              Renunță
+            </Button>
+            <Button
+              type="button"
+              data-testid="risk-factors-copy-confirm"
+              disabled={copy.isPending || !source}
+              onClick={() => void copyFactors()}
+            >
+              {copy.isPending ? 'Se copiază…' : 'Copiază'}
+            </Button>
+          </>
+        }
+      >
+        <div className="grid gap-4">
           {error && (
             <Notice variant="destructive" data-testid="risk-factors-copy-error">
               {error}
@@ -126,20 +138,7 @@ export function CopyRiskFactorsDialog({
             </Field>
           )}
         </div>
-        <DialogFooter className="mt-6">
-          <Button type="button" variant="ghost" disabled={copy.isPending} onClick={close}>
-            Renunță
-          </Button>
-          <Button
-            type="button"
-            data-testid="risk-factors-copy-confirm"
-            disabled={copy.isPending || !source}
-            onClick={() => void copyFactors()}
-          >
-            {copy.isPending ? 'Se copiază…' : 'Copiază'}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      </FormDialogContent>
+    </ResponsiveFormDialog>
   );
 }

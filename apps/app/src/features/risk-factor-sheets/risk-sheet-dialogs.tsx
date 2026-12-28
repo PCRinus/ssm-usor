@@ -12,21 +12,13 @@ import {
   sameRiskSheetAnswer,
 } from '@ssm-usor/contracts';
 import { Button } from '@ssm-usor/ui/components/button';
-import {
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@ssm-usor/ui/components/dialog';
 import { Label } from '@ssm-usor/ui/components/label';
 import { NativeSelect, NativeSelectOption } from '@ssm-usor/ui/components/native-select';
 import { Notice } from '@ssm-usor/ui/components/notice';
 import { type FormEvent, useState } from 'react';
 
 import { replayShow } from '@/app/observability/replay-masking';
-import { useHoldOpen } from '@/components/close-guard';
-import { FormDialog } from '@/components/form-dialog';
+import { FormDialogContent, ResponsiveFormDialog } from '@/components/form-dialog';
 import { HelpLink } from '@/components/help-link';
 
 import { RiskSheetField } from './risk-sheet-field';
@@ -60,7 +52,7 @@ export function RiskSheetAnswerDialog({
 }) {
   const data = state.sheet.data;
   return (
-    <FormDialog open={open !== null && Boolean(data)} onClose={onClose}>
+    <ResponsiveFormDialog open={open !== null && Boolean(data)} onClose={onClose}>
       {open && data && (
         <AnswerForm
           key={open.kind === 'group' ? open.group : 'client'}
@@ -72,7 +64,7 @@ export function RiskSheetAnswerDialog({
           onClose={onClose}
         />
       )}
-    </FormDialog>
+    </ResponsiveFormDialog>
   );
 }
 
@@ -100,7 +92,6 @@ function AnswerForm({
   );
   const [saving, setSaving] = useState(false);
   const busy = saving || state.pending !== null;
-  useHoldOpen(busy);
 
   const merged = mergedAnswers(saved, edits);
   const draft = draftFor(saved, edits);
@@ -178,121 +169,124 @@ function AnswerForm({
   }
 
   return (
-    <DialogContent
-      showCloseButton={!busy}
+    <FormDialogContent
       className="sm:max-w-2xl"
       data-testid={group ? `risk-sheet-dialog-${group}` : 'risk-sheet-client-dialog'}
-    >
-      <form {...replayShow} onSubmit={(event) => void onSubmit(event)} aria-busy={busy} noValidate>
-        <DialogHeader>
-          <DialogTitle>
-            {title}
-            {info.help && (
-              <HelpLink topic={info.help} label={`Ajutor: ${title}`} className="ml-1" />
-            )}
-          </DialogTitle>
-          {!group && (
-            <DialogDescription>
-              Documentul 14 se emite după ce răspunzi la toate. Ce nu știi, întreabă clientul și
-              completează mai târziu.
-            </DialogDescription>
-          )}
-        </DialogHeader>
-        <div className="mt-5 grid gap-6">
-          {failure && (
-            <Notice variant="destructive" data-testid="risk-sheet-dialog-error">
-              {failure}
-            </Notice>
-          )}
-          {group === 'load' && (
-            <div className="grid gap-2 rounded-md bg-secondary p-3">
-              <div className="text-sm leading-none">
-                <Label htmlFor="risk-sheet-load-preset" className="inline">
-                  Completează ca pentru
-                </Label>
-                <HelpLink
-                  topic="medicina-muncii.ca-pentru"
-                  label="Ajutor: Completează ca pentru"
-                  className="ml-1"
-                />
-              </div>
-              <NativeSelect
-                id="risk-sheet-load-preset"
-                data-testid="risk-sheet-load-preset"
-                value=""
-                disabled={busy}
-                className="w-full"
-                onChange={(event) => fillLike(event.target.value as RiskSheetWorkKind)}
-              >
-                <NativeSelectOption value="" disabled>
-                  Alege…
-                </NativeSelectOption>
-                {riskSheetWorkKinds.map((kind) => (
-                  <NativeSelectOption key={kind} value={kind}>
-                    {riskSheetWorkKindAnswers[kind].loadLabel}
-                  </NativeSelectOption>
-                ))}
-              </NativeSelect>
-            </div>
-          )}
-          {questions.length === 0 && (
-            <p className="text-sm text-muted-foreground">Nu a mai rămas nicio întrebare.</p>
-          )}
-          {questions.map((question) => {
-            const changed =
-              question in edits &&
-              saved[question] !== null &&
-              !sameRiskSheetAnswer(merged[question], saved[question]);
-            const offered = suggestions.filter((suggestion) => suggestion.question === question);
-            const note = refused?.question === question ? refused.reason : null;
-            return (
-              <RiskSheetField
-                key={question}
-                question={question}
-                value={draft[question]}
-                disabled={busy}
-                error={errors[question]}
-                before={changed ? riskSheetAnswerText(question, saved[question] as never) : null}
-                aside={[
-                  note && (
-                    <p
-                      key="refused"
-                      className="mt-2 text-sm text-destructive"
-                      data-testid="risk-sheet-suggestion-refused"
-                      role="status"
-                    >
-                      {note}
-                    </p>
-                  ),
-                  ...offered.map((suggestion) => (
-                    <SuggestionLine
-                      key={suggestion.id}
-                      suggestion={suggestion}
-                      saved={saved}
-                      pending={state.pending}
-                      disabled={busy}
-                      onAccept={() => accept(suggestion)}
-                      onDismiss={() =>
-                        void settle(() => state.dismiss(suggestion.id, { rethrow: true }))
-                      }
-                    />
-                  )),
-                ]}
-                onChange={(value) => change(question, value)}
-              />
-            );
-          })}
-        </div>
-        <DialogFooter className="mt-6">
-          <Button type="button" variant="outline" disabled={busy} onClick={onClose}>
+      title={
+        <>
+          {title}
+          {info.help && <HelpLink topic={info.help} label={`Ajutor: ${title}`} className="ml-1" />}
+        </>
+      }
+      description={
+        !group && (
+          <>
+            Documentul 14 se emite după ce răspunzi la toate. Ce nu știi, întreabă clientul și
+            completează mai târziu.
+          </>
+        )
+      }
+      saving={busy}
+      form={{ ...replayShow, onSubmit: (event) => void onSubmit(event) }}
+      error={
+        failure && (
+          <Notice variant="destructive" data-testid="risk-sheet-dialog-error">
+            {failure}
+          </Notice>
+        )
+      }
+      footer={
+        <>
+          <Button type="button" variant="ghost" disabled={busy} onClick={onClose}>
             Renunță
           </Button>
           <Button type="submit" data-testid="risk-sheet-dialog-save" disabled={busy}>
             {saving ? 'Se salvează…' : 'Salvează'}
           </Button>
-        </DialogFooter>
-      </form>
-    </DialogContent>
+        </>
+      }
+    >
+      <div className="grid gap-6">
+        {group === 'load' && (
+          <div className="grid gap-2 rounded-md bg-secondary p-3">
+            <div className="text-sm leading-none">
+              <Label htmlFor="risk-sheet-load-preset" className="inline">
+                Completează ca pentru
+              </Label>
+              <HelpLink
+                topic="medicina-muncii.ca-pentru"
+                label="Ajutor: Completează ca pentru"
+                className="ml-1"
+              />
+            </div>
+            <NativeSelect
+              id="risk-sheet-load-preset"
+              data-testid="risk-sheet-load-preset"
+              value=""
+              disabled={busy}
+              className="w-full"
+              onChange={(event) => fillLike(event.target.value as RiskSheetWorkKind)}
+            >
+              <NativeSelectOption value="" disabled>
+                Alege…
+              </NativeSelectOption>
+              {riskSheetWorkKinds.map((kind) => (
+                <NativeSelectOption key={kind} value={kind}>
+                  {riskSheetWorkKindAnswers[kind].loadLabel}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+          </div>
+        )}
+        {questions.length === 0 && (
+          <p className="text-sm text-muted-foreground">Nu a mai rămas nicio întrebare.</p>
+        )}
+        {questions.map((question) => {
+          const changed =
+            question in edits &&
+            saved[question] !== null &&
+            !sameRiskSheetAnswer(merged[question], saved[question]);
+          const offered = suggestions.filter((suggestion) => suggestion.question === question);
+          const note = refused?.question === question ? refused.reason : null;
+          return (
+            <RiskSheetField
+              key={question}
+              question={question}
+              value={draft[question]}
+              disabled={busy}
+              error={errors[question]}
+              before={changed ? riskSheetAnswerText(question, saved[question] as never) : null}
+              aside={[
+                note && (
+                  <p
+                    key="refused"
+                    className="mt-2 text-sm text-destructive"
+                    data-testid="risk-sheet-suggestion-refused"
+                    role="status"
+                  >
+                    {note}
+                  </p>
+                ),
+                ...offered.map((suggestion) => (
+                  <SuggestionLine
+                    key={suggestion.id}
+                    suggestion={suggestion}
+                    saved={saved}
+                    pending={state.pending}
+                    disabled={busy}
+                    onAccept={() => accept(suggestion)}
+                    onDismiss={() =>
+                      void settle(() => state.dismiss(suggestion.id, { rethrow: true }))
+                    }
+                  />
+                )),
+              ]}
+              onChange={(value) => change(question, value)}
+            />
+          );
+        })}
+      </div>
+    </FormDialogContent>
   );
 }
 

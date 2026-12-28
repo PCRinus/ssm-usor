@@ -9,6 +9,7 @@ import {
 import { Button } from '@ssm-usor/ui/components/button';
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -17,6 +18,7 @@ import {
 } from '@ssm-usor/ui/components/dialog';
 import { Input } from '@ssm-usor/ui/components/input';
 import { NativeSelect, NativeSelectOption } from '@ssm-usor/ui/components/native-select';
+import { Notice } from '@ssm-usor/ui/components/notice';
 import { useEffect, useMemo } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
@@ -56,6 +58,7 @@ export function InstructionStartDialog({
   open,
   initial,
   editing = false,
+  unsavedSelection = false,
   onClose,
   onSubmit,
 }: {
@@ -63,13 +66,20 @@ export function InstructionStartDialog({
   initial: Partial<StartValues> & { domain: InstructionDomain };
   // The new module's form changes its title, domain and category; its text is already there.
   editing?: boolean;
+  unsavedSelection?: boolean;
   onClose: () => void;
   onSubmit: (values: StartValues) => void;
 }) {
   return (
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
       {open && (
-        <StartContent initial={initial} editing={editing} onClose={onClose} onSubmit={onSubmit} />
+        <StartContent
+          initial={initial}
+          unsavedSelection={unsavedSelection}
+          editing={editing}
+          onClose={onClose}
+          onSubmit={onSubmit}
+        />
       )}
     </Dialog>
   );
@@ -78,11 +88,13 @@ export function InstructionStartDialog({
 function StartContent({
   initial,
   editing,
+  unsavedSelection,
   onClose,
   onSubmit,
 }: {
   initial: Partial<StartValues> & { domain: InstructionDomain };
   editing: boolean;
+  unsavedSelection: boolean;
   onClose: () => void;
   onSubmit: (values: StartValues) => void;
 }) {
@@ -154,7 +166,13 @@ function StartContent({
               : 'Instrucțiunea pornește de la secțiunile propuse pentru categoria ei, fiecare cu un îndemn și un exemplu. Se adaugă în bibliotecă la prima salvare.'}
           </DialogDescription>
         </DialogHeader>
-        <div className="mt-5 grid gap-5">
+        {unsavedSelection && (
+          <Notice variant="warning" className="mt-4 shrink-0">
+            Dacă începi să scrii, pierzi modificările nesalvate din lista postului. Apasă „Renunță”
+            ca să revii la listă și să le salvezi.
+          </Notice>
+        )}
+        <DialogBody className="mt-5 grid gap-5">
           <Field id="instruction-start-title" label="Titlu" mark="required" error={errors.title}>
             <Input
               id="instruction-start-title"
@@ -233,8 +251,8 @@ function StartContent({
               </NativeSelect>
             </Field>
           )}
-        </div>
-        <DialogFooter className="mt-6">
+        </DialogBody>
+        <DialogFooter className="mt-6 shrink-0">
           <Button type="button" variant="ghost" onClick={onClose}>
             Renunță
           </Button>

@@ -1,12 +1,13 @@
 import { Button } from '@ssm-usor/ui/components/button';
 import { DialogContent, DialogTitle } from '@ssm-usor/ui/components/dialog';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { Popover, PopoverContent, PopoverTrigger } from '@ssm-usor/ui/components/popover';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { useCloseGuard, useHoldOpen } from './close-guard';
-import { FormDialog } from './form-dialog';
+import { FormDialog, FormDialogContent, ResponsiveFormDialog } from './form-dialog';
 
 function SaveForm({ save }: { save: () => Promise<void> }) {
   const [busy, setBusy] = useState(false);
@@ -107,6 +108,174 @@ describe('FormDialog', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Schimbă', hidden: true }));
     await waitFor(() => expect(screen.getByTestId('other-dialog')).toBeTruthy());
     await user.keyboard('{Escape}');
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+});
+
+function setPhoneScreen(phone: boolean) {
+  const media = window.matchMedia;
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    ...media(query),
+    matches: phone && query === '(width < 40rem)',
+  }));
+}
+
+function Draft({ onUnmount }: { onUnmount?: () => void }) {
+  useEffect(() => onUnmount, [onUnmount]);
+  const [name, setName] = useState('');
+  return (
+    <FormDialogContent title="Zonă nouă">
+      <input aria-label="Denumire" value={name} onChange={(event) => setName(event.target.value)} />
+    </FormDialogContent>
+  );
+}
+
+async function closeDuringTransition() {
+  setPhoneScreen(true);
+  const onUnmount = vi.fn();
+  const onClose = vi.fn();
+  const view = (open: boolean) => (
+    <ResponsiveFormDialog open={open} onClose={onClose}>
+      {open && <Draft key="new" onUnmount={onUnmount} />}
+    </ResponsiveFormDialog>
+  );
+  const { rerender } = render(view(true));
+  const user = userEvent.setup();
+  await user.type(await screen.findByRole('textbox'), 'Atelier');
+  const drawer = screen.getByRole('dialog');
+  let finish!: () => void;
+  const finished = new Promise<void>((resolve) => {
+    finish = resolve;
+  });
+  // jsdom has no CSS transitions. Base UI waits for the popup's finite animations.
+  const getAnimations = vi.fn(() => [{ finished }]);
+  Object.defineProperty(drawer, 'getAnimations', { value: getAnimations });
+  rerender(view(false));
+  await waitFor(() => expect(getAnimations).toHaveBeenCalled());
+  expect(drawer.hasAttribute('data-ending-style')).toBe(true);
+  expect(screen.getByDisplayValue('Atelier')).toBeTruthy();
+  expect(onUnmount).not.toHaveBeenCalled();
+  return { finish, onUnmount, reopen: () => rerender(view(true)) };
+}
+
+it('keeps the form mounted until the drawer finishes sliding out', async () => {
+  const { finish, onUnmount } = await closeDuringTransition();
+  finish();
+  await waitFor(() => expect(onUnmount).toHaveBeenCalledOnce());
+  expect(screen.queryByDisplayValue('Atelier')).toBeNull();
+});
+
+it('starts a new draft when the same editor reopens during its exit transition', async () => {
+  const { finish, reopen } = await closeDuringTransition();
+  reopen();
+  finish();
+  expect((await screen.findByRole<HTMLInputElement>('textbox')).value).toBe('');
+});
+
+it('preserves the form draft when crossing the phone breakpoint in either direction', async () => {
+  const media = window.matchMedia;
+  const changes = new EventTarget();
+  let phone = false;
+  vi.stubGlobal('matchMedia', (query: string) =>
+    query === '(width < 40rem)'
+      ? {
+          get matches() {
+            return phone;
+          },
+          addEventListener: changes.addEventListener.bind(changes),
+          removeEventListener: changes.removeEventListener.bind(changes),
+        }
+      : media(query)
+  );
+  const onClose = vi.fn();
+  render(
+    <ResponsiveFormDialog open onClose={onClose}>
+      <Draft />
+    </ResponsiveFormDialog>
+  );
+  const user = userEvent.setup();
+  await user.type(screen.getByRole('textbox'), 'Atelier');
+  for (const kind of ['drawer', 'dialog']) {
+    act(() => {
+      phone = kind === 'drawer';
+      changes.dispatchEvent(new Event('change'));
+    });
+    expect((await screen.findByRole('dialog')).dataset.slot).toBe(`${kind}-content`);
+    expect(screen.getByDisplayValue('Atelier')).toBeTruthy();
+  }
+  expect(onClose).not.toHaveBeenCalled();
+});
+
+it('lets Escape close a Radix popover without dismissing the drawer underneath', async () => {
+  setPhoneScreen(true);
+  const onClose = vi.fn();
+  const user = userEvent.setup();
+  render(
+    <ResponsiveFormDialog open onClose={onClose}>
+      <FormDialogContent title="Zonă nouă">
+        <Popover modal>
+          <PopoverTrigger>Alege denumirea</PopoverTrigger>
+          <PopoverContent>
+            <input aria-label="Caută" />
+          </PopoverContent>
+        </Popover>
+      </FormDialogContent>
+    </ResponsiveFormDialog>
+  );
+
+  await user.click(await screen.findByRole('button', { name: 'Alege denumirea' }));
+  await screen.findByRole('textbox');
+  await user.keyboard('{Escape}');
+  await waitFor(() => expect(screen.queryByRole('textbox')).toBeNull());
+  expect(onClose).not.toHaveBeenCalled();
+  await user.keyboard('{Escape}');
+  expect(onClose).toHaveBeenCalledOnce();
+});
+
+describe.each([
+  { phone: false, kind: 'dialog' },
+  { phone: true, kind: 'drawer' },
+])('ResponsiveFormDialog as a $kind', ({ phone, kind }) => {
+  it('keeps the title and actions outside the scrolling body and guards dismissal during a save', async () => {
+    setPhoneScreen(phone);
+    const onClose = vi.fn();
+    const view = (saving: boolean) => (
+      <ResponsiveFormDialog open onClose={onClose}>
+        <FormDialogContent
+          title="Zonă nouă"
+          description="Atelier"
+          saving={saving}
+          className="sm:max-w-3xl"
+          footer={<Button>Adaugă zona</Button>}
+        >
+          <input aria-label="Denumire" />
+        </FormDialogContent>
+      </ResponsiveFormDialog>
+    );
+    const { rerender } = render(view(true));
+    const dialog = await screen.findByRole('dialog', { name: 'Zonă nouă', description: 'Atelier' });
+    expect(dialog.dataset.slot).toBe(`${kind}-content`);
+    expect(dialog.querySelector(`[data-slot="${kind}-header"]`)?.textContent).toContain(
+      'Zonă nouă'
+    );
+    expect(dialog.querySelector(`[data-slot="${kind}-body"] input`)).toBeTruthy();
+    expect(dialog.querySelector(`[data-slot="${kind}-footer"]`)?.textContent).toContain(
+      'Adaugă zona'
+    );
+    if (phone) expect(dialog.querySelector('[data-slot=drawer-handle]')).toBeTruthy();
+    else expect(dialog.classList.contains('sm:max-w-3xl')).toBe(true);
+
+    const user = userEvent.setup();
+    const overlay = document.querySelector(`[data-slot="${kind}-overlay"]`)!;
+    await user.keyboard('{Escape}');
+    await user.click(overlay);
+    const close = screen.queryByRole('button', { name: 'Închide' });
+    if (phone) expect(close?.hasAttribute('disabled')).toBe(true);
+    else expect(close).toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
+
+    rerender(view(false));
+    await user.click(screen.getByRole('button', { name: 'Închide' }));
     expect(onClose).toHaveBeenCalledOnce();
   });
 });

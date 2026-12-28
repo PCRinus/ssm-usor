@@ -1008,7 +1008,7 @@ describe('the factor editor', () => {
     const media = window.matchMedia;
     vi.stubGlobal(
       'matchMedia',
-      vi.fn((query: string) => ({ ...media(query), matches: query === '(max-width: 767px)' }))
+      vi.fn((query: string) => ({ ...media(query), matches: query === '(width < 40rem)' }))
     );
   };
 
@@ -1018,13 +1018,13 @@ describe('the factor editor', () => {
     await user.selectOptions(screen.getByTestId('risk-factor-probability'), '6');
   }
 
-  it('opens beside the list on a wide screen, with the box to add another unticked', async () => {
+  it('opens in a dialog on a wide screen, with the box to add another unticked', async () => {
     mockEvaluationsApi();
     mount(welderEvaluationPage);
     const user = userEvent.setup();
     await user.click(await screen.findByTestId('risk-factor-add'));
     const editor = await screen.findByTestId('risk-factor-dialog');
-    expect(editor.dataset.slot).toBe('sheet-content');
+    expect(editor.dataset.slot).toBe('dialog-content');
     expect(within(editor).getByRole('heading', { name: 'Factor nou' })).toBeTruthy();
     expect(within(editor).getByRole('button', { name: 'Renunță' })).toBeTruthy();
     expect(within(editor).getByTestId('risk-factor-add-another').getAttribute('aria-checked')).toBe(
@@ -1087,7 +1087,7 @@ describe('the factor editor', () => {
     await user.click(screen.getByTestId('risk-factor-add'));
     await user.click(
       within(await screen.findByTestId('risk-factor-dialog')).getByRole('button', {
-        name: 'Renunță',
+        name: 'Închide',
       })
     );
     await waitFor(() => expect(screen.queryByTestId('risk-factor-dialog')).toBeNull());

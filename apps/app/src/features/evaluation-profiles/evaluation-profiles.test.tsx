@@ -161,12 +161,14 @@ function mockProfilesApi({
   client = sampleClient,
   usage = () => Response.json({ items: [] }),
   createProfile,
+  applyProfile,
 }: {
   profiles?: EvaluationProfile[];
   evaluation?: RiskEvaluation;
   client?: typeof sampleClient;
   usage?: (profileId: string) => Response | Promise<Response>;
   createProfile?: Handler;
+  applyProfile?: Handler;
 } = {}) {
   const library = new Map(profiles.map((profile) => [profile.id, profile]));
   let current = evaluation;
@@ -220,6 +222,7 @@ function mockProfilesApi({
       return answer(saved, 201);
     }
     if (pathname === `${evaluationsPath}/${current.id}/factors/apply-profile`) {
+      if (applyProfile) return applyProfile(init);
       const profile = library.get(String(body.profileId))!;
       if (profile.archivedAt) return conflict('evaluation_profile_archived');
       current = makeEvaluation({
@@ -1040,6 +1043,22 @@ describe('an evaluation and the library', () => {
     expect(screen.getByTestId('risk-factors-empty').textContent).toContain(
       'aplică o evaluare din bibliotecă'
     );
+  });
+
+  it('keeps a failed application visible outside the scrolling profiles', async () => {
+    mockProfilesApi({ applyProfile: () => conflict('evaluation_profile_archived') });
+    mount(accountantEvaluationPath);
+    const user = userEvent.setup();
+    await user.click(await screen.findByTestId('risk-factors-apply-profile'));
+    const dialog = within(await screen.findByTestId('apply-profile-dialog'));
+    const option = await dialog.findByRole('radio');
+    const body = option.closest('[data-slot=dialog-body]');
+    expect(body).toBeTruthy();
+    await user.click(option);
+    await user.click(dialog.getByTestId('apply-profile-confirm'));
+    const error = await dialog.findByRole('alert');
+    expect(error.textContent).toContain('arhivată');
+    expect(body?.contains(error)).toBe(false);
   });
 
   it('applies a profile with factors, adds its factors after the others and says how many', async () => {

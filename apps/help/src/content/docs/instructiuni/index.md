@@ -76,7 +76,9 @@ O instrucțiune din bibliotecă se aplică la mai mulți clienți. Dacă textul 
 
 ## Aplicarea la posturi
 
-Pe pagina unui post, în secțiunile **Instrucțiuni specifice SSM** și **Instrucțiuni specifice SU**, apasă **Alege instrucțiunile** sau **Copiază de la alt post**.
+Pe pagina postului, în secțiunea **Instrucțiuni specifice SSM** sau **Instrucțiuni specifice SU**, apasă **Alege instrucțiunile** sau **Copiază de la alt post**.
+
+Dacă lipsește o instrucțiune din listă, apasă **Scrie o instrucțiune**. După ce o salvezi, revino la post și bifeaz-o în **Alege instrucțiunile**.
 
 Fiecare post are nevoie de cel puțin o instrucțiune specifică SSM și una SU. Instruirea la locul de muncă cuprinde prevederile instrucțiunilor proprii pentru locul de muncă sau postul de lucru (HG 1425/2006, art. 93 alin. (2) lit. b)). Instructajul specific locului de muncă SU prezintă cauzele potențiale de incendiu și măsurile de prevenire ale acelui loc de muncă (OMAI 712/2005, art. 17 lit. b)).
 
