@@ -6,13 +6,13 @@ export function useBulkInvite(clientId: string) {
   const [importId, setImportId] = useState<string | null>(null);
   return {
     openBulkInvite: (id: string) => setImportId(id),
-    bulkInviteDialog: importId ? (
+    bulkInviteDialog: (
       <BulkInviteDialog
         clientId={clientId}
-        source={{ importId }}
-        open
+        source={importId ? { importId } : null}
+        open={importId !== null}
         onClose={() => setImportId(null)}
       />
-    ) : null,
+    ),
   };
 }

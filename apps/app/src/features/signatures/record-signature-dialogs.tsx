@@ -19,6 +19,11 @@ import { useState } from 'react';
 import { useMarkPaperSignature, useVoidRecordSignatures } from '@/api/generated/api';
 import { useApi } from '@/api/use-api';
 import { replayShow } from '@/app/observability/replay-masking';
+import {
+  FormDialogCancel,
+  FormDialogContent,
+  ResponsiveFormDialog,
+} from '@/components/form-dialog';
 import { Field } from '@/components/form-field';
 
 import { signingFailure } from './signature-format';
@@ -44,21 +49,18 @@ export function PaperSignatureDialog({
   open: boolean;
   onClose: () => void;
 }) {
-  const { request } = useApi();
-  const mark = useMarkPaperSignature({ request });
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && !mark.isPending && onClose()}>
+    <ResponsiveFormDialog open={open} onClose={onClose}>
       {open && slots.length > 0 && (
         <PaperSignatureForm
           clientId={clientId}
           recordId={recordId}
           slots={slots}
           people={people}
-          mark={mark}
           onClose={onClose}
         />
       )}
-    </Dialog>
+    </ResponsiveFormDialog>
   );
 }
 
@@ -67,17 +69,16 @@ function PaperSignatureForm({
   recordId,
   slots,
   people,
-  mark,
   onClose,
 }: {
   clientId: string;
   recordId: string;
   slots: SignerSlot[];
   people: SlotPeople;
-  mark: ReturnType<typeof useMarkPaperSignature>;
   onClose: () => void;
 }) {
-  const { queryClient } = useApi();
+  const { request, queryClient } = useApi();
+  const mark = useMarkPaperSignature({ request });
   const first = slots[0]!;
   const [slot, setSlot] = useState<SignerSlot>(first);
   const [name, setName] = useState(people[first]?.name ?? '');
@@ -86,6 +87,10 @@ function PaperSignatureForm({
   const [error, setError] = useState<string | null>(null);
   const busy = mark.isPending;
   const nameMissing = submitted && !name.trim();
+  const dirty =
+    slot !== first ||
+    name !== (people[slot]?.name ?? '') ||
+    jobTitle !== (people[slot]?.jobTitle ?? '');
 
   function changeSlot(next: SignerSlot) {
     setSlot(next);
@@ -118,82 +123,81 @@ function PaperSignatureForm({
   }
 
   return (
-    <DialogContent data-testid="paper-signature-dialog" className="sm:max-w-md">
-      <form
-        onSubmit={(event) => {
+    <FormDialogContent
+      data-testid="paper-signature-dialog"
+      className="sm:max-w-md"
+      title="Marchează semnat pe hârtie"
+      description="Pentru o rubrică semnată de mână pe fișa tipărită. Numele și funcția apar pe fișă așa cum le scrii aici."
+      dirty={dirty}
+      saving={busy}
+      form={{
+        onSubmit: (event) => {
           event.preventDefault();
           void save();
-        }}
-        aria-busy={busy}
-        noValidate
-      >
-        <DialogHeader>
-          <DialogTitle>Marchează semnat pe hârtie</DialogTitle>
-          <DialogDescription>
-            Pentru o rubrică semnată de mână pe fișa tipărită. Numele și funcția apar pe fișă așa
-            cum le scrii aici.
-          </DialogDescription>
-        </DialogHeader>
-        <DialogBody className="mt-5 grid gap-5">
-          <Field id="paper-signature-slot" label="Rubrica" mark="required">
-            <NativeSelect
-              id="paper-signature-slot"
-              data-testid="paper-signature-slot"
-              {...replayShow}
-              value={slot}
-              disabled={busy}
-              onChange={(event) => changeSlot(event.target.value as SignerSlot)}
-            >
-              {slots.map((value) => (
-                <NativeSelectOption key={value} value={value}>
-                  {signerSlotLabels[value]}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
-          </Field>
-          <Field
-            id="paper-signature-name"
-            label="Numele celui care a semnat"
-            mark="required"
-            error={nameMissing ? manual('Completează numele celui care a semnat.') : undefined}
-          >
-            <Input
-              id="paper-signature-name"
-              data-testid="paper-signature-name"
-              autoComplete="off"
-              value={name}
-              disabled={busy}
-              aria-invalid={nameMissing}
-              aria-describedby={nameMissing ? 'paper-signature-name-error' : undefined}
-              onChange={(event) => setName(event.target.value)}
-            />
-          </Field>
-          <Field id="paper-signature-job-title" label="Funcția" mark="optional">
-            <Input
-              id="paper-signature-job-title"
-              data-testid="paper-signature-job-title"
-              autoComplete="off"
-              value={jobTitle}
-              disabled={busy}
-              onChange={(event) => setJobTitle(event.target.value)}
-            />
-          </Field>
-        </DialogBody>
-        {error && (
-          <Notice variant="destructive" data-testid="paper-signature-error" className="mt-4">
+        },
+      }}
+      error={
+        error && (
+          <Notice variant="destructive" data-testid="paper-signature-error">
             {error}
           </Notice>
-        )}
-        <DialogFooter className="mt-6">
-          <Button type="button" variant="ghost" disabled={busy} onClick={onClose}>
-            Renunță
-          </Button>
+        )
+      }
+      footer={
+        <>
+          <FormDialogCancel disabled={busy} />
           <Button type="submit" data-testid="paper-signature-submit" disabled={busy}>
             {busy ? 'Se salvează…' : 'Marchează semnat'}
           </Button>
-        </DialogFooter>
-      </form>
-    </DialogContent>
+        </>
+      }
+    >
+      <div className="grid gap-5">
+        <Field id="paper-signature-slot" label="Rubrica" mark="required">
+          <NativeSelect
+            id="paper-signature-slot"
+            data-testid="paper-signature-slot"
+            {...replayShow}
+            value={slot}
+            disabled={busy}
+            onChange={(event) => changeSlot(event.target.value as SignerSlot)}
+          >
+            {slots.map((value) => (
+              <NativeSelectOption key={value} value={value}>
+                {signerSlotLabels[value]}
+              </NativeSelectOption>
+            ))}
+          </NativeSelect>
+        </Field>
+        <Field
+          id="paper-signature-name"
+          label="Numele celui care a semnat"
+          mark="required"
+          error={nameMissing ? manual('Completează numele celui care a semnat.') : undefined}
+        >
+          <Input
+            id="paper-signature-name"
+            data-testid="paper-signature-name"
+            autoComplete="off"
+            value={name}
+            disabled={busy}
+            aria-invalid={nameMissing}
+            aria-describedby={nameMissing ? 'paper-signature-name-error' : undefined}
+            onChange={(event) => setName(event.target.value)}
+          />
+        </Field>
+        <Field id="paper-signature-job-title" label="Funcția" mark="optional">
+          <Input
+            id="paper-signature-job-title"
+            data-testid="paper-signature-job-title"
+            autoComplete="off"
+            value={jobTitle}
+            disabled={busy}
+            onChange={(event) => setJobTitle(event.target.value)}
+          />
+        </Field>
+      </div>
+    </FormDialogContent>
   );
 }
 

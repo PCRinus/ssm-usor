@@ -1680,6 +1680,7 @@ describe("the employee's signing agreement", () => {
     await waitFor(() => expect((existing as HTMLSelectElement).value).toBe(requestFileId));
 
     await user.click(within(dialog).getByRole('button', { name: 'Renunță' }));
+    await user.click(await screen.findByTestId('discard-changes-confirm'));
     await waitFor(() =>
       expect(screen.queryByTestId('signing-agreement-withdraw-dialog')).toBeNull()
     );

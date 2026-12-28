@@ -228,7 +228,7 @@ function Drawing({
           </>
         }
       />
-      {wizard && <PlanWizard initialClient={plan.clientId} close={() => setWizard(false)} />}
+      <PlanWizard open={wizard} initialClient={plan.clientId} close={() => setWizard(false)} />
       <ConfirmDialog
         open={deleting}
         title="Ștergi planul de evacuare?"

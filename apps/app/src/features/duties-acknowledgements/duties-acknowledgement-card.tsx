@@ -6,14 +6,6 @@ import {
 } from '@ssm-usor/contracts';
 import { Badge } from '@ssm-usor/ui/components/badge';
 import { Button } from '@ssm-usor/ui/components/button';
-import {
-  DialogBody,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@ssm-usor/ui/components/dialog';
 import { Notice } from '@ssm-usor/ui/components/notice';
 import { Skeleton } from '@ssm-usor/ui/components/skeleton';
 import { useIsPhone } from '@ssm-usor/ui/hooks/use-mobile';
@@ -35,10 +27,13 @@ import {
 import { apiErrorBody, apiErrorReason, ApiHttpError } from '@/api/http';
 import { useApi } from '@/api/use-api';
 import { openedHere } from '@/app/opener';
-import { useHoldOpen } from '@/components/close-guard';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { DatePicker } from '@/components/date-picker';
-import { FormDialog } from '@/components/form-dialog';
+import {
+  FormDialogCancel,
+  FormDialogContent,
+  ResponsiveFormDialog,
+} from '@/components/form-dialog';
 import { Field } from '@/components/form-field';
 import { LoadFailed } from '@/components/load-failed';
 import { Masked } from '@/components/replay';
@@ -503,9 +498,9 @@ function PaperSheetDialog({
   onClose: () => void;
 }) {
   return (
-    <FormDialog open={annex !== null} onClose={onClose}>
+    <ResponsiveFormDialog open={annex !== null} onClose={onClose}>
       {annex && <PaperSheetForm employee={employee} annex={annex} onClose={onClose} />}
-    </FormDialog>
+    </ResponsiveFormDialog>
   );
 }
 
@@ -519,14 +514,14 @@ function PaperSheetForm({
   onClose: () => void;
 }) {
   const { request, queryClient } = useApi();
-  const [signedOn, setSignedOn] = useState(todayIso);
+  const [today] = useState(todayIso);
+  const [signedOn, setSignedOn] = useState(today);
   const [scan, setScan] = useState<ScanChoice>(noScan);
   const [dateError, setDateError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [superseded, setSuperseded] = useState(false);
   const upload = useScanUpload(employee, setScan);
-  useHoldOpen(busy);
   const future = 'Data semnării nu poate fi în viitor.';
   const early = `Data semnării nu poate fi înaintea emiterii documentului 13, pe ${formatRoDate(annex.issueDate)}.`;
   const dateProblem = (value: string) => {
@@ -581,57 +576,29 @@ function PaperSheetForm({
   }
 
   return (
-    <DialogContent
+    <FormDialogContent
       data-testid="duties-acknowledgement-paper-dialog"
       className="sm:max-w-md"
-      showCloseButton={!busy}
-    >
-      <form onSubmit={(event) => void submit(event)} aria-busy={busy} noValidate>
-        <DialogHeader>
-          <DialogTitle>Fișa semnată pe hârtie</DialogTitle>
-          <DialogDescription>
-            Fișa de luare la cunoștință a atribuțiilor SSM semnată de mână de{' '}
-            <Masked className="font-medium text-foreground">{formatEmployeeName(employee)}</Masked>.
-          </DialogDescription>
-        </DialogHeader>
-        <DialogBody className="mt-5 grid gap-5">
-          <Field
-            id="duties-acknowledgement-signed-on"
-            label="Data semnării"
-            error={dateError ? { type: 'manual', message: dateError } : undefined}
-          >
-            <DatePicker
-              id="duties-acknowledgement-signed-on"
-              testId="duties-acknowledgement-signed-on"
-              value={signedOn}
-              min={annex.issueDate}
-              max={todayIso()}
-              disabled={busy}
-              invalid={Boolean(dateError)}
-              describedBy={dateError ? 'duties-acknowledgement-signed-on-error' : undefined}
-              onChange={setSignedOn}
-              required
-            />
-          </Field>
-          <AgreementScanField
-            id="duties-acknowledgement-file"
-            label="Scanul fișei"
-            clientId={employee.clientId}
-            employeeId={employee.id}
-            value={scan}
-            onChange={setScan}
-            disabled={busy}
-          />
-        </DialogBody>
-        {error && (
-          <Notice variant="destructive" data-testid="duties-acknowledgement-error" className="mt-4">
+      title="Fișa semnată pe hârtie"
+      description={
+        <>
+          Fișa de luare la cunoștință a atribuțiilor SSM semnată de mână de{' '}
+          <Masked className="font-medium text-foreground">{formatEmployeeName(employee)}</Masked>.
+        </>
+      }
+      dirty={signedOn !== today || Boolean(scan.file) || scan.existingId !== ''}
+      saving={busy}
+      form={{ onSubmit: (event) => void submit(event) }}
+      error={
+        error && (
+          <Notice variant="destructive" data-testid="duties-acknowledgement-error">
             {error}
           </Notice>
-        )}
-        <DialogFooter className="mt-6">
-          <Button type="button" variant="ghost" disabled={busy} onClick={onClose}>
-            Renunță
-          </Button>
+        )
+      }
+      footer={
+        <>
+          <FormDialogCancel disabled={busy} />
           <Button
             type="submit"
             data-testid="duties-acknowledgement-paper-submit"
@@ -639,9 +606,39 @@ function PaperSheetForm({
           >
             {busy ? 'Se salvează…' : 'Înregistrează'}
           </Button>
-        </DialogFooter>
-      </form>
-    </DialogContent>
+        </>
+      }
+    >
+      <div className="grid gap-5">
+        <Field
+          id="duties-acknowledgement-signed-on"
+          label="Data semnării"
+          error={dateError ? { type: 'manual', message: dateError } : undefined}
+        >
+          <DatePicker
+            id="duties-acknowledgement-signed-on"
+            testId="duties-acknowledgement-signed-on"
+            value={signedOn}
+            min={annex.issueDate}
+            max={todayIso()}
+            disabled={busy}
+            invalid={Boolean(dateError)}
+            describedBy={dateError ? 'duties-acknowledgement-signed-on-error' : undefined}
+            onChange={setSignedOn}
+            required
+          />
+        </Field>
+        <AgreementScanField
+          id="duties-acknowledgement-file"
+          label="Scanul fișei"
+          clientId={employee.clientId}
+          employeeId={employee.id}
+          value={scan}
+          onChange={setScan}
+          disabled={busy}
+        />
+      </div>
+    </FormDialogContent>
   );
 }
 

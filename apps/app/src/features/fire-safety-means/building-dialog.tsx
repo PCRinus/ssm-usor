@@ -5,14 +5,6 @@ import {
   fireBuildingClassifications,
 } from '@ssm-usor/contracts';
 import { Button } from '@ssm-usor/ui/components/button';
-import {
-  DialogBody,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@ssm-usor/ui/components/dialog';
 import { Input } from '@ssm-usor/ui/components/input';
 import { NativeSelect, NativeSelectOption } from '@ssm-usor/ui/components/native-select';
 import { Notice } from '@ssm-usor/ui/components/notice';
@@ -29,9 +21,12 @@ import {
 import { apiErrorReason, ApiHttpError } from '@/api/http';
 import { useApi } from '@/api/use-api';
 import { replayShow } from '@/app/observability/replay-masking';
-import { useHoldOpen } from '@/components/close-guard';
 import { DatePicker } from '@/components/date-picker';
-import { FormDialog } from '@/components/form-dialog';
+import {
+  FormDialogCancel,
+  FormDialogContent,
+  ResponsiveFormDialog,
+} from '@/components/form-dialog';
 import { Field } from '@/components/form-field';
 import { useRevealErrors } from '@/components/use-reveal-errors';
 import type { Workplace } from '@/features/clients/workplace-schema';
@@ -70,7 +65,7 @@ export function BuildingDialog({
   onClose: () => void;
 }) {
   return (
-    <FormDialog open={editing !== null} onClose={onClose}>
+    <ResponsiveFormDialog open={editing !== null} onClose={onClose}>
       {editing && (
         <BuildingForm
           key={editing.workplace.id}
@@ -80,7 +75,7 @@ export function BuildingDialog({
           onClose={onClose}
         />
       )}
-    </FormDialog>
+    </ResponsiveFormDialog>
   );
 }
 
@@ -105,8 +100,7 @@ function BuildingForm({
   });
   const formRef = useRevealErrors(form);
   const { errors } = form.formState;
-  const busy = update.isPending || clear.isPending;
-  useHoldOpen(busy);
+  const busy = form.formState.isSubmitting;
 
   const onSubmit = form.handleSubmit(async (values) => {
     const data = toBuildingRequest(values);
@@ -170,152 +164,142 @@ function BuildingForm({
   );
 
   return (
-    <DialogContent
+    <FormDialogContent
       data-testid="fire-building-dialog"
       className="sm:max-w-2xl"
-      showCloseButton={!busy}
-    >
-      <form
-        {...replayShow}
-        ref={formRef}
-        onSubmit={(event) => void onSubmit(event)}
-        aria-busy={busy}
-        noValidate
-      >
-        <DialogHeader>
-          <DialogTitle>Clădirea, {workplace.name}</DialogTitle>
-          <DialogDescription>
-            Ce apare în fișa obiectivului, cerută de la 10 lucrători. Toate câmpurile sunt
-            opționale: ce lași gol apare în fișă ca de completat. Instalațiile și stingătoarele se
-            iau din inventar.
-          </DialogDescription>
-        </DialogHeader>
-        <DialogBody className="mt-5 grid gap-6">
-          <Group id="fire-building-construction" title="Construcția">
-            {text('yearBuilt', 'fire-building-year', 'Anul construirii', {
-              placeholder: 'de exemplu, 1987',
-              inputMode: 'numeric',
-              hint: 'Anul punerii în funcțiune.',
-            })}
-            {text('builtAreaM2', 'fire-building-area', 'Suprafața construită (m²)', {
-              placeholder: 'de exemplu, 412,5',
-              inputMode: 'decimal',
-            })}
-            {text('levels', 'fire-building-levels', 'Regimul de înălțime', {
-              placeholder: 'de exemplu, P+1E',
-            })}
-            <Field
-              id="fire-building-classification"
-              label="Clasificarea"
-              mark="optional"
-              error={errors.classification}
-            >
-              <NativeSelect
-                id="fire-building-classification"
-                data-testid="fire-building-classification"
-                disabled={busy}
-                {...form.register('classification')}
-              >
-                <NativeSelectOption value="">Nespecificată</NativeSelectOption>
-                {fireBuildingClassifications.map((value) => (
-                  <NativeSelectOption key={value} value={value}>
-                    {capitalized(fireBuildingClassificationLabels[value])}
-                  </NativeSelectOption>
-                ))}
-              </NativeSelect>
-            </Field>
-            {text('structure', 'fire-building-structure', 'Structura de rezistență', {
-              placeholder: 'de exemplu, cadre din beton armat, închideri din zidărie',
-              wide: true,
-            })}
-          </Group>
-          <Group id="fire-building-utilities" title="Utilități">
-            {text('heatingFuel', 'fire-building-heating-fuel', 'Combustibilul pentru încălzire', {
-              placeholder: 'de exemplu, gaze naturale',
-            })}
-            {text('gasUse', 'fire-building-gas-use', 'Gaze naturale sau GPL', {
-              placeholder: 'de exemplu, încălzire și prepararea hranei',
-              hint: 'Pentru ce se folosesc, sau „nu se folosesc”.',
-            })}
-            {text(
-              'electricalMaintainer',
-              'fire-building-electrical-maintainer',
-              'Firma care întreține instalația electrică'
-            )}
-            <Field
-              id="fire-building-electrical-check"
-              label="Ultima verificare a instalației electrice"
-              mark="optional"
-              error={errors.electricalLastCheckOn}
-            >
-              <Controller
-                control={form.control}
-                name="electricalLastCheckOn"
-                render={({ field }) => (
-                  <DatePicker
-                    id="fire-building-electrical-check"
-                    testId="fire-building-electrical-check"
-                    value={field.value}
-                    onChange={field.onChange}
-                    onBlur={field.onBlur}
-                    keepUnfinished
-                    disabled={busy}
-                    invalid={Boolean(errors.electricalLastCheckOn)}
-                    describedBy={
-                      errors.electricalLastCheckOn
-                        ? 'fire-building-electrical-check-error'
-                        : undefined
-                    }
-                  />
-                )}
-              />
-            </Field>
-          </Group>
-          <Group id="fire-building-water" title="Apa pentru stingere">
-            {text('waterReserveM3', 'fire-building-water-reserve', 'Rezerva de apă (m³)', {
-              placeholder: 'de exemplu, 54',
-              inputMode: 'decimal',
-              hint: '0 dacă nu are o rezervă proprie. Hidranții se trec la instalații.',
-            })}
-          </Group>
-          <Group id="fire-building-notes-group" title="Observații">
-            <Field
-              id="fire-building-notes"
-              label="Alte date despre clădire"
-              mark="optional"
-              hint="Apar în fișa obiectivului sub datele clădirii."
-              error={errors.notes}
-              className="sm:col-span-2"
-            >
-              <Textarea
-                id="fire-building-notes"
-                data-testid="fire-building-notes"
-                rows={3}
-                disabled={busy}
-                aria-invalid={Boolean(errors.notes)}
-                aria-describedby={
-                  errors.notes ? 'fire-building-notes-error' : 'fire-building-notes-hint'
-                }
-                {...form.register('notes')}
-              />
-            </Field>
-          </Group>
-        </DialogBody>
-        {errors.root?.server && (
-          <Notice variant="destructive" data-testid="fire-building-error" className="mt-4">
+      title={<>Clădirea, {workplace.name}</>}
+      description="Ce apare în fișa obiectivului, cerută de la 10 lucrători. Toate câmpurile sunt opționale: ce lași gol apare în fișă ca de completat. Instalațiile și stingătoarele se iau din inventar."
+      dirty={form.formState.isDirty}
+      saving={busy}
+      form={{ ...replayShow, ref: formRef, onSubmit: (event) => void onSubmit(event) }}
+      error={
+        errors.root?.server && (
+          <Notice variant="destructive" data-testid="fire-building-error">
             {errors.root.server.message}
           </Notice>
-        )}
-        <DialogFooter className="mt-6">
-          <Button type="button" variant="ghost" disabled={busy} onClick={onClose}>
-            Renunță
-          </Button>
+        )
+      }
+      footer={
+        <>
+          <FormDialogCancel disabled={busy} />
           <Button type="submit" data-testid="fire-building-save" disabled={busy}>
             {busy ? 'Se salvează…' : 'Salvează'}
           </Button>
-        </DialogFooter>
-      </form>
-    </DialogContent>
+        </>
+      }
+    >
+      <div className="grid gap-6">
+        <Group id="fire-building-construction" title="Construcția">
+          {text('yearBuilt', 'fire-building-year', 'Anul construirii', {
+            placeholder: 'de exemplu, 1987',
+            inputMode: 'numeric',
+            hint: 'Anul punerii în funcțiune.',
+          })}
+          {text('builtAreaM2', 'fire-building-area', 'Suprafața construită (m²)', {
+            placeholder: 'de exemplu, 412,5',
+            inputMode: 'decimal',
+          })}
+          {text('levels', 'fire-building-levels', 'Regimul de înălțime', {
+            placeholder: 'de exemplu, P+1E',
+          })}
+          <Field
+            id="fire-building-classification"
+            label="Clasificarea"
+            mark="optional"
+            error={errors.classification}
+          >
+            <NativeSelect
+              id="fire-building-classification"
+              data-testid="fire-building-classification"
+              disabled={busy}
+              {...form.register('classification')}
+            >
+              <NativeSelectOption value="">Nespecificată</NativeSelectOption>
+              {fireBuildingClassifications.map((value) => (
+                <NativeSelectOption key={value} value={value}>
+                  {capitalized(fireBuildingClassificationLabels[value])}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+          </Field>
+          {text('structure', 'fire-building-structure', 'Structura de rezistență', {
+            placeholder: 'de exemplu, cadre din beton armat, închideri din zidărie',
+            wide: true,
+          })}
+        </Group>
+        <Group id="fire-building-utilities" title="Utilități">
+          {text('heatingFuel', 'fire-building-heating-fuel', 'Combustibilul pentru încălzire', {
+            placeholder: 'de exemplu, gaze naturale',
+          })}
+          {text('gasUse', 'fire-building-gas-use', 'Gaze naturale sau GPL', {
+            placeholder: 'de exemplu, încălzire și prepararea hranei',
+            hint: 'Pentru ce se folosesc, sau „nu se folosesc”.',
+          })}
+          {text(
+            'electricalMaintainer',
+            'fire-building-electrical-maintainer',
+            'Firma care întreține instalația electrică'
+          )}
+          <Field
+            id="fire-building-electrical-check"
+            label="Ultima verificare a instalației electrice"
+            mark="optional"
+            error={errors.electricalLastCheckOn}
+          >
+            <Controller
+              control={form.control}
+              name="electricalLastCheckOn"
+              render={({ field }) => (
+                <DatePicker
+                  id="fire-building-electrical-check"
+                  testId="fire-building-electrical-check"
+                  value={field.value}
+                  onChange={field.onChange}
+                  onBlur={field.onBlur}
+                  keepUnfinished
+                  disabled={busy}
+                  invalid={Boolean(errors.electricalLastCheckOn)}
+                  describedBy={
+                    errors.electricalLastCheckOn
+                      ? 'fire-building-electrical-check-error'
+                      : undefined
+                  }
+                />
+              )}
+            />
+          </Field>
+        </Group>
+        <Group id="fire-building-water" title="Apa pentru stingere">
+          {text('waterReserveM3', 'fire-building-water-reserve', 'Rezerva de apă (m³)', {
+            placeholder: 'de exemplu, 54',
+            inputMode: 'decimal',
+            hint: '0 dacă nu are o rezervă proprie. Hidranții se trec la instalații.',
+          })}
+        </Group>
+        <Group id="fire-building-notes-group" title="Observații">
+          <Field
+            id="fire-building-notes"
+            label="Alte date despre clădire"
+            mark="optional"
+            hint="Apar în fișa obiectivului sub datele clădirii."
+            error={errors.notes}
+            className="sm:col-span-2"
+          >
+            <Textarea
+              id="fire-building-notes"
+              data-testid="fire-building-notes"
+              rows={3}
+              disabled={busy}
+              aria-invalid={Boolean(errors.notes)}
+              aria-describedby={
+                errors.notes ? 'fire-building-notes-error' : 'fire-building-notes-hint'
+              }
+              {...form.register('notes')}
+            />
+          </Field>
+        </Group>
+      </div>
+    </FormDialogContent>
   );
 }
 

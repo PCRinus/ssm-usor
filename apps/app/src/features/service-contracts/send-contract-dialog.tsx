@@ -1,13 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Button } from '@ssm-usor/ui/components/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@ssm-usor/ui/components/dialog';
 import { Input } from '@ssm-usor/ui/components/input';
 import { Notice } from '@ssm-usor/ui/components/notice';
 import { Textarea } from '@ssm-usor/ui/components/textarea';
@@ -18,6 +10,11 @@ import { z } from 'zod';
 import { type ServiceContractResponse, useSendServiceContract } from '@/api/generated/api';
 import { apiErrorReason, ApiHttpError } from '@/api/http';
 import { useApi } from '@/api/use-api';
+import {
+  FormDialogCancel,
+  FormDialogContent,
+  ResponsiveFormDialog,
+} from '@/components/form-dialog';
 import { Field } from '@/components/form-field';
 import { useRevealErrors } from '@/components/use-reveal-errors';
 import { wordingRefusalHere } from '@/features/impersonation/refusal';
@@ -33,43 +30,46 @@ const schema = z.object({
 });
 type Values = z.infer<typeof schema>;
 
-export function SendContractDialog({
-  clientId,
-  clientName,
-  contactEmail,
-  revision,
-  open,
-  onClose,
-  onSent,
-}: {
+interface SendContractProps {
   clientId: string;
   clientName: string;
   contactEmail: string | null;
   revision: number;
-  open: boolean;
   onClose: () => void;
   onSent: (response: ServiceContractResponse) => Promise<void>;
-}) {
+}
+
+export function SendContractDialog({ open, ...props }: SendContractProps & { open: boolean }) {
+  return (
+    <ResponsiveFormDialog open={open} onClose={props.onClose}>
+      {open && <SendContractForm {...props} />}
+    </ResponsiveFormDialog>
+  );
+}
+
+function SendContractForm({
+  clientId,
+  clientName,
+  contactEmail,
+  revision,
+  onClose,
+  onSent,
+}: SendContractProps) {
   const { request } = useApi();
   const send = useSendServiceContract({ request: wordingRefusalHere(request) });
   const form = useForm<Values>({
     resolver: zodResolver(schema),
-    values: { to: contactEmail ?? '', note: '' },
+    defaultValues: { to: contactEmail ?? '', note: '' },
   });
   const formRef = useRevealErrors(form);
-  const { errors } = form.formState;
-
-  function close() {
-    form.reset();
-    onClose();
-  }
+  const { errors, isSubmitting: busy } = form.formState;
 
   const onSubmit = form.handleSubmit(async ({ to, note }) => {
     try {
       const response = await send.mutateAsync({ clientId, data: { to, note: note || null } });
       await onSent(response);
       toast.success(`Contractul a fost trimis la ${to}.`);
-      close();
+      onClose();
     } catch (cause) {
       const reason = apiErrorReason(cause);
       form.setError('root.server', {
@@ -87,65 +87,66 @@ export function SendContractDialog({
   });
 
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && !send.isPending && close()}>
-      <DialogContent data-testid="send-contract-dialog" className="sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>Trimiți contractul prin email?</DialogTitle>
-          <DialogDescription>
-            PDF-ul reviziei {revision} pleacă atașat către {clientName}, în numele tău. Răspunsul
-            vine la adresa ta de email, unde primești și o copie a mesajului.
-          </DialogDescription>
-        </DialogHeader>
-        <form
-          ref={formRef}
-          onSubmit={(event) => void onSubmit(event)}
-          noValidate
-          className="grid gap-5"
+    <FormDialogContent
+      data-testid="send-contract-dialog"
+      className="sm:max-w-lg"
+      title="Trimiți contractul prin email?"
+      description={
+        <>
+          PDF-ul reviziei {revision} pleacă atașat către {clientName}, în numele tău. Răspunsul vine
+          la adresa ta de email, unde primești și o copie a mesajului.
+        </>
+      }
+      dirty={form.formState.isDirty}
+      saving={busy}
+      form={{ ref: formRef, onSubmit: (event) => void onSubmit(event) }}
+      error={
+        errors.root?.server && (
+          <Notice variant="destructive" data-testid="send-contract-error">
+            {errors.root.server.message}
+          </Notice>
+        )
+      }
+      footer={
+        <>
+          <FormDialogCancel disabled={busy} />
+          <Button type="submit" data-testid="send-contract-confirm" disabled={busy}>
+            {busy ? 'Se trimite…' : 'Trimite'}
+          </Button>
+        </>
+      }
+    >
+      <div className="grid gap-5">
+        <Field id="send-to" label="Către" mark="required" error={errors.to}>
+          <Input
+            id="send-to"
+            type="email"
+            data-testid="send-contract-to"
+            autoComplete="off"
+            disabled={busy}
+            aria-invalid={Boolean(errors.to)}
+            aria-describedby={errors.to ? 'send-to-error' : undefined}
+            {...form.register('to')}
+          />
+        </Field>
+        <Field
+          id="send-note"
+          label="Mesajul tău"
+          mark="optional"
+          hint="Apare deasupra textului standard: „Vă transmitem atașat contractul… Vă rugăm să ni-l returnați semnat.”"
+          error={errors.note}
         >
-          <Field id="send-to" label="Către" mark="required" error={errors.to}>
-            <Input
-              id="send-to"
-              type="email"
-              data-testid="send-contract-to"
-              autoComplete="off"
-              disabled={send.isPending}
-              aria-invalid={Boolean(errors.to)}
-              aria-describedby={errors.to ? 'send-to-error' : undefined}
-              {...form.register('to')}
-            />
-          </Field>
-          <Field
+          <Textarea
             id="send-note"
-            label="Mesajul tău"
-            mark="optional"
-            hint="Apare deasupra textului standard: „Vă transmitem atașat contractul… Vă rugăm să ni-l returnați semnat.”"
-            error={errors.note}
-          >
-            <Textarea
-              id="send-note"
-              data-testid="send-contract-note"
-              className="min-h-24"
-              maxLength={1000}
-              disabled={send.isPending}
-              aria-describedby={errors.note ? 'send-note-error' : 'send-note-hint'}
-              {...form.register('note')}
-            />
-          </Field>
-          {errors.root?.server && (
-            <Notice variant="destructive" data-testid="send-contract-error">
-              {errors.root.server.message}
-            </Notice>
-          )}
-          <DialogFooter>
-            <Button type="button" variant="ghost" disabled={send.isPending} onClick={close}>
-              Renunță
-            </Button>
-            <Button type="submit" data-testid="send-contract-confirm" disabled={send.isPending}>
-              {send.isPending ? 'Se trimite…' : 'Trimite'}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+            data-testid="send-contract-note"
+            className="min-h-24"
+            maxLength={1000}
+            disabled={busy}
+            aria-describedby={errors.note ? 'send-note-error' : 'send-note-hint'}
+            {...form.register('note')}
+          />
+        </Field>
+      </div>
+    </FormDialogContent>
   );
 }

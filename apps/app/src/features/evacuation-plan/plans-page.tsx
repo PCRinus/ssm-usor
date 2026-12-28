@@ -437,23 +437,22 @@ export function EvacuationPlansPage() {
           )}
         </div>
       )}
-      {wizard && !readOnly && (
-        <PlanWizard
-          initialClient={client?.length === 1 ? client[0] : undefined}
-          draft={fromPublic ? draft?.plan : undefined}
-          close={() => {
-            setWizard(false);
-            setFromPublic(false);
-            if (
-              request.isSuccess &&
-              client?.length === 1 &&
-              !items.some((p) => p.clientId === client[0])
-            ) {
-              changeFilters({ ...filters, client: undefined });
-            }
-          }}
-        />
-      )}
+      <PlanWizard
+        open={wizard && !readOnly}
+        initialClient={client?.length === 1 ? client[0] : undefined}
+        draft={fromPublic ? draft?.plan : undefined}
+        close={() => {
+          setWizard(false);
+          setFromPublic(false);
+          if (
+            request.isSuccess &&
+            client?.length === 1 &&
+            !items.some((p) => p.clientId === client[0])
+          ) {
+            changeFilters({ ...filters, client: undefined });
+          }
+        }}
+      />
     </div>
   );
 }

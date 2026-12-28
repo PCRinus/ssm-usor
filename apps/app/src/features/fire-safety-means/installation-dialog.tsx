@@ -1,14 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { fireInstallationKindLabels, fireInstallationKinds } from '@ssm-usor/contracts';
 import { Button } from '@ssm-usor/ui/components/button';
-import {
-  DialogBody,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@ssm-usor/ui/components/dialog';
 import { Input } from '@ssm-usor/ui/components/input';
 import { NativeSelect, NativeSelectOption } from '@ssm-usor/ui/components/native-select';
 import { Notice } from '@ssm-usor/ui/components/notice';
@@ -23,9 +15,12 @@ import {
 } from '@/api/generated/api';
 import { useApi } from '@/api/use-api';
 import { replayShow } from '@/app/observability/replay-masking';
-import { useHoldOpen } from '@/components/close-guard';
 import { DatePicker } from '@/components/date-picker';
-import { FormDialog } from '@/components/form-dialog';
+import {
+  FormDialogCancel,
+  FormDialogContent,
+  ResponsiveFormDialog,
+} from '@/components/form-dialog';
 import { Field } from '@/components/form-field';
 import { useRevealErrors } from '@/components/use-reveal-errors';
 import type { Workplace } from '@/features/clients/workplace-schema';
@@ -60,7 +55,7 @@ export function InstallationDialog({
   onClose: () => void;
 }) {
   return (
-    <FormDialog open={editing !== null} onClose={onClose}>
+    <ResponsiveFormDialog open={editing !== null} onClose={onClose}>
       {editing && (
         <InstallationForm
           key={editing.installation?.id ?? `new-${editing.workplaceId}`}
@@ -71,7 +66,7 @@ export function InstallationDialog({
           onClose={onClose}
         />
       )}
-    </FormDialog>
+    </ResponsiveFormDialog>
   );
 }
 
@@ -100,8 +95,7 @@ function InstallationForm({
   });
   const formRef = useRevealErrors(form);
   const { errors } = form.formState;
-  const busy = create.isPending || update.isPending;
-  useHoldOpen(busy);
+  const busy = form.formState.isSubmitting;
   const kind = useWatch({ control: form.control, name: 'kind' });
 
   const onSubmit = form.handleSubmit(async (values) => {
@@ -149,136 +143,125 @@ function InstallationForm({
   );
 
   return (
-    <DialogContent
+    <FormDialogContent
       data-testid="fire-installation-dialog"
       className="sm:max-w-2xl"
-      showCloseButton={!busy}
+      title={installation ? 'Modifică instalația' : 'Adaugă o instalație'}
+      description="Instalațiile de semnalizare, limitare și stingere a incendiilor de la acest loc de muncă."
+      dirty={form.formState.isDirty}
+      saving={busy}
+      form={{ ...replayShow, ref: formRef, onSubmit: (event) => void onSubmit(event) }}
+      error={
+        errors.root?.server && (
+          <Notice variant="destructive" data-testid="fire-installation-error">
+            {errors.root.server.message}
+          </Notice>
+        )
+      }
+      footer={
+        <>
+          <FormDialogCancel disabled={busy} />
+          <Button type="submit" data-testid="fire-installation-save" disabled={busy}>
+            {busy ? 'Se salvează…' : installation ? 'Salvează' : 'Adaugă'}
+          </Button>
+        </>
+      }
     >
-      <form
-        {...replayShow}
-        ref={formRef}
-        onSubmit={(event) => void onSubmit(event)}
-        aria-busy={busy}
-        noValidate
-      >
-        <DialogHeader>
-          <DialogTitle>{installation ? 'Modifică instalația' : 'Adaugă o instalație'}</DialogTitle>
-          <DialogDescription>
-            Instalațiile de semnalizare, limitare și stingere a incendiilor de la acest loc de
-            muncă.
-          </DialogDescription>
-        </DialogHeader>
-        <DialogBody className="mt-5 grid gap-5 sm:grid-cols-2">
-          {workplaces.length > 1 && (
-            <Field
-              id="fire-installation-workplace"
-              label="Punct de lucru"
-              mark="required"
-              error={errors.workplaceId}
-              className="sm:col-span-2"
-            >
-              <NativeSelect
-                id="fire-installation-workplace"
-                data-testid="fire-installation-workplace"
-                disabled={busy}
-                aria-invalid={Boolean(errors.workplaceId)}
-                aria-describedby={
-                  errors.workplaceId ? 'fire-installation-workplace-error' : undefined
-                }
-                {...form.register('workplaceId')}
-              >
-                {workplaces.map((workplace) => (
-                  <NativeSelectOption key={workplace.id} value={workplace.id}>
-                    {workplace.name}
-                  </NativeSelectOption>
-                ))}
-              </NativeSelect>
-            </Field>
-          )}
-          {workplaces.length <= 1 && errors.workplaceId && (
-            <Notice variant="destructive" className="sm:col-span-2">
-              {errors.workplaceId.message}
-            </Notice>
-          )}
+      <div className="grid gap-5 sm:grid-cols-2">
+        {workplaces.length > 1 && (
           <Field
-            id="fire-installation-kind"
-            label="Tipul"
+            id="fire-installation-workplace"
+            label="Punct de lucru"
             mark="required"
-            error={errors.kind}
+            error={errors.workplaceId}
             className="sm:col-span-2"
           >
             <NativeSelect
-              id="fire-installation-kind"
-              data-testid="fire-installation-kind"
+              id="fire-installation-workplace"
+              data-testid="fire-installation-workplace"
               disabled={busy}
-              aria-invalid={Boolean(errors.kind)}
-              aria-describedby={errors.kind ? 'fire-installation-kind-error' : undefined}
-              {...form.register('kind')}
+              aria-invalid={Boolean(errors.workplaceId)}
+              aria-describedby={
+                errors.workplaceId ? 'fire-installation-workplace-error' : undefined
+              }
+              {...form.register('workplaceId')}
             >
-              <NativeSelectOption value="">Alege tipul</NativeSelectOption>
-              {fireInstallationKinds.map((value) => (
-                <NativeSelectOption key={value} value={value}>
-                  {fireInstallationKindLabels[value]}
+              {workplaces.map((workplace) => (
+                <NativeSelectOption key={workplace.id} value={workplace.id}>
+                  {workplace.name}
                 </NativeSelectOption>
               ))}
             </NativeSelect>
           </Field>
-          <Field
-            id="fire-installation-description"
-            label="Descrierea"
-            mark={kind === 'other' ? 'required' : 'optional'}
-            error={errors.description}
-            className="sm:col-span-2"
-          >
-            <Textarea
-              id="fire-installation-description"
-              data-testid="fire-installation-description"
-              rows={2}
-              placeholder="de exemplu, 4 hidranți interiori, la parter și la etaj"
-              disabled={busy}
-              aria-invalid={Boolean(errors.description)}
-              aria-describedby={
-                errors.description ? 'fire-installation-description-error' : undefined
-              }
-              {...form.register('description')}
-            />
-          </Field>
-          {date('lastCheckOn', 'fire-installation-last-check', 'Ultima verificare')}
-          {date('nextCheckOn', 'fire-installation-next-check', 'Următoarea verificare')}
-          <Field
-            id="fire-installation-maintainer"
-            label="Firma de service"
-            mark="optional"
-            error={errors.maintainer}
-            className="sm:col-span-2"
-          >
-            <Input
-              id="fire-installation-maintainer"
-              data-testid="fire-installation-maintainer"
-              autoComplete="off"
-              disabled={busy}
-              aria-invalid={Boolean(errors.maintainer)}
-              aria-describedby={
-                errors.maintainer ? 'fire-installation-maintainer-error' : undefined
-              }
-              {...form.register('maintainer')}
-            />
-          </Field>
-        </DialogBody>
-        {errors.root?.server && (
-          <Notice variant="destructive" data-testid="fire-installation-error" className="mt-4">
-            {errors.root.server.message}
+        )}
+        {workplaces.length <= 1 && errors.workplaceId && (
+          <Notice variant="destructive" className="sm:col-span-2">
+            {errors.workplaceId.message}
           </Notice>
         )}
-        <DialogFooter className="mt-6">
-          <Button type="button" variant="ghost" disabled={busy} onClick={onClose}>
-            Renunță
-          </Button>
-          <Button type="submit" data-testid="fire-installation-save" disabled={busy}>
-            {busy ? 'Se salvează…' : installation ? 'Salvează' : 'Adaugă'}
-          </Button>
-        </DialogFooter>
-      </form>
-    </DialogContent>
+        <Field
+          id="fire-installation-kind"
+          label="Tipul"
+          mark="required"
+          error={errors.kind}
+          className="sm:col-span-2"
+        >
+          <NativeSelect
+            id="fire-installation-kind"
+            data-testid="fire-installation-kind"
+            disabled={busy}
+            aria-invalid={Boolean(errors.kind)}
+            aria-describedby={errors.kind ? 'fire-installation-kind-error' : undefined}
+            {...form.register('kind')}
+          >
+            <NativeSelectOption value="">Alege tipul</NativeSelectOption>
+            {fireInstallationKinds.map((value) => (
+              <NativeSelectOption key={value} value={value}>
+                {fireInstallationKindLabels[value]}
+              </NativeSelectOption>
+            ))}
+          </NativeSelect>
+        </Field>
+        <Field
+          id="fire-installation-description"
+          label="Descrierea"
+          mark={kind === 'other' ? 'required' : 'optional'}
+          error={errors.description}
+          className="sm:col-span-2"
+        >
+          <Textarea
+            id="fire-installation-description"
+            data-testid="fire-installation-description"
+            rows={2}
+            placeholder="de exemplu, 4 hidranți interiori, la parter și la etaj"
+            disabled={busy}
+            aria-invalid={Boolean(errors.description)}
+            aria-describedby={
+              errors.description ? 'fire-installation-description-error' : undefined
+            }
+            {...form.register('description')}
+          />
+        </Field>
+        {date('lastCheckOn', 'fire-installation-last-check', 'Ultima verificare')}
+        {date('nextCheckOn', 'fire-installation-next-check', 'Următoarea verificare')}
+        <Field
+          id="fire-installation-maintainer"
+          label="Firma de service"
+          mark="optional"
+          error={errors.maintainer}
+          className="sm:col-span-2"
+        >
+          <Input
+            id="fire-installation-maintainer"
+            data-testid="fire-installation-maintainer"
+            autoComplete="off"
+            disabled={busy}
+            aria-invalid={Boolean(errors.maintainer)}
+            aria-describedby={errors.maintainer ? 'fire-installation-maintainer-error' : undefined}
+            {...form.register('maintainer')}
+          />
+        </Field>
+      </div>
+    </FormDialogContent>
   );
 }
