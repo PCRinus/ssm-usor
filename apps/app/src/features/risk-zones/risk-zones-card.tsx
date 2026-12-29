@@ -248,7 +248,7 @@ function CardBody({
   return (
     <div className="grid">
       {data.zones.length > 0 && (
-        <ul data-testid="risk-zones-list" className="divide-y border-t">
+        <ul data-testid="risk-zones-list" className="divide-y">
           {data.zones.map((zone) => (
             <ZoneRow
               key={zone.id}
@@ -289,7 +289,12 @@ function CardBody({
       )}
       {ignored.length > 0 && (
         <div data-testid="risk-zones-ignored" className="grid">
-          <p className="flex flex-wrap items-center gap-1.5 pt-4 text-sm text-muted-foreground">
+          <p
+            className={cn(
+              'flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground',
+              (data.zones.length > 0 || suggestions.length > 0) && 'pt-4'
+            )}
+          >
             <span data-testid="risk-zones-ignored-count">{ignoredCountLabel(ignored.length)}</span>
             <span aria-hidden="true">·</span>
             <button
@@ -345,7 +350,7 @@ function DeclaredRow({
   return (
     <div
       data-testid="risk-zones-declared"
-      className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t py-3 text-sm"
+      className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm"
     >
       <span className="grid min-w-0 flex-1 basis-64 gap-1">
         <span className="font-medium">Clientul nu are zone cu risc ridicat și specific</span>
@@ -408,7 +413,7 @@ function ZoneRow({
   return (
     <li
       data-testid="risk-zone-row"
-      className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-2.5 py-4 text-sm"
+      className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-2.5 py-4 text-sm first:pt-0 last:pb-0"
     >
       <div className="grid min-w-0 gap-0.5">
         <span data-testid="risk-zone-name" className="font-medium wrap-anywhere">
@@ -622,7 +627,7 @@ function SuggestionRow({
   return (
     <li
       data-testid="risk-zone-suggestion"
-      className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-2.5 py-4 text-sm max-sm:grid-cols-1"
+      className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-2.5 py-4 text-sm last:pb-0 max-sm:grid-cols-1"
     >
       <SuggestionHead suggestion={suggestion} clientId={clientId} badge />
       <div className={actionsClass}>
@@ -712,7 +717,7 @@ function IgnoredRow({
   return (
     <li
       data-testid="risk-zone-ignored"
-      className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-2.5 py-4 text-sm max-sm:grid-cols-1"
+      className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-2.5 py-4 text-sm last:pb-0 max-sm:grid-cols-1"
     >
       <SuggestionHead suggestion={suggestion} clientId={clientId} badge={false} />
       <div className={cn(actionsClass, 'max-sm:grid-cols-1')}>
