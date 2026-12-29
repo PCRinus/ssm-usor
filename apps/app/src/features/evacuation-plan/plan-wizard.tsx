@@ -18,6 +18,7 @@ import { getEvacuationPlan } from '@/api/generated/api';
 import { useApi } from '@/api/use-api';
 import { openedHere } from '@/app/opener';
 import { FormDialogContent, ResponsiveFormDialog } from '@/components/form-dialog';
+import { FieldMark } from '@/components/form-field';
 import { LoadFailed } from '@/components/load-failed';
 import { SearchInput } from '@/components/search-input';
 import { useActiveClients } from '@/features/clients/use-active-clients';
@@ -309,13 +310,16 @@ function PlanFields({
         </Button>
       </div>
       <label className="grid min-w-0 gap-1.5">
-        <span className="font-medium">Punct de lucru</span>
+        <span className="font-medium">
+          Punct de lucru{data.sites.length > 1 && <FieldMark mark="required" />}
+        </span>
         {data.sites.length === 1 ? (
           site?.name
         ) : (
           <NativeSelect
             className="w-full bg-card"
             value={siteId}
+            required
             onChange={(event) => {
               setSiteId(event.target.value);
               setMethod('blank');
@@ -337,7 +341,10 @@ function PlanFields({
         )}
       </label>
       <label className="grid gap-1.5">
-        <span className="font-medium">Nivel sau încăpere</span>
+        <span className="font-medium">
+          Nivel sau încăpere
+          <FieldMark mark="required" />
+        </span>
         <Input
           required
           maxLength={120}

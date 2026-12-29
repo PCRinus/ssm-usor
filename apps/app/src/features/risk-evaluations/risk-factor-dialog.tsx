@@ -31,7 +31,12 @@ import {
   FormDialogContent,
   ResponsiveFormDialog,
 } from '@/components/form-dialog';
-import { Field } from '@/components/form-field';
+import {
+  DocumentFieldsNote,
+  Field,
+  FieldMark,
+  type FieldRequirement,
+} from '@/components/form-field';
 import { useRevealErrors } from '@/components/use-reveal-errors';
 import { useSavedToast } from '@/features/missing-data/saved-toast';
 
@@ -171,6 +176,8 @@ function RiskFactorForm({
     name: ['component', 'actions', 'deadline', 'observations', 'gravityClass', 'probabilityClass'],
   });
   const level = gravity && probability ? riskLevel(Number(gravity), Number(probability)) : null;
+  const planMark: FieldRequirement =
+    clientId && measures.fields.length > 0 ? { for: 'preventionPlan' } : 'optional';
   const unacceptable = level !== null && isUnacceptableRiskLevel(level);
 
   // The fields stay disabled until the submission ends, and a disabled field takes no focus.
@@ -236,6 +243,7 @@ function RiskFactorForm({
 
   const fields = (
     <div className="grid gap-6 @container">
+      {clientId && (unacceptable || measures.fields.length > 0) && <DocumentFieldsNote required />}
       {factor?.sourceProfile && (
         // Not a link: leaving for the library would drop what is typed here.
         <p data-testid="risk-factor-dialog-origin" className="text-sm text-muted-foreground">
@@ -417,7 +425,10 @@ function RiskFactorForm({
       </fieldset>
 
       <fieldset className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3 border-t pt-5">
-        <legend className="float-left text-sm font-semibold">Măsuri de prevenire</legend>
+        <legend className="float-left text-sm font-semibold">
+          Măsuri de prevenire
+          <FieldMark mark={clientId && unacceptable ? { for: 'ssm' } : 'optional'} />
+        </legend>
         <Button
           type="button"
           variant="secondary"
@@ -462,6 +473,7 @@ function RiskFactorForm({
                     <Textarea
                       id={id}
                       aria-label={`Măsura ${index + 1}`}
+                      required
                       data-testid="risk-factor-measure-description"
                       rows={1}
                       maxLength={2000}
@@ -503,7 +515,7 @@ function RiskFactorForm({
           className="-mt-3 text-sm text-muted-foreground @md:col-span-2"
         >
           Cine răspunde de măsuri la client și până când. De obicei administratorul; apare în planul
-          de prevenire și protecție. Termenul și persoana sunt cerute când factorul are măsuri.
+          de prevenire și protecție.
         </p>
         <Field
           id="risk-factor-actions"
@@ -524,7 +536,13 @@ function RiskFactorForm({
           />
           <Suggestions id="risk-factor-actions-suggestions" field="actions" query={actions} />
         </Field>
-        <Field id="risk-factor-deadline" label="Termen" error={errors.deadline}>
+        <Field
+          id="risk-factor-deadline"
+          label="Termen"
+          subgrid="sm"
+          mark={planMark}
+          error={errors.deadline}
+        >
           <Input
             id="risk-factor-deadline"
             data-testid="risk-factor-deadline"
@@ -545,6 +563,8 @@ function RiskFactorForm({
         <Field
           id="risk-factor-responsible"
           label="Persoana care răspunde"
+          subgrid="sm"
+          mark={planMark}
           error={errors.responsiblePerson}
         >
           <Controller

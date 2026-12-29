@@ -988,17 +988,17 @@ describe('employee creation', () => {
     });
   });
 
-  it('does not call the workplace or the commute route optional, which the sheets need, but the duration', async () => {
+  it('names the distinct documents a worker can complete later', async () => {
     mockApi();
     mountApp(authFixture(makeSession()).client, `${employeesPage}/nou`);
     await screen.findByTestId('new-employee-page');
     const label = (id: string) => document.querySelector(`label[for="${id}"]`)?.textContent;
 
-    expect(label('workplaceId')).toContain('Punct de lucru');
-    expect(label('workplaceId')).not.toContain('(opțional)');
-    expect(label('commuteRoute')).toContain('Traseul de deplasare');
-    expect(label('commuteRoute')).not.toContain('(opțional)');
-    expect(label('commuteMinutes')).toContain('(opțional)');
+    await waitFor(() => expect(label('workplaceId')).toContain('(opțional)'));
+    expect(label('commuteRoute')).toContain('(pentru fișa de instruire individuală SSM)');
+    for (const id of ['cnp', 'commuteMinutes'])
+      expect(label(id)).toContain('fișa lucrătorului pentru medicina muncii');
+    expect(screen.getByRole('group', { name: /Email sau telefon.*actul adițional/ })).toBeTruthy();
   });
 
   it('asks for the means of transport, as optional, between the route and its duration', async () => {
@@ -1335,6 +1335,9 @@ describe('training sheet fields on employees (ADR 021)', () => {
     expect(screen.getByTestId('employee-workplace').textContent).toContain(
       'Alege punctul de lucru'
     );
+    expect(document.querySelector('label[for="workplaceId"]')?.textContent).toContain(
+      'fișele de instruire individuală SSM și SU'
+    );
     await fillRequired(user);
     await user.click(screen.getByTestId('employee-workplace'));
     const options = within(await screen.findByRole('listbox')).getAllByRole('option');
@@ -1382,6 +1385,7 @@ describe('training sheet fields on employees (ADR 021)', () => {
         'Atelier Str. Fabricii 3'
       )
     );
+    expect(document.querySelector('label[for="workplaceId"]')?.textContent).toContain('(opțional)');
     await user.click(screen.getByTestId('employee-workplace'));
     const options = within(await screen.findByRole('listbox')).getAllByRole('option');
     expect(options.map((option) => option.textContent)).toEqual([

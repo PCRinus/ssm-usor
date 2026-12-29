@@ -1168,13 +1168,11 @@ describe('client dangerous substances', () => {
 
     await user.click(within(await card()).getByTestId('fire-substance-add'));
     const dialog = await screen.findByTestId('fire-substance-dialog');
-    expect(dialog.textContent).toContain(
-      'Documentele SU cer câmpurile fără „opțional”. Poți salva și fără ele.'
-    );
+    expect(dialog.textContent).toContain('documentele indicate');
     const labelOf = (id: string) => dialog.querySelector(`label[for="${id}"]`)!.textContent;
     expect(labelOf('fire-substance-name')).toContain('(obligatoriu)');
     for (const id of ['fire-substance-classification', 'fire-substance-quantity']) {
-      expect(labelOf(id)).not.toMatch(/obligatoriu|opțional/);
+      expect(labelOf(id)).toContain('(pentru lista substanțelor periculoase)');
     }
     expect(labelOf('fire-substance-storage')).toContain('opțional');
 

@@ -547,10 +547,17 @@ describe('the risk zones card', () => {
     );
     expect(within(editor).queryByTestId('risk-zone-measures-error')).toBeNull();
 
-    await user.type(within(editor).getByTestId('risk-zone-factor-search'), 'scara');
+    const filter = within(editor).getByTestId('risk-zone-factor-search');
+    await user.type(filter, 'Zgomot');
+    await user.click(within(editor).getByTestId('risk-zone-factor-check'));
+    expect(within(editor).getByLabelText(/Măsuri proprii.*pentru evidența zonelor/)).toBeTruthy();
+    await user.click(within(editor).getByTestId('risk-zone-factor-check'));
+    await user.clear(filter);
+    await user.type(filter, 'scara');
     expect(within(editor).getAllByTestId('risk-zone-factor')).toHaveLength(1);
     await user.click(within(editor).getByTestId('risk-zone-factor-check'));
     expect(within(editor).getByTestId('risk-zone-factor-count').textContent).toBe('un factor ales');
+    expect(within(editor).getByLabelText(/Măsuri proprii.*opțional/)).toBeTruthy();
 
     await user.click(within(editor).getByTestId('risk-zone-save'));
     expect((await within(editor).findByTestId('risk-zone-name-error')).textContent).toBe(

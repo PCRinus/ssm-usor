@@ -591,6 +591,8 @@ describe('client workplaces', () => {
     await openRowMenu(user, 'Magazin Timișoara');
     await user.click(await screen.findByTestId('workplace-edit'));
     const dialog = await screen.findByTestId('workplace-dialog');
+    expect(within(dialog).getByLabelText(/Suprafața utilă.*pentru documentația SU/)).toBeTruthy();
+    expect(within(dialog).getByLabelText(/Norma de dotare.*pentru documentația SU/)).toBeTruthy();
     await user.selectOptions(within(dialog).getByTestId('workplace-kind'), 'mobile_site');
     expect(within(dialog).queryByTestId('workplace-floor-area')).toBeNull();
     expect(within(dialog).queryByTestId('workplace-norm')).toBeNull();

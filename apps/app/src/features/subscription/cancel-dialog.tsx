@@ -25,6 +25,7 @@ import { useState } from 'react';
 import { useCancelSubscription } from '@/api/generated/api';
 import { useApi } from '@/api/use-api';
 import { replayShow } from '@/app/observability/replay-masking';
+import { FieldMark } from '@/components/form-field';
 
 import { billingErrorMessage } from './billing-errors';
 import { addDays, cancellationReasons, choiceSummary, shortPlanNames } from './billing-format';
@@ -156,7 +157,7 @@ function CancelForm({
         )}
         <div className="grid gap-2">
           <Label htmlFor="cancel-reason">
-            De ce pleci? <span className="font-normal text-muted-foreground">(opțional)</span>
+            De ce pleci? <FieldMark mark="optional" />
           </Label>
           <NativeSelect
             id="cancel-reason"
@@ -179,8 +180,7 @@ function CancelForm({
         </div>
         <div className="grid gap-2">
           <Label htmlFor="cancel-note">
-            Vrei să ne spui mai multe?{' '}
-            <span className="font-normal text-muted-foreground">(opțional)</span>
+            Vrei să ne spui mai multe? <FieldMark mark="optional" />
           </Label>
           <Textarea
             id="cancel-note"

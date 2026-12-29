@@ -8,6 +8,7 @@ import { type FormEvent, useState } from 'react';
 
 import { useUpdateInvoiceEmail } from '@/api/generated/api';
 import { useApi } from '@/api/use-api';
+import { FieldMark } from '@/components/form-field';
 
 import { billingErrorMessage } from './billing-errors';
 import { cardBrand } from './billing-format';
@@ -208,7 +209,7 @@ function InvoiceEmailForm({
     >
       <Label htmlFor="invoice-email" className="text-sm font-medium">
         Email pentru facturi
-        <span className="font-normal text-muted-foreground">(opțional)</span>
+        <FieldMark mark="optional" />
       </Label>
       <div className="flex gap-2">
         <Input

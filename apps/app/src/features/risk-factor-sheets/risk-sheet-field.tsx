@@ -49,6 +49,7 @@ export function RiskSheetField({
     <Field
       id={id}
       label={info.label}
+      mark={question === 'remarks' ? 'optional' : undefined}
       help={info.help}
       hint={before && `înainte: ${before}`}
       error={error ? { type: 'validate', message: error } : undefined}

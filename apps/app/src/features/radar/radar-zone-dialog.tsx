@@ -20,6 +20,7 @@ import {
   FormDialogContent,
   ResponsiveFormDialog,
 } from '@/components/form-dialog';
+import { FieldMark } from '@/components/form-field';
 import { HelpLink } from '@/components/help-link';
 import { CountyCombobox } from '@/features/clients/county-combobox';
 import { commonFailure } from '@/lib/api-errors';
@@ -116,7 +117,8 @@ function ZoneForm({ settings, onClose }: { settings: RadarSettings; onClose: () 
       <div className="grid gap-6">
         <fieldset className="grid gap-2">
           <legend className="mb-1 text-sm font-semibold">
-            Județele în care cauți clienți{' '}
+            Județele în care cauți clienți
+            <FieldMark mark="required" />{' '}
             <HelpLink topic="radar.zona" label="Cum alegi zona în Radar" />
           </legend>
           {counties.length > 0 && (
@@ -156,7 +158,10 @@ function ZoneForm({ settings, onClose }: { settings: RadarSettings; onClose: () 
           </p>
         </fieldset>
         <fieldset className="grid gap-1">
-          <legend className="mb-1 text-sm font-semibold">Semnalele pe care le vezi</legend>
+          <legend className="mb-1 text-sm font-semibold">
+            Semnalele pe care le vezi
+            <FieldMark mark="required" />
+          </legend>
           {radarSignalKinds.map((kind) => {
             const id = `radar-zone-kind-${kind}`;
             return (

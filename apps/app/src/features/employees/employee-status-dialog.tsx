@@ -204,6 +204,7 @@ function StatusForm({
         <Field
           id="terminatedAt"
           label="Data încetării"
+          mark="required"
           hint={`Angajat din ${formatDate(employee.hiredAt)}.`}
           error={dateError ? { type: 'manual', message: dateError } : undefined}
         >

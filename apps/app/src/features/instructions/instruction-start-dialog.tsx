@@ -228,6 +228,7 @@ function StartContent({
           <Field
             id="instruction-start-from"
             label="Pornește de la"
+            mark="optional"
             hint={
               from
                 ? 'Textul ei se copiază în instrucțiunea nouă, ca să-l adaptezi. Instrucțiunea din bibliotecă rămâne cum este.'

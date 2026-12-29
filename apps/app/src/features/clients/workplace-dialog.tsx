@@ -41,7 +41,7 @@ import {
   FormDialogContent,
   ResponsiveFormDialog,
 } from '@/components/form-dialog';
-import { Field } from '@/components/form-field';
+import { DocumentFieldsNote, Field } from '@/components/form-field';
 import { HelpLink } from '@/components/help-link';
 import { Segmented } from '@/components/segmented';
 import { useRevealErrors } from '@/components/use-reveal-errors';
@@ -315,6 +315,7 @@ function WorkplaceForm({
       }
     >
       <div className="grid gap-5 sm:grid-cols-2">
+        {carriesFireSafety && <DocumentFieldsNote required className="sm:col-span-2" />}
         <Field
           id="workplace-name"
           label="Denumire"
@@ -494,7 +495,8 @@ function WorkplaceForm({
                 />
               </div>
               <p className="text-sm text-muted-foreground">
-                Se scriu în fișa fiecărui post care lucrează aici.
+                Pentru documentul 14, completează aceste date dacă punctul de lucru apare pe fișa
+                unui post. Poți salva și fără ele.
               </p>
             </div>
             <fieldset className="grid gap-3 sm:col-span-2">
@@ -576,8 +578,8 @@ function WorkplaceForm({
                 {...form.register('otherSanitaryFacilities')}
               />
             </Field>
-            <div className="grid gap-2 sm:col-span-2">
-              <div className="text-sm leading-none">Iluminat</div>
+            <fieldset className="grid gap-2 sm:col-span-2">
+              <legend className="mb-2 text-sm leading-none">Iluminat</legend>
               <div className="grid gap-2 sm:flex sm:flex-wrap sm:gap-3">
                 <Controller
                   control={form.control}
@@ -620,10 +622,10 @@ function WorkplaceForm({
                   )}
                 />
               </div>
-            </div>
+            </fieldset>
             {kind !== 'mobile_site' && (
-              <div className="grid gap-3 sm:col-span-2">
-                <div className="text-sm leading-none">Dimensiunile încăperii</div>
+              <fieldset className="grid gap-3 sm:col-span-2">
+                <legend className="mb-3 text-sm leading-none">Dimensiunile încăperii</legend>
                 {!roomSizeVaries && (
                   <div className="grid grid-cols-3 gap-3 sm:max-w-md">
                     {(
@@ -681,7 +683,7 @@ function WorkplaceForm({
                     </div>
                   )}
                 />
-              </div>
+              </fieldset>
             )}
           </section>
         )}
@@ -697,13 +699,11 @@ function WorkplaceForm({
                 </h3>
                 <HelpLink topic="detalii.date-su" label="Ajutor: Apărare împotriva incendiilor" />
               </div>
-              <p className="text-sm text-muted-foreground">
-                Documentele SU cer câmpurile fără „opțional”. Poți salva și fără ele.
-              </p>
             </div>
             <Field
               id="workplace-activity"
               label="Activitatea"
+              mark={{ for: 'su' }}
               error={errors.activity}
               className="sm:col-span-2"
             >
@@ -742,6 +742,8 @@ function WorkplaceForm({
                 <Field
                   id="workplace-floor-area"
                   label="Suprafața utilă (m²)"
+                  subgrid="sm"
+                  mark={{ for: 'su' }}
                   error={errors.floorAreaM2}
                 >
                   <Input
@@ -758,6 +760,8 @@ function WorkplaceForm({
                 <Field
                   id="workplace-norm"
                   label="Norma de dotare cu stingătoare"
+                  subgrid="sm"
+                  mark={{ for: 'su' }}
                   hint={
                     norm && fireExtinguisherNormLabels[norm as FireExtinguisherNorm].description
                   }
@@ -794,6 +798,7 @@ function WorkplaceForm({
             <Field
               id="workplace-assembly-point"
               label="Punctul de adunare"
+              mark={{ for: 'su' }}
               error={errors.assemblyPoint}
               className="sm:col-span-2"
             >
@@ -815,7 +820,7 @@ function WorkplaceForm({
                 key={name}
                 id={id}
                 label={label}
-                mark={optional ? 'optional' : undefined}
+                mark={optional ? 'optional' : { for: 'su' }}
                 help={help}
                 error={errors[name]}
                 className="sm:col-span-2"

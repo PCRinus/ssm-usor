@@ -122,7 +122,7 @@ function FillColumnForm({
       }
     >
       <div className="grid gap-5">
-        <Field id="itm-report-fill-column" label="Coloana">
+        <Field id="itm-report-fill-column" label="Coloana" mark="required">
           <NativeSelect
             id="itm-report-fill-column"
             data-testid="itm-report-fill-column"
@@ -144,6 +144,7 @@ function FillColumnForm({
         <Field
           id={valueId}
           label="Valoarea"
+          mark="required"
           hint={valueHint[column.kind]}
           error={invalid ? { type: 'value', message: invalid } : undefined}
         >
@@ -151,6 +152,7 @@ function FillColumnForm({
             <Textarea
               id={valueId}
               data-testid={valueId}
+              required
               rows={3}
               value={text}
               disabled={busy}
@@ -165,6 +167,7 @@ function FillColumnForm({
             <Input
               id={valueId}
               data-testid={valueId}
+              required
               className="w-40"
               inputMode={column.kind === 'hours' ? 'decimal' : 'numeric'}
               value={text}
