@@ -68,10 +68,10 @@ Dacă bifezi opțiunea și un singur lucrător are același nume, aplicația îl
 
 ## Persoana de contact
 
-Persoana cu care vorbești la client poate fi altcineva decât reprezentantul legal. Toate câmpurile ei sunt opționale.
+Persoana de contact poate fi alta decât reprezentantul legal. Poți salva clientul fără datele ei.
 
 - Fișa obiectivului (7.1) tipărește telefonul și emailul ca date de contact ale firmei. Dacă numele coincide cu al reprezentantului legal, telefonul apare și ca telefon de serviciu al administratorului.
-- Contractul de prestări servicii, documentul **14** și fișa lucrătorului pentru examenul medical tipăresc telefonul.
+- Telefonul este necesar pentru fișele factorilor de risc profesional (**14**) și fișa lucrătorului pentru medicina muncii. Apare și în contract.
 
 Persoana de contact nu are acces în portal. Lucrătorii intră în portal cu emailul și telefonul din pagina fiecăruia.
 

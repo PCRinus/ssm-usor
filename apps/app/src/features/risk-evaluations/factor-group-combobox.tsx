@@ -44,6 +44,7 @@ export function FactorGroupCombobox({
   const known = [...groups, ...own].map(normalizeSearch);
   return (
     <SearchCombobox
+      required
       {...props}
       items={groups.map(asItem)}
       section={{ heading: 'Folosite de tine', items: own.map(asItem) }}

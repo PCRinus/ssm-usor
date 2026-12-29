@@ -356,6 +356,7 @@ function GenerateDocumentsForm({
               error={errors.firstDecisionNumber}
             >
               <Input
+                required
                 id="generate-first-number"
                 data-testid="generate-first-number"
                 {...replayShow}
@@ -380,6 +381,7 @@ function GenerateDocumentsForm({
                   hint={periodHint(datedTypeKeys)}
                 >
                   <NativeSelect
+                    required
                     id="generate-period-half"
                     data-testid="generate-period-half"
                     {...replayShow}
@@ -397,6 +399,7 @@ function GenerateDocumentsForm({
                 </Field>
                 <Field id="generate-period" label="Anul" mark="required" error={errors.periodYear}>
                   <Input
+                    required
                     id="generate-period"
                     data-testid="generate-period"
                     {...replayShow}

@@ -179,7 +179,7 @@ function AuthorizationsForm({
   const text = (
     name: TextField,
     label: string,
-    mark: FieldRequirement,
+    mark: FieldRequirement | undefined,
     options: { hint?: string; className?: string } = {}
   ) => {
     const id = `authorizations-${name}`;
@@ -220,13 +220,20 @@ function AuthorizationsForm({
         {canEdit && (
           <DocumentFieldsNote required={evaluatorMark === 'required' || Boolean(linkedUserId)} />
         )}
-        <FormSection block title="Certificat de abilitare SSM">
-          {text('authorizationCertificateNumber', 'Număr', { for: 'contract' })}
+        <FormSection
+          block
+          title="Certificat de abilitare SSM"
+          description={
+            canEdit
+              ? 'Poți salva fără aceste date. Completează toate cele trei câmpuri înainte de a genera contractul de prestări servicii.'
+              : undefined
+          }
+        >
+          {text('authorizationCertificateNumber', 'Număr', undefined)}
           <Field
             id="authorizations-authorizationCertificateDate"
             label="Data emiterii"
             subgrid="sm"
-            mark={canEdit ? { for: 'contract' } : undefined}
             error={errors.authorizationCertificateDate}
           >
             <Controller
@@ -252,15 +259,10 @@ function AuthorizationsForm({
               )}
             />
           </Field>
-          {text(
-            'authorizationCertificateIssuer',
-            'Emis de',
-            { for: 'contract' },
-            {
-              hint: 'Scrie-l ca pe certificat, de exemplu „Comisia de abilitare și avizare, ITM Timiș”.',
-              className: 'sm:col-span-2',
-            }
-          )}
+          {text('authorizationCertificateIssuer', 'Emis de', undefined, {
+            hint: 'Scrie-l ca pe certificat, de exemplu „Comisia de abilitare și avizare, ITM Timiș”.',
+            className: 'sm:col-span-2',
+          })}
         </FormSection>
 
         <FormSection

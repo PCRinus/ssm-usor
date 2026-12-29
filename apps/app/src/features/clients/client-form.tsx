@@ -50,7 +50,6 @@ export function ClientForm({ lead, newStage }: { lead?: Client; newStage?: Clien
   const formRef = useRevealErrors(form);
   const cancel = useReturnOnClick(lead ? `/oferte/${lead.id}` : undefined);
   const words = wording[stage];
-  const representativeMark = { for: stage === 'lead' ? 'contract' : 'setsAndContract' } as const;
   const {
     register,
     control,
@@ -152,11 +151,11 @@ export function ClientForm({ lead, newStage }: { lead?: Client; newStage?: Clien
 
           {!lead && (
             <FormSection title="Reprezentant legal">
+              <RepresentativeDocumentsNote stage={stage} />
               <Field
                 id="legalRepresentativeName"
                 label="Nume și prenume"
                 subgrid="sm"
-                mark={representativeMark}
                 error={errors.legalRepresentativeName}
               >
                 <Input
@@ -174,7 +173,6 @@ export function ClientForm({ lead, newStage }: { lead?: Client; newStage?: Clien
                 id="legalRepresentativeRole"
                 label="Funcția"
                 subgrid="sm"
-                mark={representativeMark}
                 hint="De exemplu „Administrator”."
                 error={errors.legalRepresentativeRole}
               >
@@ -189,7 +187,6 @@ export function ClientForm({ lead, newStage }: { lead?: Client; newStage?: Clien
                   {...input('legalRepresentativeRole', true)}
                 />
               </Field>
-              {stage === 'client' && <RepresentativeDocumentsNote />}
             </FormSection>
           )}
 

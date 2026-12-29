@@ -595,7 +595,7 @@ function FireRulesForm({
           id="fire-smoking"
           subgrid="sm"
           label="Fumatul"
-          mark={{ for: 'smoking' }}
+          mark={{ for: 'su' }}
           error={errors.smokingPolicy}
         >
           <NativeSelect
@@ -678,7 +678,7 @@ function FireRulesForm({
       <Field
         id="fire-waste-input"
         label="Deșeuri colectate"
-        mark={{ for: 'waste' }}
+        mark={{ for: 'su' }}
         hint={`Scrie un tip de deșeu și apasă Enter. Cel mult ${maxWasteKinds}.`}
         error={errors.wasteDraft}
       >

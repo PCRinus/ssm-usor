@@ -233,6 +233,7 @@ function VictimForm({
             className="sm:col-span-2"
           >
             <Input
+              required
               id="victim-registering"
               data-testid="victim-registering"
               autoComplete="off"

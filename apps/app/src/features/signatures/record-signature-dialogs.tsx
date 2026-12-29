@@ -155,6 +155,7 @@ function PaperSignatureForm({
       <div className="grid gap-5">
         <Field id="paper-signature-slot" label="Rubrica" mark="required">
           <NativeSelect
+            required
             id="paper-signature-slot"
             data-testid="paper-signature-slot"
             {...replayShow}
@@ -176,6 +177,7 @@ function PaperSignatureForm({
           error={nameMissing ? manual('Completează numele celui care a semnat.') : undefined}
         >
           <Input
+            required
             id="paper-signature-name"
             data-testid="paper-signature-name"
             autoComplete="off"
@@ -293,6 +295,7 @@ function VoidSignaturesForm({
             error={reasonMissing ? manual('Scrie motivul anulării.') : undefined}
           >
             <Textarea
+              required
               id="void-signatures-reason"
               data-testid="void-signatures-reason"
               rows={3}

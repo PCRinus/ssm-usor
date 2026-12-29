@@ -181,6 +181,7 @@ function EquipmentEntryForm({
           hint="Împotriva a ce protejează, cu partea corpului: „Înțepături, tăieturi (mâini)”."
         >
           <Input
+            required
             id="equipment-risk"
             data-testid="equipment-risk"
             list="equipment-risk-suggestions"
@@ -200,6 +201,7 @@ function EquipmentEntryForm({
           hint="Sortimentul, cu clasa lui dacă are: „Bocanci S3”, „Mănuși de protecție mecanică”."
         >
           <Input
+            required
             id="equipment-item"
             data-testid="equipment-item"
             list="equipment-item-suggestions"
@@ -219,6 +221,7 @@ function EquipmentEntryForm({
             hint={allocationHints[allocation]}
           >
             <NativeSelect
+              required
               id="equipment-allocation"
               data-testid="equipment-allocation"
               disabled={busy}
@@ -240,6 +243,7 @@ function EquipmentEntryForm({
             hint="Bucăți sau perechi acordate deodată."
           >
             <Input
+              required
               id="equipment-quantity"
               data-testid="equipment-quantity"
               type="number"
@@ -264,6 +268,7 @@ function EquipmentEntryForm({
             <Input
               id="equipment-duration"
               data-testid="equipment-duration"
+              required={!consumable}
               type="number"
               inputMode="numeric"
               min={1}

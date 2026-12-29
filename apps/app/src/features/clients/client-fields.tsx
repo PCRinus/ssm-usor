@@ -192,11 +192,15 @@ export function RegistrationFields({ form, busy, stage }: StageFieldProps) {
 }
 
 export function RegisteredOfficeFields({ form, busy, stage }: StageFieldProps) {
-  const mark = { for: stage === 'lead' ? 'contract' : 'contractAndMedical' } as const;
   const { errors } = useFormState({ control: form.control });
   return (
     <>
-      <Field id="countyCode" label="Județ" subgrid="sm" mark={mark} error={errors.countyCode}>
+      <p className="text-sm text-muted-foreground sm:col-span-2">
+        {stage === 'lead'
+          ? 'Adresa completă este necesară pentru contractul de prestări servicii.'
+          : 'Adresa completă este necesară pentru contract și fișele pentru medicina muncii.'}
+      </p>
+      <Field id="countyCode" label="Județ" subgrid="sm" error={errors.countyCode}>
         <Controller
           control={form.control}
           name="countyCode"
@@ -213,7 +217,7 @@ export function RegisteredOfficeFields({ form, busy, stage }: StageFieldProps) {
           )}
         />
       </Field>
-      <Field id="locality" label="Localitate" subgrid="sm" mark={mark} error={errors.locality}>
+      <Field id="locality" label="Localitate" subgrid="sm" error={errors.locality}>
         <Input
           id="locality"
           data-testid="client-locality"
@@ -228,7 +232,6 @@ export function RegisteredOfficeFields({ form, busy, stage }: StageFieldProps) {
         id="addressLine"
         label="Adresă"
         subgrid="sm"
-        mark={mark}
         error={errors.addressLine}
         className="sm:col-span-2"
       >
@@ -310,11 +313,12 @@ export function ContactFields({
   );
 }
 
-export function RepresentativeDocumentsNote() {
+export function RepresentativeDocumentsNote({ stage }: { stage: ClientStage }) {
   return (
     <p className="text-sm text-muted-foreground sm:col-span-2">
-      Numele și funcția sunt necesare și pentru actul adițional privind semnarea electronică și fișa
-      lucrătorului pentru medicina muncii.
+      {stage === 'lead'
+        ? 'Numele și funcția sunt necesare pentru contractul de prestări servicii.'
+        : 'Poți salva fără nume și funcție. Ai nevoie de ambele pentru contract, documentația SSM și SU, actul adițional privind semnarea electronică și fișa lucrătorului pentru medicina muncii.'}
     </p>
   );
 }

@@ -144,6 +144,7 @@ function VictimRow({
         <>
           <Field id={`${id}-name`} label="Numele" mark="required" error={personErrors?.name}>
             <Input
+              required
               id={`${id}-name`}
               data-testid="intake-victim-name"
               autoComplete="off"
@@ -160,6 +161,7 @@ function VictimRow({
             error={personErrors?.employerName}
           >
             <Input
+              required
               id={`${id}-employer`}
               data-testid="intake-victim-employer"
               autoComplete="off"
@@ -219,6 +221,7 @@ function VictimRow({
           className="sm:col-span-2"
         >
           <Input
+            required
             id={`${id}-registering`}
             data-testid="intake-victim-registering"
             autoComplete="off"

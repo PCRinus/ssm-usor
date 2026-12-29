@@ -124,6 +124,7 @@ function FillColumnForm({
       <div className="grid gap-5">
         <Field id="itm-report-fill-column" label="Coloana" mark="required">
           <NativeSelect
+            required
             id="itm-report-fill-column"
             data-testid="itm-report-fill-column"
             value={columnKey}

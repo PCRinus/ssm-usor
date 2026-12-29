@@ -256,14 +256,15 @@ function SubstanceForm({
     <Field
       id={id}
       label={label}
-      mark={name === 'name' ? 'required' : { for: 'substances' }}
+      mark={name === 'name' ? 'required' : { for: 'su' }}
       hint={hint}
       error={errors[name]}
-      className={name === 'quantity' ? undefined : 'sm:col-span-2'}
+      className="sm:col-span-2"
     >
       <Input
         id={id}
         data-testid={id}
+        required={name === 'name'}
         autoComplete="off"
         // The sheet's button comes first, but most entries are still typed by hand. A phone
         // would answer with its keyboard over the form.

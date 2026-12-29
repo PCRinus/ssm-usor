@@ -458,8 +458,10 @@ describe('leads', () => {
     const page = within(await screen.findByTestId('new-lead-page'));
     expect(page.getByLabelText(/Cod CAEN.*opțional/)).toBeTruthy();
     expect(page.getByLabelText(/Telefon.*opțional/)).toBeTruthy();
-    expect(page.getByLabelText(/Adresă.*pentru contractul de prestări servicii/)).toBeTruthy();
-    expect(page.getByLabelText(/Funcția.*pentru contractul de prestări servicii/)).toBeTruthy();
+    expect(page.getByText(/Adresa completă.*pentru contractul de prestări servicii/)).toBeTruthy();
+    expect(
+      page.getByText(/Numele și funcția.*pentru contractul de prestări servicii/)
+    ).toBeTruthy();
     expect(page.queryByText(/medicina muncii/)).toBeNull();
   });
 

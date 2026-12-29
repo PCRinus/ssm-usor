@@ -244,6 +244,7 @@ function RiskZoneForm({
             name="name"
             render={({ field }) => (
               <SearchCombobox
+                required
                 id="risk-zone-name"
                 testId="risk-zone-name"
                 items={[]}
@@ -377,7 +378,8 @@ function RiskZoneForm({
         </h3>
         {preview.byKind.length === 0 && preview.own.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            Pentru documentul 9.2, alege un factor de risc cu măsuri sau scrie măsurile proprii.
+            Pentru a genera evidența zonelor cu risc ridicat și specific (9.2), alege un factor de
+            risc cu măsuri sau scrie măsurile proprii.
           </p>
         ) : (
           <dl className="grid gap-3.5 rounded-lg border bg-card p-4 text-sm">

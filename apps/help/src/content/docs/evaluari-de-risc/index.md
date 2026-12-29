@@ -119,9 +119,9 @@ Alegi **Clasa de gravitate**, de la 1 la 7, după consecința maximă previzibil
 
 ### Măsurile și planul de prevenire
 
-Fiecare măsură are un fel: **Tehnică**, **Organizatorică**, **Igienico-sanitară** sau **Altă măsură**. Un factor fără măsuri nu intră în planul de prevenire.
+Măsura poate fi **Tehnică**, **Organizatorică**, **Igienico-sanitară** sau **Altă măsură**. În plan intră doar factorii cu măsuri.
 
-Pentru fiecare factor care are măsuri, completează **Termen** și **Persoana care răspunde**, ambele obligatorii. **Acțiuni în vederea realizării măsurilor** și **Observații** sunt opționale. Planul de prevenire și protecție cuprinde cel puțin coloanele din anexa 7 (HG 1425/2006, art. 46 alin. (4) și anexa 7).
+Pentru fiecare factor cu măsuri, completează **Termen** și **Persoana care răspunde** înainte de a genera documentația SSM. **Acțiuni în vederea realizării măsurilor** și **Observații** sunt opționale. Planul de prevenire și protecție cuprinde cel puțin coloanele din anexa 7 (HG 1425/2006, art. 46 alin. (4) și anexa 7).
 
 ## Zonele cu risc ridicat și specific
 

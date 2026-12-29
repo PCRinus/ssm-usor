@@ -192,6 +192,7 @@ function WorkSystemForm({
       {workSystem.kind === 'other' && (
         <Field id="work-system-name" label="Denumire" mark="required" error={errors.name}>
           <Input
+            required
             id="work-system-name"
             data-testid="work-system-name-input"
             autoComplete="off"
@@ -255,6 +256,7 @@ function WorkSystemForm({
         <Input
           id="work-system-exposure"
           data-testid="work-system-exposure-input"
+          required={workSystem.kind !== 'library'}
           autoComplete="off"
           maxLength={120}
           disabled={busy}

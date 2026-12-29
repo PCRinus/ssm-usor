@@ -1178,7 +1178,7 @@ describe('authorizations', () => {
     const title = form.getByTestId('authorizations-riskEvaluatorTitle');
     const head = form.getByTestId('authorizations-headOfServiceName');
     const member = form.getByTestId('authorizations-headOfServiceUserId');
-    expect(form.getByLabelText(/Data emiterii.*pentru contractul/)).toBeTruthy();
+    expect(form.getByText(/toate cele trei câmpuri.*contractul de prestări servicii/)).toBeTruthy();
     expect(form.getByLabelText(/Calitate.*opțional/)).toBe(title);
     await user.type(title, '  ');
     expect(name).toHaveProperty('required', false);

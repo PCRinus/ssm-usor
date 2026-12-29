@@ -820,7 +820,7 @@ describe("a position's risk evaluation page", () => {
       screen.getByRole('group', { name: /Măsuri de prevenire.*pentru documentația SSM/ })
     ).toBeTruthy();
     await user.click(screen.getByTestId('risk-factor-measure-add'));
-    expect(deadlineLabel()).toContain('planul de prevenire și protecție');
+    expect(deadlineLabel()).toContain('pentru documentația SSM');
     await user.click(screen.getByTestId('risk-factor-measure-add'));
     const [first, second] = screen.getAllByTestId('risk-factor-measure');
     await user.type(within(first!).getByTestId('risk-factor-measure-description'), 'Antifoane');

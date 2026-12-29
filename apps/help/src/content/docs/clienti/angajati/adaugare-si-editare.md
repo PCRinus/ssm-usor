@@ -158,10 +158,10 @@ SMS-urile pleacă doar la numere din România (+40), iar în perioada de probă 
 
 ## Datele pentru fișa de instruire
 
-Poți salva lucrătorul fără aceste date. Rubricile necompletate rămân goale, cu două excepții.
+Poți salva lucrătorul fără **Alte date pentru fișă**. Pentru a genera fișele, verifică și două câmpuri din celelalte secțiuni.
 
 - Pentru fișa SSM, scrie **Traseul de deplasare**.
-- Dacă clientul are mai multe puncte active cu activitate, alege **Punct de lucru** pentru ambele fișe.
+- Dacă se lucrează în mai multe puncte de lucru active, alege **Punct de lucru** pentru ambele fișe.
 
 Grupa sanguină și autorizațiile se tipăresc doar pe fișa SSM, iar studiile doar pe fișa SU. Calificarea, locul nașterii și domiciliul se tipăresc pe amândouă.
 

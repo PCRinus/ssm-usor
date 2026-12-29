@@ -361,6 +361,7 @@ function ResponsiblePersonForm({
             name="employeeId"
             render={({ field }) => (
               <EmployeeCombobox
+                required={representative}
                 id="responsible-employee"
                 clientId={clientId}
                 value={
@@ -418,6 +419,7 @@ function ResponsiblePersonForm({
           error={errors.fullName}
         >
           <Input
+            required
             id="responsible-name"
             data-testid="responsible-name"
             autoComplete="off"
@@ -435,6 +437,7 @@ function ResponsiblePersonForm({
           error={errors.jobTitle}
         >
           <Input
+            required
             id="responsible-job-title"
             data-testid="responsible-job-title"
             autoComplete="off"

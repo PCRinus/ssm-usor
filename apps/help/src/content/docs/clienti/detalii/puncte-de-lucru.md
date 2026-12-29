@@ -94,7 +94,7 @@ Lucrătorii care îl aveau îl păstrează marcat **Arhivat**, dar nu mai poate 
 
 ## Datele SU
 
-Pentru documentația SU, completează secțiunea **Apărare împotriva incendiilor** la fiecare punct de lucru activ unde se desfășoară activitate. Scrie activitatea, punctul de adunare, materialele, sursele de aprindere și echipamentele. La un spațiu fix, mai scrie suprafața utilă și alege norma de dotare.
+Pentru documentația SU, completează **Apărare împotriva incendiilor** la fiecare punct de lucru activ unde se lucrează. Scrie activitatea, punctul de adunare, materialele, sursele de aprindere și echipamentele. La un spațiu fix, scrie și suprafața utilă și alege norma de dotare.
 
 Un singur punct de lucru incomplet oprește generarea întregului set SU.
 

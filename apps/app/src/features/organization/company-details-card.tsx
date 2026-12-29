@@ -170,7 +170,7 @@ function CompanyDetailsForm({ saved, canEdit }: { saved: CompanyDetails; canEdit
   const text = (
     name: TextField,
     label: string,
-    mark: FieldRequirement,
+    mark: FieldRequirement | undefined,
     options: {
       hint?: string;
       className?: string;
@@ -359,43 +359,37 @@ function CompanyDetailsForm({ saved, canEdit }: { saved: CompanyDetails; canEdit
         <FormSection
           block
           title="Reprezentant legal"
-          description="Cine semnează documentele în numele firmei."
+          description={
+            canEdit
+              ? 'Numele și funcția sunt necesare pentru documentația SSM și contractul de prestări servicii.'
+              : 'Cine semnează documentele în numele firmei.'
+          }
         >
-          {text(
-            'legalRepresentativeName',
-            'Nume și prenume',
-            { for: 'ssmContract' },
-            {
-              autoComplete: 'name',
-              hint: 'Așa cum apare în actele firmei.',
-            }
-          )}
-          {text(
-            'legalRepresentativeRole',
-            'Funcție',
-            { for: 'ssmContract' },
-            { hint: 'De exemplu „Administrator”.' }
-          )}
+          {text('legalRepresentativeName', 'Nume și prenume', undefined, {
+            autoComplete: 'name',
+            hint: 'Așa cum apare în actele firmei.',
+          })}
+          {text('legalRepresentativeRole', 'Funcție', undefined, {
+            hint: 'De exemplu „Administrator”.',
+          })}
         </FormSection>
 
-        <FormSection block title="Cont bancar" description="Apare în contractele cu clienții.">
-          {text(
-            'iban',
-            'IBAN',
-            { for: 'contract' },
-            {
-              hint: 'Cu sau fără spații, de exemplu RO49 AAAA 1B31 0075 9384 0000.',
-              onChange: followIban,
-            }
-          )}
-          {text(
-            'bankName',
-            'Banca',
-            { for: 'contract' },
-            {
-              hint: 'Se completează din IBAN pentru băncile din România. O poți corecta.',
-            }
-          )}
+        <FormSection
+          block
+          title="Cont bancar"
+          description={
+            canEdit
+              ? 'IBAN-ul și banca sunt necesare pentru contractul de prestări servicii.'
+              : 'Apare în contractele cu clienții.'
+          }
+        >
+          {text('iban', 'IBAN', undefined, {
+            hint: 'Cu sau fără spații, de exemplu RO49 AAAA 1B31 0075 9384 0000.',
+            onChange: followIban,
+          })}
+          {text('bankName', 'Banca', undefined, {
+            hint: 'Se completează din IBAN pentru băncile din România. O poți corecta.',
+          })}
         </FormSection>
         {(errors.root?.server || canEdit) && (
           <div className="grid gap-6">

@@ -48,6 +48,7 @@ export function EmployeeCombobox({
   onSelect,
   onSelectAdministrator,
   disabled,
+  required,
   invalid,
   describedBy,
 }: {
@@ -60,6 +61,7 @@ export function EmployeeCombobox({
   onSelect: (employee: EmployeeOption | null) => void;
   onSelectAdministrator?: () => void;
   disabled?: boolean;
+  required?: boolean;
   invalid?: boolean;
   describedBy?: string;
 }) {
@@ -89,6 +91,7 @@ export function EmployeeCombobox({
 
   return (
     <SearchCombobox
+      required={required}
       id={id}
       testId={testId}
       items={items}

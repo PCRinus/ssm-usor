@@ -858,8 +858,8 @@ describe('clients list', () => {
       'required',
       false
     );
-    expect(page.getByLabelText(/Adresă.*pentru contract și fișele/)).toBeTruthy();
-    expect(page.getByLabelText(/Funcția.*pentru contract și documentația SSM și SU/)).toBeTruthy();
+    expect(page.getByText(/Adresa completă.*pentru contract și fișele/)).toBeTruthy();
+    expect(page.getByText(/nume și funcție.*pentru contract, documentația SSM și SU/)).toBeTruthy();
   });
 
   it('names the clients list as the way back on a new client opened from a link', async () => {

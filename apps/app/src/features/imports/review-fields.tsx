@@ -128,8 +128,8 @@ const documentMarks: Partial<Record<string, FieldRequirement>> = {
   'client.legalRepresentativeName': { for: 'setsAndContract' },
   'client.legalRepresentativeRole': { for: 'setsAndContract' },
   'client.contactPhone': { for: 'medicalSheets' },
-  'fireSafety.smokingPolicy': { for: 'smoking' },
-  'fireSafety.wasteKinds': { for: 'waste' },
+  'fireSafety.smokingPolicy': { for: 'su' },
+  'fireSafety.wasteKinds': { for: 'su' },
 };
 
 function fieldValue(path: string, raw: string): string | number | null {

@@ -108,6 +108,7 @@ function ResetPasswordPage() {
           <PasswordInput
             id="reset-password"
             data-testid="reset-password"
+            required
             autoComplete="new-password"
             disabled={isSubmitting}
             aria-invalid={Boolean(errors.password)}

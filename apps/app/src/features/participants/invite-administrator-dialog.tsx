@@ -173,6 +173,7 @@ function InviteAdministratorForm({
               name="employeeId"
               render={({ field }) => (
                 <EmployeeCombobox
+                  required
                   id="administrator-employee"
                   clientId={client.id}
                   value={field.value}
@@ -200,6 +201,7 @@ function InviteAdministratorForm({
             error={errors.fullName}
           >
             <Input
+              required
               id="administrator-name"
               data-testid="administrator-name"
               autoComplete="off"
@@ -259,6 +261,7 @@ function InviteAdministratorForm({
             error={errors.email}
           >
             <Input
+              required
               id="administrator-email"
               data-testid="administrator-email"
               type="email"
@@ -285,6 +288,7 @@ function InviteAdministratorForm({
                 <PhoneInput
                   id="administrator-phone"
                   data-testid="administrator-phone"
+                  required
                   ref={field.ref}
                   name={field.name}
                   value={field.value}

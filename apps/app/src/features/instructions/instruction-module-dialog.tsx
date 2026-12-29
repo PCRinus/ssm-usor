@@ -141,6 +141,7 @@ function ModuleForm({ module, onClose }: { module: InstructionModule; onClose: (
       <div className="grid gap-5">
         <Field id="instruction-module-title" label="Titlu" mark="required" error={errors.title}>
           <Input
+            required
             id="instruction-module-title"
             data-testid="instruction-module-title"
             autoComplete="off"
@@ -158,6 +159,7 @@ function ModuleForm({ module, onClose }: { module: InstructionModule; onClose: (
           hint={groupHint(group)}
         >
           <NativeSelect
+            required
             id="instruction-module-group"
             data-testid="instruction-module-group"
             disabled={busy}
@@ -192,6 +194,7 @@ function ModuleForm({ module, onClose }: { module: InstructionModule; onClose: (
             />
           ) : (
             <NativeSelect
+              required
               id="instruction-module-domain"
               data-testid="instruction-module-domain"
               disabled={busy}

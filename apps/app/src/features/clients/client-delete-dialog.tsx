@@ -109,11 +109,7 @@ function ClientDeleteContent({
           </DialogDescription>
         </DialogHeader>
         <div className="mt-5 grid gap-4">
-          <Field
-            id="client-delete-name"
-            label="Scrie numele clientului ca să confirmi"
-            mark="required"
-          >
+          <Field id="client-delete-name" label="Scrie numele clientului ca să confirmi">
             <Input
               id="client-delete-name"
               required

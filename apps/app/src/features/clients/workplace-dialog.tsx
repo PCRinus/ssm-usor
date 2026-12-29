@@ -41,7 +41,7 @@ import {
   FormDialogContent,
   ResponsiveFormDialog,
 } from '@/components/form-dialog';
-import { DocumentFieldsNote, Field } from '@/components/form-field';
+import { Field } from '@/components/form-field';
 import { HelpLink } from '@/components/help-link';
 import { Segmented } from '@/components/segmented';
 import { useRevealErrors } from '@/components/use-reveal-errors';
@@ -315,7 +315,6 @@ function WorkplaceForm({
       }
     >
       <div className="grid gap-5 sm:grid-cols-2">
-        {carriesFireSafety && <DocumentFieldsNote required className="sm:col-span-2" />}
         <Field
           id="workplace-name"
           label="Denumire"
@@ -324,6 +323,7 @@ function WorkplaceForm({
           className="sm:col-span-2"
         >
           <Input
+            required
             id="workplace-name"
             data-testid="workplace-name"
             autoComplete="off"
@@ -495,8 +495,8 @@ function WorkplaceForm({
                 />
               </div>
               <p className="text-sm text-muted-foreground">
-                Pentru documentul 14, completează aceste date dacă punctul de lucru apare pe fișa
-                unui post. Poți salva și fără ele.
+                Dacă punctul de lucru apare pe fișa unui post, completează aceste date înainte de a
+                genera fișele factorilor de risc profesional (14). Poți salva și fără ele.
               </p>
             </div>
             <fieldset className="grid gap-3 sm:col-span-2">
@@ -699,11 +699,14 @@ function WorkplaceForm({
                 </h3>
                 <HelpLink topic="detalii.date-su" label="Ajutor: Apărare împotriva incendiilor" />
               </div>
+              <p className="text-sm text-muted-foreground">
+                Poți salva și fără aceste date. Pentru a genera documentația SU, completează toate
+                câmpurile din secțiune, cu excepția celor opționale.
+              </p>
             </div>
             <Field
               id="workplace-activity"
               label="Activitatea"
-              mark={{ for: 'su' }}
               error={errors.activity}
               className="sm:col-span-2"
             >
@@ -743,7 +746,6 @@ function WorkplaceForm({
                   id="workplace-floor-area"
                   label="Suprafața utilă (m²)"
                   subgrid="sm"
-                  mark={{ for: 'su' }}
                   error={errors.floorAreaM2}
                 >
                   <Input
@@ -761,7 +763,6 @@ function WorkplaceForm({
                   id="workplace-norm"
                   label="Norma de dotare cu stingătoare"
                   subgrid="sm"
-                  mark={{ for: 'su' }}
                   hint={
                     norm && fireExtinguisherNormLabels[norm as FireExtinguisherNorm].description
                   }
@@ -798,7 +799,6 @@ function WorkplaceForm({
             <Field
               id="workplace-assembly-point"
               label="Punctul de adunare"
-              mark={{ for: 'su' }}
               error={errors.assemblyPoint}
               className="sm:col-span-2"
             >
@@ -820,7 +820,7 @@ function WorkplaceForm({
                 key={name}
                 id={id}
                 label={label}
-                mark={optional ? 'optional' : { for: 'su' }}
+                mark={optional ? 'optional' : undefined}
                 help={help}
                 error={errors[name]}
                 className="sm:col-span-2"

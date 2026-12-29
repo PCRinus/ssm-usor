@@ -97,6 +97,7 @@ function RegisterPage() {
           <Input
             id="register-email"
             data-testid="register-email"
+            required
             className="h-11"
             type="email"
             autoComplete="username"
@@ -112,6 +113,7 @@ function RegisterPage() {
           <PasswordInput
             id="register-password"
             data-testid="register-password"
+            required
             autoComplete="new-password"
             disabled={isSubmitting}
             aria-invalid={Boolean(errors.password)}

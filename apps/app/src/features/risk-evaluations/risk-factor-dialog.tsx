@@ -177,7 +177,7 @@ function RiskFactorForm({
   });
   const level = gravity && probability ? riskLevel(Number(gravity), Number(probability)) : null;
   const planMark: FieldRequirement =
-    clientId && measures.fields.length > 0 ? { for: 'preventionPlan' } : 'optional';
+    clientId && measures.fields.length > 0 ? { for: 'ssm' } : 'optional';
   const unacceptable = level !== null && isUnacceptableRiskLevel(level);
 
   // The fields stay disabled until the submission ends, and a disabled field takes no focus.
@@ -243,7 +243,6 @@ function RiskFactorForm({
 
   const fields = (
     <div className="grid gap-6 @container">
-      {clientId && (unacceptable || measures.fields.length > 0) && <DocumentFieldsNote required />}
       {factor?.sourceProfile && (
         // Not a link: leaving for the library would drop what is typed here.
         <p data-testid="risk-factor-dialog-origin" className="text-sm text-muted-foreground">
@@ -259,6 +258,7 @@ function RiskFactorForm({
           error={errors.component}
         >
           <NativeSelect
+            required
             id="risk-factor-component"
             data-testid="risk-factor-component"
             disabled={busy}
@@ -314,6 +314,7 @@ function RiskFactorForm({
           className="@md:col-span-2"
         >
           <Textarea
+            required
             id="risk-factor-description"
             data-testid="risk-factor-description"
             rows={2}
@@ -336,6 +337,7 @@ function RiskFactorForm({
           hint="Consecința maximă previzibilă."
         >
           <NativeSelect
+            required
             id="risk-factor-gravity"
             data-testid="risk-factor-gravity"
             disabled={busy}
@@ -358,6 +360,7 @@ function RiskFactorForm({
           error={errors.probabilityClass}
         >
           <NativeSelect
+            required
             id="risk-factor-probability"
             data-testid="risk-factor-probability"
             disabled={busy}
@@ -424,6 +427,7 @@ function RiskFactorForm({
         </div>
       </fieldset>
 
+      {clientId && (unacceptable || measures.fields.length > 0) && <DocumentFieldsNote required />}
       <fieldset className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3 border-t pt-5">
         <legend className="float-left text-sm font-semibold">
           Măsuri de prevenire

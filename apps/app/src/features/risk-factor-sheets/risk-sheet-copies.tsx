@@ -575,6 +575,7 @@ function EmployeeCopyForm({
             error={cnpError ? { type: 'validate', message: cnpError } : undefined}
           >
             <Input
+              required
               id="risk-sheet-copy-cnp"
               data-testid="risk-sheet-copy-cnp"
               inputMode="numeric"

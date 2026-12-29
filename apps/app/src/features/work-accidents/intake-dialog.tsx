@@ -230,6 +230,7 @@ function IntakeForm({
             error={certificateError ? { type: 'manual', message: certificateError } : undefined}
           >
             <Input
+              required
               id="intake-certificate"
               data-testid="intake-certificate"
               type="file"

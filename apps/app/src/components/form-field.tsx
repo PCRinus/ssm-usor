@@ -50,12 +50,8 @@ const documentNames = {
   su: 'documentația SU',
   ssmContract: 'documentația SSM și contract',
   suContract: 'documentația SU și contract',
-  setsAndContract: 'contract și documentația SSM și SU',
-  preventionPlan: 'planul de prevenire și protecție',
+  setsAndContract: 'contract, documentația SSM și documentația SU',
   riskZones: 'evidența zonelor cu risc ridicat și specific',
-  substances: 'lista substanțelor periculoase',
-  smoking: 'decizia privind fumatul',
-  waste: 'decizia privind colectarea deșeurilor',
 } as const;
 
 export type FieldRequirement = 'required' | 'optional' | { for: keyof typeof documentNames };
@@ -89,7 +85,7 @@ export function DocumentFieldsNote({
   return (
     <p className={cn('text-sm text-muted-foreground', className)}>
       {required && 'Câmpurile cu steluță sunt obligatorii la salvare. '}
-      Poți completa câmpurile marcate „pentru…” mai târziu, înainte de a genera sau descărca
+      Poți salva fără datele marcate „pentru…”. Ai nevoie de ele ca să generezi sau să descarci
       documentele indicate.
     </p>
   );

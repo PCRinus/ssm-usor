@@ -147,12 +147,20 @@ export function ItemEditDialog({
           if (field.kind === 'roles') {
             const chosen = (value as string[]) ?? [];
             return (
-              <fieldset key={field.name} className="grid gap-2 sm:col-span-2">
+              <fieldset
+                key={field.name}
+                aria-describedby={describedBy}
+                className="grid gap-2 sm:col-span-2"
+              >
                 <legend className="mb-1 text-sm font-medium">
                   {field.label}
                   <FieldMark mark="required" />
                 </legend>
-                {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+                {hint && (
+                  <p id={`${id}-hint`} className="text-xs text-muted-foreground">
+                    {hint}
+                  </p>
+                )}
                 {field.options?.map((option) => (
                   <label key={option.value} className="flex items-center gap-2 text-sm">
                     <Checkbox
@@ -170,7 +178,7 @@ export function ItemEditDialog({
                   </label>
                 ))}
                 {errors[field.name] && (
-                  <p role="alert" className="text-sm text-destructive">
+                  <p role="alert" id={`${id}-error`} className="text-sm text-destructive">
                     {errors[field.name]}
                   </p>
                 )}

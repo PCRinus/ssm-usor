@@ -1172,7 +1172,7 @@ describe('client dangerous substances', () => {
     const labelOf = (id: string) => dialog.querySelector(`label[for="${id}"]`)!.textContent;
     expect(labelOf('fire-substance-name')).toContain('(obligatoriu)');
     for (const id of ['fire-substance-classification', 'fire-substance-quantity']) {
-      expect(labelOf(id)).toContain('(pentru lista substanțelor periculoase)');
+      expect(labelOf(id)).toContain('(pentru documentația SU)');
     }
     expect(labelOf('fire-substance-storage')).toContain('opțional');
 

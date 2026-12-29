@@ -295,6 +295,7 @@ function SendingForm({
         </Field>
         <Field id="sending-channel" label="Cum ai trimis" mark="required">
           <NativeSelect
+            required
             id="sending-channel"
             data-testid="sending-channel"
             disabled={busy}
@@ -322,6 +323,7 @@ function SendingForm({
           className="sm:col-span-2"
         >
           <Input
+            required
             id="sending-recipient"
             data-testid="sending-recipient"
             autoComplete="off"

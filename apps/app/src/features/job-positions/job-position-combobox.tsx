@@ -60,6 +60,7 @@ export function JobPositionCombobox({
   return (
     <>
       <SearchCombobox
+        required
         id={id}
         testId={testId}
         items={items}

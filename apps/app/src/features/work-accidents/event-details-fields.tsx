@@ -60,6 +60,7 @@ export function EventDetailsFields({
       </Field>
       <Field id={id('time')} label="Ora" mark="required" error={errors.time}>
         <Input
+          required
           id={id('time')}
           data-testid={id('time')}
           type="time"
@@ -77,6 +78,7 @@ export function EventDetailsFields({
         className={kindClassName}
       >
         <NativeSelect
+          required
           id={id('kind')}
           data-testid={id('kind')}
           disabled={busy}
@@ -121,6 +123,7 @@ export function EventDetailsFields({
         className="sm:col-span-2"
       >
         <Textarea
+          required
           id={id('description')}
           data-testid={id('description')}
           rows={4}
@@ -152,6 +155,7 @@ export function OtherPlaceFields({
     <div className={className}>
       <Field id={id('address')} label="Adresa" mark="required" error={errors.otherAddress}>
         <Input
+          required
           id={id('address')}
           data-testid={id('address')}
           autoComplete="off"
@@ -168,6 +172,7 @@ export function OtherPlaceFields({
         error={errors.otherCompany}
       >
         <Input
+          required
           id={id('company')}
           data-testid={id('company')}
           autoComplete="off"

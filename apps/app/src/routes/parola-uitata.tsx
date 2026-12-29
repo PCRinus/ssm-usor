@@ -84,6 +84,7 @@ function ForgotPasswordPage() {
           <Input
             id="forgot-email"
             data-testid="forgot-email"
+            required
             className="h-11"
             type="email"
             autoComplete="username"

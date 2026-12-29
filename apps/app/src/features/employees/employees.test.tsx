@@ -996,6 +996,8 @@ describe('employee creation', () => {
 
     await waitFor(() => expect(label('workplaceId')).toContain('(opțional)'));
     expect(label('commuteRoute')).toContain('(pentru fișa de instruire individuală SSM)');
+    for (const id of ['commuteRoute', 'cnp', 'commuteMinutes'])
+      expect(document.getElementById(id)).toHaveProperty('required', false);
     for (const id of ['cnp', 'commuteMinutes'])
       expect(label(id)).toContain('fișa lucrătorului pentru medicina muncii');
     expect(screen.getByRole('group', { name: /Email sau telefon.*actul adițional/ })).toBeTruthy();

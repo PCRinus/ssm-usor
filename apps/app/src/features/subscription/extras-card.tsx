@@ -302,6 +302,7 @@ function CeilingForm({
           <Input
             id={id}
             data-testid={`extra-${kind}-ceiling`}
+            required
             inputMode="numeric"
             autoComplete="off"
             autoFocus

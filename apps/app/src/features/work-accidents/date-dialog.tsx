@@ -144,6 +144,7 @@ function DateForm({ request, onClose }: { request: DateDialogRequest; onClose: (
             error={errors.note}
           >
             <Textarea
+              required
               id="date-dialog-note"
               data-testid="date-dialog-note"
               rows={3}

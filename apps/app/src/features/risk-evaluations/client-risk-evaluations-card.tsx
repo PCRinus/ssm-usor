@@ -329,6 +329,7 @@ function AddEvaluationForm({ clientId }: { clientId: string }) {
           error={nameError}
         >
           <Input
+            required
             id="client-risk-evaluation-name"
             data-testid="client-risk-evaluation-name"
             autoComplete="off"

@@ -509,6 +509,7 @@ function UploadForm({
       <div className="grid gap-5">
         <Field id="evidence-file" label="Fișierul" mark="required" error={fieldError(errors.file)}>
           <Input
+            required
             id="evidence-file"
             data-testid="work-accident-evidence-file"
             type="file"
@@ -529,6 +530,7 @@ function UploadForm({
               error={fieldError(errors.reportNumber)}
             >
               <Input
+                required
                 id="evidence-number"
                 data-testid="work-accident-report-number"
                 value={reportNumber}
@@ -568,6 +570,7 @@ function UploadForm({
           error={fieldError(errors.explanation)}
         >
           <Textarea
+            required
             id="evidence-explanation"
             data-testid="work-accident-evidence-explanation"
             rows={3}
