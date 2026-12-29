@@ -438,8 +438,7 @@ test('a draft is corrected in the in-app editor, and the correction is still the
   // The editor's own interface is in Romanian too.
   await expect(frame.getByRole('button', { name: /^Aldin/ })).toBeVisible();
 
-  // Our shortcut and styles reach the editor's navigation pane through its own attributes, which
-  // an upgrade can rename.
+  // The filter is hidden through the pane's own attribute, which an editor upgrade can rename.
   await page.getByTestId('editor-navigation').click();
   await expect(frame.locator('[data-docx-nav-panel="headings"]')).toBeVisible();
   await expect(frame.locator('[data-docx-nav-panel="headings"] input')).toBeHidden();
