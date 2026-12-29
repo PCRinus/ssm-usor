@@ -120,6 +120,7 @@ function SendContractForm({
         <Field id="send-to" label="Către" mark="required" error={errors.to}>
           <Input
             id="send-to"
+            required
             type="email"
             data-testid="send-contract-to"
             autoComplete="off"

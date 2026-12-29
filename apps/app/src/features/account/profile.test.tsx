@@ -86,6 +86,9 @@ describe('Profil', () => {
     mountApp(authFixture(makeSession()).client, '/dashboard?setari=profil');
     const user = userEvent.setup();
 
+    expect(
+      await screen.findByLabelText(/Titlu profesional.*pentru documentația SSM/)
+    ).toHaveProperty('required', false);
     await user.type(
       await screen.findByTestId('profile-professional-title'),
       ' Evaluator autorizat '

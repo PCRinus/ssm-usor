@@ -5,7 +5,7 @@ import { Notice } from '@ssm-usor/ui/components/notice';
 import { getGetMeQueryKey, useUpdateProfile } from '@/api/generated/api';
 import { useApi } from '@/api/use-api';
 import { replayShow } from '@/app/observability/replay-masking';
-import { Field } from '@/components/form-field';
+import { DocumentFieldsNote, Field } from '@/components/form-field';
 import { SectionCard } from '@/components/section-card';
 import { useRevealErrors } from '@/components/use-reveal-errors';
 import { useSavedToast } from '@/features/missing-data/saved-toast';
@@ -48,8 +48,10 @@ export function ProfileCard({ form, email }: { form: ProfileFormControls; email:
         noValidate
         className="grid gap-5"
       >
+        <DocumentFieldsNote required />
         <div className="grid gap-5 sm:grid-cols-2 sm:gap-x-6">
           <Field
+            subgrid="sm"
             id="profile-full-name"
             label="Nume și prenume"
             mark="required"
@@ -57,6 +59,7 @@ export function ProfileCard({ form, email }: { form: ProfileFormControls; email:
           >
             <Input
               id="profile-full-name"
+              required
               data-testid="profile-full-name"
               autoComplete="name"
               disabled={busy}
@@ -66,9 +69,10 @@ export function ProfileCard({ form, email }: { form: ProfileFormControls; email:
             />
           </Field>
           <Field
+            subgrid="sm"
             id="profile-professional-title"
             label="Titlu profesional"
-            mark="optional"
+            mark={{ for: 'ssm' }}
             hint="Apare lângă numele tău în documente, de exemplu „Evaluator autorizat”."
             error={errors.professionalTitle}
           >

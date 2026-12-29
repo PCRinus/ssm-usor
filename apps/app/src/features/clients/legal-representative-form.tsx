@@ -9,7 +9,7 @@ import { Controller, useWatch } from 'react-hook-form';
 import { getListEmployeesQueryKey, useListEmployees } from '@/api/generated/api';
 import { useApi } from '@/api/use-api';
 import { describedBy } from '@/components/described-by';
-import { Field } from '@/components/form-field';
+import { DocumentFieldsNote, Field } from '@/components/form-field';
 import { HelpLink } from '@/components/help-link';
 import { FormActions } from '@/components/section-card';
 import { useRevealErrors } from '@/components/use-reveal-errors';
@@ -19,6 +19,8 @@ import {
   useDocumentDetailsForm,
 } from '@/features/clients/document-details/use-document-details-form';
 import { EmployeeCombobox } from '@/features/employees/employee-combobox';
+
+import { RepresentativeDocumentsNote } from './client-fields';
 
 const fields = [
   'legalRepresentativeName',
@@ -89,9 +91,12 @@ export function LegalRepresentativeForm({
       noValidate
       className="grid gap-5 sm:grid-cols-2"
     >
+      <DocumentFieldsNote required={isEmployee} className="sm:col-span-2" />
       <Field
         id="details-representative-name"
         label="Nume și prenume"
+        subgrid="sm"
+        mark={{ for: 'setsAndContract' }}
         error={errors.legalRepresentativeName}
       >
         <Input
@@ -112,6 +117,8 @@ export function LegalRepresentativeForm({
       <Field
         id="details-representative-role"
         label="Funcția"
+        subgrid="sm"
+        mark={{ for: 'setsAndContract' }}
         hint="De exemplu „Administrator”."
         error={errors.legalRepresentativeRole}
       >
@@ -130,6 +137,7 @@ export function LegalRepresentativeForm({
           {...form.register('legalRepresentativeRole')}
         />
       </Field>
+      <RepresentativeDocumentsNote />
       <div className="grid gap-3 sm:col-span-2">
         <Controller
           control={form.control}

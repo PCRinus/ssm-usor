@@ -10,7 +10,7 @@ import { Field } from '@/components/form-field';
 
 import { AnafLookupButton } from './anaf-lookup-button';
 import { CaenCombobox } from './caen-combobox';
-import { clientErrorHelp, type ClientFormValues } from './client-form-schema';
+import { clientErrorHelp, type ClientFormValues, type ClientStage } from './client-form-schema';
 import { CompanyLookupStatus } from './company-lookup-status';
 import { CountyCombobox } from './county-combobox';
 import type { LookupState } from './use-company-lookup';
@@ -136,11 +136,24 @@ export function VatPayerField({
   );
 }
 
-export function RegistrationFields({ form, busy }: { form: ClientForm; busy: boolean }) {
+type StageFieldProps = { form: ClientForm; busy: boolean; stage: ClientStage };
+
+export function RegistrationFields({ form, busy, stage }: StageFieldProps) {
   const { errors } = useFormState({ control: form.control });
   return (
     <>
-      <Field id="caenCode" label="Cod CAEN" mark="optional" error={errors.caenCode}>
+      <Field
+        id="caenCode"
+        label="Cod CAEN"
+        subgrid="sm"
+        mark={stage === 'lead' ? 'optional' : { for: 'examRequest' }}
+        hint={
+          stage === 'client'
+            ? 'Fișa de solicitare se include automat la angajare și la schimbarea locului de muncă.'
+            : undefined
+        }
+        error={errors.caenCode}
+      >
         <Controller
           control={form.control}
           name="caenCode"
@@ -152,7 +165,7 @@ export function RegistrationFields({ form, busy }: { form: ClientForm; busy: boo
               onBlur={field.onBlur}
               disabled={busy}
               invalid={Boolean(errors.caenCode)}
-              describedBy={describedBy('caenCode', errors.caenCode)}
+              describedBy={describedBy('caenCode', errors.caenCode, stage === 'client')}
             />
           )}
         />
@@ -160,7 +173,8 @@ export function RegistrationFields({ form, busy }: { form: ClientForm; busy: boo
       <Field
         id="tradeRegisterNumber"
         label="Nr. Registrul Comerțului"
-        mark="optional"
+        subgrid="sm"
+        mark={{ for: 'contract' }}
         hint="De exemplu J40/1234/2020."
         error={errors.tradeRegisterNumber}
       >
@@ -177,11 +191,12 @@ export function RegistrationFields({ form, busy }: { form: ClientForm; busy: boo
   );
 }
 
-export function RegisteredOfficeFields({ form, busy }: { form: ClientForm; busy: boolean }) {
+export function RegisteredOfficeFields({ form, busy, stage }: StageFieldProps) {
+  const mark = { for: stage === 'lead' ? 'contract' : 'contractAndMedical' } as const;
   const { errors } = useFormState({ control: form.control });
   return (
     <>
-      <Field id="countyCode" label="Județ" mark="optional" error={errors.countyCode}>
+      <Field id="countyCode" label="Județ" subgrid="sm" mark={mark} error={errors.countyCode}>
         <Controller
           control={form.control}
           name="countyCode"
@@ -198,7 +213,7 @@ export function RegisteredOfficeFields({ form, busy }: { form: ClientForm; busy:
           )}
         />
       </Field>
-      <Field id="locality" label="Localitate" mark="optional" error={errors.locality}>
+      <Field id="locality" label="Localitate" subgrid="sm" mark={mark} error={errors.locality}>
         <Input
           id="locality"
           data-testid="client-locality"
@@ -212,7 +227,8 @@ export function RegisteredOfficeFields({ form, busy }: { form: ClientForm; busy:
       <Field
         id="addressLine"
         label="Adresă"
-        mark="optional"
+        subgrid="sm"
+        mark={mark}
         error={errors.addressLine}
         className="sm:col-span-2"
       >
@@ -233,12 +249,9 @@ export function RegisteredOfficeFields({ form, busy }: { form: ClientForm; busy:
 export function ContactFields({
   form,
   busy,
+  stage,
   autoFocus = false,
-}: {
-  form: ClientForm;
-  busy: boolean;
-  autoFocus?: boolean;
-}) {
+}: StageFieldProps & { autoFocus?: boolean }) {
   const { errors } = useFormState({ control: form.control });
   return (
     <>
@@ -259,7 +272,13 @@ export function ContactFields({
           {...inputProps('contactName', errors.contactName, busy)}
         />
       </Field>
-      <Field id="contactEmail" label="Email" mark="optional" error={errors.contactEmail}>
+      <Field
+        id="contactEmail"
+        label="Email"
+        subgrid="sm"
+        mark="optional"
+        error={errors.contactEmail}
+      >
         <Input
           id="contactEmail"
           type="email"
@@ -270,7 +289,13 @@ export function ContactFields({
           {...inputProps('contactEmail', errors.contactEmail, busy)}
         />
       </Field>
-      <Field id="contactPhone" label="Telefon" mark="optional" error={errors.contactPhone}>
+      <Field
+        id="contactPhone"
+        label="Telefon"
+        subgrid="sm"
+        mark={stage === 'lead' ? 'optional' : { for: 'medicalSheets' }}
+        error={errors.contactPhone}
+      >
         <Input
           id="contactPhone"
           type="tel"
@@ -282,5 +307,14 @@ export function ContactFields({
         />
       </Field>
     </>
+  );
+}
+
+export function RepresentativeDocumentsNote() {
+  return (
+    <p className="text-sm text-muted-foreground sm:col-span-2">
+      Numele și funcția sunt necesare și pentru actul adițional de semnare electronică și fișa
+      lucrătorului pentru medicina muncii.
+    </p>
   );
 }

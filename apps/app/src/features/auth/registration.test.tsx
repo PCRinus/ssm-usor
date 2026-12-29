@@ -561,6 +561,13 @@ describe('onboarding steps', () => {
     const user = userEvent.setup();
 
     const name = await screen.findByTestId<HTMLInputElement>('onboarding-representative-name');
+    expect(screen.getByLabelText(/Nume și prenume.*pentru documentația SSM și contract/)).toBe(
+      name
+    );
+    expect(screen.getByLabelText(/Titlul profesional.*pentru documentația SSM/)).toHaveProperty(
+      'required',
+      false
+    );
     const isMe = screen.getByTestId('onboarding-representative-is-me');
     expect(name.value).toBe('Ana Popescu');
     expect(isMe.getAttribute('aria-checked')).toBe('true');
@@ -639,6 +646,9 @@ describe('onboarding steps', () => {
     );
     expect(screen.getByTestId('onboarding-contract-page').textContent).toContain(
       'telefonul l-am găsit, contul bancar nu'
+    );
+    expect(screen.getByTestId('onboarding-contract-page').textContent).toContain(
+      'Completează telefonul, IBAN-ul și banca înainte de a genera contractul de prestări servicii.'
     );
     await user.type(screen.getByTestId('onboarding-iban'), 'RO92 BTRL RONC RT05 8193 0101');
     expect(screen.getByTestId<HTMLInputElement>('onboarding-bank').value).toBe(

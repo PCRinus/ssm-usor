@@ -123,9 +123,15 @@ export function ChangePasswordCard({
         {/* Lets a password manager tie the new password to the right account. */}
         <input type="text" autoComplete="username" value={email} readOnly hidden />
         <div className="grid gap-5 sm:grid-cols-2 sm:gap-x-6">
-          <Field id="current-password" label="Parola curentă" error={errors.currentPassword}>
+          <Field
+            id="current-password"
+            label="Parola curentă"
+            mark="required"
+            error={errors.currentPassword}
+          >
             <PasswordInput
               id="current-password"
+              required
               data-testid="current-password"
               autoComplete="current-password"
               disabled={isSubmitting}
@@ -137,11 +143,13 @@ export function ChangePasswordCard({
           <Field
             id="new-password"
             label="Parola nouă"
+            mark="required"
             hint={`${newPasswordHint} Celelalte dispozitive vor fi deconectate.`}
             error={errors.newPassword}
           >
             <PasswordInput
               id="new-password"
+              required
               data-testid="new-password"
               autoComplete="new-password"
               disabled={isSubmitting}
@@ -154,10 +162,12 @@ export function ChangePasswordCard({
             <Field
               id="change-password-code"
               label="Cod din aplicația de autentificare"
+              mark="required"
               error={errors.code}
             >
               <Input
                 id="change-password-code"
+                required
                 data-testid="change-password-code"
                 className="font-mono tracking-[0.3em] tabular-nums"
                 type="text"

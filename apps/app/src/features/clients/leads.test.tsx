@@ -452,6 +452,17 @@ describe('leads', () => {
     expect(screen.queryByTestId('nav-leads')).toBeNull();
   });
 
+  it('only names contract requirements before a lead becomes a client', async () => {
+    mockApi();
+    mount('/oferte/nou');
+    const page = within(await screen.findByTestId('new-lead-page'));
+    expect(page.getByLabelText(/Cod CAEN.*opțional/)).toBeTruthy();
+    expect(page.getByLabelText(/Telefon.*opțional/)).toBeTruthy();
+    expect(page.getByLabelText(/Adresă.*pentru contractul de prestări servicii/)).toBeTruthy();
+    expect(page.getByLabelText(/Funcția.*pentru contractul de prestări servicii/)).toBeTruthy();
+    expect(page.queryByText(/medicina muncii/)).toBeNull();
+  });
+
   it('adds a lead with its contact and opens its page', async () => {
     mockApi();
     const runtime = mount('/oferte/nou');

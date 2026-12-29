@@ -848,6 +848,22 @@ describe('clients list', () => {
     expect(runtime.router.state.location.pathname).toBe('/clienti');
   });
 
+  it('names the documents that can wait when creating a client', async () => {
+    mockApi();
+    mountApp(authFixture(makeSession()).client, '/clienti/nou');
+    const page = within(await screen.findByTestId('new-client-page'));
+    expect(page.getByText(/Câmpurile cu steluță/)).toBeTruthy();
+    expect(page.getByLabelText(/Cod CAEN.*pentru fișa de solicitare/)).toBeTruthy();
+    expect(page.getByLabelText(/Telefon.*pentru fișele pentru medicina muncii/)).toHaveProperty(
+      'required',
+      false
+    );
+    expect(page.getByLabelText(/Adresă.*pentru contract și fișele/)).toBeTruthy();
+    expect(
+      page.getByLabelText(/Funcția.*pentru documentațiile SSM și SU și contract/)
+    ).toBeTruthy();
+  });
+
   it('names the clients list as the way back on a new client opened from a link', async () => {
     mockApi();
     mountApp(authFixture(makeSession()).client, '/clienti/nou');

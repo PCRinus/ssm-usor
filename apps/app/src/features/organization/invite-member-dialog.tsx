@@ -171,6 +171,7 @@ function InviteForm({ onClose }: { onClose: () => void }) {
         <Field id="invite-email" label="Adresa de email" mark="required" error={errors.email}>
           <Input
             id="invite-email"
+            required
             data-testid="invite-email"
             type="email"
             autoComplete="off"
@@ -190,6 +191,7 @@ function InviteForm({ onClose }: { onClose: () => void }) {
         >
           <NativeSelect
             id="invite-role"
+            required
             data-testid="invite-role"
             {...replayShow}
             disabled={busy}

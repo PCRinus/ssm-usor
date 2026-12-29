@@ -294,9 +294,15 @@ function CreateAccountForm({ token, invitation, description }: AcceptFormProps) 
             aria-describedby="accept-email-hint"
           />
         </Field>
-        <Field id="accept-full-name" label="Nume și prenume" error={errors.fullName}>
+        <Field
+          id="accept-full-name"
+          label="Nume și prenume"
+          mark="required"
+          error={errors.fullName}
+        >
           <Input
             id="accept-full-name"
+            required
             data-testid="accept-full-name"
             className="h-11"
             autoComplete="name"
@@ -309,11 +315,13 @@ function CreateAccountForm({ token, invitation, description }: AcceptFormProps) 
         <Field
           id="accept-password"
           label="Alege o parolă"
+          mark="required"
           hint={newPasswordHint}
           error={errors.password}
         >
           <PasswordInput
             id="accept-password"
+            required
             data-testid="accept-password"
             autoComplete="new-password"
             disabled={isSubmitting}
@@ -375,9 +383,15 @@ function JoinForm({ token, invitation, description }: AcceptFormProps) {
           Ești autentificat ca <strong>{invitation.email}</strong>.
         </p>
         {needsName && (
-          <Field id="accept-full-name" label="Nume și prenume" error={errors.fullName}>
+          <Field
+            id="accept-full-name"
+            label="Nume și prenume"
+            mark="required"
+            error={errors.fullName}
+          >
             <Input
               id="accept-full-name"
+              required
               data-testid="accept-full-name"
               className="h-11"
               autoComplete="name"

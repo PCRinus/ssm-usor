@@ -226,6 +226,10 @@ describe('the service contract of a lead', () => {
     expect(screen.getByTestId('contract-generate')).toHaveProperty('disabled', true);
     expect(screen.queryByTestId('contract-missing')).toBeNull();
 
+    expect(
+      within(form).getByLabelText(/Funcția.*pentru contractul de prestări servicii/)
+    ).toHaveProperty('required', false);
+    expect(within(form).getByTestId('contract-contractNumber')).toHaveProperty('required', true);
     const months = within(form).getByTestId('contract-durationMonths');
     await user.clear(months);
     await user.type(months, '24');

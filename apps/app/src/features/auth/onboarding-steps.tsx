@@ -21,7 +21,7 @@ import {
 import { useApi } from '@/api/use-api';
 import { replayShow } from '@/app/observability/replay-masking';
 import { PublicFrame, PublicFrameAction } from '@/app/public-frame';
-import { Field } from '@/components/form-field';
+import { DocumentFieldsNote, Field } from '@/components/form-field';
 import { useRevealErrors } from '@/components/use-reveal-errors';
 import { useMe } from '@/features/account/use-me';
 
@@ -256,7 +256,7 @@ function SignatoryForm({ me, saved }: { me: Member; saved: CompanyDetails }) {
       testId={signatoryCopy.testId}
       progress={<OnboardingProgress step={2} name={signatoryCopy.name} />}
       title={signatoryCopy.title}
-      description="Numele acestea apar pe contractul cu clienții și pe documentele SSM și SU. ANAF nu le are, așa că le scrii aici o singură dată."
+      description="ANAF nu ne transmite datele reprezentantului legal și titlul tău profesional. Le scrii aici o singură dată."
     >
       <form
         ref={formRef}
@@ -266,9 +266,9 @@ function SignatoryForm({ me, saved }: { me: Member; saved: CompanyDetails }) {
         onSubmit={(event) => void onSubmit(event)}
       >
         <Notice variant="success" data-testid="onboarding-created">
-          Organizația {me.membership.organization.name} a fost creată. Ce urmează poți completa și
-          mai târziu.
+          Organizația {me.membership.organization.name} a fost creată.
         </Notice>
+        <DocumentFieldsNote />
         <StepSection id="onboarding-representative" title="Reprezentantul legal al firmei">
           {ownName && (
             <div className="flex items-start gap-3">
@@ -299,6 +299,7 @@ function SignatoryForm({ me, saved }: { me: Member; saved: CompanyDetails }) {
           <Field
             id="onboarding-representative-name"
             label="Nume și prenume"
+            mark={{ for: 'ssmContract' }}
             hint="Așa cum apare în actele firmei."
             error={errors.legalRepresentativeName}
           >
@@ -323,6 +324,7 @@ function SignatoryForm({ me, saved }: { me: Member; saved: CompanyDetails }) {
           <Field
             id="onboarding-representative-role"
             label="Funcție"
+            mark={{ for: 'ssmContract' }}
             hint="De exemplu „Administrator” sau „Director general”."
             error={errors.legalRepresentativeRole}
           >
@@ -347,6 +349,7 @@ function SignatoryForm({ me, saved }: { me: Member; saved: CompanyDetails }) {
           <Field
             id="onboarding-professional-title"
             label="Titlul profesional"
+            mark={{ for: 'ssm' }}
             hint="Apare lângă numele tău pe documentele pe care le întocmești, de exemplu „Evaluator de riscuri atestat”. Nu e funcția ta din firmă."
             error={errors.professionalTitle}
           >
@@ -386,9 +389,10 @@ function SignatoryForm({ me, saved }: { me: Member; saved: CompanyDetails }) {
 
 // The company details hold what step 1 kept, and step 1 keeps a phone or an IBAN only from ANAF.
 function contractLead(saved: CompanyDetails) {
-  const lead = 'Apar în contractul de servicii cu clienții.';
+  const lead =
+    'Poți continua acum. Completează telefonul, IBAN-ul și banca înainte de a genera contractul de prestări servicii.';
   if (!saved.legalName) return lead;
-  if (saved.phone && saved.iban) return `${lead} Le-am găsit pe amândouă la ANAF.`;
+  if (saved.phone && saved.iban) return `${lead} Am găsit telefonul și IBAN-ul la ANAF.`;
   if (saved.phone) return `${lead} Le-am căutat la ANAF: telefonul l-am găsit, contul bancar nu.`;
   if (saved.iban) return `${lead} Le-am căutat la ANAF: contul bancar l-am găsit, telefonul nu.`;
   return `${lead} ANAF nu le are pentru firma ta, așa că le scrii aici.`;

@@ -120,6 +120,7 @@ export function SecondFactorPage({ continueTo }: { continueTo: string }) {
           >
             <Input
               id="recovery-code-input"
+              required
               data-testid="recovery-code-input"
               className="h-12 text-center font-mono text-lg tracking-[0.2em] uppercase"
               type="text"
@@ -196,6 +197,7 @@ export function SecondFactorPage({ continueTo }: { continueTo: string }) {
         >
           <Input
             id="second-factor-code"
+            required
             data-testid="second-factor-code"
             className="h-12 text-center font-mono text-xl tracking-[0.4em] tabular-nums"
             type="text"

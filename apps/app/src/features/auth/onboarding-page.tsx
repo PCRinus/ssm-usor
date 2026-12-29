@@ -22,7 +22,7 @@ import { apiErrorReason, ApiHttpError } from '@/api/http';
 import { useApi } from '@/api/use-api';
 import { replayShow } from '@/app/observability/replay-masking';
 import { PublicFrame, PublicFrameAction } from '@/app/public-frame';
-import { Field, FieldMessage } from '@/components/form-field';
+import { DocumentFieldsNote, Field, FieldMark, FieldMessage } from '@/components/form-field';
 import { maskPeople } from '@/components/mask-people';
 import { useRevealErrors } from '@/components/use-reveal-errors';
 import { useMe } from '@/features/account/use-me';
@@ -228,10 +228,12 @@ function OnboardingForm({ me, onCreated }: { me: MeResponse; onCreated: () => vo
         noValidate
         onSubmit={(event) => void onSubmit(event)}
       >
+        <DocumentFieldsNote required />
         <Field
           id="onboarding-cui"
           label="CUI-ul firmei tale"
-          hint="Cu el preluăm noi datele firmei de la ANAF. Poți continua și fără el: le completezi mai târziu, la Organizație."
+          mark={{ for: 'contract' }}
+          hint="Cu el preluăm datele firmei de la ANAF. Îl poți adăuga și la Organizație, înainte de a activa un abonament plătit."
           error={errors.cui}
         >
           <div className="grid gap-2 sm:flex">
@@ -284,6 +286,7 @@ function OnboardingForm({ me, onCreated }: { me: MeResponse; onCreated: () => vo
         >
           <Input
             id="onboarding-organization"
+            required
             data-testid="onboarding-organization"
             {...replayShow}
             className="h-11"
@@ -307,6 +310,7 @@ function OnboardingForm({ me, onCreated }: { me: MeResponse; onCreated: () => vo
         >
           <Input
             id="onboarding-full-name"
+            required
             data-testid="onboarding-full-name"
             className="h-11"
             autoComplete="name"
@@ -326,6 +330,7 @@ function OnboardingForm({ me, onCreated }: { me: MeResponse; onCreated: () => vo
               render={({ field }) => (
                 <Checkbox
                   id="onboarding-dpa"
+                  required
                   data-testid="onboarding-dpa"
                   className="mt-0.5"
                   checked={field.value}
@@ -350,6 +355,7 @@ function OnboardingForm({ me, onCreated }: { me: MeResponse; onCreated: () => vo
                 Acordul de prelucrare a datelor
               </a>
               .
+              <FieldMark mark="required" />
             </label>
           </div>
           <FieldMessage id="onboarding-dpa-error" error={errors.acceptsDataProcessing} />
@@ -362,6 +368,7 @@ function OnboardingForm({ me, onCreated }: { me: MeResponse; onCreated: () => vo
               render={({ field }) => (
                 <Checkbox
                   id="onboarding-terms"
+                  required
                   data-testid="onboarding-terms"
                   className="mt-0.5"
                   checked={field.value}
@@ -384,6 +391,7 @@ function OnboardingForm({ me, onCreated }: { me: MeResponse; onCreated: () => vo
                 Termenii și condițiile
               </a>
               , inclusiv clauzele despre abonament, răspundere și încetare (punctele 8–10 și 12).
+              <FieldMark mark="required" />
             </label>
           </div>
           <FieldMessage id="onboarding-terms-error" error={errors.acceptsTerms} />
