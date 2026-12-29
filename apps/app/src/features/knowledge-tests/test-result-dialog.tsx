@@ -188,7 +188,11 @@ function ResultForm({
   });
   const formRef = useRevealErrors(form);
   const { errors, isSubmitting: busy } = form.formState;
-  const test = useWatch({ control: form.control, name: 'test' });
+  const [test, examinerName, examinerJobTitle] = useWatch({
+    control: form.control,
+    name: ['test', 'examinerName', 'examinerJobTitle'],
+  });
+  const examinerRequired = !fromPaper || Boolean(examinerName.trim() || examinerJobTitle.trim());
   const tests = target.kind === 'paper' ? target.tests : [];
 
   const onSubmit = form.handleSubmit(async (values) => {
@@ -271,11 +275,16 @@ function ResultForm({
       <div className="grid gap-5">
         {!result && (
           <>
-            <Field id="test-result-test" label="Testul" mark="required">
+            <Field
+              id="test-result-test"
+              label="Testul"
+              mark={tests.length > 1 ? 'required' : undefined}
+            >
               {tests.length > 1 ? (
                 <NativeSelect
                   id="test-result-test"
                   data-testid="test-result-test"
+                  required
                   disabled={busy}
                   {...form.register('test')}
                 >
@@ -328,7 +337,7 @@ function ResultForm({
           <Field
             id="test-result-examiner-name"
             label="Examinatorul"
-            mark={fromPaper ? 'optional' : 'required'}
+            mark={examinerRequired ? 'required' : 'optional'}
             error={errors.examinerName}
           >
             <Input
@@ -337,6 +346,7 @@ function ResultForm({
               autoComplete="off"
               placeholder={fromPaper ? notOnSheet.name : undefined}
               disabled={busy}
+              required={examinerRequired}
               aria-invalid={Boolean(errors.examinerName)}
               aria-describedby={errors.examinerName ? 'test-result-examiner-name-error' : undefined}
               {...form.register('examinerName')}
@@ -345,7 +355,7 @@ function ResultForm({
           <Field
             id="test-result-examiner-job-title"
             label="Funcția"
-            mark={fromPaper ? 'optional' : 'required'}
+            mark={examinerRequired ? 'required' : 'optional'}
             error={errors.examinerJobTitle}
           >
             <Input
@@ -353,6 +363,7 @@ function ResultForm({
               data-testid="test-result-examiner-job-title"
               autoComplete="off"
               disabled={busy}
+              required={examinerRequired}
               aria-invalid={Boolean(errors.examinerJobTitle)}
               aria-describedby={
                 errors.examinerJobTitle ? 'test-result-examiner-job-title-error' : undefined

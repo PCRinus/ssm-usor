@@ -112,6 +112,7 @@ function ClientDeleteContent({
           <Field id="client-delete-name" label="Scrie numele clientului ca să confirmi">
             <Input
               id="client-delete-name"
+              required
               data-testid="client-delete-name"
               autoComplete="off"
               spellCheck={false}

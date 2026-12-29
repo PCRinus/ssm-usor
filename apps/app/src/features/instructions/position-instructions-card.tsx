@@ -560,6 +560,7 @@ function CopyInstructionsForm({
         ) : (
           <Field id={testId('copy-source')} label="Postul de la care copiezi" mark="required">
             <NativeSelect
+              required
               id={testId('copy-source')}
               data-testid={testId('copy-source')}
               value={source}

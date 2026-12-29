@@ -50,6 +50,7 @@ import {
   rowValues,
   type SheetPage,
   type SheetRow,
+  testedRows,
   testInApp,
   testIncluded,
   trainingsByDomain,
@@ -719,6 +720,7 @@ export function PersonTrainings({
   const pages = pagesOf(context, person.id);
   const domains = trainingsByDomain(context, person.id);
   const handovers = handoversOf(context, person);
+  const matched = isExisting(context, person);
   return (
     <div className="grid scroll-mt-24 gap-5" id="trainings">
       {handovers.dates.length + handovers.undated.length > 0 && (
@@ -752,6 +754,11 @@ export function PersonTrainings({
         {editing && (
           <RowDialog
             row={editing}
+            included={rowIncluded(context.changes, editing, matched)}
+            testTaken={
+              testIncluded(context.changes, editing, matched) &&
+              testedRows(context, person.id).has(editing.id)
+            }
             values={rowValues(context.changes, editing)}
             onClose={() => setEditing(null)}
             onSave={(values) =>
@@ -770,6 +777,7 @@ export function PersonTrainings({
           <TestDialog
             context={context}
             row={editingTest}
+            matched={matched}
             onClose={() => setEditingTest(null)}
             onSave={(values) =>
               onChange((current) =>
@@ -787,11 +795,13 @@ export function PersonTrainings({
 }
 
 function TestDialog({
+  matched,
   context,
   row,
   onClose,
   onSave,
 }: {
+  matched: boolean;
   context: ReviewContext;
   row: SheetRow;
   onClose: () => void;
@@ -804,6 +814,10 @@ function TestDialog({
   const [heldOn, setHeldOn] = useState(rowValues(context.changes, row).heldOn ?? '');
   const [examinerName, setExaminerName] = useState(String(initialName ?? ''));
   const [examinerTitle, setExaminerTitle] = useState(String(initialTitle ?? ''));
+  const included = testIncluded(context.changes, row, matched);
+  const dateRequired = included || (!row.testOnly && rowIncluded(context.changes, row, matched));
+  const examinerMark =
+    included && (examinerName.trim() || examinerTitle.trim()) ? 'required' : 'optional';
   const text = (value: string) => (value.trim() === '' ? null : value.trim());
 
   function submit(event: FormEvent) {
@@ -825,6 +839,7 @@ function TestDialog({
         <>
           Corectează ce s-a citit greșit. Se preia așa cum lași aici.
           {!row.testOnly && ' Data e și a instruirii periodice din același rând.'}
+          {dateRequired && ' Câmpurile cu steluță sunt obligatorii la verificarea persoanei.'}
         </>
       }
       form={{ onSubmit: submit }}
@@ -844,10 +859,15 @@ function TestDialog({
       }
     >
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field id="test-taken-on" label="Data" mark="required" className="sm:col-span-2">
+        <Field
+          id="test-taken-on"
+          label="Data"
+          mark={dateRequired ? 'required' : 'optional'}
+          className="sm:col-span-2"
+        >
           <DatePicker id="test-taken-on" value={heldOn} onChange={setHeldOn} />
         </Field>
-        <Field id="test-examiner" label="Examinator" mark="optional">
+        <Field id="test-examiner" label="Examinator" mark={examinerMark}>
           <Input
             id="test-examiner"
             value={examinerName}
@@ -856,7 +876,7 @@ function TestDialog({
             onChange={(event) => setExaminerName(event.target.value)}
           />
         </Field>
-        <Field id="test-examiner-title" label="Funcția examinatorului" mark="optional">
+        <Field id="test-examiner-title" label="Funcția examinatorului" mark={examinerMark}>
           <Input
             id="test-examiner-title"
             value={examinerTitle}
@@ -973,11 +993,15 @@ function AfterFact({ label, children }: { label: string; children: ReactNode }) 
 }
 
 function RowDialog({
+  included,
+  testTaken,
   row,
   values,
   onClose,
   onSave,
 }: {
+  included: boolean;
+  testTaken: boolean;
   row: SheetRow;
   values: RowValues;
   onClose: () => void;
@@ -1023,6 +1047,8 @@ function RowDialog({
         <>
           Corectează ce s-a citit greșit. Se preia așa cum lași aici.
           {row.test?.test === 'annual' && ' Data e și a testului anual din același rând.'}
+          {(included || testTaken) &&
+            ' Câmpurile cu steluță sunt obligatorii la verificarea persoanei.'}
         </>
       }
       form={{ onSubmit: submit }}
@@ -1045,7 +1071,7 @@ function RowDialog({
       }
     >
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field id="row-held-on" label="Data" mark="required">
+        <Field id="row-held-on" label="Data" mark={included || testTaken ? 'required' : 'optional'}>
           <DatePicker id="row-held-on" value={heldOn} onChange={setHeldOn} />
         </Field>
         <Field
@@ -1087,7 +1113,12 @@ function RowDialog({
           />
         </Field>
         {row.phase === 'supplementary' && (
-          <Field id="row-reason" label="Motivul" mark="required" className="sm:col-span-2">
+          <Field
+            id="row-reason"
+            label="Motivul"
+            mark={included ? 'required' : 'optional'}
+            className="sm:col-span-2"
+          >
             <NativeSelect
               id="row-reason"
               {...replayShow}

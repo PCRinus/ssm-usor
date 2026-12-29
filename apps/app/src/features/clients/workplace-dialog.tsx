@@ -323,6 +323,7 @@ function WorkplaceForm({
           className="sm:col-span-2"
         >
           <Input
+            required
             id="workplace-name"
             data-testid="workplace-name"
             autoComplete="off"
@@ -494,7 +495,8 @@ function WorkplaceForm({
                 />
               </div>
               <p className="text-sm text-muted-foreground">
-                Se scriu în fișa fiecărui post care lucrează aici.
+                Dacă punctul de lucru apare pe fișa unui post, completează aceste date înainte de a
+                genera fișele factorilor de risc profesional (14). Poți salva și fără ele.
               </p>
             </div>
             <fieldset className="grid gap-3 sm:col-span-2">
@@ -576,8 +578,8 @@ function WorkplaceForm({
                 {...form.register('otherSanitaryFacilities')}
               />
             </Field>
-            <div className="grid gap-2 sm:col-span-2">
-              <div className="text-sm leading-none">Iluminat</div>
+            <fieldset className="grid gap-2 sm:col-span-2">
+              <legend className="mb-2 text-sm leading-none">Iluminat</legend>
               <div className="grid gap-2 sm:flex sm:flex-wrap sm:gap-3">
                 <Controller
                   control={form.control}
@@ -620,10 +622,10 @@ function WorkplaceForm({
                   )}
                 />
               </div>
-            </div>
+            </fieldset>
             {kind !== 'mobile_site' && (
-              <div className="grid gap-3 sm:col-span-2">
-                <div className="text-sm leading-none">Dimensiunile încăperii</div>
+              <fieldset className="grid gap-3 sm:col-span-2">
+                <legend className="mb-3 text-sm leading-none">Dimensiunile încăperii</legend>
                 {!roomSizeVaries && (
                   <div className="grid grid-cols-3 gap-3 sm:max-w-md">
                     {(
@@ -681,7 +683,7 @@ function WorkplaceForm({
                     </div>
                   )}
                 />
-              </div>
+              </fieldset>
             )}
           </section>
         )}
@@ -698,7 +700,8 @@ function WorkplaceForm({
                 <HelpLink topic="detalii.date-su" label="Ajutor: Apărare împotriva incendiilor" />
               </div>
               <p className="text-sm text-muted-foreground">
-                Documentele SU cer câmpurile fără „opțional”. Poți salva și fără ele.
+                Poți salva și fără aceste date. Pentru a genera documentația SU, completează toate
+                câmpurile din secțiune, cu excepția celor opționale.
               </p>
             </div>
             <Field
@@ -742,6 +745,7 @@ function WorkplaceForm({
                 <Field
                   id="workplace-floor-area"
                   label="Suprafața utilă (m²)"
+                  subgrid="sm"
                   error={errors.floorAreaM2}
                 >
                   <Input
@@ -758,6 +762,7 @@ function WorkplaceForm({
                 <Field
                   id="workplace-norm"
                   label="Norma de dotare cu stingătoare"
+                  subgrid="sm"
                   hint={
                     norm && fireExtinguisherNormLabels[norm as FireExtinguisherNorm].description
                   }

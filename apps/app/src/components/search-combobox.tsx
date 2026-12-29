@@ -44,6 +44,7 @@ export function SearchCombobox({
   unknownLabel = 'Folosește',
   action,
   disabled,
+  required,
   invalid,
   describedBy,
   descriptionClassName,
@@ -79,6 +80,7 @@ export function SearchCombobox({
     disabled?: (search: string) => boolean;
   };
   disabled?: boolean;
+  required?: boolean;
   invalid?: boolean;
   describedBy?: string;
   descriptionClassName?: string;
@@ -158,6 +160,7 @@ export function SearchCombobox({
           id={id}
           type="button"
           role="combobox"
+          aria-required={required || undefined}
           aria-expanded={open}
           aria-invalid={invalid}
           aria-describedby={describedBy}

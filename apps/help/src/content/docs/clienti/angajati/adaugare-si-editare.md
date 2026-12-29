@@ -76,7 +76,7 @@ Pentru salvare ajung numele, postul de lucru, funcția din contract și data ang
 
 ### CNP-ul
 
-CNP-ul este opțional, dar fără el nu poți descărca [fișa pentru medicina muncii](/clienti/posturi/fisa-medicina-muncii/#cnp-ul-lucrătorului). CNP-ul nu se tipărește pe fișele de instruire și nici pe actul adițional.
+Poți salva fără CNP. Ai nevoie de el când descarci [fișa pentru medicina muncii](/clienti/posturi/fisa-medicina-muncii/#cnp-ul-lucrătorului). CNP-ul nu se tipărește pe fișele de instruire și nici pe actul adițional.
 
 Dacă **Data nașterii** este goală, aplicația o completează din CNP.
 
@@ -128,7 +128,7 @@ Scrie data din contract. [Termenul următoarei instruiri](/clienti/angajati/inst
 
 La un fost lucrător, data angajării nu poate fi după data încetării. Dacă data încetării este greșită, corecteaz-o întâi (vezi [Anularea trecerii la foști](/clienti/angajati/plecare/#anularea-trecerii-la-foști)).
 
-## Pentru fișa individuală SSM
+## Deplasarea la locul de muncă
 
 ### Traseul de deplasare
 
@@ -158,10 +158,10 @@ SMS-urile pleacă doar la numere din România (+40), iar în perioada de probă 
 
 ## Datele pentru fișa de instruire
 
-Poți salva lucrătorul și fără aceste câmpuri. Dacă lași un câmp gol, rubrica lui rămâne goală pe fișă. Două câmpuri sunt însă obligatorii pentru întocmirea fișei:
+Poți salva lucrătorul fără **Alte date pentru fișă**. Pentru a genera fișele, verifică și două câmpuri din celelalte secțiuni.
 
-- **Traseul de deplasare**, pentru fișa SSM;
-- **Punct de lucru**, pentru ambele fișe, când clientul are mai multe puncte de lucru active.
+- Pentru fișa SSM, scrie **Traseul de deplasare**.
+- Dacă se lucrează în mai multe puncte de lucru active, alege **Punct de lucru** pentru ambele fișe.
 
 Grupa sanguină și autorizațiile se tipăresc doar pe fișa SSM, iar studiile doar pe fișa SU. Calificarea, locul nașterii și domiciliul se tipăresc pe amândouă.
 

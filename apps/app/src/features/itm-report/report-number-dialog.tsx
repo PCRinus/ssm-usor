@@ -85,7 +85,7 @@ function ReportNumberForm({ report, onClose }: { report: ItmReport; onClose: () 
       }
     >
       <div className="grid gap-5 sm:grid-cols-2">
-        <Field id="itm-report-number" label="Număr">
+        <Field id="itm-report-number" label="Număr" mark="optional">
           <Input
             id="itm-report-number"
             data-testid="itm-report-number"
@@ -98,6 +98,7 @@ function ReportNumberForm({ report, onClose }: { report: ItmReport; onClose: () 
         <Field
           id="itm-report-date"
           label="Data"
+          mark="optional"
           error={invalidDate ? { type: 'value', message: 'Alege data.' } : undefined}
         >
           <DatePicker

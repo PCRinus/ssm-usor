@@ -32,7 +32,7 @@ import {
   FormDialogContent,
   ResponsiveFormDialog,
 } from '@/components/form-dialog';
-import { Field } from '@/components/form-field';
+import { Field, FieldMark } from '@/components/form-field';
 import { type ComboboxItem, SearchCombobox } from '@/components/search-combobox';
 import { useRevealErrors } from '@/components/use-reveal-errors';
 import { measureKindLabels } from '@/features/risk-evaluations/risk-evaluation-schema';
@@ -244,6 +244,7 @@ function RiskZoneForm({
             name="name"
             render={({ field }) => (
               <SearchCombobox
+                required
                 id="risk-zone-name"
                 testId="risk-zone-name"
                 items={[]}
@@ -321,36 +322,52 @@ function RiskZoneForm({
         </Field>
       </div>
 
-      <Controller
-        control={form.control}
-        name="factorIds"
-        render={({ field }) => (
-          <FactorChecklist
-            groups={groups}
-            value={field.value}
-            onChange={(next) => {
-              field.onChange(next);
-              if (errors.measures) void form.trigger('measures');
-            }}
-            disabled={busy}
-            invalid={Boolean(errors.measures)}
-          />
-        )}
-      />
-
-      <Field id="risk-zone-measures" label="Măsuri proprii" mark="optional" error={errors.measures}>
-        <Textarea
-          id="risk-zone-measures"
-          data-testid="risk-zone-measures"
-          rows={3}
-          maxLength={2000}
-          disabled={busy}
-          aria-invalid={Boolean(errors.measures)}
-          aria-describedby={describedBy('risk-zone-measures', Boolean(errors.measures))}
-          {...form.register('measures')}
+      <fieldset className="grid min-w-0 gap-5">
+        <legend className="mb-2 text-sm font-medium">
+          Alege un factor de risc sau scrie măsurile proprii
+          <FieldMark mark="required" />
+        </legend>
+        <Controller
+          control={form.control}
+          name="factorIds"
+          render={({ field }) => (
+            <FactorChecklist
+              groups={groups}
+              value={field.value}
+              onChange={(next) => {
+                field.onChange(next);
+                if (errors.measures) void form.trigger('measures');
+              }}
+              disabled={busy}
+              invalid={Boolean(errors.measures)}
+            />
+          )}
         />
-      </Field>
 
+        <Field
+          id="risk-zone-measures"
+          label="Măsuri proprii"
+          mark={
+            factorIds.length === 0
+              ? undefined
+              : preview.byKind.length
+                ? 'optional'
+                : { for: 'riskZones' }
+          }
+          error={errors.measures}
+        >
+          <Textarea
+            id="risk-zone-measures"
+            data-testid="risk-zone-measures"
+            rows={3}
+            maxLength={2000}
+            disabled={busy}
+            aria-invalid={Boolean(errors.measures)}
+            aria-describedby={describedBy('risk-zone-measures', Boolean(errors.measures))}
+            {...form.register('measures')}
+          />
+        </Field>
+      </fieldset>
       <section
         aria-labelledby="risk-zone-preview-title"
         className="grid gap-3 border-t pt-5"
@@ -361,7 +378,8 @@ function RiskZoneForm({
         </h3>
         {preview.byKind.length === 0 && preview.own.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            Nicio măsură încă: alege un factor de risc cu măsuri sau scrie măsurile proprii.
+            Pentru a genera evidența zonelor cu risc ridicat și specific (9.2), alege un factor de
+            risc cu măsuri sau scrie măsurile proprii.
           </p>
         ) : (
           <dl className="grid gap-3.5 rounded-lg border bg-card p-4 text-sm">

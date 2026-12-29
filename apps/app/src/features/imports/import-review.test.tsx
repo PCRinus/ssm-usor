@@ -407,6 +407,7 @@ describe('a section of the review', () => {
     expect(within(contact).getAllByTestId('review-group-form')).toHaveLength(1);
     expect(within(contact).queryByTestId('review-input-contactName')).toBeNull();
     expect(within(contact).queryByTestId('review-input-contactEmail')).toBeNull();
+    expect(open.textContent).toContain('(pentru fișele pentru medicina muncii)');
     const phone = within(open).getByTestId('review-input-contactPhone');
     expect(document.activeElement).toBe(phone);
     await userEvent.clear(phone);
@@ -601,6 +602,14 @@ describe('a section of the review', () => {
     expect(employees.textContent).toContain('Lipsește data angajării.');
     await userEvent.click(within(employees).getByTestId('review-edit'));
     const dialog = await screen.findByTestId('review-item-dialog');
+    expect(
+      within(dialog)
+        .getByLabelText(/^CNP.*pentru fișa lucrătorului/)
+        .hasAttribute('aria-required')
+    ).toBe(false);
+    expect(within(dialog).getByTestId('review-item-hiredAt').getAttribute('aria-required')).toBe(
+      'true'
+    );
     await userEvent.type(within(dialog).getByTestId('review-item-hiredAt'), '2024-03-01');
     await userEvent.click(within(dialog).getByTestId('review-item-save'));
     await waitFor(() => expect(saves).toBe(1));
@@ -1176,11 +1185,16 @@ describe("a protective-equipment entry's duration", () => {
     const [, mask] = await screen.findAllByTestId('review-item');
     await userEvent.click(within(mask!).getByTestId('review-edit'));
     const dialog = await screen.findByTestId('review-item-dialog');
+    expect(dialog.textContent).toContain('Lasă durata necompletată');
     await userEvent.clear(within(dialog).getByTestId('review-item-durationMonths'));
     await userEvent.selectOptions(
       within(dialog).getByTestId('review-item-allocation'),
       'personal_inventory'
     );
+    expect(dialog.textContent).toContain('Obligatorie la confirmarea importului.');
+    expect(
+      within(dialog).getByTestId('review-item-durationMonths').hasAttribute('aria-required')
+    ).toBe(false);
     await userEvent.click(within(dialog).getByTestId('review-item-save'));
 
     await waitFor(() =>
@@ -2041,6 +2055,7 @@ describe('the training cards', () => {
     const administrative = block('trainingSchedule.administrativeTrainingIntervalMonths');
     expect(within(administrative).getByTestId('review-training-starting')).toBeTruthy();
     expect(administrative.textContent).toContain('La 12 luni');
+    expect(administrative.textContent).toContain('înainte de a confirma importul');
     expect(within(administrative).getByTestId('review-training-starting-note')).toBeTruthy();
 
     await userEvent.click(within(administrative).getByRole('radio', { name: /Maximul legal/ }));
@@ -2440,6 +2455,7 @@ describe('the persistent import review bar', () => {
   it('distinguishes optional empty fields from required missing data', async () => {
     const proposal = proposalFixture();
     proposal.client.contactEmail.options = [];
+    proposal.client.contactPhone.options = [];
     proposal.client.cui.options = [];
     mockReview(
       readyDetail({
@@ -2452,6 +2468,10 @@ describe('the persistent import review bar', () => {
     await screen.findByTestId('import-review-section');
     const optional = document.getElementById('review-client-contactEmail')!;
     const required = document.getElementById('review-client-cui')!;
+    const phone = document.getElementById('review-client-contactPhone')!;
+    expect(phone.textContent).toContain('pentru fișele pentru medicina muncii');
+    expect(phone.textContent).not.toContain('Opțional');
+    expect(screen.getAllByText(/documentele indicate/)).toHaveLength(1);
     expect(optional.dataset.tone).toBe('optional');
     expect(optional.textContent).toContain('Opțional.');
     expect(optional.textContent).not.toContain('De ales');
@@ -2843,7 +2863,7 @@ describe('the assembly point and the smoking place', () => {
 
     const card = await screen.findByTestId('review-assembly-points');
     expect(within(card).getByTestId('review-fact-empty').textContent).toContain(
-      'Nu se preia. Îl completezi pe fișa punctului de lucru când îl afli.'
+      'Nu se preia. Completează-l pe fișa punctului de lucru înainte de a genera documentația SU.'
     );
     expect(within(card).getByTestId('review-group-description').textContent).toBe(
       'Apare pe ce se afișează la fiecare punct de lucru, iar dosarele îl preiau des neschimbat de la alt client. Nu se preia până nu alegi.'
@@ -3200,6 +3220,7 @@ describe('suggested values', () => {
     expect(row.dataset.tone).toBe('todo');
     const materials = value(row, 'Materiale combustibile');
     expect(materials.textContent).toContain('Sugestie din activitate');
+    expect(materials.textContent).toContain('(pentru documentația SU)');
     expect(materials.textContent).toContain('făină, ambalaje din hârtie și carton, lăzi din lemn');
     expect(materials.textContent).toContain('Evaluare riscuri.docx și încă un fișier');
     expect(materials.textContent).toContain(

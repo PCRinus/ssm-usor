@@ -184,12 +184,9 @@ function AnswerForm({
         </>
       }
       description={
-        !group && (
-          <>
-            Documentul 14 se emite după ce răspunzi la toate. Ce nu știi, întreabă clientul și
-            completează mai târziu.
-          </>
-        )
+        group === 'protection'
+          ? 'Poți salva și reveni mai târziu. Pentru fișa pentru medicina muncii (documentul 14), răspunde la toate întrebările în afară de observații.'
+          : 'Poți salva și reveni mai târziu. Pentru fișa pentru medicina muncii (documentul 14), răspunde la toate întrebările.'
       }
       dirty={Object.keys(body).length > 0 || Object.keys(found).length > 0}
       saving={busy}

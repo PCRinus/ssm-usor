@@ -537,12 +537,7 @@ export default function FiamForm({
 
   const incapacity = (
     <>
-      <Field
-        id="fiam-hospitalDays"
-        label="Zile de spitalizare"
-        mark={kind === 'form' ? 'optional' : undefined}
-        error={errors.hospitalDays}
-      >
+      <Field id="fiam-hospitalDays" label="Zile de spitalizare" error={errors.hospitalDays}>
         <Input
           id="fiam-hospitalDays"
           data-testid="fiam-hospitalDays"
@@ -597,7 +592,8 @@ export default function FiamForm({
           <span {...replayMask}>
             {kind === 'case'
               ? 'Se folosesc în toate formularele FIAM din dosar.'
-              : victim.displayName}
+              : victim.displayName}{' '}
+            Poți salva și cu rubrici necompletate.
           </span>
         </>
       }

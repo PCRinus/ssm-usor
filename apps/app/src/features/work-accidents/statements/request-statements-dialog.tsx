@@ -14,6 +14,7 @@ import {
   FormDialogContent,
   ResponsiveFormDialog,
 } from '@/components/form-dialog';
+import { FieldMark } from '@/components/form-field';
 import { Masked } from '@/components/replay';
 
 import {
@@ -195,7 +196,13 @@ function RequestForm({
         </>
       }
     >
-      <div className="grid gap-3">
+      <fieldset className="grid gap-3">
+        {askable.length > 0 && (
+          <legend className="mb-2 text-sm font-medium">
+            Alege cel puțin un lucrător
+            <FieldMark mark="required" />
+          </legend>
+        )}
         <div className="relative">
           <Search
             aria-hidden="true"
@@ -310,7 +317,7 @@ function RequestForm({
         <p className="text-sm text-muted-foreground">
           Persoanele din afara firmei dau declarația pe hârtie: încarc-o din pasul declarațiilor.
         </p>
-      </div>
+      </fieldset>
     </FormDialogContent>
   );
 }

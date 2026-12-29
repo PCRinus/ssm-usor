@@ -14,7 +14,7 @@ import {
   FormDialogContent,
   ResponsiveFormDialog,
 } from '@/components/form-dialog';
-import { Field, FieldMessage } from '@/components/form-field';
+import { Field, FieldMark, FieldMessage } from '@/components/form-field';
 import { maskPeople } from '@/components/mask-people';
 import { PhoneInput } from '@/components/phone-input';
 import { useRevealErrors } from '@/components/use-reveal-errors';
@@ -173,6 +173,7 @@ function InviteAdministratorForm({
               name="employeeId"
               render={({ field }) => (
                 <EmployeeCombobox
+                  required
                   id="administrator-employee"
                   clientId={client.id}
                   value={field.value}
@@ -200,6 +201,7 @@ function InviteAdministratorForm({
             error={errors.fullName}
           >
             <Input
+              required
               id="administrator-name"
               data-testid="administrator-name"
               autoComplete="off"
@@ -214,12 +216,9 @@ function InviteAdministratorForm({
           className="grid gap-2"
           aria-describedby={errors.channel ? 'administrator-channel-error' : undefined}
         >
-          <legend className="mb-2 flex items-center gap-1 text-sm font-medium">
+          <legend className="mb-2 text-sm font-medium">
             Trimite invitația prin
-            <span aria-hidden="true" className="text-destructive">
-              *
-            </span>
-            <span className="sr-only">(obligatoriu)</span>
+            <FieldMark mark="required" />
           </legend>
           <div className="flex flex-wrap gap-2">
             {channelOptions.map((option) => {
@@ -262,6 +261,7 @@ function InviteAdministratorForm({
             error={errors.email}
           >
             <Input
+              required
               id="administrator-email"
               data-testid="administrator-email"
               type="email"
@@ -288,6 +288,7 @@ function InviteAdministratorForm({
                 <PhoneInput
                   id="administrator-phone"
                   data-testid="administrator-phone"
+                  required
                   ref={field.ref}
                   name={field.name}
                   value={field.value}

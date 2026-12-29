@@ -13,6 +13,7 @@ import {
   FormDialogContent,
   ResponsiveFormDialog,
 } from '@/components/form-dialog';
+import { FieldMark } from '@/components/form-field';
 import { HelpLink } from '@/components/help-link';
 import { maskPeople } from '@/components/mask-people';
 import { Masked } from '@/components/replay';
@@ -169,7 +170,10 @@ function InviteEmployeeForm({
       ) : (
         <>
           <fieldset className="grid gap-2">
-            <legend className="mb-2 text-sm font-medium">Trimite invitația pe</legend>
+            <legend className="mb-2 text-sm font-medium">
+              Trimite invitația pe
+              <FieldMark mark="required" />
+            </legend>
             {options.map((option) => (
               <label
                 key={option.channel}

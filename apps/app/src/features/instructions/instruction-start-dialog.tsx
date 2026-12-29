@@ -177,6 +177,7 @@ function StartContent({
       <div className="grid gap-5">
         <Field id="instruction-start-title" label="Titlu" mark="required" error={errors.title}>
           <Input
+            required
             id="instruction-start-title"
             data-testid="instruction-start-title"
             autoComplete="off"
@@ -193,6 +194,7 @@ function StartContent({
           hint={domainHints[domain]}
         >
           <NativeSelect
+            required
             id="instruction-start-domain"
             data-testid="instruction-start-domain"
             aria-describedby="instruction-start-domain-hint"
@@ -212,6 +214,7 @@ function StartContent({
           hint={groupHint(group)}
         >
           <NativeSelect
+            required
             id="instruction-start-group"
             data-testid="instruction-start-group"
             aria-describedby="instruction-start-group-hint"
@@ -228,6 +231,7 @@ function StartContent({
           <Field
             id="instruction-start-from"
             label="Pornește de la"
+            mark="optional"
             hint={
               from
                 ? 'Textul ei se copiază în instrucțiunea nouă, ca să-l adaptezi. Instrucțiunea din bibliotecă rămâne cum este.'

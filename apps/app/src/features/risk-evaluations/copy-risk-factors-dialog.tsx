@@ -124,6 +124,7 @@ export function CopyRiskFactorsDialog({
           ) : (
             <Field id="risk-factors-copy-source" label="Fișa de la care copiezi" mark="required">
               <NativeSelect
+                required
                 id="risk-factors-copy-source"
                 data-testid="risk-factors-copy-source"
                 {...replayShow}

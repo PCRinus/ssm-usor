@@ -744,6 +744,7 @@ function PaperAgreementForm({
         <Field
           id="signing-agreement-signed-on"
           label="Data semnării"
+          mark="required"
           error={dateError ? { type: 'manual', message: dateError } : undefined}
         >
           <DatePicker
@@ -864,6 +865,7 @@ function WithdrawalForm({
         <Field
           id="signing-agreement-requested-on"
           label="Data cererii"
+          mark="required"
           error={dateError ? { type: 'manual', message: dateError } : undefined}
         >
           <DatePicker

@@ -151,6 +151,7 @@ function RenameForm({
       <div className="grid gap-5">
         <Field id="client-file-name" label="Nume" mark="required" error={errors.name}>
           <Input
+            required
             id="client-file-name"
             data-testid="client-file-name"
             autoComplete="off"

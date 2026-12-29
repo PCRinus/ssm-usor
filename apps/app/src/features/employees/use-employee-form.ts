@@ -264,6 +264,7 @@ export function useEmployeeForm(clientId: string, employee?: Employee) {
     prefillBirthDate,
     choosePosition,
     workplaces: workplaces.data?.items,
+    workingSiteCount: working?.length,
     positionsPending: positions.isPending,
     resetCount,
     savingAction,

@@ -102,6 +102,13 @@ The client has no tab strip: `/clienti/$clientId` is its home and every section 
 - An empty section disappears; when everything is done the screen shows the friendly state. Not-applicable documents are hidden completely, with no "Nu se aplică" row.
 - Inside a card, panels, tables and bars span the full inner width; cap text runs (about 68ch), never the container.
 
+## Form fields
+
+- Use `Field` and `FieldMark` for member forms. A star means the current action requires a value. “(opțional)” means the user may leave it blank without holding up a document. When the record saves but a document must wait, use `mark={{ for: 'ssmSheet' }}` or the matching document key. Name the output in Romanian.
+- Explain timing once with `DocumentFieldsNote` on mixed forms. On a section with one shared requirement, state it once and label the exceptions. Leave fixed values, search controls and single-purpose challenges unmarked.
+- Apply current conditions, including active workplaces, selected roles and paired fields. Mark an alternative once on its legend. Keep coverage across records on the list. Keep warnings that allow generation separate from document requirements.
+- Only immediate requirements get required semantics on controls. Use the existing missing-data links for outstanding work. Check wrapping and align paired controls with `subgrid`.
+
 ## Copy
 
 - Romanian, full phrases that read correctly alone: "Ce ai de făcut", "Situația clienților", "Așteptăm de la angajați". Never fragments such as "La clienți".

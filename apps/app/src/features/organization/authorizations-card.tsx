@@ -5,7 +5,7 @@ import { NativeSelect, NativeSelectOption } from '@ssm-usor/ui/components/native
 import { Notice } from '@ssm-usor/ui/components/notice';
 import { Skeleton } from '@ssm-usor/ui/components/skeleton';
 import { useState } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 
 import {
   getGetOrganizationAuthorizationsQueryKey,
@@ -20,7 +20,7 @@ import { ApiHttpError } from '@/api/http';
 import { useApi } from '@/api/use-api';
 import { replayMask, replayShow } from '@/app/observability/replay-masking';
 import { DatePicker } from '@/components/date-picker';
-import { Field } from '@/components/form-field';
+import { DocumentFieldsNote, Field, type FieldRequirement } from '@/components/form-field';
 import { FormSection } from '@/components/form-section';
 import { LoadFailed } from '@/components/load-failed';
 import { useRevealErrors } from '@/components/use-reveal-errors';
@@ -142,6 +142,12 @@ function AuthorizationsForm({
 
   const [linkedUserId, setLinkedUserId] = useState(saved.headOfServiceUserId ?? '');
 
+  const [evaluatorName, evaluatorTitle] = useWatch({
+    control: form.control,
+    name: ['riskEvaluatorName', 'riskEvaluatorTitle'],
+  });
+  const evaluatorMark = evaluatorName.trim() || evaluatorTitle.trim() ? 'required' : 'optional';
+
   function followMember(userId: string) {
     const previous = members.find((each) => each.userId === linkedUserId);
     setLinkedUserId(userId);
@@ -173,6 +179,7 @@ function AuthorizationsForm({
   const text = (
     name: TextField,
     label: string,
+    mark: FieldRequirement | undefined,
     options: { hint?: string; className?: string } = {}
   ) => {
     const id = `authorizations-${name}`;
@@ -180,6 +187,8 @@ function AuthorizationsForm({
       <Field
         id={id}
         label={label}
+        subgrid="sm"
+        mark={canEdit ? mark : undefined}
         hint={options.hint}
         error={errors[name]}
         className={options.className}
@@ -189,6 +198,7 @@ function AuthorizationsForm({
           data-testid={id}
           autoComplete="off"
           disabled={locked}
+          required={canEdit && mark === 'required'}
           aria-invalid={Boolean(errors[name])}
           aria-describedby={errors[name] ? `${id}-error` : options.hint ? `${id}-hint` : undefined}
           {...(shownInReplay.has(name) && replayShow)}
@@ -207,15 +217,23 @@ function AuthorizationsForm({
       noValidate
     >
       <div className="grid gap-8">
+        {canEdit && (
+          <DocumentFieldsNote required={evaluatorMark === 'required' || Boolean(linkedUserId)} />
+        )}
         <FormSection
           block
           title="Certificat de abilitare SSM"
-          description="Numărul și emitentul care vor apărea în contract."
+          description={
+            canEdit
+              ? 'Poți salva fără aceste date. Completează toate cele trei câmpuri înainte de a genera contractul de prestări servicii.'
+              : undefined
+          }
         >
-          {text('authorizationCertificateNumber', 'Număr')}
+          {text('authorizationCertificateNumber', 'Număr', undefined)}
           <Field
             id="authorizations-authorizationCertificateDate"
             label="Data emiterii"
+            subgrid="sm"
             error={errors.authorizationCertificateDate}
           >
             <Controller
@@ -241,7 +259,7 @@ function AuthorizationsForm({
               )}
             />
           </Field>
-          {text('authorizationCertificateIssuer', 'Emis de', {
+          {text('authorizationCertificateIssuer', 'Emis de', undefined, {
             hint: 'Scrie-l ca pe certificat, de exemplu „Comisia de abilitare și avizare, ITM Timiș”.',
             className: 'sm:col-span-2',
           })}
@@ -251,13 +269,22 @@ function AuthorizationsForm({
           block
           title="Cadru tehnic PSI"
           help="organizatie.cadru-tehnic-psi"
-          description="Fără nume și certificat, contractul de prestări servicii și documentația SU nu se generează."
+          description={
+            canEdit
+              ? undefined
+              : 'Fără nume și certificat, contractul de prestări servicii și documentația SU nu se generează.'
+          }
         >
-          {text('fireSafetyTechnicianName', 'Nume și prenume')}
-          {text('fireSafetyTechnicianCertificate', 'Certificat', {
-            hint: 'Seria și numărul certificatului de cadru tehnic.',
-          })}
-          {text('fireSafetyAuthorization', 'Autorizație ISU', {
+          {text('fireSafetyTechnicianName', 'Nume și prenume', { for: 'suContract' })}
+          {text(
+            'fireSafetyTechnicianCertificate',
+            'Certificat',
+            { for: 'suContract' },
+            {
+              hint: 'Seria și numărul certificatului de cadru tehnic.',
+            }
+          )}
+          {text('fireSafetyAuthorization', 'Autorizație ISU', 'optional', {
             hint: 'Autorizația inspectoratului după Legea 307/2006 art. 12², de exemplu „nr. 12 din 15.09.2026, ISU Cluj”. Dacă o completezi, apare în decizia privind cadrul tehnic PSI.',
             className: 'sm:col-span-2',
           })}
@@ -278,13 +305,13 @@ function AuthorizationsForm({
               titlul profesional din profilul lui.
             </Notice>
           )}
-          {text('riskEvaluatorName', 'Nume și prenume', {
+          {text('riskEvaluatorName', 'Nume și prenume', evaluatorMark, {
             hint: 'De exemplu „Ing. Maria IONESCU”.',
           })}
-          {text('riskEvaluatorTitle', 'Calitate', {
+          {text('riskEvaluatorTitle', 'Calitate', evaluatorMark, {
             hint: 'Apare după nume, de exemplu „evaluator de riscuri atestat”.',
           })}
-          {text('riskEvaluatorCertificate', 'Certificat', {
+          {text('riskEvaluatorCertificate', 'Certificat', 'optional', {
             hint: 'Seria și numărul certificatului de evaluator. Dacă îl completezi, apare după calitate.',
             className: 'sm:col-span-2',
           })}
@@ -294,10 +321,12 @@ function AuthorizationsForm({
           title="Conducătorul serviciului extern"
           description="Semnează raportul semestrial pentru ITM, alături de reprezentantul legal."
         >
-          {text('headOfServiceName', 'Nume și prenume')}
+          {text('headOfServiceName', 'Nume și prenume', linkedUserId ? 'required' : 'optional')}
           <Field
             id="authorizations-headOfServiceUserId"
             label="Membru al echipei"
+            subgrid="sm"
+            mark={canEdit ? 'optional' : undefined}
             hint="Alegerea completează numele. Pe raport, la semnătură, apare numele scris aici."
             error={errors.headOfServiceUserId}
           >

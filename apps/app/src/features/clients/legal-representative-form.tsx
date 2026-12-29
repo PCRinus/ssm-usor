@@ -20,6 +20,8 @@ import {
 } from '@/features/clients/document-details/use-document-details-form';
 import { EmployeeCombobox } from '@/features/employees/employee-combobox';
 
+import { RepresentativeDocumentsNote } from './client-fields';
+
 const fields = [
   'legalRepresentativeName',
   'legalRepresentativeRole',
@@ -89,9 +91,11 @@ export function LegalRepresentativeForm({
       noValidate
       className="grid gap-5 sm:grid-cols-2"
     >
+      <RepresentativeDocumentsNote stage="client" />
       <Field
         id="details-representative-name"
         label="Nume și prenume"
+        subgrid="sm"
         error={errors.legalRepresentativeName}
       >
         <Input
@@ -112,6 +116,7 @@ export function LegalRepresentativeForm({
       <Field
         id="details-representative-role"
         label="Funcția"
+        subgrid="sm"
         hint="De exemplu „Administrator”."
         error={errors.legalRepresentativeRole}
       >
@@ -174,6 +179,7 @@ export function LegalRepresentativeForm({
               name="legalRepresentativeEmployeeId"
               render={({ field }) => (
                 <EmployeeCombobox
+                  required
                   id="details-representative-employee"
                   testId="details-representative-employee"
                   clientId={client.id}

@@ -24,6 +24,7 @@ import {
   FormDialogContent,
   ResponsiveFormDialog,
 } from '@/components/form-dialog';
+import { FieldMark } from '@/components/form-field';
 
 export interface FreeToolFeedbackDialogProps {
   open: boolean;
@@ -235,7 +236,10 @@ function FeedbackForm({
               className="space-y-3.5 border-t border-row-rule pt-4"
             >
               <div className="space-y-1.5">
-                <Label htmlFor={messageId}>{getFreeToolFeedbackMessagePrompt(rating)}</Label>
+                <Label htmlFor={messageId}>
+                  {getFreeToolFeedbackMessagePrompt(rating)}
+                  <FieldMark mark="optional" />
+                </Label>
                 <Textarea
                   id={messageId}
                   data-testid="free-tool-feedback-message"
@@ -248,7 +252,10 @@ function FeedbackForm({
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor={emailId}>Email, dacă vrei un răspuns (opțional)</Label>
+                <Label htmlFor={emailId}>
+                  Email, dacă vrei un răspuns
+                  <FieldMark mark="optional" />
+                </Label>
                 <Input
                   id={emailId}
                   data-testid="free-tool-feedback-email"

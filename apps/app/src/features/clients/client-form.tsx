@@ -12,7 +12,7 @@ import { keepOpener } from '@/app/opener';
 import { useReturnOnClick } from '@/app/use-return-to-opener';
 import { BackLink, TitleWithBack } from '@/components/back-link';
 import { describedBy } from '@/components/described-by';
-import { Field } from '@/components/form-field';
+import { DocumentFieldsNote, Field } from '@/components/form-field';
 import { FormSection } from '@/components/form-section';
 import { HelpLink } from '@/components/help-link';
 import { useRevealErrors } from '@/components/use-reveal-errors';
@@ -22,6 +22,7 @@ import {
   IdentificationFields,
   RegisteredOfficeFields,
   RegistrationFields,
+  RepresentativeDocumentsNote,
 } from './client-fields';
 import type { Client, ClientStage } from './client-form-schema';
 import { useClientForm } from './use-client-form';
@@ -71,7 +72,7 @@ export function ClientForm({ lead, newStage }: { lead?: Client; newStage?: Clien
           : undefined
       }
     >
-      <ContactFields form={form} busy={busy} />
+      <ContactFields stage={stage} form={form} busy={busy} />
     </FormSection>
   );
 
@@ -100,6 +101,7 @@ export function ClientForm({ lead, newStage }: { lead?: Client; newStage?: Clien
         noValidate
         onSubmit={onSubmit}
       >
+        <DocumentFieldsNote required />
         <Card className="gap-0 divide-y py-0">
           <FormSection title="Identificare">
             <IdentificationFields
@@ -113,11 +115,11 @@ export function ClientForm({ lead, newStage }: { lead?: Client; newStage?: Clien
           {stage === 'lead' && contactSection}
 
           <FormSection title="Înregistrare">
-            <RegistrationFields form={form} busy={busy} />
+            <RegistrationFields stage={stage} form={form} busy={busy} />
           </FormSection>
 
           <FormSection title="Sediu social">
-            <RegisteredOfficeFields form={form} busy={busy} />
+            <RegisteredOfficeFields stage={stage} form={form} busy={busy} />
             {stage === 'client' && (
               <div className="flex items-center gap-3 sm:col-span-2">
                 <Controller
@@ -148,18 +150,12 @@ export function ClientForm({ lead, newStage }: { lead?: Client; newStage?: Clien
           </FormSection>
 
           {!lead && (
-            <FormSection
-              title="Reprezentant legal"
-              description={
-                stage === 'client'
-                  ? 'Apare în documentele SSM și SU ale clientului.'
-                  : 'Apare în contractul de prestări servicii.'
-              }
-            >
+            <FormSection title="Reprezentant legal">
+              <RepresentativeDocumentsNote stage={stage} />
               <Field
                 id="legalRepresentativeName"
                 label="Nume și prenume"
-                mark="optional"
+                subgrid="sm"
                 error={errors.legalRepresentativeName}
               >
                 <Input
@@ -176,7 +172,7 @@ export function ClientForm({ lead, newStage }: { lead?: Client; newStage?: Clien
               <Field
                 id="legalRepresentativeRole"
                 label="Funcția"
-                mark="optional"
+                subgrid="sm"
                 hint="De exemplu „Administrator”."
                 error={errors.legalRepresentativeRole}
               >

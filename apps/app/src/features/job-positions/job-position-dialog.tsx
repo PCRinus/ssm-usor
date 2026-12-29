@@ -211,6 +211,7 @@ function JobPositionForm({
       <div className={cn('grid gap-5', draft?.aside && 'sm:grid-cols-2')}>
         <Field id="job-position-name" label="Denumire" mark="required" error={errors.name}>
           <Input
+            required
             id="job-position-name"
             data-testid="job-position-name"
             autoComplete="off"
@@ -230,6 +231,7 @@ function JobPositionForm({
           hint="Hotărăște la ce interval se face instruirea periodică, dacă postul nu are unul al lui."
         >
           <NativeSelect
+            required
             id="job-position-category"
             data-testid="job-position-category"
             disabled={busy}

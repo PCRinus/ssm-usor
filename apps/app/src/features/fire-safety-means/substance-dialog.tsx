@@ -26,7 +26,7 @@ import { apiErrorReason, ApiHttpError } from '@/api/http';
 import { useApi } from '@/api/use-api';
 import { replayShow } from '@/app/observability/replay-masking';
 import { FormDialogContent, ResponsiveFormDialog } from '@/components/form-dialog';
-import { Field } from '@/components/form-field';
+import { DocumentFieldsNote, Field } from '@/components/form-field';
 import { useRevealErrors } from '@/components/use-reveal-errors';
 import { Tag } from '@/features/imports/review-parts';
 import { useSavedToast } from '@/features/missing-data/saved-toast';
@@ -256,14 +256,15 @@ function SubstanceForm({
     <Field
       id={id}
       label={label}
-      mark={name === 'name' ? 'required' : undefined}
+      mark={name === 'name' ? 'required' : { for: 'su' }}
       hint={hint}
       error={errors[name]}
-      className={name === 'quantity' ? undefined : 'sm:col-span-2'}
+      className="sm:col-span-2"
     >
       <Input
         id={id}
         data-testid={id}
+        required={name === 'name'}
         autoComplete="off"
         // The sheet's button comes first, but most entries are still typed by hand. A phone
         // would answer with its keyboard over the form.
@@ -295,7 +296,7 @@ function SubstanceForm({
       data-testid="fire-substance-dialog"
       className="sm:max-w-2xl"
       title={substance ? 'Modifică substanța' : 'Adaugă o substanță'}
-      description="Denumirea, clasificarea și cantitatea se văd pe produs. Restul se copiază din fișa cu date de securitate a produsului, de la secțiunea arătată sub fiecare câmp. Documentele SU cer câmpurile fără „opțional”. Poți salva și fără ele."
+      description="Denumirea, clasificarea și cantitatea se văd pe produs. Restul se copiază din fișa cu date de securitate a produsului, de la secțiunea arătată sub fiecare câmp."
       // Offers from a reading already charged are lost with the dialog, like typed text.
       dirty={form.formState.isDirty || Object.keys(offers).length > 0}
       // Closed while its sheet is read, the dialog would lose a reading already charged.
@@ -318,6 +319,7 @@ function SubstanceForm({
       }
     >
       <div className="grid gap-5 sm:grid-cols-2">
+        <DocumentFieldsNote required className="sm:col-span-2" />
         <SafetySheetReader
           clientId={clientId}
           disabled={busy}

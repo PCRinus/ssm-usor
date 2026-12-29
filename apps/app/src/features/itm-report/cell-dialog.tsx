@@ -210,6 +210,7 @@ function CellForm({
         <Field
           id={id}
           label="Ce scrie în raport"
+          mark="optional"
           hint={valueHint[kind]}
           error={invalid ? { type: 'value', message: invalidValue[kind] } : undefined}
         >

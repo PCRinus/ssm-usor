@@ -14,6 +14,7 @@ import { Clock, Download, LoaderCircle } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 
 import { apiErrorReason } from '@/api/http';
+import { FieldMark } from '@/components/form-field';
 import { LoadFailed } from '@/components/load-failed';
 import { maskPeople } from '@/components/mask-people';
 import { SectionCard } from '@/components/section-card';
@@ -285,6 +286,7 @@ function ExportChoiceForm({
       <fieldset className="grid gap-3">
         <legend className="mb-2 text-sm font-medium text-foreground">
           Bifează ce intră în arhivă
+          <FieldMark mark="required" />
         </legend>
         <div className="grid gap-2.5 sm:grid-cols-2">
           {organizationExportKinds.map((kind) => {

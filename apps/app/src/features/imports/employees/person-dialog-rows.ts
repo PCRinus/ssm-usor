@@ -19,7 +19,7 @@ const dialogRows: readonly DialogRow[] = [
   { pair: ['bloodGroup', 'rhFactor'], onPhone: 'paired' },
   { full: 'commuteRoute' },
   { full: 'commuteMeans' },
-  { half: 'commuteMinutes' },
+  { full: 'commuteMinutes' },
 ];
 
 export function dialogRowsFor(names: readonly FieldName[]): DialogRow[] {

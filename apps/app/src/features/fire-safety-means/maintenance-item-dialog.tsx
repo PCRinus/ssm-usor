@@ -128,6 +128,7 @@ function MaintenanceItemForm({
       className={wide ? 'sm:col-span-2' : undefined}
     >
       <Input
+        required
         id={id}
         data-testid={id}
         autoComplete="off"
@@ -175,6 +176,7 @@ function MaintenanceItemForm({
             className="sm:col-span-2"
           >
             <NativeSelect
+              required
               id="fire-maintenance-workplace"
               data-testid="fire-maintenance-workplace"
               disabled={busy}

@@ -17,6 +17,7 @@ import { voidWorkAccidentStatement } from '@/api/generated/api';
 import { useApi } from '@/api/use-api';
 import { useHoldOpen } from '@/components/close-guard';
 import { FormDialog } from '@/components/form-dialog';
+import { FieldMark } from '@/components/form-field';
 import { Masked } from '@/components/replay';
 
 import { type StatementDetail, statementFailure } from './statement-format';
@@ -86,9 +87,13 @@ function VoidForm({
       </DialogHeader>
       <DialogBody className="grid gap-4">
         <div className="grid gap-1.5">
-          <Label htmlFor="void-statement-reason">De ce o anulezi</Label>
+          <Label className="inline" htmlFor="void-statement-reason">
+            De ce o anulezi
+            <FieldMark mark="required" />
+          </Label>
           <Textarea
             id="void-statement-reason"
+            required
             data-testid="void-statement-reason"
             rows={3}
             maxLength={4000}

@@ -32,6 +32,7 @@ import { PositionsButton, PositionsLink } from './positions-links';
 import {
   CategoryBlock,
   NoPostsBlock,
+  ScheduleNote,
   SessionSentence,
   TrainingScheduleFields,
 } from './schedule-fields';
@@ -406,6 +407,7 @@ function TrainingProgramForm({
       noValidate
       className="grid gap-8"
     >
+      <ScheduleNote domain="ssm" />
       <TrainingScheduleFields
         domain="ssm"
         idPrefix="details"

@@ -260,6 +260,7 @@ function EquipmentForm({
             className="sm:col-span-2"
           >
             <NativeSelect
+              required
               id="fire-equipment-workplace"
               data-testid="fire-equipment-workplace"
               disabled={busy}
@@ -287,6 +288,7 @@ function EquipmentForm({
           className={unit ? 'sm:col-span-2' : undefined}
         >
           <NativeSelect
+            required
             id="fire-equipment-kind"
             data-testid="fire-equipment-kind"
             disabled={busy}
@@ -308,6 +310,7 @@ function EquipmentForm({
             hint={several ? 'Fiecare bucată se trece separat, cu aceleași date.' : undefined}
           >
             <Input
+              required
               id="fire-equipment-count"
               data-testid="fire-equipment-count"
               inputMode="numeric"
@@ -338,6 +341,7 @@ function EquipmentForm({
               error={errors.agent}
             >
               <NativeSelect
+                required
                 id="fire-equipment-agent"
                 data-testid="fire-equipment-agent"
                 disabled={busy}
@@ -361,6 +365,7 @@ function EquipmentForm({
             >
               <div className="relative">
                 <Input
+                  required
                   id="fire-equipment-capacity"
                   data-testid="fire-equipment-capacity"
                   inputMode="numeric"

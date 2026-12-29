@@ -19,7 +19,7 @@ import { useReturnOnClick } from '@/app/use-return-to-opener';
 import { BackLink, TitleWithBack } from '@/components/back-link';
 import { DatePicker } from '@/components/date-picker';
 import { describedBy } from '@/components/described-by';
-import { Field } from '@/components/form-field';
+import { DocumentFieldsNote, Field, FieldMark } from '@/components/form-field';
 import { FormSection } from '@/components/form-section';
 import { PhoneInput } from '@/components/phone-input';
 import { useRevealErrors } from '@/components/use-reveal-errors';
@@ -66,6 +66,7 @@ export function EmployeeForm({
     prefillBirthDate,
     choosePosition,
     workplaces,
+    workingSiteCount,
     positionsPending,
     resetCount,
     savingAction,
@@ -139,6 +140,7 @@ export function EmployeeForm({
         noValidate
         onSubmit={onSubmit}
       >
+        <DocumentFieldsNote required />
         <Card className="gap-0 divide-y py-0">
           <FormSection title="Identificare" description="Numele din actul de identitate.">
             <Field id="lastName" label="Nume" mark="required" error={errors.lastName}>
@@ -166,7 +168,8 @@ export function EmployeeForm({
             <Field
               id="cnp"
               label="CNP"
-              mark="optional"
+              mark={{ for: 'medicalCopy' }}
+              subgrid="sm"
               hint="13 cifre."
               error={errors.cnp}
               errorHelp={employeeErrorHelp(errors.cnp)}
@@ -184,6 +187,7 @@ export function EmployeeForm({
             <Field
               id="employeeNumber"
               label="Marca"
+              subgrid="sm"
               mark="optional"
               error={errors.employeeNumber}
               errorHelp={employeeErrorHelp(errors.employeeNumber)}
@@ -246,6 +250,13 @@ export function EmployeeForm({
             <Field
               id="workplaceId"
               label="Punct de lucru"
+              mark={
+                workingSiteCount === undefined
+                  ? undefined
+                  : workingSiteCount > 1
+                    ? { for: 'trainingSheets' }
+                    : 'optional'
+              }
               help="angajati.punct-de-lucru"
               error={errors.workplaceId}
               className="sm:col-span-2"
@@ -311,13 +322,11 @@ export function EmployeeForm({
             </Field>
           </FormSection>
 
-          <FormSection
-            title="Pentru fișa individuală SSM"
-            description="Poți salva lucrătorul fără aceste date. Pentru fișa SSM ai nevoie de traseul de deplasare."
-          >
+          <FormSection title="Deplasarea la locul de muncă">
             <Field
               id="commuteRoute"
               label="Traseul de deplasare"
+              mark={{ for: 'ssmSheet' }}
               hint="De acasă la locul de muncă, pe unde trece."
               help="angajati.traseu"
               error={errors.commuteRoute}
@@ -337,6 +346,7 @@ export function EmployeeForm({
             <Field
               id="commuteMeans"
               label="Mijloace de transport"
+              subgrid="sm"
               mark="optional"
               help="angajati.mijloace-de-transport"
               error={errors.commuteMeansOther}
@@ -369,9 +379,10 @@ export function EmployeeForm({
             </Field>
             <Field
               id="commuteMinutes"
-              label="Durata deplasării (minute)"
-              mark="optional"
-              hint="0 dacă nu face navetă."
+              label="Durata deplasării"
+              subgrid="sm"
+              mark={{ for: 'medicalCopy' }}
+              hint="În minute, într-un singur sens. Scrie 0 dacă nu face navetă."
               error={errors.commuteMinutes}
             >
               <Input
@@ -391,44 +402,46 @@ export function EmployeeForm({
           </FormSection>
 
           <FormSection title="Contact" description="Pentru portal și codurile de semnare.">
-            <Field id="email" label="Email" mark="optional" error={errors.email}>
-              <Input
-                id="email"
-                data-testid="employee-email"
-                type="email"
-                className="h-11"
-                {...register('email')}
-                autoComplete="off"
-                {...control('email')}
-              />
-            </Field>
-            <Field id="phone" label="Telefon" mark="optional" error={errors.phone}>
-              <Controller
-                control={formControl}
-                name="phone"
-                render={({ field }) => (
-                  <PhoneInput
-                    key={resetCount}
-                    id="phone"
-                    data-testid="employee-phone"
-                    ref={field.ref}
-                    name={field.name}
-                    value={field.value}
-                    onChange={field.onChange}
-                    onBlur={field.onBlur}
-                    autoComplete="off"
-                    {...control('phone')}
-                  />
-                )}
-              />
-            </Field>
+            <fieldset className="grid min-w-0 gap-6 sm:col-span-2 sm:grid-cols-2">
+              <legend className="mb-2 text-sm font-medium">
+                Email sau telefon
+                <FieldMark mark={{ for: 'agreement' }} />
+              </legend>
+              <Field id="email" label="Email" error={errors.email}>
+                <Input
+                  id="email"
+                  data-testid="employee-email"
+                  type="email"
+                  className="h-11"
+                  {...register('email')}
+                  autoComplete="off"
+                  {...control('email')}
+                />
+              </Field>
+              <Field id="phone" label="Telefon" error={errors.phone}>
+                <Controller
+                  control={formControl}
+                  name="phone"
+                  render={({ field }) => (
+                    <PhoneInput
+                      key={resetCount}
+                      id="phone"
+                      data-testid="employee-phone"
+                      ref={field.ref}
+                      name={field.name}
+                      value={field.value}
+                      onChange={field.onChange}
+                      onBlur={field.onBlur}
+                      autoComplete="off"
+                      {...control('phone')}
+                    />
+                  )}
+                />
+              </Field>
+            </fieldset>
           </FormSection>
 
-          <FormSection
-            title="Alte date pentru fișă"
-            description="Apar pe fișa de instruire. Poți salva și fără ele."
-            help="angajati.date-fisa"
-          >
+          <FormSection title="Alte date pentru fișă" help="angajati.date-fisa">
             <Field
               id="birthDate"
               label="Data nașterii"

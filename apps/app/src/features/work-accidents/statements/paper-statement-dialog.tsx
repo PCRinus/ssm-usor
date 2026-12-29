@@ -20,6 +20,7 @@ import {
   FormDialogContent,
   ResponsiveFormDialog,
 } from '@/components/form-dialog';
+import { FieldMark } from '@/components/form-field';
 import { maskPeople } from '@/components/mask-people';
 import { Masked } from '@/components/replay';
 
@@ -273,9 +274,13 @@ function PaperForm(props: PaperStatementDialogProps) {
           <>
             <div className="grid gap-3 sm:grid-cols-[1fr_13rem]">
               <div className="grid gap-1.5">
-                <Label htmlFor="paper-statement-who">Cine a dat-o</Label>
+                <Label className="inline" htmlFor="paper-statement-who">
+                  Cine a dat-o
+                  <FieldMark mark="required" />
+                </Label>
                 <NativeSelect
                   id="paper-statement-who"
+                  required
                   data-testid="paper-statement-who"
                   value={whoValue}
                   onChange={(event) => {
@@ -296,9 +301,13 @@ function PaperForm(props: PaperStatementDialogProps) {
               </div>
               {chosen?.who.kind === 'employee' && (
                 <div className="grid gap-1.5">
-                  <Label htmlFor="paper-statement-role">Rolul</Label>
+                  <Label className="inline" htmlFor="paper-statement-role">
+                    Rolul
+                    <FieldMark mark="required" />
+                  </Label>
                   <NativeSelect
                     id="paper-statement-role"
+                    required
                     value={role}
                     onChange={(event) => setRole(event.target.value as PaperRole)}
                   >
@@ -312,9 +321,13 @@ function PaperForm(props: PaperStatementDialogProps) {
               )}
             </div>
             <div className="grid gap-1.5">
-              <Label htmlFor="paper-statement-text">Textul declarației</Label>
+              <Label className="inline" htmlFor="paper-statement-text">
+                Textul declarației
+                <FieldMark mark="required" />
+              </Label>
               <Textarea
                 id="paper-statement-text"
+                required
                 data-testid="paper-statement-text"
                 rows={8}
                 value={text}
@@ -322,9 +335,13 @@ function PaperForm(props: PaperStatementDialogProps) {
               />
             </div>
             <div className="grid w-40 gap-1.5">
-              <Label htmlFor="paper-statement-pages">Câte pagini are</Label>
+              <Label className="inline" htmlFor="paper-statement-pages">
+                Câte pagini are
+                <FieldMark mark="required" />
+              </Label>
               <Input
                 id="paper-statement-pages"
+                required
                 data-testid="paper-statement-pages"
                 type="number"
                 min={1}
@@ -336,13 +353,15 @@ function PaperForm(props: PaperStatementDialogProps) {
           </>
         )}
         <div className="grid gap-1.5">
-          <Label htmlFor="paper-statement-file">
-            {scanOnly ? 'Scanarea' : 'Scanarea originalului (o poți adăuga și mai târziu)'}
+          <Label className="inline" htmlFor="paper-statement-file">
+            {scanOnly ? 'Scanarea' : 'Scanarea originalului'}
+            <FieldMark mark={scanOnly ? 'required' : 'optional'} />
           </Label>
           <Input
             id="paper-statement-file"
             data-testid="paper-statement-file"
             type="file"
+            required={scanOnly}
             accept="application/pdf,image/jpeg,image/png"
             onChange={(event) => setFile(event.target.files?.[0] ?? null)}
           />

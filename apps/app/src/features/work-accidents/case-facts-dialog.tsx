@@ -195,6 +195,7 @@ function CaseFactsForm({ accident, onClose }: { accident: AccidentCase; onClose:
                 error={errors.place}
               >
                 <NativeSelect
+                  required
                   id="facts-place"
                   data-testid="facts-place"
                   disabled={busy}

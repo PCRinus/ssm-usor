@@ -1169,6 +1169,34 @@ describe('authorizations', () => {
     expect(within(form).queryByTestId('authorizations-risk-evaluator-hint')).toBeNull();
   });
 
+  it('marks a started evaluator pair and a linked service head only while active', async () => {
+    mockApi();
+    mountAuthorizations();
+    const user = userEvent.setup();
+    const form = within(await screen.findByTestId('authorizations-form'));
+    const name = form.getByTestId('authorizations-riskEvaluatorName');
+    const title = form.getByTestId('authorizations-riskEvaluatorTitle');
+    const head = form.getByTestId('authorizations-headOfServiceName');
+    const member = form.getByTestId('authorizations-headOfServiceUserId');
+    expect(form.getByText(/toate cele trei câmpuri.*contractul de prestări servicii/)).toBeTruthy();
+    expect(form.getByLabelText(/Calitate.*opțional/)).toBe(title);
+    await user.type(title, '  ');
+    expect(name).toHaveProperty('required', false);
+    await user.type(title, 'Evaluator');
+    expect(name).toHaveProperty('required', true);
+    expect(form.getByLabelText(/Calitate.*obligatoriu/)).toBe(title);
+    await user.type(name, 'Ana');
+    await user.clear(title);
+    expect(title).toHaveProperty('required', true);
+    await user.clear(name);
+    expect(title).toHaveProperty('required', false);
+    expect(head).toHaveProperty('required', false);
+    await user.selectOptions(member, 'user-three');
+    expect(head).toHaveProperty('required', true);
+    await user.selectOptions(member, '');
+    expect(head).toHaveProperty('required', false);
+  });
+
   it("asks for the evaluator's title beside the name", async () => {
     mockApi();
     mountAuthorizations();

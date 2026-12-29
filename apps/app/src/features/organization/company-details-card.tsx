@@ -19,7 +19,7 @@ import { ApiHttpError } from '@/api/http';
 import { useApi } from '@/api/use-api';
 import { replayShow } from '@/app/observability/replay-masking';
 import { DatePicker } from '@/components/date-picker';
-import { Field } from '@/components/form-field';
+import { DocumentFieldsNote, Field, type FieldRequirement } from '@/components/form-field';
 import { FormSection } from '@/components/form-section';
 import { LoadFailed } from '@/components/load-failed';
 import { useRevealErrors } from '@/components/use-reveal-errors';
@@ -170,6 +170,7 @@ function CompanyDetailsForm({ saved, canEdit }: { saved: CompanyDetails; canEdit
   const text = (
     name: TextField,
     label: string,
+    mark: FieldRequirement | undefined,
     options: {
       hint?: string;
       className?: string;
@@ -184,6 +185,8 @@ function CompanyDetailsForm({ saved, canEdit }: { saved: CompanyDetails; canEdit
       <Field
         id={id}
         label={label}
+        subgrid="sm"
+        mark={canEdit ? mark : undefined}
         hint={options.hint}
         error={errors[name]}
         className={options.className}
@@ -215,12 +218,19 @@ function CompanyDetailsForm({ saved, canEdit }: { saved: CompanyDetails; canEdit
       noValidate
     >
       <div className="grid gap-8">
+        {canEdit && <DocumentFieldsNote />}
         <FormSection
           block
           title="Identificare"
           description="Introdu CUI-ul ca să preiei datele de la ANAF. Le poți corecta înainte să le salvezi."
         >
-          <Field id="company-cui" label="CUI" error={errors.cui} className="sm:col-span-2">
+          <Field
+            id="company-cui"
+            label="CUI"
+            mark={canEdit ? { for: 'contract' } : undefined}
+            error={errors.cui}
+            className="sm:col-span-2"
+          >
             <div className="flex flex-wrap gap-2">
               <Input
                 id="company-cui"
@@ -245,15 +255,22 @@ function CompanyDetailsForm({ saved, canEdit }: { saved: CompanyDetails; canEdit
             </div>
           </Field>
           <CompanyLookupStatus lookup={lookup} testId="company-lookup-status" />
-          {text('legalName', 'Denumire juridică', {
-            hint: 'Așa cum apare în actele firmei.',
-            className: 'sm:col-span-2',
-            autoComplete: 'organization',
-          })}
-          {text('tradeRegisterNumber', 'Nr. registrul comerțului')}
+          {text(
+            'legalName',
+            'Denumire juridică',
+            { for: 'setsAndContract' },
+            {
+              hint: 'Așa cum apare în actele firmei.',
+              className: 'sm:col-span-2',
+              autoComplete: 'organization',
+            }
+          )}
+          {text('tradeRegisterNumber', 'Nr. registrul comerțului', { for: 'contract' })}
           <Field
             id="company-tradeRegisterDate"
             label="Data înregistrării"
+            subgrid="sm"
+            mark={canEdit ? 'optional' : undefined}
             error={errors.tradeRegisterDate}
           >
             <Controller
@@ -301,7 +318,13 @@ function CompanyDetailsForm({ saved, canEdit }: { saved: CompanyDetails; canEdit
           title="Sediu și contact"
           description="Adresa din registrul comerțului și datele de contact ale firmei."
         >
-          <Field id="company-county" label="Județ" error={errors.countyCode}>
+          <Field
+            id="company-county"
+            label="Județ"
+            subgrid="sm"
+            mark={canEdit ? { for: 'contract' } : undefined}
+            error={errors.countyCode}
+          >
             <Controller
               control={form.control}
               name="countyCode"
@@ -319,11 +342,14 @@ function CompanyDetailsForm({ saved, canEdit }: { saved: CompanyDetails; canEdit
               )}
             />
           </Field>
-          {text('locality', 'Localitate')}
-          {text('addressLine', 'Adresă', { className: 'sm:col-span-2' })}
-          {text('postalCode', 'Cod poștal', { inputMode: 'numeric', autoComplete: 'postal-code' })}
-          {text('phone', 'Telefon', { type: 'tel', autoComplete: 'tel' })}
-          {text('email', 'Email', {
+          {text('locality', 'Localitate', { for: 'contract' })}
+          {text('addressLine', 'Adresă', { for: 'contract' }, { className: 'sm:col-span-2' })}
+          {text('postalCode', 'Cod poștal', 'optional', {
+            inputMode: 'numeric',
+            autoComplete: 'postal-code',
+          })}
+          {text('phone', 'Telefon', { for: 'contract' }, { type: 'tel', autoComplete: 'tel' })}
+          {text('email', 'Email', 'optional', {
             type: 'email',
             autoComplete: 'email',
             hint: 'Apare în raportul semestrial pentru ITM.',
@@ -333,21 +359,35 @@ function CompanyDetailsForm({ saved, canEdit }: { saved: CompanyDetails; canEdit
         <FormSection
           block
           title="Reprezentant legal"
-          description="Cine semnează documentele în numele firmei."
+          description={
+            canEdit
+              ? 'Numele și funcția sunt necesare pentru documentația SSM și contractul de prestări servicii.'
+              : 'Cine semnează documentele în numele firmei.'
+          }
         >
-          {text('legalRepresentativeName', 'Nume și prenume', {
+          {text('legalRepresentativeName', 'Nume și prenume', undefined, {
             autoComplete: 'name',
             hint: 'Așa cum apare în actele firmei.',
           })}
-          {text('legalRepresentativeRole', 'Funcție', { hint: 'De exemplu „Administrator”.' })}
+          {text('legalRepresentativeRole', 'Funcție', undefined, {
+            hint: 'De exemplu „Administrator”.',
+          })}
         </FormSection>
 
-        <FormSection block title="Cont bancar" description="Apare în contractele cu clienții.">
-          {text('iban', 'IBAN', {
+        <FormSection
+          block
+          title="Cont bancar"
+          description={
+            canEdit
+              ? 'IBAN-ul și banca sunt necesare pentru contractul de prestări servicii.'
+              : 'Apare în contractele cu clienții.'
+          }
+        >
+          {text('iban', 'IBAN', undefined, {
             hint: 'Cu sau fără spații, de exemplu RO49 AAAA 1B31 0075 9384 0000.',
             onChange: followIban,
           })}
-          {text('bankName', 'Banca', {
+          {text('bankName', 'Banca', undefined, {
             hint: 'Se completează din IBAN pentru băncile din România. O poți corecta.',
           })}
         </FormSection>

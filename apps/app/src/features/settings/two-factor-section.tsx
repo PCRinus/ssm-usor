@@ -388,6 +388,7 @@ function ReauthPanel({ state }: { state: TwoFactorControls }) {
           ref={inputRef}
           id="two-factor-reauth-code"
           data-testid="two-factor-reauth-code"
+          required
           className="w-full font-mono text-lg tracking-[0.25em] tabular-nums max-sm:text-center sm:w-48"
           type="text"
           inputMode="numeric"
@@ -517,6 +518,7 @@ function EnrolmentPanel({ state }: { state: TwoFactorControls }) {
             ref={inputRef}
             id="two-factor-setup-code"
             data-testid="two-factor-setup-code"
+            required
             className="w-full font-mono text-lg tracking-[0.25em] tabular-nums max-sm:text-center sm:w-48"
             type="text"
             inputMode="numeric"
@@ -610,6 +612,7 @@ function DisableTwoFactorDialog({
             <Input
               id="two-factor-disable-code"
               data-testid="two-factor-disable-code"
+              required
               className="font-mono text-lg tracking-[0.25em] tabular-nums"
               type="text"
               inputMode="numeric"

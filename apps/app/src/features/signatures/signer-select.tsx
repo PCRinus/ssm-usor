@@ -66,7 +66,7 @@ export function SignerSelect({
           : 'Rubrica se semnează de mână, pe fișa tipărită.';
   return (
     <div className="contents">
-      <Field id={id} label={label} hint={hint} error={error}>
+      <Field id={id} label={label} mark="optional" hint={hint} error={error}>
         <div className="flex items-center gap-2">
           <div className="min-w-0 flex-1">
             <NativeSelect

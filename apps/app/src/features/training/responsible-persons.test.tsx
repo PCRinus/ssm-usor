@@ -543,7 +543,11 @@ describe('client responsible persons', () => {
     const user = userEvent.setup();
 
     await user.click(await screen.findByTestId('responsible-add'));
+    const employeePicker = await screen.findByTestId('responsible-employee');
+    expect(employeePicker.hasAttribute('aria-required')).toBe(false);
     await user.click(await screen.findByTestId('responsible-role-workers_representative'));
+    expect(employeePicker.getAttribute('aria-required')).toBe('true');
+    expect(screen.getByLabelText(/Lucrător.*obligatoriu/)).toBeTruthy();
     await user.click(screen.getByTestId('responsible-employee'));
     await user.click(
       within(await screen.findByRole('listbox')).getByRole('option', { name: /Popescu/ })
@@ -555,6 +559,7 @@ describe('client responsible persons', () => {
     expect(
       screen.getByTestId('responsible-role-workers_representative').getAttribute('data-state')
     ).toBe('unchecked');
+    expect(screen.getByLabelText(/Lucrător.*opțional/)).toBeTruthy();
   });
 
   it('offers a linked administrator as that employee, once, and links the person to them', async () => {

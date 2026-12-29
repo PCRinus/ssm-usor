@@ -177,6 +177,7 @@ function InstallationForm({
             className="sm:col-span-2"
           >
             <NativeSelect
+              required
               id="fire-installation-workplace"
               data-testid="fire-installation-workplace"
               disabled={busy}
@@ -207,6 +208,7 @@ function InstallationForm({
           className="sm:col-span-2"
         >
           <NativeSelect
+            required
             id="fire-installation-kind"
             data-testid="fire-installation-kind"
             disabled={busy}
@@ -232,6 +234,7 @@ function InstallationForm({
           <Textarea
             id="fire-installation-description"
             data-testid="fire-installation-description"
+            required={kind === 'other'}
             rows={2}
             placeholder="de exemplu, 4 hidranți interiori, la parter și la etaj"
             disabled={busy}

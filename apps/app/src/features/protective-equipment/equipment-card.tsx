@@ -419,6 +419,7 @@ function CopyEquipmentForm({
         ) : (
           <Field id="equipment-copy-source" label="Postul de la care copiezi" mark="required">
             <NativeSelect
+              required
               id="equipment-copy-source"
               data-testid="equipment-copy-source"
               {...replayShow}

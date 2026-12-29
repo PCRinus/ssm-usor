@@ -140,6 +140,9 @@ describe('the worker’s declaration step', () => {
     await user.click(within(ask).getByTestId('medical-declaration-paper'));
     const dialog = await screen.findByTestId('paper-statement-dialog');
     expect(within(dialog).queryByRole('textbox')).toBeNull();
+    expect(within(dialog).getByTestId<HTMLInputElement>('paper-statement-file').required).toBe(
+      true
+    );
     await user.upload(
       within(dialog).getByTestId('paper-statement-file'),
       new File(['%PDF'], 'declaratie.pdf', { type: 'application/pdf' })

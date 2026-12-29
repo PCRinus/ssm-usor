@@ -846,7 +846,7 @@ function AssemblyPointRow({ state, context }: { state: ItemState; context: Items
         if ('assemblyPoint' in current && !keptWritten) setAssemblyPoint(context, state, undefined);
         if (marked) context.review.setField(path, null);
       }}
-      emptyNote="Nu se preia. Îl completezi pe fișa punctului de lucru când îl afli."
+      emptyNote="Nu se preia. Completează-l pe fișa punctului de lucru înainte de a genera documentația SU."
       openSource={context.openSource}
       below={
         written !== undefined &&
@@ -1329,6 +1329,10 @@ export function ResponsibleSection({ context }: { context: ItemsContext }) {
       name: 'roles',
       label: 'Roluri',
       kind: 'roles',
+      confirmationHint: ({ roles }) =>
+        Array.isArray(roles) && roles.includes('workers_representative')
+          ? 'Pentru a confirma importul, reprezentantul lucrătorilor trebuie să figureze și ca lucrător al clientului.'
+          : undefined,
       options: responsiblePersonRoles.map((role) => ({ value: role, label: roleLabel(role) })),
     },
     {
@@ -1343,7 +1347,7 @@ export function ResponsibleSection({ context }: { context: ItemsContext }) {
     { name: 'firstName', label: 'Prenume', kind: 'text', required: true },
     { name: 'jobTitle', label: 'Funcția', kind: 'text', required: true },
     { name: 'hiredAt', label: 'Data angajării', kind: 'date', required: true },
-    { name: 'cnp', label: 'CNP', kind: 'text' },
+    { name: 'cnp', label: 'CNP', kind: 'text', document: { for: 'medicalCopy' } },
     { name: 'birthDate', label: 'Data nașterii', kind: 'date' },
   ];
   const employees = itemStates(context.proposal, context.changes, 'employees');
@@ -1597,6 +1601,8 @@ function FireEquipmentCounts({
 export function FireMeansSection({ context }: { context: ItemsContext }) {
   const { open, dialog } = useItemDialog(context);
   const workplaces = referenceOptions(context, 'workplaces');
+  const extinguisherHint: ItemDialogField['confirmationHint'] = ({ kind }) =>
+    kind === 'extinguisher' ? 'Se cere la confirmarea importului.' : 'Lasă câmpul gol.';
   const equipmentFields: ItemDialogField[] = [
     {
       name: 'kind',
@@ -1611,6 +1617,7 @@ export function FireMeansSection({ context }: { context: ItemsContext }) {
     {
       name: 'agent',
       label: 'Agentul de stingere',
+      confirmationHint: extinguisherHint,
       kind: 'select',
       options: [
         { value: '', label: 'Nespecificat' },
@@ -1620,7 +1627,12 @@ export function FireMeansSection({ context }: { context: ItemsContext }) {
         })),
       ],
     },
-    { name: 'capacity', label: 'Capacitatea (kg sau l)', kind: 'number' },
+    {
+      name: 'capacity',
+      label: 'Capacitatea (kg sau l)',
+      kind: 'number',
+      confirmationHint: extinguisherHint,
+    },
     { name: 'count', label: 'Bucăți', kind: 'number' },
     { name: 'room', label: 'Încăperea', kind: 'text' },
     { name: 'wheeled', label: 'Pe roți', kind: 'checkbox' },
@@ -1643,7 +1655,13 @@ export function FireMeansSection({ context }: { context: ItemsContext }) {
         label: fireInstallationKindLabels[kind],
       })),
     },
-    { name: 'description', label: 'Descriere', kind: 'text' },
+    {
+      name: 'description',
+      label: 'Descriere',
+      kind: 'text',
+      confirmationHint: ({ kind }) =>
+        kind === 'other' ? 'Obligatorie la confirmarea importului.' : undefined,
+    },
     {
       name: 'workplace',
       label: 'Punctul de lucru',
@@ -1897,7 +1915,7 @@ function SubstancesGroup({ context }: { context: ItemsContext }) {
     <FieldCard
       title="Substanțe periculoase"
       icon={FlaskConical}
-      description="Lista lor se cere fiecărui client. Se preiau doar cu denumirea; clasificarea și cantitatea le completezi pe pagina clientului."
+      description="Se preia doar denumirea. Completează clasificarea și cantitatea pe pagina clientului înainte de a genera documentația SU."
       decision
       pending={state.status === 'choice' && !kept ? 'Mai ai de ales răspunsul' : null}
       testId="review-substances"
@@ -1969,7 +1987,15 @@ export function EquipmentSection({ context }: { context: ItemsContext }) {
     { name: 'risk', label: 'Riscul', kind: 'text', required: true },
     { name: 'jobPosition', label: 'Postul', kind: 'reference', required: true, options: positions },
     { name: 'quantity', label: 'Cantitatea', kind: 'number' },
-    { name: 'durationMonths', label: 'Durata (luni)', kind: 'number' },
+    {
+      name: 'durationMonths',
+      label: 'Durata (luni)',
+      kind: 'number',
+      confirmationHint: ({ allocation }) =>
+        allocation === 'consumable'
+          ? 'Lasă durata necompletată pentru articolele de consum.'
+          : 'Obligatorie la confirmarea importului.',
+    },
     {
       name: 'allocation',
       label: 'Alocarea',

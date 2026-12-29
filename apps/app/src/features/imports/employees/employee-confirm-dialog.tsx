@@ -416,7 +416,7 @@ function Content({ detail, clientId, clientName, context, review, onClose }: Pro
                   'lucrător fără traseul de deplasare',
                   'lucrători fără traseul de deplasare'
                 )}
-                detail={maskPeople`${join(summary.noCommute.map(nameOf))}. Fișa individuală îl cere; îl completezi din datele lucrătorului.`}
+                detail={maskPeople`${join(summary.noCommute.map(nameOf))}. Completează traseul în datele lucrătorului înainte de a genera fișa de instruire individuală SSM.`}
               />
             )}
             {summary.unusual.length > 0 && (

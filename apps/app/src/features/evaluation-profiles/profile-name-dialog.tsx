@@ -85,6 +85,7 @@ function ProfileNameForm({ naming, onClose }: { naming: ProfileNaming; onClose: 
       <div className="grid gap-5">
         <Field id="profile-name" label="Denumirea evaluării" mark="required" error={errors.name}>
           <Input
+            required
             id="profile-name"
             data-testid="profile-name"
             autoComplete="off"

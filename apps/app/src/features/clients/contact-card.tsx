@@ -1,6 +1,7 @@
 import { Button } from '@ssm-usor/ui/components/button';
 import { Notice } from '@ssm-usor/ui/components/notice';
 
+import { DocumentFieldsNote } from '@/components/form-field';
 import { EditAction, Fact, FactList, FormActions, SectionCard } from '@/components/section-card';
 import { useInPlaceEdit } from '@/components/use-in-place-edit';
 import { useRevealErrors } from '@/components/use-reveal-errors';
@@ -83,7 +84,8 @@ export function ContactForm({ client, onClose }: { client: Client; onClose: () =
       noValidate
       className="grid gap-5 sm:grid-cols-2"
     >
-      <ContactFields form={form} busy={isSaving} autoFocus />
+      {client.stage === 'client' && <DocumentFieldsNote className="sm:col-span-2" />}
+      <ContactFields stage={client.stage} form={form} busy={isSaving} autoFocus />
       {errors.root?.server && (
         <Notice variant="destructive" data-testid="contact-error" className="sm:col-span-2">
           {errors.root.server.message}

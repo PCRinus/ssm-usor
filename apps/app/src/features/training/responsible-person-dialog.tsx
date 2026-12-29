@@ -38,7 +38,7 @@ import {
   FormDialogContent,
   ResponsiveFormDialog,
 } from '@/components/form-dialog';
-import { Field, FieldMessage, personalError } from '@/components/form-field';
+import { Field, FieldMark, FieldMessage, personalError } from '@/components/form-field';
 import { Masked } from '@/components/replay';
 import { useRevealErrors } from '@/components/use-reveal-errors';
 import {
@@ -157,10 +157,11 @@ function ResponsiblePersonForm({
 
   const formRef = useRevealErrors(form);
   const { errors, isSubmitting: busy } = form.formState;
-  const [typedTitle, employeeId, typedName] = useWatch({
+  const [typedTitle, employeeId, typedName, selectedRoles] = useWatch({
     control: form.control,
-    name: ['jobTitle', 'employeeId', 'fullName'],
+    name: ['jobTitle', 'employeeId', 'fullName', 'roles'],
   });
+  const representative = selectedRoles.includes('workers_representative');
   const savedDetails = details.data?.documentDetails;
   const legalRepresentativeName = savedDetails?.legalRepresentativeName?.trim();
   const administrator: Administrator | null | undefined = !savedDetails
@@ -346,8 +347,12 @@ function ResponsiblePersonForm({
         <Field
           id="responsible-employee"
           label="Lucrător"
-          mark="optional"
-          hint="Alege un lucrător sau administratorul, ori completează numele și funcția."
+          mark={representative ? 'required' : 'optional'}
+          hint={
+            representative
+              ? 'Alege reprezentantul dintre lucrătorii clientului.'
+              : 'Alege un lucrător sau administratorul, ori completează numele și funcția.'
+          }
           error={errors.employeeId}
           className="sm:col-span-2"
         >
@@ -356,6 +361,7 @@ function ResponsiblePersonForm({
             name="employeeId"
             render={({ field }) => (
               <EmployeeCombobox
+                required={representative}
                 id="responsible-employee"
                 clientId={clientId}
                 value={
@@ -413,6 +419,7 @@ function ResponsiblePersonForm({
           error={errors.fullName}
         >
           <Input
+            required
             id="responsible-name"
             data-testid="responsible-name"
             autoComplete="off"
@@ -430,6 +437,7 @@ function ResponsiblePersonForm({
           error={errors.jobTitle}
         >
           <Input
+            required
             id="responsible-job-title"
             data-testid="responsible-job-title"
             autoComplete="off"
@@ -489,12 +497,9 @@ function ResponsiblePersonForm({
           className="mt-1 grid gap-3 sm:col-span-2"
           aria-describedby={errors.roles ? 'responsible-roles-error' : undefined}
         >
-          <legend className="mb-3 flex items-center gap-1 text-sm leading-none font-medium">
-            Responsabilități
-            <span aria-hidden="true" className="text-destructive">
-              *
-            </span>
-            <span className="sr-only">(obligatoriu, cel puțin una)</span>
+          <legend className="mb-3 text-sm leading-none font-medium">
+            Responsabilități (cel puțin una)
+            <FieldMark mark="required" />
           </legend>
           <Controller
             control={form.control}

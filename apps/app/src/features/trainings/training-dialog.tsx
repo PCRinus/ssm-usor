@@ -40,7 +40,7 @@ import {
   FormDialogContent,
   ResponsiveFormDialog,
 } from '@/components/form-dialog';
-import { Field } from '@/components/form-field';
+import { Field, FieldMark } from '@/components/form-field';
 import { HelpLink } from '@/components/help-link';
 import { LoadFailed } from '@/components/load-failed';
 import { useRevealErrors } from '@/components/use-reveal-errors';
@@ -279,6 +279,12 @@ function TrainingForm({
     name: ['domain', 'phase', 'jobPositionId', 'source'],
   });
   const { verifierName, admittedByName } = signerSlots.slotNames;
+  const [verifierJobTitle, admittedOn, admittedByJobTitle] = useWatch({
+    control: form.control,
+    name: ['verifierJobTitle', 'admittedOn', 'admittedByJobTitle'],
+  });
+  const verifying = Boolean(verifierName.trim() || verifierJobTitle.trim());
+  const admitting = Boolean(admittedOn || admittedByName.trim() || admittedByJobTitle.trim());
   const signing = source === 'app';
   const fromPaper = source === 'paper';
 
@@ -415,6 +421,7 @@ function TrainingForm({
           <NativeSelect
             id="training-domain"
             data-testid="training-domain"
+            required
             {...replayShow}
             disabled={busy}
             {...form.register('domain')}
@@ -430,6 +437,7 @@ function TrainingForm({
           <NativeSelect
             id="training-phase"
             data-testid="training-phase"
+            required
             {...replayShow}
             disabled={busy}
             {...form.register('phase', {
@@ -505,6 +513,7 @@ function TrainingForm({
           <NativeSelect
             id="training-position"
             data-testid="training-position"
+            required={phase !== 'introductory_general'}
             {...replayShow}
             disabled={busy}
             aria-invalid={Boolean(errors.jobPositionId)}
@@ -593,6 +602,7 @@ function TrainingForm({
             <NativeSelect
               id="training-reason"
               data-testid="training-reason"
+              required
               {...replayShow}
               disabled={busy}
               aria-invalid={Boolean(errors.supplementaryReason)}
@@ -623,6 +633,7 @@ function TrainingForm({
           <Input
             id="training-duration"
             data-testid="training-duration"
+            required={!fromPaper}
             {...replayShow}
             placeholder={fromPaper ? notOnSheet.duration : undefined}
             inputMode="numeric"
@@ -645,6 +656,7 @@ function TrainingForm({
           <Textarea
             id="training-material"
             data-testid="training-material"
+            required={!fromPaper}
             {...replayShow}
             placeholder={fromPaper ? notOnSheet.material : undefined}
             rows={4}
@@ -663,6 +675,7 @@ function TrainingForm({
           <Input
             id="training-trainer-name"
             data-testid="training-trainer-name"
+            required={!fromPaper}
             placeholder={fromPaper ? notOnSheet.name : undefined}
             autoComplete="off"
             disabled={busy}
@@ -680,6 +693,7 @@ function TrainingForm({
           <Input
             id="training-trainer-job-title"
             data-testid="training-trainer-job-title"
+            required={!fromPaper}
             autoComplete="off"
             disabled={busy}
             aria-invalid={Boolean(errors.trainerJobTitle)}
@@ -701,11 +715,14 @@ function TrainingForm({
           />
         )}
         {domain === 'ssm' && (
-          <>
+          <fieldset className="grid gap-5 rounded-md border p-4 sm:col-span-2 sm:grid-cols-2">
+            <legend className="px-1 text-sm font-medium">
+              Verificarea instruirii{!verifying && <FieldMark mark="optional" />}
+            </legend>
             <Field
               id="training-verifier-name"
               label="A verificat"
-              mark="optional"
+              mark={verifying ? 'required' : undefined}
               error={errors.verifierName}
             >
               <Input
@@ -713,6 +730,7 @@ function TrainingForm({
                 data-testid="training-verifier-name"
                 autoComplete="off"
                 disabled={busy}
+                required={verifying}
                 aria-invalid={Boolean(errors.verifierName)}
                 aria-describedby={errors.verifierName ? 'training-verifier-name-error' : undefined}
                 {...form.register('verifierName', typingName('verifierName'))}
@@ -721,7 +739,7 @@ function TrainingForm({
             <Field
               id="training-verifier-job-title"
               label="Funcția celui care a verificat"
-              mark="optional"
+              mark={verifying ? 'required' : undefined}
               error={errors.verifierJobTitle}
             >
               <Input
@@ -729,6 +747,7 @@ function TrainingForm({
                 data-testid="training-verifier-job-title"
                 autoComplete="off"
                 disabled={busy}
+                required={verifying}
                 aria-invalid={Boolean(errors.verifierJobTitle)}
                 aria-describedby={
                   errors.verifierJobTitle ? 'training-verifier-job-title-error' : undefined
@@ -747,12 +766,19 @@ function TrainingForm({
                 markTyped={markTyped}
               />
             )}
-          </>
+          </fieldset>
         )}
         {phase === 'workplace' && (
           <fieldset className="grid gap-5 rounded-md border p-4 sm:col-span-2 sm:grid-cols-3">
-            <legend className="px-1 text-sm font-medium">Admis la lucru</legend>
-            <Field id="training-admitted-on" label="Ziua" error={errors.admittedOn}>
+            <legend className="px-1 text-sm font-medium">
+              Admis la lucru{!admitting && <FieldMark mark="optional" />}
+            </legend>
+            <Field
+              id="training-admitted-on"
+              label="Ziua"
+              mark={admitting ? 'required' : undefined}
+              error={errors.admittedOn}
+            >
               <Controller
                 control={form.control}
                 name="admittedOn"
@@ -762,6 +788,7 @@ function TrainingForm({
                     testId="training-admitted-on"
                     value={field.value}
                     disabled={busy}
+                    required={admitting}
                     invalid={Boolean(errors.admittedOn)}
                     describedBy={errors.admittedOn ? 'training-admitted-on-error' : undefined}
                     onChange={(value) => {
@@ -773,12 +800,18 @@ function TrainingForm({
                 )}
               />
             </Field>
-            <Field id="training-admitted-by-name" label="De către" error={errors.admittedByName}>
+            <Field
+              id="training-admitted-by-name"
+              label="De către"
+              mark={admitting ? 'required' : undefined}
+              error={errors.admittedByName}
+            >
               <Input
                 id="training-admitted-by-name"
                 data-testid="training-admitted-by-name"
                 autoComplete="off"
                 disabled={busy}
+                required={admitting}
                 aria-invalid={Boolean(errors.admittedByName)}
                 aria-describedby={
                   errors.admittedByName ? 'training-admitted-by-name-error' : undefined
@@ -789,6 +822,7 @@ function TrainingForm({
             <Field
               id="training-admitted-by-job-title"
               label="Funcția"
+              mark={admitting ? 'required' : undefined}
               error={errors.admittedByJobTitle}
             >
               <Input
@@ -796,6 +830,7 @@ function TrainingForm({
                 data-testid="training-admitted-by-job-title"
                 autoComplete="off"
                 disabled={busy}
+                required={admitting}
                 aria-invalid={Boolean(errors.admittedByJobTitle)}
                 aria-describedby={
                   errors.admittedByJobTitle ? 'training-admitted-by-job-title-error' : undefined

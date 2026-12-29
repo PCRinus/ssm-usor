@@ -39,7 +39,7 @@ import {
   FormDialogContent,
   ResponsiveFormDialog,
 } from '@/components/form-dialog';
-import { Field } from '@/components/form-field';
+import { Field, FieldMark } from '@/components/form-field';
 import { HelpLink } from '@/components/help-link';
 import { LoadFailed } from '@/components/load-failed';
 import { refreshWorkforce } from '@/features/employees/employee-cache';
@@ -575,6 +575,7 @@ function EmployeeCopyForm({
             error={cnpError ? { type: 'validate', message: cnpError } : undefined}
           >
             <Input
+              required
               id="risk-sheet-copy-cnp"
               data-testid="risk-sheet-copy-cnp"
               inputMode="numeric"
@@ -634,7 +635,10 @@ function CommuteChoice({
       data-testid="risk-sheet-copy-commute"
       aria-describedby={error ? 'risk-sheet-copy-commute-error' : 'risk-sheet-copy-commute-hint'}
     >
-      <legend className="mb-2 text-sm leading-none">Navetă</legend>
+      <legend className="mb-2 text-sm leading-none">
+        Navetă
+        <FieldMark mark="required" />
+      </legend>
       <div role="radiogroup" className="flex flex-wrap gap-x-5 gap-y-2">
         {[
           { value: true, label: 'Face navetă', testId: 'risk-sheet-copy-commute-yes' },
@@ -644,6 +648,7 @@ function CommuteChoice({
             <input
               type="radio"
               name="risk-sheet-copy-commute"
+              required
               data-testid={option.testId}
               className="size-4 accent-primary"
               checked={commutes === option.value}
@@ -660,6 +665,7 @@ function CommuteChoice({
             id="risk-sheet-copy-commute-minutes"
             data-testid="risk-sheet-copy-commute-minutes"
             aria-label="Minute, într-un singur sens"
+            required
             type="number"
             inputMode="numeric"
             min={1}
@@ -671,7 +677,10 @@ function CommuteChoice({
             aria-invalid={Boolean(error)}
             onChange={(event) => onMinutes(event.target.value)}
           />
-          <span className="text-sm text-muted-foreground">minute, într-un singur sens</span>
+          <span className="text-sm text-muted-foreground">
+            minute, într-un singur sens
+            <FieldMark mark="required" />
+          </span>
         </div>
       )}
       {error ? (

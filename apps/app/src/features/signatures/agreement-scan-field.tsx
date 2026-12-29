@@ -6,6 +6,7 @@ import { File as FileIcon, Upload, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
 import { replayMask } from '@/app/observability/replay-masking';
+import { FieldMark } from '@/components/form-field';
 import { Masked } from '@/components/replay';
 import {
   chosenFileKind,
@@ -75,7 +76,7 @@ export function AgreementScanField({
     <div role="group" aria-labelledby={`${id}-label`} className="grid gap-2">
       <p id={`${id}-label`} className="text-sm leading-none font-medium">
         {label}
-        <span className="ml-1 font-normal text-muted-foreground">(opțional)</span>
+        <FieldMark mark="optional" />
       </p>
       {value.file ? (
         <div

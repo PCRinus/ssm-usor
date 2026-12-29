@@ -16,7 +16,7 @@ import {
 import { apiErrorBody } from '@/api/http';
 import { useApi } from '@/api/use-api';
 import { DatePicker } from '@/components/date-picker';
-import { Field } from '@/components/form-field';
+import { DocumentFieldsNote, Field, type FieldRequirement } from '@/components/form-field';
 import { Masked } from '@/components/replay';
 import { EditAction, Fact, FactList, FormActions, SectionCard } from '@/components/section-card';
 import { useInPlaceEdit } from '@/components/use-in-place-edit';
@@ -112,15 +112,23 @@ export function ContractDetailsSection({
     name:
       'contractNumber' | 'durationMonths' | 'clientRepresentativeName' | 'clientRepresentativeRole',
     label: string,
-    options: { hint?: string; inputMode?: 'numeric'; mark?: 'required' } = {}
+    options: { hint?: string; inputMode?: 'numeric'; mark: FieldRequirement }
   ) => {
     const id = `contract-${name}`;
     return (
-      <Field id={id} label={label} mark={options.mark} hint={options.hint} error={errors[name]}>
+      <Field
+        id={id}
+        label={label}
+        subgrid="sm"
+        mark={options.mark}
+        hint={options.hint}
+        error={errors[name]}
+      >
         <Input
           id={id}
           data-testid={id}
           inputMode={options.inputMode}
+          required={options.mark === 'required'}
           autoComplete="off"
           disabled={locked}
           aria-invalid={Boolean(errors[name])}
@@ -131,7 +139,7 @@ export function ContractDetailsSection({
     );
   };
   const date = (name: 'contractDate' | 'startDate', label: string) => (
-    <Field id={`contract-${name}`} label={label} mark="required" error={errors[name]}>
+    <Field id={`contract-${name}`} label={label} subgrid="sm" mark="required" error={errors[name]}>
       <Controller
         control={form.control}
         name={name}
@@ -229,6 +237,7 @@ export function ContractDetailsSection({
           noValidate
           className="grid gap-5 sm:grid-cols-2"
         >
+          <DocumentFieldsNote required className="sm:col-span-2" />
           {text('contractNumber', 'Numărul contractului', {
             mark: 'required',
             inputMode: 'numeric',
@@ -255,9 +264,13 @@ export function ContractDetailsSection({
             </p>
           </div>
           {text('clientRepresentativeName', 'Reprezentant legal', {
+            mark: { for: 'contract' },
             hint: 'Numele și prenumele, așa cum apar în contract.',
           })}
-          {text('clientRepresentativeRole', 'Funcția', { hint: 'De exemplu „Administrator”.' })}
+          {text('clientRepresentativeRole', 'Funcția', {
+            mark: { for: 'contract' },
+            hint: 'De exemplu „Administrator”.',
+          })}
           {saved.contract && (
             <p data-testid="contract-end" className="text-sm text-muted-foreground sm:col-span-2">
               Prima perioadă se încheie la {formatRoDate(saved.contract.endDate)}.

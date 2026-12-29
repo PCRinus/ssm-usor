@@ -28,7 +28,7 @@ import { apiErrorReason, ApiHttpError } from '@/api/http';
 import { useApi } from '@/api/use-api';
 import { replayShow } from '@/app/observability/replay-masking';
 import { describedBy } from '@/components/described-by';
-import { Field } from '@/components/form-field';
+import { DocumentFieldsNote, Field } from '@/components/form-field';
 import { LoadFailed } from '@/components/load-failed';
 import { EditAction, Fact, FactList, SectionCard } from '@/components/section-card';
 import { useInPlaceEdit } from '@/components/use-in-place-edit';
@@ -67,6 +67,7 @@ import { PositionsButton, PositionsLink } from './positions-links';
 import {
   CategoryBlock,
   NoPostsBlock,
+  ScheduleNote,
   SessionSentence,
   TrainingScheduleFields,
 } from './schedule-fields';
@@ -352,6 +353,7 @@ function FireScheduleForm({
           instruirii SSM. Salvează programul ca să le păstrezi.
         </p>
       )}
+      <ScheduleNote domain="su" />
       <TrainingScheduleFields
         domain="su"
         idPrefix="fire"
@@ -587,8 +589,15 @@ function FireRulesForm({
       noValidate
       className="grid gap-6"
     >
+      <DocumentFieldsNote />
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field id="fire-smoking" label="Fumatul" mark="required" error={errors.smokingPolicy}>
+        <Field
+          id="fire-smoking"
+          subgrid="sm"
+          label="Fumatul"
+          mark={{ for: 'su' }}
+          error={errors.smokingPolicy}
+        >
           <NativeSelect
             id="fire-smoking"
             data-testid="fire-smoking-select"
@@ -608,6 +617,7 @@ function FireRulesForm({
           <Field
             id="fire-smoking-place-input"
             label="Locul pentru fumat"
+            subgrid="sm"
             mark="optional"
             hint="Apare în decizia privind fumatul și în instrucțiunile afișate la fiecare punct de lucru. Dacă sunt mai multe puncte de lucru, numește și punctul. Dacă îl lași gol, se scrie doar că locurile sunt marcate „LOC PENTRU FUMAT”."
             error={errors.smokingPlace}
@@ -627,6 +637,7 @@ function FireRulesForm({
         <Field
           id="fire-waste-contractor-input"
           label="Firma care preia deșeurile"
+          subgrid="sm"
           mark="optional"
           error={errors.wasteContractor}
         >
@@ -643,6 +654,7 @@ function FireRulesForm({
         <Field
           id="fire-waste-collectors-input"
           label="Cine colectează deșeurile"
+          subgrid="sm"
           mark="optional"
           hint="Dacă îl lași gol, decizia privind deșeurile numește „lucrătorii aflați la program din cadrul unității”."
           error={errors.wasteCollectors}
@@ -666,7 +678,7 @@ function FireRulesForm({
       <Field
         id="fire-waste-input"
         label="Deșeuri colectate"
-        mark="required"
+        mark={{ for: 'su' }}
         hint={`Scrie un tip de deșeu și apasă Enter. Cel mult ${maxWasteKinds}.`}
         error={errors.wasteDraft}
       >

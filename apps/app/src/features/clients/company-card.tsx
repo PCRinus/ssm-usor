@@ -2,6 +2,7 @@ import { caenClassName, type CountyCode, countyNames, formatCui } from '@ssm-uso
 import { Button } from '@ssm-usor/ui/components/button';
 import { Notice } from '@ssm-usor/ui/components/notice';
 
+import { DocumentFieldsNote } from '@/components/form-field';
 import { EditAction, Fact, FactList, FormActions, SectionCard } from '@/components/section-card';
 import { useInPlaceEdit } from '@/components/use-in-place-edit';
 import { useRevealErrors } from '@/components/use-reveal-errors';
@@ -107,6 +108,7 @@ export function CompanyForm({ client, onClose }: { client: Client; onClose: () =
       noValidate
       className="grid gap-5 sm:grid-cols-2"
     >
+      <DocumentFieldsNote required className="sm:col-span-2" />
       <IdentificationFields
         form={form}
         busy={busy}
@@ -114,8 +116,8 @@ export function CompanyForm({ client, onClose }: { client: Client; onClose: () =
         onLookup={() => void lookupCui()}
         autoFocus
       />
-      <RegistrationFields form={form} busy={busy} />
-      <RegisteredOfficeFields form={form} busy={busy} />
+      <RegistrationFields stage={client.stage} form={form} busy={busy} />
+      <RegisteredOfficeFields stage={client.stage} form={form} busy={busy} />
       {errors.root?.server && (
         <Notice variant="destructive" data-testid="company-error" className="sm:col-span-2">
           {errors.root.server.message}

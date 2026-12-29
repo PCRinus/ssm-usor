@@ -148,6 +148,7 @@ export function SigningCodeStep({
             ref={codeInput}
             id="signing-code"
             data-testid="signing-code"
+            required
             className="h-14 text-center font-mono text-2xl tracking-[0.5em] tabular-nums"
             value={code}
             onChange={(event) =>

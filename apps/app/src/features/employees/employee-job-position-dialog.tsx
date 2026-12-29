@@ -185,6 +185,7 @@ function Form({
           error={errors.jobTitle}
         >
           <Input
+            required
             id="employee-contract-title"
             data-testid="employee-contract-title"
             autoComplete="off"
