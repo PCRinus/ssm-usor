@@ -163,6 +163,8 @@ describe('the own instructions articles cited by number', () => {
     ],
     ['IPSU', 165, /^\(4\) Stingerea îmbrăcămintei/m],
     ['IPSU', 166, /^b\) ?înainte de a deschide o ușă/m],
+    ['IPSU', 237, /^\(1\) Controlul propriu al respectării/m],
+    ['IPSU', 238, /În baza concluziilor rezultate din controalele/],
     ['IPSU', 252, /^Compatibilitatea de utilizare a stingătoarelor/m],
   ];
 
@@ -173,7 +175,7 @@ describe('the own instructions articles cited by number', () => {
   it('are all checked here', () => {
     const migrations = new URL('../../../../supabase/migrations/', import.meta.url);
     const questions = readdirSync(migrations)
-      .filter((name) => name.includes('test_question'))
+      .filter((name) => name.endsWith('.sql'))
       .map((name) => readFileSync(new URL(name, migrations), 'utf8'))
       .join('\n');
     const known = new Set(cited.map(([document, article]) => `${document} ${article}`));
@@ -186,8 +188,12 @@ describe('the own instructions articles cited by number', () => {
     // 33 and 302 are the quoted acts' own articles.
     const own = [...articlesByChapter(fireOwnInstructions).texts.values()]
       .join('\n')
-      .matchAll(/(?:potrivit|se aplică|tabelul de la) art\. (\d+)(?: alin\. \(\d+\))?[;.]$/gm);
-    expect([...own].map(([, article]) => Number(article))).toEqual([33, 302, 165, 252, 165]);
+      .matchAll(
+        /(?:potrivit|se aplică|tabelul de la) art\. (\d+)(?: alin\. \(\d+\))?(?:[;.]$| din prezentele instrucțiuni)/gm
+      );
+    expect([...own].map(([, article]) => Number(article))).toEqual([
+      33, 302, 165, 252, 165, 237, 238,
+    ]);
   });
 });
 

@@ -16,7 +16,9 @@ describe('facts the templates type out', () => {
     expect(citations).toHaveLength(7);
     for (const { file, groups } of citations) {
       const [number, words] = groups;
-      const title = setEntries('ssm').find((entry) => entry.number === number)?.title ?? '';
+      const cited = setEntries('ssm').find((entry) => entry.number === number);
+      expect(cited, `${file}: ${number}`).toBeDefined();
+      const { title } = cited!;
       const compared = Math.min(title.length, words!.length);
       expect(words!.slice(0, compared), `${file}: ${number}`).toBe(title.slice(0, compared));
     }
@@ -33,7 +35,9 @@ describe('facts the templates type out', () => {
     ]);
     for (const { file, groups } of marks)
       expect(Number(groups[0] ?? groups[1]), file).toBe(testPassMarkPercent);
-    for (const { file, groups } of found(/test grilă de minimum (\d+) întrebări/g))
+    const counts = found(/test grilă de minimum (\d+) întrebări/g);
+    expect(counts).toHaveLength(2);
+    for (const { file, groups } of counts)
       expect(Number(groups[0]), file).toBe(testMinimumActiveQuestions);
   });
 });
