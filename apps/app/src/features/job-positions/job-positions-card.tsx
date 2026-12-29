@@ -275,7 +275,7 @@ export function JobPositionsCard({
                   <div className="ml-auto flex flex-wrap gap-2">
                     <Button
                       variant="secondary"
-                      className="h-auto min-h-9 whitespace-normal"
+                      className="h-auto min-h-9 shrink text-balance whitespace-normal"
                       data-testid="job-positions-risk-sheet-copies"
                       onClick={() => setCopying(true)}
                     >

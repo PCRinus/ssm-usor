@@ -418,8 +418,11 @@ describe('client employees list', () => {
     await screen.findByTestId('employees-row');
     expect(screen.getByTestId('employees-count').textContent).toBe('26 de lucrători');
     expect(screen.getByTestId('pager-summary').textContent).toBe('1–25 din 26 de lucrători');
-    expect((screen.getByTestId('pager-previous') as HTMLButtonElement).disabled).toBe(true);
-    await user.click(screen.getByTestId('pager-next'));
+    const pager = within(screen.getByRole('navigation', { name: 'Paginare' }));
+    expect((pager.getByRole('button', { name: 'Anterioara' }) as HTMLButtonElement).disabled).toBe(
+      true
+    );
+    await user.click(pager.getByRole('button', { name: 'Următoarea' }));
     await screen.findByText('Zamfir Ion');
     expect(runtime.router.state.location.search).toEqual({ page: 2 });
     expect(screen.getByTestId('pager-summary').textContent).toBe('26–26 din 26 de lucrători');
