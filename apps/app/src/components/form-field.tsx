@@ -37,6 +37,62 @@ export function FieldMessage({
   );
 }
 
+const documentNames = {
+  ssmSheet: 'fișa de instruire individuală SSM',
+  trainingSheets: 'fișele individuale de instruire SSM și SU',
+  medicalCopy: 'fișa lucrătorului pentru medicina muncii',
+  medicalSheets: 'fișele pentru medicina muncii',
+  examRequest: 'fișa de solicitare a examenului medical',
+  agreement: 'actul adițional pentru semnarea electronică',
+  contract: 'contractul de prestări servicii',
+  contractAndMedical: 'contract și fișele pentru medicina muncii',
+  ssm: 'documentația SSM',
+  su: 'documentația SU',
+  ssmContract: 'documentația SSM și contract',
+  suContract: 'documentația SU și contract',
+  setsAndContract: 'documentațiile SSM și SU și contract',
+  preventionPlan: 'planul de prevenire și protecție',
+  riskZones: 'evidența zonelor cu risc ridicat și specific',
+  substances: 'lista substanțelor periculoase',
+  smoking: 'decizia privind fumatul',
+  waste: 'decizia privind colectarea deșeurilor',
+} as const;
+
+export type FieldRequirement = 'required' | 'optional' | { for: keyof typeof documentNames };
+
+export function FieldMark({ mark }: { mark: FieldRequirement }) {
+  if (mark === 'required') {
+    return (
+      <>
+        <span aria-hidden="true" className="ml-1 text-destructive">
+          *
+        </span>
+        <span className="sr-only">(obligatoriu)</span>
+      </>
+    );
+  }
+  return (
+    <span className="ml-1 font-normal text-muted-foreground">
+      {mark === 'optional' ? '(opțional)' : `(pentru ${documentNames[mark.for]})`}
+    </span>
+  );
+}
+
+export function DocumentFieldsNote({
+  className,
+  required = false,
+}: {
+  className?: string;
+  required?: boolean;
+}) {
+  return (
+    <p className={cn('text-sm text-muted-foreground', className)}>
+      {required && 'Câmpurile cu steluță sunt obligatorii la salvare. '}
+      Poți completa câmpurile marcate „pentru…” mai târziu, înainte de a genera documentul indicat.
+    </p>
+  );
+}
+
 // Describe the control with `${id}-error` when invalid, otherwise `${id}-hint`.
 export function Field({
   id,
@@ -53,7 +109,7 @@ export function Field({
   id: string;
   label: string;
   // Left out where the distinction says nothing: a read-only value, a sign-in form.
-  mark?: 'required' | 'optional';
+  mark?: FieldRequirement;
   hint?: ReactNode;
   help?: HelpTopic;
   error?: FieldError;
@@ -89,17 +145,7 @@ export function Field({
           onClick={(event) => event.preventDefault()}
         >
           {label}
-          {mark === 'required' && (
-            <>
-              <span aria-hidden="true" className="ml-1 text-destructive">
-                *
-              </span>
-              <span className="sr-only">(obligatoriu)</span>
-            </>
-          )}
-          {mark === 'optional' && (
-            <span className="ml-1 font-normal text-muted-foreground">(opțional)</span>
-          )}
+          {mark && <FieldMark mark={mark} />}
         </Label>
         {help && <HelpLink topic={help} label={`Ajutor: ${label}`} className="ml-1" />}
       </div>
