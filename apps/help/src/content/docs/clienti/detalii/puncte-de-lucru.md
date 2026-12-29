@@ -135,4 +135,4 @@ Documentul **14** preia condițiile spațiului de la punctul de lucru pentru toa
 - **Iluminat**: alege dacă este **Suficient** sau **Insuficient** și **Natural**, **Artificial** ori **Mixt**.
 - **Dimensiunile încăperii**: scrie dimensiunile în metri sau bifează **Se lucrează în mai multe încăperi, de mărimi diferite**. La un șantier mobil nu se cer și pe fișă apare „variabile (pe teren / la beneficiar)”.
 
-Poți salva punctul de lucru fără aceste date. Dacă lipsesc, poți genera toate celelalte documente SSM în afară de documentul **14**. Pentru câmpurile postului, vezi [Fișa pentru medicina muncii](/clienti/posturi/fisa-medicina-muncii/).
+Poți salva fără aceste date. Lipsa lor blochează doar documentul **14**. Pentru câmpurile postului, vezi [Fișa pentru medicina muncii](/clienti/posturi/fisa-medicina-muncii/).
