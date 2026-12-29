@@ -122,7 +122,7 @@ Apasă **Vezi lista**. Dacă nu ești admin, apasă **Copiază ce lipsește** pe
 
 În listă poți declara că nu există grupuri sensibile sau substanțe periculoase. **Nu există zone** apare dacă nu ai nici zone, nici sugestii.
 
-Apasă **Generează documentația**. Scrie data documentelor, de obicei data de început a contractului de prestări servicii, și, la prima generare, numărul primei decizii. Dacă ai greșit numărul, șterge ciornele deciziilor și generează din nou.
+Apasă **Generează documentația**. Scrie data documentelor, de obicei data de început a contractului de prestări servicii, și, la prima generare, numărul primei decizii. Dacă ai greșit numărul și nu ai emis încă nicio decizie, șterge ciornele tuturor deciziilor și generează din nou.
 
 ### Documente care așteaptă date
 

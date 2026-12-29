@@ -2395,8 +2395,9 @@ no workplace. `unansweredRiskSheets` names both, as `positions` and `workplaces`
 generating it again is refused with them. The fire-safety set's `waitingDocuments` is
 empty. `POST …/documents/generate` takes `issueDate` and `firstDecisionNumber`
 (1 when left out, and ignored once the client has a decision of the set, whose numbering a later
-decision follows; a decision left without a revision does not count and is renumbered; the document list answers that first number as `firstDecisionNumber`, null
-without any decision) and is `409` with the reason `missing_document_data` until that list is empty,
+decision follows; a document left without a revision is absent from the list and is generated as
+if new, a decision with the number asked then; the document list answers that first number as
+`firstDecisionNumber`, null without any decision) and is `409` with the reason `missing_document_data` until that list is empty,
 `409` for an archived client, and `503` while no template of the set is registered
 (`pnpm templates:register`). Readiness also returns `hints`, what generating would do better
 with but does not wait for: `provider.riskEvaluator` while the organization has named no risk

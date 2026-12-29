@@ -193,7 +193,9 @@ function mockApi({
       }
       if (pathname === '/signed') return new Response(new Uint8Array([80, 75, 3, 4]));
       if (pathname.startsWith(`/documents/${firstAidId}/`)) {
-        return method === 'DELETE' ? new Response(null, { status: 204 }) : action(init);
+        if (method !== 'DELETE') return action(init);
+        items = items.filter((item) => item !== firstAid);
+        return new Response(null, { status: 204 });
       }
     },
     {
@@ -722,6 +724,26 @@ describe('client documents', () => {
     expect(await summaryOf('1')).toBe('0 din 5 emise');
     expect(screen.getByTestId('documents-archive')).toBeTruthy();
     expect(screen.queryByTestId('documents-generate')).toBeNull();
+  });
+
+  it('generates a complete set again from another first number once its decision drafts are deleted', async () => {
+    mockApi({
+      items: documentTypeKeys.map((typeKey) =>
+        typeKey === firstAid.typeKey ? firstAid : { ...report, id: crypto.randomUUID(), typeKey }
+      ),
+    });
+    mount();
+    const user = userEvent.setup();
+    await screen.findByTestId('documents-archive');
+    expect(screen.queryByTestId('documents-generate')).toBeNull();
+
+    await openMenu(user, 'primul ajutor');
+    await user.click(await screen.findByTestId('document-delete-draft'));
+    await user.click(await screen.findByTestId('document-confirm'));
+    expect(await screen.findByTestId('document-missing')).toBeTruthy();
+    await showFolders();
+    await user.click(await screen.findByTestId('documents-generate'));
+    expect(await screen.findByTestId('generate-first-number')).toBeTruthy();
   });
 
   it('offers no generation while the only document the client lacks waits for its risk zones', async () => {

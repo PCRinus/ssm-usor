@@ -9,7 +9,12 @@ stable
 security definer
 set search_path = ''
 as $$
-  select exists (select 1 from public.document_revisions r where r.document_id = p_document_id);
+  select exists (
+    select 1
+    from public.document_revisions r
+    where r.document_id = p_document_id
+      and r.organization_id = (select public.current_organization_id())
+  );
 $$;
 
 revoke all on function public.document_has_revision(uuid) from public, anon;

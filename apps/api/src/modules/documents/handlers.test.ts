@@ -4002,9 +4002,10 @@ describe('the fire-safety set', () => {
     };
     mockUpstream({ documents: () => Response.json([emptied]) });
     const listed = await request(`/clients/${clientId}/documents?set=fire_safety`);
-    expect(
-      clientDocumentListResponseSchema.parse(await listed.json()).firstDecisionNumber
-    ).toBeNull();
+    expect(clientDocumentListResponseSchema.parse(await listed.json())).toMatchObject({
+      items: [],
+      firstDecisionNumber: null,
+    });
 
     fetchMock.mockClear();
     mockUpstream({

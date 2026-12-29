@@ -309,13 +309,16 @@ export async function listClientDocuments(
   clientId: string,
   set: DocumentSet = 'occupational_safety'
 ) {
-  const [facts, documents, generation] = await Promise.all([
+  const [facts, rows, generation] = await Promise.all([
     // Also answers 404 for a client of another organization.
     loadDocumentFacts(db, clientId, actor, set),
     readDocuments(db, clientId, set),
     lastGeneration(db, clientId, set),
   ]);
   if (generation.error) throw fromDatabaseError(generation.error, 'last document generation');
+  // A row whose only draft was deleted is generated again as if it were never made. Must match the
+  // clients list's `client_list` view.
+  const documents = rows.filter((row) => row.document_revisions.length > 0);
   return {
     items: (await presentDocuments(db, documents, facts)).sort(inSetOrder(set)),
     notApplicable: documentSetTypeKeys[set].filter(
