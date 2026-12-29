@@ -73,8 +73,9 @@ export function WatchedActs() {
             {acts.isSuccess && (
               <>
                 <ListCardHeader>
-                  <div className="order-last flex w-full gap-2 md:order-none md:w-auto md:max-w-2xl md:grow">
+                  <div className="order-last flex w-full gap-2 max-md:flex-wrap md:order-none md:w-auto md:max-w-2xl md:grow">
                     <SearchInput
+                      className="max-md:basis-40"
                       value={search.q}
                       onSearch={changeQuery}
                       placeholder={phone ? 'Caută acte' : 'Caută după număr sau titlu'}

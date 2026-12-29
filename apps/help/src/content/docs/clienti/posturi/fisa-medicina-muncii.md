@@ -58,6 +58,7 @@ sources:
   - apps/app/src/features/risk-factor-sheets/*.ts
   - apps/app/src/features/risk-factor-sheets/*.tsx
   - apps/app/src/features/job-positions/job-position-columns.tsx
+  - apps/app/src/features/job-positions/job-positions-card.tsx
 ---
 
 Orice angajator trebuie să asigure supravegherea sănătății lucrătorilor, indiferent de domeniu (HG 355/2007, art. 6). Examinările medicale profilactice se fac pe baza fișei de identificare a factorilor de risc profesional, după modelul din anexa 3. Angajatorul o completează obligatoriu la toate rubricile și o semnează (HG 355/2007, art. 8 alin. (5)).
@@ -249,6 +250,6 @@ Pe fișa de solicitare apare codul CAEN al clientului. Fără cod, poți descăr
 
 ## Fișele pentru controlul medical periodic
 
-Pentru controlul medical periodic, apasă **Descarcă fișele pentru controlul periodic** în lista **Posturi și riscuri**. Primești într-un singur PDF fișele lucrătorilor actuali care au toate datele.
+În **Posturi și riscuri**, apasă **Descarcă fișele pentru controlul periodic** sau, pe telefon, **Fișe pentru controlul periodic**. PDF-ul reunește fișele lucrătorilor actuali cu date complete.
 
 Fereastra arată câte fișe sunt gata și ce lucrători rămân fără fișă, cu motivul și butonul spre ce trebuie completat: datele lucrătorului, postul lui sau documentația SSM. Dacă lipsesc date obligatorii ale clientului, vezi ce lipsește și butonul **Completează datele firmei**. Poți include și fișele de solicitare dacă clientul are codul CAEN completat.

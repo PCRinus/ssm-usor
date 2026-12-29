@@ -25,7 +25,7 @@ export function Pager({
         ? `1 ${noun[0]}`
         : `${first}–${last} din ${meta.total} ${countNoun(meta.total, noun[0], noun[1])}`;
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-t px-5 py-3">
+    <div className="@container flex flex-wrap items-center justify-between gap-3 border-t px-5 py-3">
       <p data-testid="pager-summary" className="text-sm text-muted-foreground tabular-nums">
         {summary}
       </p>
@@ -39,7 +39,7 @@ export function Pager({
             onClick={() => onPage(meta.page - 1)}
           >
             <ChevronLeft aria-hidden="true" />
-            Anterioara
+            <span className="@max-sm:sr-only">Anterioara</span>
           </Button>
           <span className="px-2 text-sm text-muted-foreground tabular-nums">
             Pagina {meta.page} din {pages}
@@ -51,7 +51,7 @@ export function Pager({
             disabled={disabled || meta.page >= pages}
             onClick={() => onPage(meta.page + 1)}
           >
-            Următoarea
+            <span className="@max-sm:sr-only">Următoarea</span>
             <ChevronRight aria-hidden="true" />
           </Button>
         </nav>
