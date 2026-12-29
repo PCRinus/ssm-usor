@@ -44,6 +44,9 @@ overrides:
   css-what@^7.0.0: ^8.1.0
   typedoc>minimatch: ^11.0.8
 
+patchedDependencies:
+  '@docx-editor.dev/core@2.46.0': 6ed7c955dc02bfd3b3d4510c2888332841c50697b7209bf6512f901b09e58026
+
 importers:
 
   .:
@@ -277,13 +280,13 @@ importers:
     dependencies:
       '@docx-editor.dev/core':
         specifier: 'catalog:'
-        version: 2.46.0(@napi-rs/canvas@1.0.13)(pdf-lib@1.17.1)
+        version: 2.46.0(patch_hash=6ed7c955dc02bfd3b3d4510c2888332841c50697b7209bf6512f901b09e58026)(@napi-rs/canvas@1.0.13)(pdf-lib@1.17.1)
       '@docx-editor.dev/fonts':
         specifier: 'catalog:'
         version: 2.46.0
       '@docx-editor.dev/react':
         specifier: 'catalog:'
-        version: 2.46.0(@docx-editor.dev/core@2.46.0(@napi-rs/canvas@1.0.13)(pdf-lib@1.17.1))(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        version: 2.46.0(@docx-editor.dev/core@2.46.0(patch_hash=6ed7c955dc02bfd3b3d4510c2888332841c50697b7209bf6512f901b09e58026)(@napi-rs/canvas@1.0.13)(pdf-lib@1.17.1))(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@hookform/resolvers':
         specifier: ^7.0.9
         version: 7.0.10(ajv-formats@3.0.1(ajv@8.20.0))(ajv@8.20.0)(react-hook-form@7.90.0(@types/react@19.3.3)(react@19.3.1))(zod@4.6.7)
@@ -944,7 +947,7 @@ importers:
     devDependencies:
       '@docx-editor.dev/core':
         specifier: 'catalog:'
-        version: 2.46.0(@napi-rs/canvas@1.0.13)(pdf-lib@1.17.1)
+        version: 2.46.0(patch_hash=6ed7c955dc02bfd3b3d4510c2888332841c50697b7209bf6512f901b09e58026)(@napi-rs/canvas@1.0.13)(pdf-lib@1.17.1)
       '@docx-editor.dev/fonts':
         specifier: 'catalog:'
         version: 2.46.0
@@ -10304,7 +10307,7 @@ snapshots:
 
   '@date-fns/tz@1.5.0': {}
 
-  '@docx-editor.dev/core@2.46.0(@napi-rs/canvas@1.0.13)(pdf-lib@1.17.1)':
+  '@docx-editor.dev/core@2.46.0(patch_hash=6ed7c955dc02bfd3b3d4510c2888332841c50697b7209bf6512f901b09e58026)(@napi-rs/canvas@1.0.13)(pdf-lib@1.17.1)':
     dependencies:
       '@docx-editor.dev/i18n': 2.46.0
       bidi-js: 1.1.0
@@ -10327,9 +10330,9 @@ snapshots:
 
   '@docx-editor.dev/i18n@2.46.0': {}
 
-  '@docx-editor.dev/react@2.46.0(@docx-editor.dev/core@2.46.0(@napi-rs/canvas@1.0.13)(pdf-lib@1.17.1))(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@docx-editor.dev/react@2.46.0(@docx-editor.dev/core@2.46.0(patch_hash=6ed7c955dc02bfd3b3d4510c2888332841c50697b7209bf6512f901b09e58026)(@napi-rs/canvas@1.0.13)(pdf-lib@1.17.1))(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@docx-editor.dev/core': 2.46.0(@napi-rs/canvas@1.0.13)(pdf-lib@1.17.1)
+      '@docx-editor.dev/core': 2.46.0(patch_hash=6ed7c955dc02bfd3b3d4510c2888332841c50697b7209bf6512f901b09e58026)(@napi-rs/canvas@1.0.13)(pdf-lib@1.17.1)
       '@docx-editor.dev/i18n': 2.46.0
       '@radix-ui/react-select': 2.5.3(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       class-variance-authority: 0.7.1

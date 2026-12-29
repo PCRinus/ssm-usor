@@ -287,7 +287,9 @@ field's outline levels, a hyperlink to a bookmark it sets at the heading, and no
 one written at merge time would be wrong wherever the pages break differently. The field says
 so with its `\n` switch, so the in-app editor and Word, asked to update the contents, rewrite
 the titles and add no numbers. Without the switch the editor also offers to update the page
-numbers alone, and writes them over the titles.
+numbers alone, and writes them over the titles. The editor's rows keep the bold labels and
+their column through our patch of its package (the reason is in `pnpm-workspace.yaml`); Word's
+have neither.
 The PDF prints the numbers. LibreOffice's rebuild of the field (Gotenberg's `updateIndexes`)
 writes the headings' plain text, though, and would drop the bold labels
 and their column. So the file a PDF is made from is not the Word file
