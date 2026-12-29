@@ -709,8 +709,8 @@ const BandTag = feature.bandOrdered ? 'ol' : 'ul';
       margin-top: 56px;
     }
     .band li {
-      flex-direction: row;
-      flex-wrap: wrap;
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
       align-items: center;
       gap: 10px 14px;
       padding: 24px 20px;
@@ -724,12 +724,8 @@ const BandTag = feature.bandOrdered ? 'ol' : 'ul';
       height: 52px;
       margin: 0;
     }
-    .band h3 {
-      flex: 1;
-      min-width: 0;
-    }
     .band .copy {
-      flex-basis: 100%;
+      grid-column: 1 / -1;
       font-size: 15.5px;
     }
     .phone-band,
