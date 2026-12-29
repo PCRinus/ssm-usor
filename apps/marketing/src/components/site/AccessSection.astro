@@ -12,7 +12,7 @@ const { placement } = Astro.props;
 <section class="closing" id="cont">
   <div class="wrap">
     <div class="access">
-      <div>
+      <div class="details">
         <h2>{access.title}</h2>
         <p class="intro">{access.intro}</p>
         <ul class="trust">
@@ -90,8 +90,21 @@ const { placement } = Astro.props;
     font-size: 14.5px;
   }
   @media (max-width: 1080px) {
+    .closing {
+      scroll-margin-top: 16px;
+    }
     .access {
       grid-template-columns: minmax(0, 1fr);
+      gap: 0;
+    }
+    .details {
+      display: contents;
+    }
+    .trust {
+      order: 1;
+    }
+    .wl {
+      margin-top: 28px;
     }
   }
   @media (max-width: 760px) {
@@ -99,7 +112,6 @@ const { placement } = Astro.props;
       padding-bottom: 64px;
     }
     .access {
-      gap: 28px;
       padding: 28px 20px;
       border-radius: 20px;
     }
@@ -108,6 +120,23 @@ const { placement } = Astro.props;
     }
     .wl {
       padding: 20px;
+    }
+  }
+  @media (max-height: 620px) {
+    .access {
+      padding: 16px;
+    }
+    .access h2 {
+      max-width: none;
+      font-size: 26px;
+    }
+    .intro {
+      margin-top: 8px;
+      font-size: 16px;
+    }
+    .wl {
+      margin-top: 16px;
+      padding: 16px;
     }
   }
 </style>

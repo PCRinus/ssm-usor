@@ -338,6 +338,7 @@ const cellKind = (cell: Cell) => (cell === true ? 'yes' : cell === false ? 'no' 
     padding: 14px 20px;
     border-left: 1px solid #eef1ee;
     vertical-align: middle;
+    white-space: pre-line;
   }
   .row svg {
     display: block;
@@ -428,6 +429,21 @@ const cellKind = (cell: Cell) => (cell === true ? 'yes' : cell === false ? 'no' 
       display: inline-block;
       position: sticky;
       left: 16px;
+    }
+  }
+  @media (max-width: 359px) {
+    table {
+      min-width: 606px;
+    }
+    .what,
+    .row th {
+      width: 126px;
+      padding-inline: 10px;
+      overflow-wrap: anywhere;
+    }
+    .plancol,
+    .row td {
+      padding-inline: 12px;
     }
   }
 </style>

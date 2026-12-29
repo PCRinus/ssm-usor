@@ -35,6 +35,9 @@ export default defineConfig({
     url: `http://localhost:${PORT}`,
     reuseExistingServer: false,
     timeout: 240_000,
-    env: { PUBLIC_POSTHOG_PROJECT_TOKEN: 'phc_browser_tests' },
+    env: {
+      PUBLIC_POSTHOG_PROJECT_TOKEN: 'phc_browser_tests',
+      PUBLIC_TURNSTILE_SITE_KEY: 'waitlist_browser_tests',
+    },
   },
 });

@@ -237,6 +237,46 @@ test('on a phone the card waits for the first scroll', async ({ page, context })
   await expect(card(page)).toBeVisible();
 });
 
+for (const [path, width, height] of [
+  ['/', 360, 800],
+  ['/', 390, 844],
+  ['/', 1024, 768],
+  ['/', 844, 390],
+  ['/functionalitati/import-ai/', 844, 390],
+] as const) {
+  test(`the waitlist and cookie choices are reachable together on ${path} at ${width}×${height}`, async ({
+    page,
+    context,
+  }) => {
+    const sent = await listen(context);
+    await page.setViewportSize({ width, height });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto(path);
+    await page.evaluate(() => document.fonts.ready);
+    await expect.poll(() => pageviews(sent)).toHaveLength(1);
+    await page.locator('main a[href="#cont"]').first().click();
+    await expect(page).toHaveURL(/#cont$/);
+    await expect(card(page)).toBeVisible();
+
+    const form = page.locator('#cont');
+    for (const control of [
+      form.getByRole('textbox', { name: 'Adresa ta de email' }),
+      form.getByRole('button', { name: 'Anunță-mă' }),
+      no(page),
+      yes(page),
+    ]) {
+      await expect(control).toBeInViewport({ ratio: 1 });
+      expect(
+        await control.evaluate((element) => {
+          const { left, top, width, height } = element.getBoundingClientRect();
+          return element.contains(document.elementFromPoint(left + width / 2, top + height / 2));
+        })
+      ).toBe(true);
+    }
+    expect(await stored(page)).toEqual([]);
+  });
+}
+
 test('a browser kept out of the numbers is neither asked nor counted', async ({
   page,
   context,
