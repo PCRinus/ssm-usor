@@ -92,7 +92,7 @@ Lucrătorul desemnat este un salariat cu normă întreagă, numit printr-o deciz
 
 Cursul de 80 de ore și programul postuniversitar se fac la furnizori autorizați (art. 51). Pentru nivelul superior, o diplomă de master sau de doctorat în SSM ține loc de amândouă (art. 50 alin. 3).
 
-**De regulă, serviciul extern trebuie să fie abilitat** (art. 31), așa că cere-i certificatul înainte să semnezi. Specialiștii și șeful lui au nevoie de aceeași pregătire ca în serviciul intern, iar cine lucrează singur ca serviciu extern trebuie să aibă nivelul superior (art. 32). Fac excepție unii prestatori stabiliți în alte state din Uniunea Europeană sau din Spațiul Economic European (art. 45¹–45⁴).
+**De regulă, serviciul extern trebuie să fie abilitat** (art. 31), așa că cere-i certificatul înainte să semnezi. Specialiștii și șeful lui au nevoie de aceeași pregătire ca în serviciul intern, iar cine lucrează singur ca serviciu extern trebuie să aibă nivelul superior (art. 32). Certificatul românesc nu le trebuie unor prestatori stabiliți în alte state din Uniunea Europeană sau din Spațiul Economic European (art. 45¹–45⁴).
 
 Trebuie să îi spui serviciului extern ce factori știi că afectează sau pot afecta securitatea și sănătatea lucrătorilor (art. 8 alin. 5 din Legea nr. 319/2006) și să îi dai acces la toate informațiile necesare (art. 30 din norme).
 
