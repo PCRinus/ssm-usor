@@ -815,10 +815,12 @@ describe('the employer briefing', () => {
     expect(withDecision).not.toContain('nu este stabilit, deoarece');
   }, 30_000);
 
-  it('says the committee is not needed below 50 workers', () => {
-    expect(renderWith('employer_briefing', facts)).toContain(
-      'Având în vedere că S.C. PIPETECH S.R.L. are un număr mediu de sub 50 de lucrători, NU este necesar să se constituie un Comitet de securitate și sănătate în muncă.'
+  it('says when the committee is needed, without deciding it for the client', () => {
+    const text = renderWith('employer_briefing', facts);
+    expect(text).toContain(
+      'Comitetul de securitate și sănătate în muncă se constituie în unitățile care au cel puțin 50 de lucrători, precum și în cazul activităților care se desfășoară temporar, cu o durată mai mare de 3 luni.'
     );
+    expect(text).not.toContain('NU este necesar să se constituie un Comitet');
   }, 30_000);
 });
 
