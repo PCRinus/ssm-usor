@@ -21,7 +21,7 @@ export function PortalGettingStarted({
       longTitle
       description="Doi pași și îi faci pe amândoi. Începe cu administratorul, ca să poată pregăti portalul la client."
     >
-      <ol className="grid">
+      <ol className="grid divide-y divide-border/70">
         <Step
           number={1}
           title="Administratorul clientului"
@@ -73,7 +73,7 @@ function Step({
   children: ReactNode;
 }) {
   return (
-    <li className="grid grid-cols-[1.75rem_minmax(0,1fr)] items-center gap-x-3 gap-y-3 border-t border-border/70 py-4 last:pb-0 sm:grid-cols-[1.75rem_minmax(0,1fr)_14rem]">
+    <li className="grid grid-cols-[1.75rem_minmax(0,1fr)] items-center gap-x-3 gap-y-3 py-4 first:pt-0 last:pb-0 sm:grid-cols-[1.75rem_minmax(0,1fr)_14rem]">
       <span
         aria-hidden="true"
         className="grid size-7 place-items-center self-start rounded-full bg-secondary text-sm font-semibold tabular-nums sm:self-center"
