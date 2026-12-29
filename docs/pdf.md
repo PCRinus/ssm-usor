@@ -36,11 +36,11 @@ either set's own instructions, 3.1 or 2.1, the files are the common part, then e
 1 + n files, which four digits number up to 9,999. Each file counts its own pages, so the
 common part's "Pag. X din Y" counts the common part alone and each annex's starts again at 1
 ([ADR 034](architecture/adr-034-own-instructions-as-app-text.md)). Every LibreOffice conversion sends `updateIndexes=true`, Gotenberg's
-default said out loud: a table of contents leaves the merge without page numbers, and
-LibreOffice writes them in as it lays the pages out ([the engine](document-engine.md)). It also sends `skipEmptyPages=true`: LibreOffice adds a blank page, without a header, before a section that restarts its numbers at 1 on an even page, as an appended annex does after one of an odd number of pages. The
-occupational safety set's contents reach it already written, their page numbers as `PAGEREF`
+default said out loud: LibreOffice rebuilds a contents field from the headings, without page
+numbers, since the templates' field asks for none ([the engine](document-engine.md)). It also sends `skipEmptyPages=true`: LibreOffice adds a blank page, without a header, before a section that restarts its numbers at 1 on an even page, as an appended annex does after one of an odd number of pages. The
+contents of both safety sets reach it already written, their page numbers as `PAGEREF`
 fields: the API sends every file as the engine's `printableDocx` writes it, since the rebuild
-would drop their bold labels.
+would drop their bold labels and the numbers.
 
 The result is PDF/A-2b: fonts embedded, nothing fetched when it is opened, the flavour meant
 for a copy that is kept as evidence and later signed. It rejects with the message
