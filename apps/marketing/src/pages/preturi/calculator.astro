@@ -533,13 +533,55 @@ const quoted = initial.plan.id === enterprise.id;
     font-size: 15px;
   }
 
-  @media (max-width: 941px) {
-    .summaries {
-      grid-template-columns: minmax(0, 1fr);
+  @media (720px <= width <= 1080px) {
+    .calc {
+      padding: 40px 0 56px;
+    }
+    .calc > .wrap {
+      gap: 24px;
+    }
+    .head {
+      gap: 10px;
+    }
+    .panels {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+      gap: 16px;
+    }
+    .inputs,
+    .result {
+      gap: 16px;
+      padding: 20px;
+    }
+    input[type='range'] {
+      margin-inline: 0;
+    }
+    .labelrow {
+      gap: 4px;
+    }
+    label,
+    .label {
+      font-size: 16px;
+    }
+    .presets button {
+      padding-inline: 10px;
+    }
+    .splitrow {
+      gap: 8px;
+      padding-top: 14px;
+    }
+    .amt {
+      font-size: 48px;
+    }
+    .summary {
+      padding: 16px;
     }
   }
 
-  @media (max-width: 760px) {
+  @media (width < 720px) {
+    .summaries {
+      grid-template-columns: minmax(0, 1fr);
+    }
     .calc {
       padding: 48px 0 72px;
     }

@@ -455,7 +455,7 @@ const sliderId = `workers-${placement}`;
     text-align: center;
   }
 
-  @media (max-width: 941px) {
+  @media (width < 720px) {
     .plans {
       grid-template-columns: minmax(0, 1fr);
       row-gap: 28px;
@@ -469,8 +469,6 @@ const sliderId = `workers-${placement}`;
     .who {
       min-height: 0;
     }
-  }
-  @media (max-width: 760px) {
     .control {
       margin-bottom: 44px;
     }
@@ -480,6 +478,8 @@ const sliderId = `workers-${placement}`;
     .stops span.minor {
       display: none;
     }
+  }
+  @media (max-width: 1080px) {
     .plan {
       padding: 26px 20px 18px;
     }
@@ -493,18 +493,18 @@ const sliderId = `workers-${placement}`;
       margin-top: 16px;
     }
     .amt {
-      font-size: 44px;
+      font-size: max(44px, 5.5vw);
     }
     .amt.ask {
-      font-size: 30px;
-      line-height: 44px;
+      font-size: max(30px, 3.7vw);
+      line-height: max(44px, 5.5vw);
     }
     .per {
       margin-top: 4px;
     }
     .allow {
-      margin: 14px 0;
-      padding: 12px 0;
+      margin: max(14px, 2.5vw - 5px) 0;
+      padding: max(12px, 3vw - 11px) 0;
     }
     ul {
       gap: 6px;
@@ -523,6 +523,28 @@ const sliderId = `workers-${placement}`;
     }
     ul :global(li) {
       line-height: 1.35;
+    }
+  }
+  @media (720px <= width <= 1080px) {
+    .control {
+      margin-bottom: 36px;
+    }
+    .plans {
+      column-gap: 12px;
+    }
+    .plan {
+      --inset: clamp(14px, 5vw - 24px, 32px);
+      padding-inline: var(--inset);
+    }
+    .plan.top {
+      padding-inline: calc(var(--inset) - 1px);
+    }
+    ul :global(li) {
+      gap: 6px;
+    }
+    .cta a {
+      min-height: calc(2lh + 18px);
+      padding-inline: 8px;
     }
   }
   @media (prefers-reduced-motion: reduce) {

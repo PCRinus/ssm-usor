@@ -55,14 +55,14 @@ const structuredData = jsonForScript(homeStructuredData(Astro.site ?? Astro.url)
         src={screens.dashboard}
         alt={hero.dashboardAlt}
         address={address}
-        sizes="(max-width: 760px) 620px, 880px"
+        sizes="(width < 640px) 620px, clamp(660px, 72vw, 880px)"
         widths={[620, 880, 1240, 1440]}
         eager
       />
       <IPhone
         src={screens.phonePortalSign}
         alt={hero.phoneAlt}
-        sizes="(max-width: 760px) 150px, 230px"
+        sizes="clamp(150px, 18.75vw, 230px)"
         eager
         address="top"
       />
@@ -225,32 +225,32 @@ const structuredData = jsonForScript(homeStructuredData(Astro.site ?? Astro.url)
 <style>
   .hero {
     display: grid;
-    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
-    gap: 56px;
+    grid-template-columns: minmax(320px, 5fr) minmax(0, 6fr);
+    gap: clamp(20px, 7vw - 30px, 56px);
     align-items: center;
-    padding: 72px 0 64px;
+    padding-block: clamp(40px, 7vw - 14px, 72px) clamp(40px, 5.2vw, 64px);
   }
   .hero h1 {
-    font-size: 60px;
+    font-size: clamp(40px, 4.9vw, 60px);
   }
   .lede {
     max-width: 46ch;
-    margin-top: 22px;
+    margin-top: clamp(16px, 1.8vw, 22px);
     color: var(--ink-2);
-    font-size: 19px;
+    font-size: clamp(17px, 1.65vw, 19px);
   }
   .ctas {
     display: flex;
     flex-wrap: wrap;
     gap: 12px;
-    margin-top: 32px;
+    margin-top: clamp(24px, 2.6vw, 32px);
   }
   .status {
     display: flex;
     align-items: flex-start;
     gap: 10px;
     max-width: 44ch;
-    margin-top: 22px;
+    margin-top: clamp(16px, 1.8vw, 22px);
     color: var(--ink-2);
     font-size: 15px;
   }
@@ -263,22 +263,22 @@ const structuredData = jsonForScript(homeStructuredData(Astro.site ?? Astro.url)
   }
   .stage {
     position: relative;
-    height: 560px;
+    height: clamp(460px, 46vw, 560px);
     border-radius: 24px;
     background: var(--lime-soft);
     overflow: hidden;
   }
   .stage > :global(.browser) {
     position: absolute;
-    top: 48px;
-    left: 48px;
-    width: 880px;
+    top: min(4vw, 48px);
+    left: clamp(18px, 6vw - 26px, 48px);
+    width: clamp(660px, 72vw, 880px);
   }
   .stage > :global(.iphone) {
     position: absolute;
-    bottom: -150px;
-    left: 24px;
-    width: 230px;
+    bottom: max(-12.2vw, -150px);
+    left: min(2vw, 24px);
+    width: clamp(150px, 18.75vw, 230px);
   }
   .hero h1,
   .lede,
@@ -310,7 +310,7 @@ const structuredData = jsonForScript(homeStructuredData(Astro.site ?? Astro.url)
   }
 
   .sec {
-    padding: 104px 0;
+    padding: clamp(64px, 8.5vw, 104px) 0;
   }
   .sec.flush {
     padding-top: 0;
@@ -619,8 +619,13 @@ const structuredData = jsonForScript(homeStructuredData(Astro.site ?? Astro.url)
       animation: none;
     }
   }
+  @media (640px <= width <= 1080px) {
+    .ctas .button {
+      flex-grow: 1;
+      padding-inline: 12px;
+    }
+  }
   @media (max-width: 1080px) {
-    .hero,
     .portalgrid,
     .evac {
       grid-template-columns: minmax(0, 1fr);
@@ -635,16 +640,18 @@ const structuredData = jsonForScript(homeStructuredData(Astro.site ?? Astro.url)
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
-  @media (max-width: 760px) {
+  @media (width < 640px) {
     .hero {
+      grid-template-columns: minmax(0, 1fr);
       gap: 36px;
       padding: 40px 0;
     }
-    .hero h1 {
-      font-size: 40px;
+    .lede,
+    .status {
+      margin-top: 22px;
     }
-    .lede {
-      font-size: 17px;
+    .ctas {
+      margin-top: 32px;
     }
     .ctas .button {
       flex: 1 1 100%;
@@ -663,9 +670,8 @@ const structuredData = jsonForScript(homeStructuredData(Astro.site ?? Astro.url)
       left: 12px;
       width: 150px;
     }
-    .sec {
-      padding: 64px 0;
-    }
+  }
+  @media (max-width: 760px) {
     .intro {
       font-size: 16px;
     }
