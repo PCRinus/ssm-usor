@@ -235,6 +235,22 @@ export const editorStrings: NonNullable<DocxEditorProps['i18n']> = {
     listContinueUnknown: 'Următorul număr al listei anterioare nu se cunoaște aici',
     listContinueNextOnly:
       'Peste 9999, lista continuă doar de la următorul număr al listei anterioare',
+    proofingSelectionChanged:
+      'Editorul nu a putut verifica selecția. Selectați textul din nou și reîncercați.',
+    indivisibleContent:
+      'Acțiunea nu este posibilă într-un control de conținut, într-un link sau într-un câmp. Mutați cursorul în afara lui.',
+    revisionUnsupported:
+      'Editarea atinge o revizie urmărită care nu poate fi schimbată aici. Editați în afara ei.',
+    editLimit:
+      'Editarea este prea mare sau are prea multe niveluri. Faceți o editare mai mică sau editați text din afara linkurilor și a controalelor de conținut imbricate.',
+    pictureInsertPlaceholder:
+      'O imagine nu poate înlocui un text substituent. Selectați text din afara controlului de conținut sau scrieți mai întâi în el.',
+    trackedControlOpenRange:
+      'O ștergere sugerată nu poate elimina acest control de conținut, pentru că în el începe sau se termină un marcaj ori alt interval. Lăsați controlul în afara selecției.',
+    deletedContentControl:
+      'O modificare sugerată șterge acest control de conținut. Scrieți lângă el.',
+    fieldBookmarkMissing: 'Editorul nu găsește marcajul. Rezultatul salvat rămâne neschimbat.',
+    noHyphenationProvider: 'Despărțirea în silabe nu este disponibilă în acest editor',
   },
   toolbar: {
     ariaLabel: 'Bara de formatare',
@@ -309,6 +325,44 @@ export const editorStrings: NonNullable<DocxEditorProps['i18n']> = {
     tabLabel: 'Cuprins',
     tabRefresh: 'Actualizează',
     emptyHint: 'Cuprinsul este gol.',
+    update: 'Actualizează',
+    updatePages: 'Actualizează doar numerele de pagină',
+    updateAll: 'Actualizează tot cuprinsul',
+    customize: 'Particularizează',
+    dialogTitle: 'Particularizarea cuprinsului',
+    hint: 'Modificările se aplică tuturor cuprinsurilor din acest document.',
+    level: 'Nivel',
+    font: 'Font',
+    size: 'Dimensiune (pt)',
+    color: 'Culoarea textului',
+    bold: 'Aldin',
+    italic: 'Cursiv',
+    indent: 'Indent la stânga (pt)',
+    before: 'Înainte (pt)',
+    after: 'După (pt)',
+    line: 'Spațiere între rânduri',
+    lineRule: 'Regula de spațiere între rânduri',
+    auto: 'Multiplu',
+    exact: 'Exact (pt)',
+    atLeast: 'Cel puțin (pt)',
+    leader: 'Caracter de umplere',
+    allLevels: 'Toate nivelurile',
+    mixed: 'Valori diferite',
+    dot: 'Puncte',
+    hyphen: 'Liniuțe',
+    underscore: 'Linie de subliniere',
+    none: 'Fără',
+    heavy: 'Linie groasă',
+    middleDot: 'Puncte la mijloc',
+    alignment: 'Numere de pagină',
+    right: 'La dreapta',
+    left: 'La stânga',
+    center: 'La centru',
+    position: 'Tabulator (pt)',
+    stale: 'Cuprinsul sau stilurile lui s-au schimbat. Închideți dialogul și încercați din nou.',
+    apply: 'Aplică și actualizează',
+    unavailable:
+      'Acest document partajat nu are o parte de stiluri. Adăugați stiluri înainte de a particulariza cuprinsul.',
   },
   formattingBar: {
     label: 'Comenzi de formatare',
@@ -325,6 +379,7 @@ export const editorStrings: NonNullable<DocxEditorProps['i18n']> = {
       format: 'Format',
       image: 'Imagine',
       table: 'Tabel',
+      layout: 'Aspect',
     },
     undo: 'Anulează',
     undoShortcut: 'Anulează (Ctrl+Z)',
@@ -986,7 +1041,7 @@ export const editorStrings: NonNullable<DocxEditorProps['i18n']> = {
     errors: {
       readOnly: 'Documentul este deschis doar pentru citire.',
       noTarget: 'Plasați elementul pe un text care se poate edita.',
-      unsupported: 'Plasați o imagine PNG, JPEG sau GIF ori un text.',
+      unsupported: 'Plasați o imagine PNG, JPEG, GIF sau TIFF ori un text.',
       locked: 'Textul nu poate fi plasat într-un conținut blocat.',
       otherStory: 'Plasați textul în corpul documentului.',
     },
@@ -995,12 +1050,13 @@ export const editorStrings: NonNullable<DocxEditorProps['i18n']> = {
     errors: {
       title: 'Imaginea nu poate fi inserată',
       emptyFile: 'Fișierul ales este gol.',
-      invalidSignature: 'Fișierul nu este o imagine PNG, JPEG sau GIF acceptată.',
+      invalidSignature: 'Fișierul nu este o imagine PNG, JPEG, GIF sau TIFF acceptată.',
       unsupportedFormat: 'Acest format de imagine nu poate fi inserat.',
       oversize: 'Imaginea depășește dimensiunea maximă permisă.',
       refused: 'Imaginea nu a putut fi inserată.',
       staleTarget:
         'Documentul s-a schimbat înainte ca imaginea să fie inserată. Inserați imaginea din nou.',
+      busy: 'Altă imagine este încă în curs de inserare. Încercați din nou după ce apare.',
     },
   },
   imageProperties: {
@@ -1267,6 +1323,12 @@ export const editorStrings: NonNullable<DocxEditorProps['i18n']> = {
     participants: 'Persoane în acest document',
     moreParticipants:
       '{count, plural, one {încă # persoană} few {încă # persoane} other {încă # de persoane}}',
+    status: {
+      upgrading:
+        'Editarea este oprită pentru o actualizare. Lăsați fila deschisă, iar conexiunea se reia singură.',
+      reloadRequired:
+        'Salvați o copie a modificărilor netrimise, apoi reîncărcați fila pentru a continua editarea.',
+    },
   },
   review: {
     displayForReview: 'Afișare pentru revizuire',
@@ -1300,6 +1362,8 @@ export const editorStrings: NonNullable<DocxEditorProps['i18n']> = {
     commentRefused: 'Comentariul nu a putut fi adăugat',
     emptyInBalloons:
       'În acest panou nu apare nimic. Reviziile urmărite vizibile se deschid în baloane.',
+    commentTargetLost:
+      'Selecția inițială s-a schimbat. Copiați ciorna, renunțați la ea și selectați textul din nou.',
   },
   textFormField: {
     title: 'Opțiunile câmpului de formular text',
@@ -1349,8 +1413,7 @@ export const editorStrings: NonNullable<DocxEditorProps['i18n']> = {
     viewing:
       'Vizualizați acest document. Treceți la Editare sau Sugestii pentru a face modificări.',
     protected: 'Documentul este protejat. Sunt permise doar unele modificări.',
-    tableOfContents:
-      'Cuprinsul este generat. Actualizați-l sau scoateți cursorul din el pentru a edita.',
+    tableOfContents: 'Intrările cuprinsului pot fi doar citite.',
     contentLocked: 'Acest conținut este blocat.',
     dataBound: 'Acest conținut este legat la date și nu poate fi editat aici.',
   },
@@ -1359,5 +1422,21 @@ export const editorStrings: NonNullable<DocxEditorProps['i18n']> = {
     update: 'Actualizează câmpurile',
     dismiss: 'Ascunde',
     ariaLabel: 'Anunț de actualizare a câmpurilor',
+  },
+  compareDocuments: {
+    trackedChangesKept:
+      'Documentul deschis are revizii urmărite. Comparația le păstrează și înregistrează diferențele peste ele.',
+    keepTrackedChanges: 'Păstrează reviziile urmărite din documentul deschis',
+    reasons: {
+      originalRevisions:
+        'Comparația nu poate păstra unele revizii urmărite din documentul deschis, de pildă text mutat, setări de tabel schimbate sau formatare modificată în ambele versiuni. Comparați din nou fără a le păstra.',
+    },
+  },
+  layout: {
+    hyphenation: 'Despărțire automată în silabe',
+  },
+  language: {
+    label: 'Limbă',
+    hyphenates: 'Se desparte în silabe',
   },
 };
