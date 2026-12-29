@@ -26,10 +26,10 @@ sources:
       - art. 49–50
       - art. 56
 image:
-  src: ../../assets/blog/posts/evaluarea-riscurilor-ssm.png
-  alt: Femeie în sacou gri, cu un pix în mână, citește un document prins într-o mapă.
-  credit: jarmoluk
-  sourceUrl: https://pixabay.com/photos/control-work-clerk-form-business-427510/
+  src: ../../assets/blog/posts/evaluarea-riscurilor-ssm.jpg
+  alt: Doi bărbați cu căști și veste de protecție se uită pe o mapă cu clip, într-un atelier.
+  credit: Ana Lucia Videira
+  sourceUrl: https://unsplash.com/photos/two-men-wearing-safety-vests-and-hard-hats-JjG6_-Fhkd4?utm_source=ssm_usor&utm_medium=referral
 ---
 
 Poate ai în dosar o evaluare a riscurilor făcută acum câțiva ani sau abia ai aflat că îți trebuie una. În ambele cazuri, vrei să știi cine are voie s-o facă și dacă evaluarea pe care o ai se mai potrivește cu munca din firma ta de azi.
