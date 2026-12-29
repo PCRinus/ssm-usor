@@ -301,6 +301,7 @@ function mockApi(routes: Partial<Record<string, Handler>> = {}) {
         return Response.json({
           items: [],
           lastGeneration: null,
+          firstDecisionNumber: null,
           notApplicable: [],
           currentEmployeeCount: 1,
         } satisfies ClientDocumentListResponse);
@@ -2134,6 +2135,7 @@ describe("the employee's signing agreement", () => {
           items: [],
           notApplicable: ['signing_regulation_annex'],
           lastGeneration: null,
+          firstDecisionNumber: null,
         }),
     });
     mount(`${employeePage}/portal`);

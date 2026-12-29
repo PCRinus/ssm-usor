@@ -159,6 +159,7 @@ function mockApi(
         return Response.json({
           items: [],
           lastGeneration: null,
+          firstDecisionNumber: null,
           notApplicable: [],
           currentEmployeeCount: 1,
         } satisfies ClientDocumentListResponse);

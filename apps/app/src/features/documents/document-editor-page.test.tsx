@@ -117,7 +117,7 @@ function mockApi({
     const method = init?.method ?? 'GET';
     if (pathname === `/clients/${clientId}`) return Response.json({ client });
     if (pathname === `/clients/${clientId}/documents`) {
-      return Response.json({ items, lastGeneration: null });
+      return Response.json({ items, lastGeneration: null, firstDecisionNumber: null });
     }
     if (pathname.endsWith('/download')) {
       return Response.json({
