@@ -24,7 +24,7 @@ sources:
     articles:
       - art. 14–24
       - art. 30–32
-      - art. 45¹–45²
+      - art. 45¹–45⁴
       - art. 46
       - art. 49–51
       - anexa nr. 5
@@ -49,11 +49,11 @@ Evaluarea face parte din activitățile de prevenire și protecție. Normele met
 - te ocupi chiar tu, dacă îndeplinești condițiile;
 - desemnezi unul sau mai mulți lucrători;
 - înființezi un serviciu intern de prevenire și protecție, adică o structură separată în firmă (art. 24);
-- apelezi la un serviciu extern, adică la o firmă sau o persoană din afară, abilitată pentru SSM.
+- apelezi la un serviciu extern, adică o firmă sau o persoană din afară, abilitată pentru SSM.
 
 ### Când o poți face chiar tu
 
-Într-o firmă mică, cu activități fără riscuri deosebite, poți face singur evaluarea dacă ai capacitatea necesară în domeniu (art. 9 alin. 4 din Legea nr. 319/2006). Când numeri lucrătorii, pune la socoteală și ucenicii, voluntarii, elevii și studenții aflați în practică (art. 5 lit. a și c din aceeași lege).
+Într-o firmă mică, cu activități fără riscuri deosebite, poți face singur evaluarea dacă ai capacitatea necesară în domeniu (art. 9 alin. 4 din Legea nr. 319/2006). Când numeri lucrătorii, pune la socoteală, de exemplu, și ucenicii, voluntarii, elevii și studenții în practică (art. 5 lit. a și c din aceeași lege).
 
 Dacă ai **cel mult 9 lucrători**, normele îți cer să îndeplinești toate aceste condiții (art. 16 alin. 1):
 
@@ -61,9 +61,9 @@ Dacă ai **cel mult 9 lucrători**, normele îți cer să îndeplinești toate a
 - lucrezi efectiv și regulat în firmă;
 - ai absolvit un program de pregătire SSM de **cel puțin 40 de ore**, cu conținutul din anexa nr. 6 lit. A, și ai documentul de absolvire.
 
-Cu **10–49 de lucrători**, mai ai o condiție: riscurile identificate în firmă să nu poată provoca accidente sau boli profesionale cu urmări grave și ireversibile, adică deces ori invaliditate (art. 17 alin. 1).
+Cu **10–49 de lucrători**, mai ai o condiție: riscurile identificate în firmă să nu poată provoca accidente sau boli profesionale cu urmări grave și ireversibile, adică deces ori invaliditate (art. 17 alin. 1). Peste 49, normele nu mai prevăd varianta asta.
 
-Începe cu anexa nr. 5, unde apar, de exemplu, paza și construcțiile civile cu risc de surpare sau de cădere de la înălțime. O singură activitate de pe listă ajunge ca să nu poți face singur evaluarea, nici după curs.
+Începe cu anexa nr. 5, unde apar, de exemplu, paza și construcțiile civile cu risc de surpare sau de cădere de la înălțime. Dacă ai chiar și o singură activitate din listă, nu poți face singur evaluarea, nici după curs.
 
 ### Ce alegi dacă nu o poți face singur
 
@@ -71,7 +71,7 @@ Cu **10–49 de lucrători**, mai ai o condiție: riscurile identificate în fir
 - **Între 50 și 249 de lucrători:** desemnezi unul sau mai mulți lucrători ori organizezi un serviciu intern. Dacă ai activități din anexa nr. 5, serviciul intern este obligatoriu (art. 18 alin. 1 și 2).
 - **Peste 250 de lucrători:** organizezi cel puțin un serviciu intern (art. 19 alin. 1). Pentru exact 250, normele nu spun ce variantă se aplică.
 
-Când cel care se ocupă de SSM (tu, lucrătorul desemnat sau serviciul intern) nu are capacitatea necesară pentru o activitate, trebuie să apelezi pentru ea la un serviciu extern (art. 16–19). Poate fi și cazul evaluării, dar la 50–249 sau la peste 250 de lucrători serviciul extern nu ține loc de lucrătorul desemnat ori de serviciul intern cerut de norme.
+Trebuie să apelezi la un serviciu extern pentru activitățile de prevenire și protecție pe care nu le poți face cu personalul propriu (art. 16–19). Poate fi și cazul evaluării, dar dacă ai 50–249 sau peste 250 de lucrători, serviciul extern nu ține loc de lucrătorul desemnat ori de serviciul intern cerut de norme.
 
 Înainte să desemnezi pe cineva sau să apelezi la un serviciu extern, trebuie să îi consulți din timp pe lucrători și/sau pe reprezentanții lor ori să îi implici în mod echilibrat. Aceeași regulă se aplică și informațiilor din evaluare (art. 18 alin. 3 lit. b–d din Legea nr. 319/2006).
 
@@ -84,15 +84,15 @@ Lucrătorul desemnat este un salariat cu normă întreagă, numit printr-o deciz
 - liceu teoretic cu profil real sau liceu tehnologic cu profil tehnic;
 - un curs SSM de **cel puțin 80 de ore**, cu conținutul minim din anexa nr. 6 lit. B.
 
-În serviciul intern lucrează tot salariați ai tăi cu normă întreagă. Specialiștii au cel puțin nivelul mediu, iar șeful serviciului trebuie să aibă nivelul superior (art. 23). Asta înseamnă (art. 50):
+În serviciul intern lucrează tot salariați ai tăi cu normă întreagă. Specialiștii au cel puțin nivelul mediu, iar șeful serviciului trebuie să aibă nivelul superior (art. 23). Nivelul superior înseamnă (art. 50):
 
 - studii universitare absolvite cu diplomă, în științe inginerești sau în științe agricole și silvice;
 - același curs SSM de cel puțin 80 de ore;
 - un program postuniversitar în SSM de **cel puțin 180 de ore**.
 
-Cursul de 80 de ore și programul postuniversitar se fac la furnizori autorizați (art. 51). O diplomă de master sau de doctorat în SSM ține loc de amândouă.
+Cursul de 80 de ore și programul postuniversitar se fac la furnizori autorizați (art. 51). Pentru nivelul superior, o diplomă de master sau de doctorat în SSM ține loc de amândouă (art. 50 alin. 3).
 
-**Serviciul extern trebuie să fie abilitat** (art. 31), așa că cere-i certificatul înainte să semnezi. Specialiștii și șeful lui au nevoie de aceeași pregătire ca în serviciul intern, iar cine lucrează singur ca serviciu extern trebuie să aibă nivelul superior (art. 32). Un prestator abilitat printr-o procedură similară în alt stat din UE sau SEE poate lucra fără certificatul românesc, după ce notifică inspectoratul de muncă (art. 45¹ și 45²).
+**De regulă, serviciul extern trebuie să fie abilitat** (art. 31), așa că cere-i certificatul înainte să semnezi. Specialiștii și șeful lui au nevoie de aceeași pregătire ca în serviciul intern, iar cine lucrează singur ca serviciu extern trebuie să aibă nivelul superior (art. 32). Fac excepție unii prestatori stabiliți în alte state din Uniunea Europeană sau din Spațiul Economic European (art. 45¹–45⁴).
 
 Trebuie să îi spui serviciului extern ce factori știi că afectează sau pot afecta securitatea și sănătatea lucrătorilor (art. 8 alin. 5 din Legea nr. 319/2006) și să îi dai acces la toate informațiile necesare (art. 30 din norme).
 
@@ -105,7 +105,7 @@ Trebuie să îi spui serviciului extern ce factori știi că afectează sau pot 
 - mijloacele de muncă: echipamentele pe care le folosește;
 - mediul de muncă: locul și condițiile în care lucrează.
 
-Ia lista posturilor din firmă și bifează-le pe rând în evaluare. Dacă lipsește un post sau un utilaj ori apar utilaje pe care nu le mai ai, evaluarea trebuie revizuită.
+Ia lista posturilor din firmă și bifează-le în evaluare. Dacă lipsește un post sau un utilaj ori apar utilaje pe care nu le mai ai, evaluarea trebuie revizuită.
 
 Trebuie să evaluezi riscurile și când alegi echipamente, substanțe sau preparate chimice ori când amenajezi locurile de muncă (art. 7 alin. 4 lit. a din Legea nr. 319/2006). Fă-o înainte să semnezi comanda.
 
@@ -114,7 +114,7 @@ Trebuie să evaluezi riscurile și când alegi echipamente, substanțe sau prepa
 Trebuie să o revizuiești **cel puțin în aceste cinci situații** (art. 15 alin. 3 din norme):
 
 1. Se schimbă tehnologia, echipamentele de muncă, substanțele sau preparatele chimice folosite ori amenajarea locurilor sau a posturilor de muncă.
-2. S-a produs un eveniment, de exemplu un accident cu răniți, un incident periculos în care nu s-a rănit nimeni sau un posibil caz de boală profesională (art. 5 lit. f și o din Legea nr. 319/2006).
+2. S-a produs un eveniment, de exemplu un accident cu victime, un incident periculos fără răniți sau un posibil caz de boală profesională (art. 5 lit. f și o din Legea nr. 319/2006).
 3. Constați că au fost omise riscuri sau apar unele noi.
 4. Pe un post lucrează cineva dintr-un grup sensibil la riscuri specifice.
 5. Se execută lucrări speciale.
