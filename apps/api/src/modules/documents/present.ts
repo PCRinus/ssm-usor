@@ -4,7 +4,6 @@ import {
   type DocumentRevision,
   type DocumentSet,
   documentSetTypeKeys,
-  fireDecisionNumber,
   isDatedDocumentType,
   isDocumentEditable,
 } from '@ssm-usor/contracts';
@@ -20,6 +19,7 @@ import {
   type Actor,
   type DocumentRow,
   draftOf,
+  firstDecisionNumberOf,
   issuedOf,
   lastGeneration,
   readDocument,
@@ -66,11 +66,7 @@ function dataChanged(
   const rules = rulesOf(facts, {
     issueDate: revision.document_generations.issue_date,
     period: document.period,
-    firstDecisionNumber:
-      facts.set === 'fire_safety'
-        ? (fireFirstDecisionNumber(document, revision.document_generations.first_decision_number) ??
-          1)
-        : 1,
+    firstDecisionNumber: 1,
   });
   // The snapshot holds what the document printed; the rest of the data is not its concern.
   const printed = revision.data_snapshot as Record<string, unknown>;
@@ -86,23 +82,6 @@ function dataChanged(
   if (missing.some((code) => rules.concerns(code, printedPaths))) return true;
   const current = rules.printedData(document.type_key, document.decision_number, printedPaths);
   return printedDataChanged(printed, current);
-}
-
-/**
- * What a fire-safety document was numbered from, null when nothing says. It prints every
- * decision's number in `fire` (ADR 018), so it is compared and generated again with the first
- * number it was made with, which a decision also carries as its own number. The occupational
- * safety set prints only a decision's own number, from `decision_number`.
- */
-export function fireFirstDecisionNumber(
-  document: Pick<DocumentRow, 'type_key' | 'decision_number'>,
-  generationFirstNumber: number | null | undefined
-) {
-  const ordinalOffset = fireDecisionNumber(document.type_key, 1);
-  if (ordinalOffset !== null && document.decision_number !== null) {
-    return document.decision_number - ordinalOffset + 1;
-  }
-  return generationFirstNumber ?? null;
 }
 
 type ModuleVersion = { id: string; module_id: string; number: number; created_at: string };
@@ -345,11 +324,7 @@ export async function listClientDocuments(
         !documents.some((document) => document.type_key === typeKey)
     ),
     currentEmployeeCount: facts.currentEmployeeCount,
-    lastGeneration: generation.data
-      ? {
-          issueDate: generation.data.issue_date,
-          firstDecisionNumber: generation.data.first_decision_number,
-        }
-      : null,
+    lastGeneration: generation.data ? { issueDate: generation.data.issue_date } : null,
+    firstDecisionNumber: firstDecisionNumberOf(documents),
   };
 }

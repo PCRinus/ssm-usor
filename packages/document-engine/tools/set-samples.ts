@@ -277,17 +277,6 @@ function fireSetSample(people: ReturnType<typeof person>[], long: boolean) {
     : [workplace('Punct de lucru', 'Gelaterie')];
   return {
     representativeRoleRunOn: 'administrator',
-    decisionNumbers: {
-      organization: '1 SU',
-      training: '2 SU',
-      openFire: '3 SU',
-      smoking: '4 SU',
-      technician: '5 SU',
-      instructions: '6 SU',
-      waste: '7 SU',
-      seasons: '8 SU',
-      control: '9 SU',
-    },
     schedule: {
       periodicHours: 2,
       periodicLabel: '2\u00a0ore',
@@ -512,7 +501,7 @@ function fireThemesSample(people: ReturnType<typeof person>[], long: boolean) {
               intervalLabel: '3 luni',
               sessions: ['FEBRUARIE', 'MAI', 'AUGUST', 'NOIEMBRIE'].map((month, index) => ({
                 month,
-                content: `IPSU art.\u00a0${index * 64 + 1}–${index * 64 + 64}; instrucțiunile afișate la locul de muncă (Decizia nr.\u00a06 SU)${index === 3 ? '; testare.' : ''}`,
+                content: `IPSU art.\u00a0${index * 64 + 1}–${index * 64 + 64}; instrucțiunile de apărare împotriva incendiilor afișate la locul de muncă${index === 3 ? '; testare.' : ''}`,
                 duration: '120 min',
               })),
             },
@@ -550,7 +539,7 @@ function fireThemesSample(people: ReturnType<typeof person>[], long: boolean) {
           : ['FEBRUARIE', 'MAI', 'AUGUST', 'NOIEMBRIE']
         ).map((month, index, months) => ({
           month,
-          content: `IPSU art.\u00a0${index * 20 + 1}–${index * 20 + 20}; ${modules}instrucțiunile afișate la locul de muncă (Decizia nr.\u00a06 SU)${index === months.length - 1 ? '; testare.' : ''}`,
+          content: `IPSU art.\u00a0${index * 20 + 1}–${index * 20 + 20}; ${modules}instrucțiunile de apărare împotriva incendiilor afișate la locul de muncă${index === months.length - 1 ? '; testare.' : ''}`,
           duration: '120 min',
         })),
       },
@@ -603,17 +592,6 @@ function fireFormsSample(people: ReturnType<typeof person>[], long: boolean) {
     Object.fromEntries(months.map((key, index) => [key, trained.includes(index + 1) ? '2–6' : '']));
   const managers = `${listed(people.map(({ name }) => name))} – ${people.length === 1 ? 'conducătorul locului de muncă' : 'conducătorii locurilor de muncă'}`;
   return {
-    fireDecisionNumbers: {
-      organization: '1 SU',
-      training: '2 SU',
-      openFire: '3 SU',
-      smoking: '4 SU',
-      technician: '5 SU',
-      instructions: '6 SU',
-      waste: '7 SU',
-      seasons: '8 SU',
-      control: '9 SU',
-    },
     fireTrainingSchedule: {
       periodicLabel: '2 ore',
       workplaceNames: workplaces.map(({ name }) => name).join(', '),
@@ -671,7 +649,6 @@ function siteSheetSample({
   const row = (title: string, value: string | null, hint: string) => ({ title, value, hint });
   const technicianLabel =
     'Cadru tehnic cu atribuții în domeniul apărării împotriva incendiilor/Inspector de protecție civilă';
-  const decision = (number: number) => `Decizia nr.\u00a0${number} SU`;
   const building = (filled: boolean, name: string, place: string, extinguishers: string) => ({
     name,
     place,
@@ -827,17 +804,17 @@ function siteSheetSample({
       ? `Clădirea 1 (Punct de lucru Calea Aradului): ${first}\nClădirea 2 (Depozit central): ${gap}`
       : first;
   const documents = [
-    'Decizia nr.\u00a01 SU privind organizarea apărării împotriva incendiilor',
-    'Decizia nr.\u00a02 SU privind instruirea în domeniul situațiilor de urgență',
-    'Decizia nr.\u00a03 SU privind lucrul cu foc deschis',
-    'Decizia nr.\u00a04 SU privind fumatul',
-    'Decizia nr.\u00a05 SU privind cadrul tehnic PSI',
-    'Decizia nr.\u00a06 SU privind instrucțiunile de apărare împotriva incendiilor',
-    'Decizia nr.\u00a07 SU privind colectarea deșeurilor',
+    'Decizia privind organizarea apărării împotriva incendiilor',
+    'Decizia privind instruirea în domeniul situațiilor de urgență',
+    'Decizia privind lucrul cu foc deschis',
+    'Decizia privind fumatul',
+    'Decizia privind cadrul tehnic PSI',
+    'Decizia privind instrucțiunile de apărare împotriva incendiilor',
+    'Decizia privind colectarea deșeurilor',
     ...(long
       ? [
-          'Decizia nr.\u00a08 SU privind perioadele caniculare și sezonul rece',
-          'Decizia nr.\u00a09 SU privind controlul propriu',
+          'Decizia privind perioadele caniculare și sezonul rece',
+          'Decizia privind controlul propriu',
         ]
       : []),
     'Instrucțiunile proprii de apărare împotriva incendiilor',
@@ -1046,19 +1023,19 @@ function siteSheetSample({
     organization: [
       row(
         'Organizarea alarmării',
-        `da, prin ${decision(1)} privind organizarea apărării împotriva incendiilor și prin instrucțiunile proprii: persoana care observă un incendiu îl anunță imediat la 112 și apoi conducătorul locului de muncă; ${people[0]!.name}, coordonatorul privind apărarea împotriva incendiilor${long ? '' : ' și șeful echipei de primă intervenție'}, asigură sistemul de observare și de anunțare a incendiului pe plan intern; fișa de organizare a apărării împotriva incendiilor este afișată la fiecare loc de muncă`,
+        `da, prin decizia privind organizarea apărării împotriva incendiilor și prin instrucțiunile proprii: persoana care observă un incendiu îl anunță imediat la 112 și apoi conducătorul locului de muncă; ${people[0]!.name}, coordonatorul privind apărarea împotriva incendiilor${long ? '' : ' și șeful echipei de primă intervenție'}, asigură sistemul de observare și de anunțare a incendiului pe plan intern; fișa de organizare a apărării împotriva incendiilor este afișată la fiecare loc de muncă`,
         'dacă este organizată și pe baza căror documente'
       ),
       row(
         'Instruirea personalului',
-        `da, periodic, potrivit Deciziei nr.\u00a02 SU: personalul administrativ la 3 luni și personalul de execuție la ${long ? '1 lună' : '3 luni'}, câte 2 ore la fiecare instructaj periodic; personalul administrativ este instruit de cadrul tehnic PSI, ${technician}, titular al certificatului seria A nr. 1234/2024; personalul de execuție, de șefii locurilor de muncă (${listed(people.map(({ name }) => name))}), cu cadrul tehnic, după caz`,
+        `da, periodic, potrivit deciziei privind instruirea în domeniul situațiilor de urgență: personalul administrativ la 3 luni și personalul de execuție la ${long ? '1 lună' : '3 luni'}, câte 2 ore la fiecare instructaj periodic; personalul administrativ este instruit de cadrul tehnic PSI, ${technician}, titular al certificatului seria A nr. 1234/2024; personalul de execuție, de șefii locurilor de muncă (${listed(people.map(({ name }) => name))}), cu cadrul tehnic, după caz`,
         'dacă se face periodic (periodicitatea pe categorii de personal), de către cine, dacă este persoană atestată'
       ),
       row(
         'Control intern de prevenire',
         long
-          ? `da, potrivit Deciziei nr.\u00a09 SU: coordonatorul privind apărarea împotriva incendiilor, ${people[0]!.name}, și cadrul tehnic – trimestrial, pe tot perimetrul și la persoanele juridice care desfășoară activități în spațiile operatorului; coordonatorul – lunar, fiecare stingător; șefii locurilor de muncă – zilnic sau pe schimb; personalul de execuție – zilnic, la terminarea programului; conducerea, cu coordonatorul și cadrul tehnic – anual, în ianuarie`
-          : `da, de persoanele desemnate prin ${decision(1)}: șefii locurilor de muncă – zilnic sau pe schimb, la locul de muncă pe care îl conduc; coordonatorul privind apărarea împotriva incendiilor, ${people[0]!.name} – lunar, controlul fiecărui stingător de incendiu`,
+          ? `da, potrivit deciziei privind controlul propriu: coordonatorul privind apărarea împotriva incendiilor, ${people[0]!.name}, și cadrul tehnic – trimestrial, pe tot perimetrul și la persoanele juridice care desfășoară activități în spațiile operatorului; coordonatorul – lunar, fiecare stingător; șefii locurilor de muncă – zilnic sau pe schimb; personalul de execuție – zilnic, la terminarea programului; conducerea, cu coordonatorul și cadrul tehnic – anual, în ianuarie`
+          : `da, de persoanele desemnate prin decizia privind organizarea apărării împotriva incendiilor: șefii locurilor de muncă – zilnic sau pe schimb, la locul de muncă pe care îl conduc; coordonatorul privind apărarea împotriva incendiilor, ${people[0]!.name} – lunar, controlul fiecărui stingător de incendiu`,
         'dacă se execută, la ce interval și de către cine'
       ),
       row(
@@ -1073,22 +1050,22 @@ function siteSheetSample({
       ),
       row(
         'Afișare instrucțiuni specifice',
-        `da: instrucțiunile de apărare împotriva incendiilor aprobate prin ${decision(6)} se afișează la fiecare loc de muncă`,
+        `da: instrucțiunile aprobate prin decizia privind instrucțiunile de apărare împotriva incendiilor se afișează la fiecare loc de muncă`,
         'dacă există'
       ),
       row(
         'Obligațiile administratorului/conducerii',
-        `da: stabilite prin ${decision(1)} privind organizarea apărării împotriva incendiilor`,
+        `da: stabilite prin decizia privind organizarea apărării împotriva incendiilor`,
         'dacă există și ce documente sunt întocmite'
       ),
       row(
         'Obligațiile cadrului tehnic/\u200binspectorului/\u200bpersonalului din structura cu atribuții de apărare împotriva incendiilor/de protecție civilă',
-        `da: ${decision(5)} privind cadrul tehnic PSI, cu obligațiile din anexa ei, și ${decision(1)} privind organizarea apărării împotriva incendiilor, pentru coordonator și echipa de primă intervenție`,
+        `da: decizia privind cadrul tehnic PSI, cu obligațiile din anexa ei, și decizia privind organizarea apărării împotriva incendiilor, pentru coordonator și echipa de primă intervenție`,
         'dacă există și ce documente sunt întocmite pentru reglementarea lor'
       ),
       row(
         'Ordinea interioară',
-        `reglementată prin ${decision(3)} privind lucrul cu foc deschis, ${decision(4)} privind fumatul${long ? `, ${decision(7)} privind colectarea deșeurilor și ${decision(8)} privind perioadele caniculare și sezonul rece` : ` și ${decision(7)} privind colectarea deșeurilor`}; asigurarea căilor de acces, de evacuare și de intervenție: ${gap}`,
+        `reglementată prin decizia privind lucrul cu foc deschis, decizia privind fumatul${long ? `, decizia privind colectarea deșeurilor și decizia privind perioadele caniculare și sezonul rece` : ` și decizia privind colectarea deșeurilor`}; asigurarea căilor de acces, de evacuare și de intervenție: ${gap}`,
         'reglementările pentru lucrul cu foc deschis, fumat, deșeuri, sezonul rece și perioadele caniculare; căile de acces, de evacuare și de intervenție'
       ),
       ...documents.flatMap((_, index) =>
@@ -1792,7 +1769,6 @@ function setSample(
         annualReport: annualReportSample(people, people.length > 1),
       },
       fireThemes: fireThemesSample(people, people.length > 1),
-      fireDecisionNumbers: fireForms.fireDecisionNumbers,
       fireTrainingSchedule: fireForms.fireTrainingSchedule,
       fireDrills: fireForms.fireDrills,
       fireControlReport: fireForms.fireControlReport,

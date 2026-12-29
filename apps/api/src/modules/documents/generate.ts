@@ -34,12 +34,13 @@ import {
 } from './context';
 import { loadDocumentFacts, loadOwnInstructions, type StoredDocumentFacts } from './facts';
 import { buildFireSafetyContext, fireSafetyDocumentData } from './fire-safety';
-import { fireFirstDecisionNumber, inSetOrder, presentDocument, presentDocuments } from './present';
+import { inSetOrder, presentDocument, presentDocuments } from './present';
 import { addRevision } from './revisions';
 import {
   type Actor,
   type DocumentRow,
   draftOf,
+  firstDecisionNumberOf,
   lastGeneration,
   newest,
   nextRevision,
@@ -64,11 +65,16 @@ export async function generateClientDocuments(
   request: GenerateDocumentsRequest,
   set: DocumentSet = 'occupational_safety'
 ) {
-  const fire = set === 'fire_safety';
+  const [facts, existing] = await Promise.all([
+    loadDocumentFacts(db, clientId, actor, set),
+    readDocuments(db, clientId, set),
+  ]);
+  if (facts.clientArchived) throw archivedClientError();
+  // A number sent for a set that already has decisions would leave two series in one binder.
+  const firstDecisionNumber = firstDecisionNumberOf(existing) ?? request.firstDecisionNumber;
   if (
-    fire &&
-    (request.firstDecisionNumber === undefined ||
-      request.firstDecisionNumber > maxFirstFireDecisionNumber)
+    set === 'fire_safety' &&
+    (firstDecisionNumber === undefined || firstDecisionNumber > maxFirstFireDecisionNumber)
   ) {
     throw new ApiError('validation_error', 'Say which number the first decision takes.', [
       {
@@ -77,21 +83,16 @@ export async function generateClientDocuments(
       },
     ]);
   }
-  const facts = await loadDocumentFacts(db, clientId, actor, set);
-  if (facts.clientArchived) throw archivedClientError();
   const asked = {
     issueDate: request.issueDate,
-    firstDecisionNumber: request.firstDecisionNumber ?? 1,
+    firstDecisionNumber: firstDecisionNumber ?? 1,
   };
   const period = request.period ?? periodOfDay(romanianDay(new Date()));
   const periodOf = (typeKey: string) => (isDatedDocumentType(typeKey) ? period : null);
   const missing = rulesOf(facts, { ...asked, period: null }).missing();
   if (missing.length > 0) throw missingDocumentDataError(missing);
 
-  const [templates, existing] = await Promise.all([
-    builtInTemplates(db, documentSetTypeKeys[set]),
-    readDocuments(db, clientId, set),
-  ]);
+  const templates = await builtInTemplates(db, documentSetTypeKeys[set]);
   if (templates.length === 0) {
     console.error('No built-in templates are registered: run pnpm templates:register.');
     throw new ApiError('service_unavailable', 'The document templates are not available yet.');
@@ -148,11 +149,13 @@ export async function generateClientDocuments(
   if (facts.set === 'fire_safety') {
     const input = { ...facts, ...asked, period: null };
     const fireMerged =
-      (context: ReturnType<typeof buildFireSafetyContext>) => (template: Template) =>
-        create(template, {
-          data: fireSafetyDocumentData(context, template.typeKey),
-          decisionNumber: fireDecisionNumber(template.typeKey, asked.firstDecisionNumber),
+      (context: ReturnType<typeof buildFireSafetyContext>) => (template: Template) => {
+        const decisionNumber = fireDecisionNumber(template.typeKey, asked.firstDecisionNumber);
+        return create(template, {
+          data: fireSafetyDocumentData(context, template.typeKey, decisionNumber),
+          decisionNumber,
         });
+      };
     const dated = wanted.filter((template) => isDatedDocumentType(template.typeKey));
     const rule = setRules.fire_safety.themes;
     const themes = wanted.find((template) => template.typeKey === rule.typeKey);
@@ -558,18 +561,10 @@ export async function regenerateDraft(
   // The form is filled in again from the set's last generation, so its first number carries over.
   const previous = await lastGeneration(db, document.client_id, set);
   if (previous.error) throw fromDatabaseError(previous.error, 'last document generation');
-  const fireFirstNumber =
-    set === 'fire_safety'
-      ? fireFirstDecisionNumber(
-          document,
-          latest?.document_generations?.first_decision_number ??
-            previous.data?.first_decision_number
-        )
-      : null;
   const rules = rulesOf(facts, {
     issueDate,
     period: document.period,
-    firstDecisionNumber: fireFirstNumber ?? 1,
+    firstDecisionNumber: 1,
   });
   const missing = rules.missing(document.type_key);
   const [template] = await builtInTemplates(db, [document.type_key]);
@@ -597,8 +592,7 @@ export async function regenerateDraft(
       client_id: document.client_id,
       document_group: documentSetGroups[set],
       issue_date: issueDate,
-      first_decision_number:
-        set === 'fire_safety' ? fireFirstNumber : (previous.data?.first_decision_number ?? 1),
+      first_decision_number: previous.data?.first_decision_number ?? 1,
       created_by: actor.createdBy,
     })
     .select('id')

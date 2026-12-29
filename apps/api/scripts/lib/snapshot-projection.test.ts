@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 
 import {
   documentSetGroups,
+  fireDecisionNumber,
   fireSafetyMissingDocumentData,
   isDatedDocumentType,
   type MissingDocumentData,
@@ -48,6 +49,7 @@ import { facts, workshopId } from '../../src/modules/documents/context.fixture';
 import {
   buildFireSafetyContext,
   buildPartialFireSafetyContext,
+  type FireSafetyContext,
   fireSafetyDocumentData,
   fireSafetyGapConcerns,
   fireSafetyGapRefuses,
@@ -72,6 +74,9 @@ import {
 import { trainingProposal } from '../../src/modules/trainings/proposal';
 import { buildEventRegisters } from '../../src/modules/work-accidents/registers';
 import { registerCaseFixture } from '../../src/modules/work-accidents/registers.fixture';
+
+const fireData = (context: Partial<FireSafetyContext>, typeKey: string) =>
+  fireSafetyDocumentData(context, typeKey, fireDecisionNumber(typeKey, facts.firstDecisionNumber));
 
 const entries = manifestEntries();
 const setEntries = (set: TemplateSet) =>
@@ -112,7 +117,7 @@ function mergeSetDocument(
   const data =
     set === 'ssm'
       ? documentData(buildDocumentContext(source), typeKey)
-      : fireSafetyDocumentData(buildFireSafetyContext(datedFor(typeKey, source)), typeKey);
+      : fireData(buildFireSafetyContext(datedFor(typeKey, source)), typeKey);
   const template = readTemplate(path);
   const merged = merge(template, data, typeKey, {
     printing: printedNames,
@@ -249,7 +254,11 @@ describe('projected snapshots across all 59 real SSM and SU templates', () => {
             firstDecisionNumber: variant.firstDecisionNumber,
             period: dated.period,
           }
-        ).printedData(entry.typeKey, null, snapshotPaths(roundTripped));
+        ).printedData(
+          entry.typeKey,
+          fireDecisionNumber(entry.typeKey, facts.firstDecisionNumber),
+          snapshotPaths(roundTripped)
+        );
         expect(printedDataChanged(roundTripped, rebuilt), `${label} / ${entry.typeKey}`).toBe(
           false
         );
@@ -510,7 +519,7 @@ describe('projected snapshots across all 59 real SSM and SU templates', () => {
       client_id: 'client-1',
       type_key: typeKey,
       title: typeKey,
-      decision_number: null,
+      decision_number: fireDecisionNumber(typeKey, baseFacts.firstDecisionNumber),
       period: null,
       document_group: 'fire_safety_set',
       document_revisions: [
@@ -527,7 +536,6 @@ describe('projected snapshots across all 59 real SSM and SU templates', () => {
           created_at: '2026-01-19T00:00:00Z',
           document_generations: {
             issue_date: baseFacts.issueDate,
-            first_decision_number: baseFacts.firstDecisionNumber,
           },
           document_template_versions: null,
           document_signed_copies: null,
@@ -783,7 +791,10 @@ describe('projected snapshots across all 59 real SSM and SU templates', () => {
           client_id: 'client-1',
           type_key: item.entry.typeKey,
           title: item.entry.typeKey,
-          decision_number: set === 'ssm' ? decisionNumberOf(ssmContext, item.entry.typeKey) : null,
+          decision_number:
+            set === 'ssm'
+              ? decisionNumberOf(ssmContext, item.entry.typeKey)
+              : fireDecisionNumber(item.entry.typeKey, baseFacts.firstDecisionNumber),
           period: isDatedDocumentType(item.entry.typeKey) ? 20262 : null,
           document_group: documentSetGroups[set === 'ssm' ? 'occupational_safety' : 'fire_safety'],
           document_revisions: [
@@ -800,7 +811,6 @@ describe('projected snapshots across all 59 real SSM and SU templates', () => {
               created_at: '2026-01-19T00:00:00Z',
               document_generations: {
                 issue_date: baseFacts.issueDate,
-                first_decision_number: baseFacts.firstDecisionNumber,
               },
               document_template_versions: null,
               document_signed_copies: null,
@@ -896,7 +906,7 @@ describe('projected snapshots across all 59 real SSM and SU templates', () => {
           client_id: 'client-1',
           type_key: entry.typeKey,
           title: entry.typeKey,
-          decision_number: null,
+          decision_number: fireDecisionNumber(entry.typeKey, baseFacts.firstDecisionNumber),
           period: isDatedDocumentType(entry.typeKey) ? 20262 : null,
           document_group: documentSetGroups.fire_safety,
           document_revisions: [
@@ -913,7 +923,6 @@ describe('projected snapshots across all 59 real SSM and SU templates', () => {
               created_at: '2026-01-19T00:00:00Z',
               document_generations: {
                 issue_date: baseFacts.issueDate,
-                first_decision_number: baseFacts.firstDecisionNumber,
               },
               document_template_versions: null,
               document_signed_copies: null,
@@ -971,7 +980,6 @@ describe('projected snapshots across all 59 real SSM and SU templates', () => {
                 created_at: '2026-01-19T00:00:00Z',
                 document_generations: {
                   issue_date: baseFacts.issueDate,
-                  first_decision_number: baseFacts.firstDecisionNumber,
                 },
                 document_template_versions: null,
                 document_signed_copies: null,
@@ -1068,7 +1076,6 @@ describe('projected snapshots across all 59 real SSM and SU templates', () => {
                 created_at: '2026-01-19T00:00:00Z',
                 document_generations: {
                   issue_date: baseFacts.issueDate,
-                  first_decision_number: baseFacts.firstDecisionNumber,
                 },
                 document_template_versions: null,
                 document_signed_copies: null,
@@ -1094,7 +1101,7 @@ describe('projected snapshots across all 59 real SSM and SU templates', () => {
       expect(() =>
         merge(
           readTemplate(orgItem.entry.path),
-          fireSafetyDocumentData(
+          fireData(
             buildPartialFireSafetyContext(noListedWorkplaces, 'fire_decision_organization'),
             'fire_decision_organization'
           ),
@@ -1119,7 +1126,7 @@ describe('projected snapshots across all 59 real SSM and SU templates', () => {
       expect(() =>
         merge(
           readTemplate(controlItem.entry.path),
-          fireSafetyDocumentData(
+          fireData(
             buildPartialFireSafetyContext(withoutCard, 'fire_decision_control'),
             'fire_decision_control'
           ),
@@ -1156,7 +1163,7 @@ describe('projected snapshots across all 59 real SSM and SU templates', () => {
         expect(() =>
           merge(
             readTemplate(item.entry.path),
-            fireSafetyDocumentData(buildPartialFireSafetyContext(bothMissing, typeKey), typeKey),
+            fireData(buildPartialFireSafetyContext(bothMissing, typeKey), typeKey),
             typeKey,
             {
               printedGaps: (absentPaths) =>
@@ -1199,10 +1206,10 @@ describe('projected snapshots across all 59 real SSM and SU templates', () => {
           firstDecisionNumber: baseFacts.firstDecisionNumber,
           period: null,
         }
-      ).printedData('fire_decision_waste', null, printed);
+      ).printedData('fire_decision_waste', 11, printed);
       const fire = rebuilt.fire as Record<string, unknown>;
       expect(fire).toHaveProperty('waste');
-      expect(fire).toHaveProperty('decisionNumbers');
+      expect(rebuilt).toHaveProperty('decisionNumber', 11);
       expect(fire).toHaveProperty('designated');
       expect(fire).toHaveProperty('representativeRoleRunOn');
       expect(fire).not.toHaveProperty('workplaces');
@@ -1834,7 +1841,7 @@ describe('projected snapshots across all 59 real SSM and SU templates', () => {
           try {
             const merged = merge(
               template,
-              fireSafetyDocumentData(buildPartialFireSafetyContext(dated, typeKey), typeKey),
+              fireData(buildPartialFireSafetyContext(dated, typeKey), typeKey),
               typeKey,
               {
                 printing: printedNames,

@@ -515,6 +515,7 @@ export function DocumentsCard<Set extends DocumentSet>({
           userId={userId}
           open={generating}
           lastGeneration={documents.data?.lastGeneration ?? null}
+          firstDecisionNumber={documents.data?.firstDecisionNumber ?? null}
           generatedTypeKeys={generatedTypeKeys}
           lackingTypeKeys={lackingTypeKeys}
           notApplicable={documents.data?.notApplicable ?? []}

@@ -217,7 +217,7 @@ def training_schedule():
     ]
     return ''.join(
         [
-            para('Anexă la Decizia nr. {{fireDecisionNumbers.training}} privind instruirea salariaților', jc='right'),
+            para('Anexă la decizia privind instruirea în domeniul situațiilor de urgență', jc='right'),
             title('GRAFICUL ANUAL DE INSTRUIRE ÎN DOMENIUL SITUAȚIILOR DE URGENȚĂ'),
             para('pentru anul ____________', jc='center', after=80, keep=True),
             para(
@@ -429,8 +429,8 @@ def control_report():
             para(
                 'Raport întocmit în baza prevederilor OMAI 163/2007 – art. 149 alin. (2) și alin. (4)'
                 '{{#fromTenEmployees}} și art. 18 lit. r){{/fromTenEmployees}}'
-                '{{#controlDecision}}, potrivit Deciziei nr. {{fireDecisionNumbers.control}} privind '
-                'controlul propriu{{/controlDecision}}. Controlul efectuat de structurile cu atribuții de '
+                '{{#controlDecision}}, potrivit deciziei privind controlul '
+                'propriu{{/controlDecision}}. Controlul efectuat de structurile cu atribuții de '
                 'apărare împotriva incendiilor se finalizează prin documente scrise, în care se consemnează '
                 'construcțiile și instalațiile cuprinse în control, constatările rezultate din teren și '
                 'propunerile de măsuri.',
@@ -546,7 +546,7 @@ def outside_staff_training():
             para('Nr. __________ din ____________', jc='center', after=240, keep=True),
             para(
                 'Proces-verbal întocmit în baza prevederilor OMAI 712/2005 – art. 40, art. 43 și art. 44 și '
-                'ale Deciziei nr. {{fireDecisionNumbers.training}} privind instruirea salariaților, pentru '
+                'ale deciziei privind instruirea în domeniul situațiilor de urgență, pentru '
                 'persoanele care execută temporar activități în incinta {{client.legalName}}, în locurile '
                 'unde sunt prezenți factori de risc potențial generatori de situații de urgență.',
                 after=240,

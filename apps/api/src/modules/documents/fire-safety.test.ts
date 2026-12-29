@@ -339,33 +339,6 @@ describe('the fire-safety context', () => {
     expect(context.branding).toBe(false);
   });
 
-  it('numbers each decision by its place in the binder, from the first number', () => {
-    expect(buildFireSafetyContext(facts).fire.decisionNumbers).toEqual({
-      organization: '5 SU',
-      training: '6 SU',
-      openFire: '7 SU',
-      smoking: '8 SU',
-      technician: '9 SU',
-      instructions: '10 SU',
-      waste: '11 SU',
-      seasons: '12 SU',
-      control: '13 SU',
-    });
-    expect(
-      buildFireSafetyContext({ ...facts, firstDecisionNumber: 1 }).fire.decisionNumbers
-    ).toEqual({
-      organization: '1 SU',
-      training: '2 SU',
-      openFire: '3 SU',
-      smoking: '4 SU',
-      technician: '5 SU',
-      instructions: '6 SU',
-      waste: '7 SU',
-      seasons: '8 SU',
-      control: '9 SU',
-    });
-  });
-
   it('holds the documents required from ten employees only from ten, or once they exist', () => {
     const held = (
       currentEmployeeCount: number,
@@ -1216,7 +1189,7 @@ describe('the fire-safety context', () => {
         ({ from, to }) => `IPSU art.\u00a0${from}–${to}`
       );
     const posted =
-      'instrucțiunile afișate la locul de muncă (Decizia nr.\u00a010 SU); organizarea apărării împotriva incendiilor la locul de muncă';
+      'instrucțiunile de apărare împotriva incendiilor afișate la locul de muncă; organizarea apărării împotriva incendiilor la locul de muncă';
     const managers = 'Florin Cristian TALOȘ și Ioana PETRE – conducătorii locurilor de muncă';
     const administrative = ipsu(2);
     const execution = ipsu(4);
@@ -1438,7 +1411,7 @@ describe('the fire-safety context', () => {
     expect(execution!.posts).toEqual(['Contabil', 'Sudor']);
     expect(execution!.sessions[0]!.content.split('; ').slice(1, 3)).toEqual([
       'I.P.S.U. Lucrul cu foc deschis, art.\u00a01–7',
-      'instrucțiunile afișate la locul de muncă (Decizia nr.\u00a010 SU)',
+      'instrucțiunile de apărare împotriva incendiilor afișate la locul de muncă',
     ]);
   });
 
@@ -1632,9 +1605,8 @@ describe('the fire-safety context', () => {
     });
   });
 
-  it('keeps the four forms every client keeps apart from `fire`, with the decision numbers they cite', () => {
+  it('keeps the four forms every client keeps apart from `fire`', () => {
     const context = buildFireSafetyContext(facts);
-    expect(context.fireDecisionNumbers).toEqual(context.fire.decisionNumbers);
     for (const part of [
       'fireTrainingSchedule',
       'fireDrills',
@@ -1713,12 +1685,16 @@ describe('the fire-safety context', () => {
     expect(() => buildFireSafetyContext(withCard({ wasteKinds: [] }))).toThrow(/fire\.waste/);
   });
 
-  it('is what a fire-safety template is merged with, whatever the type or number', () => {
+  it('is what every fire-safety template is merged with, a decision also with its number', () => {
     const context: Partial<ReturnType<typeof buildFireSafetyContext>> = {
       ...buildFireSafetyContext(facts),
     };
     delete context.knowledgeTests;
-    expect(setRules.fire_safety.data(facts, 'fire_registers', 4)).toEqual(context);
+    expect(setRules.fire_safety.data(facts, 'fire_registers', null)).toEqual(context);
+    expect(setRules.fire_safety.data(facts, 'fire_decision_smoking', 4)).toEqual({
+      ...context,
+      decisionNumber: 4,
+    });
   });
 
   it("gives each test its own questions, as the bank orders them, and no other document's", () => {
@@ -1760,7 +1736,7 @@ describe('legal forms in printed fire-safety documents', () => {
       `../../../../../packages/document-engine/templates/fire/${number}_${typeKey}.docx`,
       import.meta.url
     );
-    return merge(readFileSync(url), fireSafetyDocumentData(context, typeKey), typeKey, {
+    return merge(readFileSync(url), fireSafetyDocumentData(context, typeKey, 1), typeKey, {
       printing: printedNames,
     });
   };
@@ -1862,7 +1838,6 @@ describe('a fire-safety document generated again', () => {
       )
     );
     expect(Object.keys(context.fire ?? {}).sort()).toEqual([
-      'decisionNumbers',
       'hasExteriorHydrants',
       'representativeRoleRunOn',
       'workplaces',
@@ -2035,7 +2010,6 @@ describe('a gap in the fire-safety data', () => {
     ]) {
       expect(
         fireSafetyGapConcerns(code, [
-          'fireDecisionNumbers',
           'fireTrainingSchedule',
           'fireDrills',
           'fireControlReport',

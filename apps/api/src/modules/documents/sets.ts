@@ -72,8 +72,12 @@ export const setRules: {
     missing: missingFireSafetyData,
     concerns: (facts, code, printedPaths) => fireSafetyGapConcerns(code, printedPaths, facts),
     refuses: (facts, code, absentPaths) => fireSafetyGapRefuses(code, absentPaths, facts),
-    data: (facts, typeKey, _decisionNumber, only) =>
-      fireSafetyDocumentData(buildPartialFireSafetyContext(facts, typeKey, only), typeKey),
+    data: (facts, typeKey, decisionNumber, only) =>
+      fireSafetyDocumentData(
+        buildPartialFireSafetyContext(facts, typeKey, only),
+        typeKey,
+        decisionNumber
+      ),
     themes: {
       typeKey: 'fire_training_themes',
       cites: 'fire_own_instructions',

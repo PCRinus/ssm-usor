@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import {
   documentSetTypeKeys,
   documentTypeKeys,
+  fireDecisionNumber,
   fireSafetyDocumentNumbers,
   fireSafetyDocumentTypeKeys,
   fireSafetyMissingDocumentData,
@@ -47,6 +48,7 @@ import { facts, workshopId } from '../../src/modules/documents/context.fixture';
 import {
   buildFireSafetyContext,
   buildPartialFireSafetyContext,
+  type FireSafetyContext,
   fireSafetyDocumentData,
   fireSafetyGapConcerns,
   fireSafetyGapRefuses,
@@ -54,6 +56,13 @@ import {
 } from '../../src/modules/documents/fire-safety';
 import { snapshotPaths } from '../../src/modules/documents/gaps';
 import { annexesData } from '../../src/modules/documents/snapshot';
+
+const fireData = (context: Partial<FireSafetyContext>, typeKey: string) =>
+  fireSafetyDocumentData(context, typeKey, fireDecisionNumber(typeKey, facts.firstDecisionNumber));
+const decidedContext = (source: DocumentFacts) => ({
+  ...buildFireSafetyContext(source),
+  decisionNumber: facts.firstDecisionNumber,
+});
 
 // Lives with the scripts because it reads the repository's files, which the Worker's own
 // code cannot: the templates, merged with the context the API builds.
@@ -1090,10 +1099,7 @@ describe('the fire-safety templates', () => {
   )(
     '%s renders from %s with nothing missing',
     (typeKey, _, file, variant) => {
-      const data = fireSafetyDocumentData(
-        buildFireSafetyContext(datedFor(typeKey, variant)),
-        typeKey
-      );
+      const data = fireData(buildFireSafetyContext(datedFor(typeKey, variant)), typeKey);
       const text = documentText(renderDocument(readFileSync(new URL(file, fireUrl)), data));
       expect(text).not.toContain('{{');
       expect(text).toContain('PIPETECH');
@@ -1104,10 +1110,7 @@ describe('the fire-safety templates', () => {
 
   it('print only names the fire-safety context holds, so no other set can change a draft', () => {
     for (const entry of fireManifest.templates) {
-      const data = fireSafetyDocumentData(
-        buildFireSafetyContext(datedFor(entry.typeKey, facts)),
-        entry.typeKey
-      );
+      const data = fireData(buildFireSafetyContext(datedFor(entry.typeKey, facts)), entry.typeKey);
       const names = Object.keys(data);
       const { snapshot } = merge(readFileSync(new URL(entry.file, fireUrl)), data, entry.typeKey);
       expect(names).toEqual(expect.arrayContaining(Object.keys(snapshot as object)));
@@ -1129,9 +1132,10 @@ describe('the fire-safety templates', () => {
     for (const [typeKey, number] of Object.entries(numbers)) {
       const entry = fireManifest.templates.find((each) => each.typeKey === typeKey)!;
       const text = documentText(
-        renderDocument(readFileSync(new URL(entry.file, fireUrl)), {
-          ...buildFireSafetyContext(facts),
-        })
+        renderDocument(
+          readFileSync(new URL(entry.file, fireUrl)),
+          fireData(buildFireSafetyContext(facts), typeKey)
+        )
       );
       expect(text).toContain(`Nr. ${number} din 19.01.2026`);
     }
@@ -1147,7 +1151,7 @@ describe('the fire-safety templates', () => {
       installations: DocumentFacts['fireSafety']['installations'] = []
     ) => {
       const data = {
-        ...buildFireSafetyContext({
+        ...decidedContext({
           ...facts,
           currentEmployeeCount,
           fireSafety: { ...facts.fireSafety, installations },
@@ -1171,7 +1175,7 @@ describe('the fire-safety templates', () => {
     expect(large.decisions).toHaveLength(9);
     expect(large.registers).toHaveLength(9);
     expect(large.instructions).toContain(
-      'a) executarea controalelor interne conform planificării, Decizia nr. 13 SU;'
+      'a) executarea controalelor interne conform planificării din decizia privind controlul propriu;'
     );
     const smallWithHydrants = printed(9, facts.fireSafety.installations);
     expect(smallWithHydrants.decisions).toHaveLength(7);
@@ -1183,7 +1187,7 @@ describe('the fire-safety templates', () => {
       readFileSync(
         new URL(fireManifest.templates.find((each) => each.typeKey === typeKey)!.file, fireUrl)
       );
-    const data = { ...buildFireSafetyContext(facts) };
+    const data = { ...decidedContext(facts) };
     const means = documentText(renderDocument(file('fire_means_list'), data));
     expect(means).toContain('Stingător P50 – Pulbere, 50\u00a0kg, carosabil');
     expect(means).toContain('Ladă cu nisip');
@@ -1207,13 +1211,13 @@ describe('the fire-safety templates', () => {
         fireUrl
       )
     );
-    const listed = documentText(renderDocument(file, { ...buildFireSafetyContext(facts) }));
+    const listed = documentText(renderDocument(file, { ...decidedContext(facts) }));
     expect(listed).toContain('Substanța 1');
     expect(listed).toContain('Propan');
     expect(listed).toContain('Diluant pentru vopsele');
     expect(listed).toContain('Pulbere, CO₂; răcirea buteliilor cu apă pulverizată');
     expect(listed.match(/DE COMPLETAT/g)).toHaveLength(6);
-    const none = documentText(renderDocument(file, { ...buildFireSafetyContext(fewest) }));
+    const none = documentText(renderDocument(file, { ...decidedContext(fewest) }));
     expect(none).toContain('declară că în activitatea sa nu utilizează substanțe periculoase.');
     expect(none).not.toContain('Substanța 1');
   });
@@ -1226,7 +1230,7 @@ describe('the fire-safety templates', () => {
       )
     );
     const text = documentText(
-      renderDocument(file, { ...buildFireSafetyContext({ ...facts, currentEmployeeCount: 12 }) })
+      renderDocument(file, { ...decidedContext({ ...facts, currentEmployeeCount: 12 }) })
     );
     expect(text).toContain('FIȘA OBIECTIVULUI');
     expect(text).toContain('Număr de înregistrare din registrul comerțului\nJ35/1234/2008\n');
@@ -1242,7 +1246,7 @@ describe('the fire-safety templates', () => {
     expect(text).toContain('Substanța 2: Diluant pentru vopsele');
     expect(text).toContain('Serviciu privat pentru situații de urgență\nnu este cazul');
     expect(text).not.toContain('Operatorul nu are clădiri proprii');
-    const fewer = documentText(renderDocument(file, { ...buildFireSafetyContext(fewest) }));
+    const fewer = documentText(renderDocument(file, { ...decidedContext(fewest) }));
     expect(fewer).toContain('declară că în activitatea sa nu utilizează substanțe periculoase');
     expect(fewer).toContain('Coordonatele operatorului economic/instituției – adresa\nBucurești');
   });
@@ -1254,14 +1258,14 @@ describe('the fire-safety templates', () => {
         fireUrl
       )
     );
-    const text = documentText(renderDocument(file, { ...buildFireSafetyContext(facts) }));
+    const text = documentText(renderDocument(file, { ...decidedContext(facts) }));
     expect(text).toContain('Atelier Ghiroda (atelier de sudură)');
     expect(text).toContain('Sediul social (birouri)');
     expect(text).toContain('Verificarea prin cântărire a stingătoarelor cu CO₂ sau agent curat');
     expect(text).toContain('următorul service: 15.01.2027 și 12.03.2027');
     expect(text).toContain('următoarea verificare: 12.09.2026');
     expect(text).toContain('Instalația de utilizare a gazelor naturale');
-    const fewer = documentText(renderDocument(file, { ...buildFireSafetyContext(fewest) }));
+    const fewer = documentText(renderDocument(file, { ...decidedContext(fewest) }));
     expect(fewer).toContain('conform instrucțiunilor producătorului');
     expect(fewer).not.toContain('Instalația de utilizare a gazelor naturale');
   });
@@ -1271,13 +1275,13 @@ describe('the fire-safety templates', () => {
       readFileSync(
         new URL(fireManifest.templates.find((each) => each.typeKey === typeKey)!.file, fireUrl)
       );
-    const data = { ...buildFireSafetyContext(facts) };
-    const fewestData = { ...buildFireSafetyContext(fewest) };
+    const data = { ...decidedContext(facts) };
+    const fewestData = { ...decidedContext(fewest) };
     expect(documentText(renderDocument(file('fire_decision_smoking'), data))).toContain(
       'în exteriorul clădirilor, în curtea interioară, lângă poarta de acces auto, marcate cu indicatorul „LOC PENTRU FUMAT”'
     );
     expect(documentText(renderDocument(file('fire_workplace_organization'), fewestData))).toContain(
-      '– fumatul este permis numai în exteriorul clădirilor, în locurile amenajate și marcate „LOC PENTRU FUMAT”, conform Deciziei nr. 8 SU;'
+      '– fumatul este permis numai în exteriorul clădirilor, în locurile amenajate și marcate „LOC PENTRU FUMAT”, conform deciziei privind fumatul;'
     );
     const technician = documentText(renderDocument(file('fire_decision_technician'), data));
     expect(technician).toContain(
@@ -1293,7 +1297,7 @@ describe('the fire-safety templates', () => {
       'Stingătoarele cu CO₂ sau agent curat, prin cântărire'
     );
     const noGas = {
-      ...buildFireSafetyContext({
+      ...decidedContext({
         ...facts,
         fireSafety: {
           ...facts.fireSafety,
@@ -1320,15 +1324,15 @@ describe('the fire-safety templates', () => {
         fireUrl
       )
     );
-    const text = documentText(renderDocument(file, { ...buildFireSafetyContext(facts) }));
+    const text = documentText(renderDocument(file, { ...decidedContext(facts) }));
     expect(text.match(/^INSTRUCȚIUNI DE APĂRARE ÎMPOTRIVA INCENDIILOR$/gm)).toHaveLength(
       facts.workplaces.length
     );
     expect(text).toContain('Locul de muncă: Atelier Ghiroda (atelier de sudură)');
     expect(text).toContain('Stingător tip P50 – Pulbere, 50\u00a0kg, carosabil: 1 buc.;');
     expect(text).toContain('Ladă cu nisip: 1 buc.');
-    expect(text).toContain('redate în Decizia nr. 9 SU.');
-    expect(text).toContain('conform Deciziei nr. 8 SU:');
+    expect(text).toContain('redate în decizia privind cadrul tehnic PSI.');
+    expect(text).toContain('conform deciziei privind fumatul:');
     expect(text.match(/^Conduita salvatorului cuprinde, în această ordine:$/gm)).toHaveLength(
       facts.workplaces.length
     );
@@ -1341,7 +1345,7 @@ describe('the fire-safety templates', () => {
         fireUrl
       )
     );
-    const text = documentText(renderDocument(file, { ...buildFireSafetyContext(facts) }));
+    const text = documentText(renderDocument(file, { ...decidedContext(facts) }));
     expect(text).toContain('Funcția: Personal administrativ (Contabil)');
     expect(text).toContain('Funcția: Personal de execuție (Sudor)');
     expect(text).toContain(
@@ -1349,7 +1353,7 @@ describe('the fire-safety templates', () => {
     );
     expect(text).toMatch(/^NOIEMBRIE\nIPSU art\.\u00a0215–257; .+; testare\.\n120 min$/m);
     expect(text).toMatch(
-      /^FEBRUARIE\nIPSU art\.\u00a01–73; I\.P\.S\.U\. Lucrul cu foc deschis, art\.\u00a01–7; instrucțiunile afișate/m
+      /^FEBRUARIE\nIPSU art\.\u00a01–73; I\.P\.S\.U\. Lucrul cu foc deschis, art\.\u00a01–7; instrucțiunile de apărare împotriva incendiilor afișate/m
     );
   });
 
@@ -1413,7 +1417,7 @@ describe('the fire-safety templates', () => {
   const printedBy = (typeKey: string, template: Buffer) => {
     const known = printedPaths.get(typeKey);
     if (known) return known;
-    const data = fireSafetyDocumentData(buildFireSafetyContext(datedFor(typeKey, facts)), typeKey);
+    const data = fireData(buildFireSafetyContext(datedFor(typeKey, facts)), typeKey);
     const { reads } = renderTemplate(template, data);
     const paths = snapshotPaths(projectReadData(data, reads));
     printedPaths.set(typeKey, paths);
@@ -1434,7 +1438,7 @@ describe('the fire-safety templates', () => {
         refusedFor(() =>
           merge(
             template,
-            fireSafetyDocumentData(buildPartialFireSafetyContext(dated, typeKey), typeKey),
+            fireData(buildPartialFireSafetyContext(dated, typeKey), typeKey),
             typeKey,
             {
               printedGaps: (absentPaths) =>
@@ -1455,10 +1459,7 @@ describe('the fire-safety templates', () => {
         const refused = refusedFor(() =>
           merge(
             readFileSync(new URL(entry.file, fireUrl)),
-            fireSafetyDocumentData(
-              buildPartialFireSafetyContext(dated, entry.typeKey),
-              entry.typeKey
-            ),
+            fireData(buildPartialFireSafetyContext(dated, entry.typeKey), entry.typeKey),
             entry.typeKey,
             {
               printedGaps: (absentPaths) =>
@@ -1545,7 +1546,7 @@ describe('the fire-safety templates', () => {
     const report = fireManifest.templates.find((entry) => entry.typeKey === 'fire_annual_report')!;
     const text = documentText(
       renderDocument(readFileSync(new URL(report.file, fireUrl)), {
-        ...buildFireSafetyContext({ ...facts, currentEmployeeCount: 12, period: 20252 }),
+        ...decidedContext({ ...facts, currentEmployeeCount: 12, period: 20252 }),
       })
     );
     expect(text).toContain('pe semestrul II 2025');
@@ -1584,7 +1585,7 @@ describe('the fire-safety templates', () => {
     const cover = fireManifest.templates.find((entry) => entry.typeKey === 'fire_cover_registers')!;
     const text = documentText(
       renderDocument(readFileSync(new URL(cover.file, fireUrl)), {
-        ...buildFireSafetyContext(facts),
+        ...decidedContext(facts),
       })
     );
     expect(text).toContain('Radu STAN');

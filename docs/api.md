@@ -2394,7 +2394,9 @@ no workplace. `unansweredRiskSheets` names both, as `positions` and `workplaces`
 `{ typeKey, missing }`; generating the set leaves the document out while they stand, and
 generating it again is refused with them. The fire-safety set's `waitingDocuments` is
 empty. `POST …/documents/generate` takes `issueDate` and `firstDecisionNumber`
-(1 when left out) and is `409` with the reason `missing_document_data` until that list is empty,
+(1 when left out, and ignored once the client has a decision of the set, whose numbering a later
+decision follows; the document list answers that first number as `firstDecisionNumber`, null
+without any decision) and is `409` with the reason `missing_document_data` until that list is empty,
 `409` for an archived client, and `503` while no template of the set is registered
 (`pnpm templates:register`). Readiness also returns `hints`, what generating would do better
 with but does not wait for: `provider.riskEvaluator` while the organization has named no risk
@@ -2431,13 +2433,13 @@ and its `incompleteRiskEvaluations` and `workersRepresentativeClash` are empty; 
 safety set's `incompleteFireSubstances` and `workplacesWithoutExtinguisher` are empty. Generating the fire-safety themes 3.1 again also needs
 an IPSU revision whose annexes they cite, `documents.fire_own_instructions`, which readiness
 never lists, as generating the set makes the IPSU before the themes (ADR 012, amendment of
-2026-10-11). Its generation requires `firstDecisionNumber`, at most
+2026-10-11). Its first generation requires `firstDecisionNumber`, at most
 9991 so that the binder's ninth decision still fits in four digits, and is `400`
 (`validation_error`, the issue on `firstDecisionNumber`) without it. Each fire-safety decision
-keeps its place in the binder (`fireDecisionOrdinals`, 1 to 9, each decision's
-number printed in `fire` before its template exists) and is numbered the first number plus that
-ordinal minus one; its `decisionNumber` says so, and a
-decision generated again keeps it. The two decisions required only from ten employees come last
+keeps its place in the binder (`fireDecisionOrdinals`, 1 to 9) and is numbered the first number plus that
+ordinal minus one; its `decisionNumber` says so, it alone
+prints it (the other documents cite a decision by its title), and a decision generated again
+keeps it. The two decisions required only from ten employees come last
 (ADR 020): 1 organization, 2 training, 3 open fire, 4 smoking, 5 technician, 6 instructions, 7
 waste, 8 seasons, 9 control. Under 10 current employees (`currentEmployeeCount`, the same count
 as decision 1.5's) `fire_decision_seasons`, `fire_decision_control`,
@@ -2471,8 +2473,7 @@ report of a failed detection or sprinkler installation to the inspectorate withi
 `representativeIsCoordinator`, for decision 9 to name the representative once when they are also
 the coordinator.
 The training chart 3.2, the drills 6.5 and the own control report 6.6 print
-`fireTrainingSchedule`, `fireDrills` and `fireControlReport`, and 3.2 and 6.7 cite decision 2 by
-`fireDecisionNumbers`, never `fire`, so they wait only for the facts they print and an edit to
+`fireTrainingSchedule`, `fireDrills` and `fireControlReport`, never `fire`, so they wait only for the facts they print and an edit to
 the rest of the fire-safety data does not mark their drafts.
 
 **Dated types** ([ADR 020](architecture/adr-020-fire-safety-from-ten-employees.md)). A type in

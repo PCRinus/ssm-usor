@@ -191,7 +191,8 @@ function setupRoutes({
     if (pathname === `/clients/${clientId}/documents`) {
       return Response.json({
         items,
-        lastGeneration: { issueDate: '2026-01-19', firstDecisionNumber: 1 },
+        lastGeneration: { issueDate: '2026-01-19' },
+        firstDecisionNumber: 1,
         notApplicable: [],
         currentEmployeeCount: 12,
       });
@@ -880,7 +881,8 @@ describe('per-client bulk document actions (Proposal B)', () => {
       if (pathname === `/clients/${clientId}/documents`) {
         return Response.json({
           items: [doc1],
-          lastGeneration: { issueDate: '2026-01-19', firstDecisionNumber: 1 },
+          lastGeneration: { issueDate: '2026-01-19' },
+          firstDecisionNumber: 1,
           notApplicable: [],
           currentEmployeeCount: 12,
         });
@@ -918,7 +920,8 @@ describe('per-client bulk document actions (Proposal B)', () => {
       if (pathname === `/clients/${clientId}/documents`) {
         return Response.json({
           items: currentItems,
-          lastGeneration: { issueDate: '2026-01-19', firstDecisionNumber: 1 },
+          lastGeneration: { issueDate: '2026-01-19' },
+          firstDecisionNumber: 1,
           notApplicable: [],
           currentEmployeeCount: 12,
         });

@@ -51,7 +51,6 @@ const retainedByType: Partial<Record<BuiltInDocumentTypeKey, readonly string[]>>
     'fireThemes.categories[].sessions[].content',
     'fireThemes.categories[].sessions[].duration',
     'fireThemes.categories[].modules[].citation',
-    'fire.decisionNumbers.instructions',
   ],
   ssm_duties: [
     'issueDate',

@@ -412,6 +412,13 @@ export function fireDecisionNumber(typeKey: string, firstDecisionNumber: number)
   return decision === undefined ? null : firstDecisionNumber + fireDecisionOrdinals[decision] - 1;
 }
 
+/** What one numbered decision says its set is numbered from, or null for any other document. */
+export function firstDecisionNumberFrom(typeKey: string, decisionNumber: number) {
+  const index = (decisionTypeKeys as readonly string[]).indexOf(typeKey);
+  const numberFromOne = index === -1 ? fireDecisionNumber(typeKey, 1) : index + 1;
+  return numberFromOne === null ? null : decisionNumber - numberFromOne + 1;
+}
+
 /**
  * What a client's documentation cannot be generated without, by where it is filled in: the
  * organization's legal details, the specialist's profile, the client's document details, and
@@ -708,11 +715,11 @@ export type ClientDocument = z.infer<typeof clientDocumentSchema>;
 /** One set's documents, in its order. A client has a few dozen at most: not paginated. */
 export const clientDocumentListResponseSchema = z.object({
   items: z.array(clientDocumentSchema),
-  // What the set's last generation asked, to fill the form in again. A fire-safety generation
-  // made before its decisions existed has no first number.
-  lastGeneration: z
-    .object({ issueDate: z.iso.date(), firstDecisionNumber: z.int().min(1).max(9999).nullable() })
-    .nullable(),
+  // What the set's last generation asked, to fill the form in again.
+  lastGeneration: z.object({ issueDate: z.iso.date() }).nullable(),
+  // What the decisions the client has are numbered from; null while it has none, the only time
+  // generating asks for it.
+  firstDecisionNumber: z.int().nullable(),
   // Documents of the set this client does not need, such as decision 1.5 under 10 employees.
   notApplicable: z.array(builtInDocumentTypeKeySchema),
   currentEmployeeCount: z.int().min(0),
@@ -723,8 +730,9 @@ export type ClientDocumentListResponse = z.infer<typeof clientDocumentListRespon
 export const generateDocumentsRequestSchema = z.object({
   // The date the documents carry, usually the start of the contract.
   issueDate: z.iso.date(),
-  // Decisions are numbered from here: "Decizia nr. 1 SSM". Left out, the occupational safety
-  // set starts from 1; the fire-safety set requires it, at most `maxFirstFireDecisionNumber`.
+  // Decisions are numbered from here: "Decizia nr. 1 SSM". A set that already has decisions keeps
+  // their numbering and ignores it. For one that has none, left out, the occupational safety set
+  // starts from 1; the fire-safety set requires it, at most `maxFirstFireDecisionNumber`.
   firstDecisionNumber: z.int().min(1).max(9995).optional(),
   // The half-year the set's dated documents report on (ADR 020); left out, the current one.
   // Another half-year makes another document of each dated type, the documents of other types

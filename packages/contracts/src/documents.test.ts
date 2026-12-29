@@ -13,6 +13,7 @@ import {
   fireDecisionTypeKeys,
   fireSafetyDocumentTypeKeys,
   fireSafetyTypeKeysFromTenEmployees,
+  firstDecisionNumberFrom,
   generateDocumentsRequestSchema,
   halfYearPeriod,
   isDatedDocumentType,
@@ -223,6 +224,9 @@ describe('the fire-safety decisions', () => {
     expect(fireDecisionNumber('fire_decision_waste', 11)).toBe(17);
     expect(fireDecisionNumber('fire_means_list', 11)).toBeNull();
     expect(fireDecisionNumber('decision_training', 11)).toBeNull();
+    expect(firstDecisionNumberFrom('fire_decision_control', 19)).toBe(11);
+    expect(firstDecisionNumberFrom('decision_workers_representative', 7)).toBe(3);
+    expect(firstDecisionNumberFrom('fire_means_list', 11)).toBeNull();
   });
 
   it('are fire-safety types of the set', () => {

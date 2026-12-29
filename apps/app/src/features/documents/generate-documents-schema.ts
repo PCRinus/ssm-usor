@@ -58,11 +58,11 @@ export type GenerateDocumentsFormValues = z.infer<ReturnType<typeof generateDocu
 
 export function toGenerateDocumentsRequest(
   values: GenerateDocumentsFormValues,
-  asksPeriod: boolean
+  { asksFirstNumber, asksPeriod }: { asksFirstNumber: boolean; asksPeriod: boolean }
 ): GenerateDocumentsRequest {
   return {
     issueDate: values.issueDate,
-    firstDecisionNumber: Number(values.firstDecisionNumber),
+    ...(asksFirstNumber ? { firstDecisionNumber: Number(values.firstDecisionNumber) } : {}),
     ...(asksPeriod
       ? {
           period: halfYearPeriod(Number(values.periodYear), values.periodHalf === '1' ? 1 : 2),

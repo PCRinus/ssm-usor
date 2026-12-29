@@ -9,8 +9,7 @@ time.
 
 import re
 
-DECISION_TITLE = re.compile(r'Nr\. \{\{decisionNumber\}\} SSM din \{\{issueDate\}\}')
-FIRE_DECISION_TITLE = re.compile(r'Nr\. (\{\{fire\.decisionNumbers\.\w+\}\} din \{\{issueDate\}\})')
+DECISION_TITLE = re.compile(r'Nr\. (\{\{decisionNumber\}\} (?:SSM|SU) din \{\{issueDate\}\})(?: privind [^{}]+)?')
 HEADER = 'word/header1.xml'
 FIRST_HEADER = 'word/header2.xml'
 HEADER_ID = 'rIdDecisionHeader'
@@ -23,7 +22,6 @@ GREY = '555555'
 SIZE = 16
 NAMESPACES = ('xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" '
               'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"')
-LINE = 'Decizia nr. {{decisionNumber}} SSM din {{issueDate}} · {{client.legalName}}'
 
 
 def run_properties():
@@ -141,21 +139,17 @@ def section(xml, *, fire=False, even=False):
     return re.sub(SECTION, change, xml)
 
 
-def decision_line(document, fire):
+def decision_line(document):
     for paragraph in re.findall(r'<w:p\b[^>]*>.*?</w:p>', document, re.S):
-        text = ''.join(re.findall(r'<w:t\b[^>]*>([^<]*)</w:t>', paragraph)).strip()
-        if fire:
-            title = FIRE_DECISION_TITLE.fullmatch(text)
-            if title:
-                return f'Decizia nr. {title[1]} · {{{{client.legalName}}}}'
-        elif DECISION_TITLE.fullmatch(text):
-            return LINE
+        title = DECISION_TITLE.fullmatch(''.join(re.findall(r'<w:t\b[^>]*>([^<]*)</w:t>', paragraph)).strip())
+        if title:
+            return f'Decizia nr. {title[1]} · {{{{client.legalName}}}}'
 
 
 def decision_pages(parts, *, fire=False):
     """`parts`, name to text, with the decision's header and page numbers; `parts` unchanged for
     any other document."""
-    line = decision_line(parts['word/document.xml'], fire)
+    line = decision_line(parts['word/document.xml'])
     if not line:
         return parts
     parts = dict(parts)
