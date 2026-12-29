@@ -55,7 +55,7 @@ Evaluarea face parte din activitățile de prevenire și protecție. Normele met
 
 Într-o firmă mică, cu activități fără riscuri deosebite, poți face singur evaluarea dacă ai capacitatea necesară în domeniu (art. 9 alin. 4 din Legea nr. 319/2006). Printre lucrători se numără și ucenicii, voluntarii, elevii și studenții în practică (art. 5 lit. a și c din aceeași lege).
 
-Dacă ai **cel mult 9 lucrători**, trebuie să îndeplinești toate aceste condiții (art. 16 alin. 1):
+Cu **cel mult 9 lucrători**, o poți face dacă îndeplinești toate aceste condiții (art. 16 alin. 1):
 
 - activitățile firmei nu se află în lista din anexa nr. 5;
 - lucrezi efectiv și regulat în firmă;
@@ -77,7 +77,7 @@ Trebuie să apelezi la un serviciu extern pentru activitățile de prevenire și
 
 ## Ce pregătire îi trebuie persoanei care face evaluarea
 
-Lucrătorul desemnat este un salariat cu normă întreagă, numit printr-o decizie scrisă. În fișa postului treci activitățile de prevenire și protecție pentru care are capacitatea, timpul și mijloacele necesare (art. 20 din norme). Trebuie să se ocupe în principal de SSM și poate avea doar atribuții complementare (art. 8 alin. 6 din Legea nr. 319/2006).
+Lucrătorul desemnat este un salariat cu normă întreagă, numit printr-o decizie scrisă. În fișa postului treci activitățile de prevenire și protecție pentru care are capacitatea, timpul și mijloacele necesare (art. 20 din norme). Trebuie să aibă în principal atribuții de SSM și, cel mult, atribuții complementare (art. 8 alin. 6 din Legea nr. 319/2006).
 
 Îi trebuie cel puțin pregătire de nivel mediu, dovedită cu diploma de studii și certificatul de curs (art. 21 și art. 49 din norme):
 
@@ -92,7 +92,7 @@ Lucrătorul desemnat este un salariat cu normă întreagă, numit printr-o deciz
 
 Cursul de 80 de ore și programul postuniversitar se fac la furnizori autorizați (art. 51). Pentru nivelul superior, o diplomă de master sau de doctorat în SSM ține loc de amândouă (art. 50 alin. 3).
 
-**De regulă, serviciul extern trebuie să fie abilitat** (art. 31), așa că cere-i certificatul înainte să semnezi. Specialiștii și șeful lui au nevoie de aceeași pregătire ca în serviciul intern, iar cine lucrează singur trebuie să aibă nivelul superior (art. 32). Prestatorii stabiliți în alt stat din Uniunea Europeană sau din Spațiul Economic European pot lucra fără certificatul românesc doar dacă au trecut acolo printr-o procedură similară și au notificat înainte comisia din inspectoratul teritorial de muncă, cu actele cerute (art. 45¹–45⁴).
+**De regulă, serviciul extern trebuie să fie abilitat** (art. 31), așa că cere-i certificatul înainte să semnezi. Specialiștii au nevoie de cel puțin nivelul mediu, iar șeful serviciului sau singura persoană din el, de nivelul superior (art. 32). Prestatorii stabiliți în alt stat din Uniunea Europeană sau din Spațiul Economic European pot lucra fără certificatul românesc doar dacă au trecut acolo printr-o procedură similară și au notificat înainte comisia din inspectoratul teritorial de muncă, cu actele cerute (art. 45¹–45⁴).
 
 Trebuie să îi spui serviciului extern ce factori știi că afectează sau pot afecta securitatea și sănătatea lucrătorilor (art. 8 alin. 5 din Legea nr. 319/2006) și să îi dai acces la toate informațiile necesare (art. 30 din norme).
 
