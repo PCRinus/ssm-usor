@@ -23,7 +23,7 @@ describe('field requirements', () => {
     expect(screen.getByRole('alert').textContent).toBe('Prea lung.');
   });
 
-  it('names an obligation once on a group and explains stars only when used', () => {
+  it('names the document on a group and explains stars only when used', () => {
     const { rerender } = render(<DocumentFieldsNote />);
     expect(screen.queryByText(/steluță/)).toBeNull();
     rerender(

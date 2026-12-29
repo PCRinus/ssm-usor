@@ -39,18 +39,18 @@ export function FieldMessage({
 
 const documentNames = {
   ssmSheet: 'fișa de instruire individuală SSM',
-  trainingSheets: 'fișele individuale de instruire SSM și SU',
+  trainingSheets: 'fișele de instruire individuală SSM și SU',
   medicalCopy: 'fișa lucrătorului pentru medicina muncii',
   medicalSheets: 'fișele pentru medicina muncii',
   examRequest: 'fișa de solicitare a examenului medical',
-  agreement: 'actul adițional pentru semnarea electronică',
+  agreement: 'actul adițional privind semnarea electronică',
   contract: 'contractul de prestări servicii',
   contractAndMedical: 'contract și fișele pentru medicina muncii',
   ssm: 'documentația SSM',
   su: 'documentația SU',
   ssmContract: 'documentația SSM și contract',
   suContract: 'documentația SU și contract',
-  setsAndContract: 'documentațiile SSM și SU și contract',
+  setsAndContract: 'contract și documentația SSM și SU',
   preventionPlan: 'planul de prevenire și protecție',
   riskZones: 'evidența zonelor cu risc ridicat și specific',
   substances: 'lista substanțelor periculoase',
@@ -71,10 +71,11 @@ export function FieldMark({ mark }: { mark: FieldRequirement }) {
       </>
     );
   }
+  if (mark === 'optional') {
+    return <span className="ml-1 font-normal text-muted-foreground">(opțional)</span>;
+  }
   return (
-    <span className="ml-1 font-normal text-muted-foreground">
-      {mark === 'optional' ? '(opțional)' : `(pentru ${documentNames[mark.for]})`}
-    </span>
+    <span className="font-normal text-muted-foreground"> (pentru {documentNames[mark.for]})</span>
   );
 }
 
@@ -88,7 +89,8 @@ export function DocumentFieldsNote({
   return (
     <p className={cn('text-sm text-muted-foreground', className)}>
       {required && 'Câmpurile cu steluță sunt obligatorii la salvare. '}
-      Poți completa câmpurile marcate „pentru…” mai târziu, înainte de a genera documentul indicat.
+      Poți completa câmpurile marcate „pentru…” mai târziu, înainte de a genera sau descărca
+      documentele indicate.
     </p>
   );
 }
@@ -135,7 +137,13 @@ export function Field({
     >
       {/* Inline, so a label too long for its line wraps word by word; the help link never
           goes to a line of its own. */}
-      <div className={cn('text-sm leading-none whitespace-nowrap', rowed && 'self-end pb-2')}>
+      <div
+        className={cn(
+          'text-sm whitespace-nowrap',
+          typeof mark === 'object' ? 'leading-snug' : 'leading-none',
+          rowed && 'self-end pb-2'
+        )}
+      >
         {/* The label names the control for assistive technology but does not act for it: a click
             beside a picker opened its list, and the row is as wide as the field. The help link
             stays outside it, or the label would cancel its click. */}
