@@ -22,7 +22,7 @@ sources:
   - act: hg-1425-2006
     portalId: 76337
     articles:
-      - art. 14–23
+      - art. 14–24
       - art. 30–32
       - art. 45¹–45²
       - art. 46
@@ -48,12 +48,12 @@ Evaluarea face parte din activitățile de prevenire și protecție. Normele met
 
 - te ocupi chiar tu, dacă îndeplinești condițiile;
 - desemnezi unul sau mai mulți lucrători;
-- înființezi un serviciu intern de prevenire și protecție, adică o structură separată în firmă;
+- înființezi un serviciu intern de prevenire și protecție, adică o structură separată în firmă (art. 24);
 - apelezi la un serviciu extern, adică la o firmă sau o persoană din afară, abilitată pentru SSM.
 
 ### Când o poți face chiar tu
 
-Într-o firmă mică, cu activități fără riscuri deosebite, poți face singur evaluarea dacă ai capacitatea necesară în domeniu (art. 9 alin. 4 din Legea nr. 319/2006). Când numeri lucrătorii, pune la socoteală și ucenicii, elevii și studenții aflați în practică (art. 5 lit. a din aceeași lege).
+Într-o firmă mică, cu activități fără riscuri deosebite, poți face singur evaluarea dacă ai capacitatea necesară în domeniu (art. 9 alin. 4 din Legea nr. 319/2006). Când numeri lucrătorii, pune la socoteală și ucenicii, voluntarii, elevii și studenții aflați în practică (art. 5 lit. a și c din aceeași lege).
 
 Dacă ai **cel mult 9 lucrători**, normele îți cer să îndeplinești toate aceste condiții (art. 16 alin. 1):
 
@@ -63,7 +63,7 @@ Dacă ai **cel mult 9 lucrători**, normele îți cer să îndeplinești toate a
 
 Cu **10–49 de lucrători**, mai ai o condiție: riscurile identificate în firmă să nu poată provoca accidente sau boli profesionale cu urmări grave și ireversibile, adică deces ori invaliditate (art. 17 alin. 1).
 
-Începe cu anexa nr. 5, unde apar, de exemplu, paza și construcțiile civile cu risc de surpare sau de cădere de la înălțime. Dacă ai fie și o singură activitate de pe listă, nu poți face singur evaluarea, nici după curs.
+Începe cu anexa nr. 5, unde apar, de exemplu, paza și construcțiile civile cu risc de surpare sau de cădere de la înălțime. O singură activitate de pe listă ajunge ca să nu poți face singur evaluarea, nici după curs.
 
 ### Ce alegi dacă nu o poți face singur
 
@@ -71,13 +71,13 @@ Cu **10–49 de lucrători**, mai ai o condiție: riscurile identificate în fir
 - **Între 50 și 249 de lucrători:** desemnezi unul sau mai mulți lucrători ori organizezi un serviciu intern. Dacă ai activități din anexa nr. 5, serviciul intern este obligatoriu (art. 18 alin. 1 și 2).
 - **Peste 250 de lucrători:** organizezi cel puțin un serviciu intern (art. 19 alin. 1). Pentru exact 250, normele nu spun ce variantă se aplică.
 
-Când cel care se ocupă de SSM în firmă (tu, lucrătorul desemnat sau serviciul intern) nu are capacitatea necesară pentru o activitate, trebuie să apelezi pentru ea la un serviciu extern (art. 16–19). Poate fi și cazul evaluării, dar de la 50 de lucrători în sus serviciul extern nu ține loc de lucrătorul desemnat sau de serviciul intern cerut de lege.
+Când cel care se ocupă de SSM (tu, lucrătorul desemnat sau serviciul intern) nu are capacitatea necesară pentru o activitate, trebuie să apelezi pentru ea la un serviciu extern (art. 16–19). Poate fi și cazul evaluării, dar la 50–249 sau la peste 250 de lucrători serviciul extern nu ține loc de lucrătorul desemnat ori de serviciul intern cerut de norme.
 
-Înainte să desemnezi pe cineva sau să apelezi la un serviciu extern, trebuie să îi consulți din timp pe lucrători și/sau pe reprezentanții lor ori să îi implici în mod echilibrat. La fel faci și pentru informațiile din evaluare (art. 18 alin. 3 lit. b–d din Legea nr. 319/2006).
+Înainte să desemnezi pe cineva sau să apelezi la un serviciu extern, trebuie să îi consulți din timp pe lucrători și/sau pe reprezentanții lor ori să îi implici în mod echilibrat. Aceeași regulă se aplică și informațiilor din evaluare (art. 18 alin. 3 lit. b–d din Legea nr. 319/2006).
 
 ## Ce pregătire îi trebuie persoanei care face evaluarea
 
-Lucrătorul desemnat este un salariat cu normă întreagă, numit printr-o decizie scrisă. În fișa postului treci activitățile de prevenire și protecție pentru care are capacitatea, timpul și mijloacele necesare (art. 20 din norme). Trebuie să se ocupe în principal de SSM, iar celelalte atribuții doar să le completeze pe acestea (art. 8 alin. 6 din Legea nr. 319/2006).
+Lucrătorul desemnat este un salariat cu normă întreagă, numit printr-o decizie scrisă. În fișa postului treci activitățile de prevenire și protecție pentru care are capacitatea, timpul și mijloacele necesare (art. 20 din norme). Trebuie să se ocupe în principal de SSM și poate avea, în rest, doar atribuții complementare (art. 8 alin. 6 din Legea nr. 319/2006).
 
 Îi trebuie cel puțin pregătire de nivel mediu, dovedită cu diploma de studii și certificatul de curs (art. 21 și art. 49 din norme):
 
@@ -92,7 +92,7 @@ Lucrătorul desemnat este un salariat cu normă întreagă, numit printr-o deciz
 
 Cursul de 80 de ore și programul postuniversitar se fac la furnizori autorizați (art. 51). O diplomă de master sau de doctorat în SSM ține loc de amândouă.
 
-**Serviciul extern trebuie să fie abilitat** (art. 31), așa că cere-i certificatul înainte să semnezi. Specialiștii și șeful lui au nevoie de aceeași pregătire ca în serviciul intern, iar cine lucrează singur ca serviciu extern trebuie să aibă nivelul superior (art. 32). Un prestator abilitat în alt stat din UE sau SEE îți arată, în locul certificatului, notificarea trimisă inspectoratului de muncă (art. 45¹ și 45²).
+**Serviciul extern trebuie să fie abilitat** (art. 31), așa că cere-i certificatul înainte să semnezi. Specialiștii și șeful lui au nevoie de aceeași pregătire ca în serviciul intern, iar cine lucrează singur ca serviciu extern trebuie să aibă nivelul superior (art. 32). Un prestator abilitat printr-o procedură similară în alt stat din UE sau SEE poate lucra fără certificatul românesc, după ce notifică inspectoratul de muncă (art. 45¹ și 45²).
 
 Trebuie să îi spui serviciului extern ce factori știi că afectează sau pot afecta securitatea și sănătatea lucrătorilor (art. 8 alin. 5 din Legea nr. 319/2006) și să îi dai acces la toate informațiile necesare (art. 30 din norme).
 
@@ -121,7 +121,7 @@ Trebuie să o revizuiești **cel puțin în aceste cinci situații** (art. 15 al
 
 ## Măsurile și planul de prevenire și protecție
 
-Pentru fiecare loc de muncă evaluat se stabilesc măsuri tehnice, organizatorice, igienico-sanitare și de altă natură, apoi stabilești de ce oameni și resurse materiale ai nevoie (art. 46 alin. 2 și 3 din norme). Trebuie să decizi ce măsuri de protecție se iau și, după caz, ce echipament de protecție se folosește (art. 12 alin. 1 lit. b din Legea nr. 319/2006).
+Pentru fiecare loc de muncă evaluat stabilești măsuri tehnice, organizatorice, igienico-sanitare și de altă natură, apoi vezi de ce oameni și resurse materiale ai nevoie (art. 46 alin. 2 și 3 din norme). Trebuie să decizi ce măsuri de protecție se iau și, după caz, ce echipament de protecție se folosește (art. 12 alin. 1 lit. b din Legea nr. 319/2006).
 
 Pe baza evaluării, trebuie să întocmești și să aplici un [plan de prevenire și protecție](/blog/planul-de-prevenire-si-protectie/) (art. 13 lit. b din Legea nr. 319/2006). Planul trebuie analizat de lucrători și/sau de reprezentanții lor ori de comitetul de securitate și sănătate în muncă, după caz, și **îl semnezi tu**. Îl revizuiești când se schimbă condițiile de muncă, când apar riscuri noi și după un eveniment (art. 46 din norme).
 
@@ -139,4 +139,4 @@ Legea nr. 319/2006 prevede amenzi de:
 
 ## De unde începi
 
-Dacă ai deja o evaluare, vezi dacă trebuie revizuită. Dacă nu ai una, numără lucrătorii și caută toate activitățile firmei în anexa nr. 5, ca să afli cine o poate face.
+Dacă ai deja o evaluare, vezi dacă trebuie revizuită. Dacă nu ai una, numără lucrătorii și caută toate activitățile firmei în anexa nr. 5, ca să afli cine o face.
