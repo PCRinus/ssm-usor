@@ -1,12 +1,12 @@
 // The import leaves a template's table of contents as an empty TOC field; its entries are
 // written from the merged document, so a chapter a loop repeats is listed once per item. They
-// carry no page numbers: the PDF conversion recomputes the table with them, as the in-app
-// editor and Word do when asked, and a number guessed here would be wrong wherever the pages
-// break differently. Where the template has a "Contents labels N" style (the occupational
-// safety set, tools/import/contents.py), an entry of level N prints its label bold, a tab, and
-// its title, with that style's tab stop and hang. LibreOffice's recomputed table, written from
-// the headings' plain text in the "toc N" styles, has neither, so the PDF is made from
-// `printedContents` (src/printable.ts).
+// carry no page numbers, since a number guessed here would be wrong wherever the pages break
+// differently, and the field says so (`\n`): without it the in-app editor offers to update the
+// numbers alone, and writes them over the titles. Where the template has a "Contents labels N"
+// style (the occupational safety set, tools/import/contents.py), an entry of level N prints its
+// label bold, a tab, and its title, with that style's tab stop and hang. LibreOffice's recomputed
+// table, written from the headings' plain text in the "toc N" styles, has neither, so the PDF is
+// made from `printedContents` (src/printable.ts), which adds the page numbers.
 
 import { textWidth } from './content-widths';
 

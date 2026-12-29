@@ -143,7 +143,7 @@
       "file": "2.1_fire_own_instructions.docx",
       "change": {
         "kind": "correction",
-        "note": "Decizia privind instruirea este numită cu titlul ei exact. Documentele emise rămân valabile."
+        "note": "Decizia privind instruirea este numită cu titlul ei exact. La actualizarea cuprinsului în editor, titlurile capitolelor nu mai pot fi înlocuite din greșeală cu numere de pagină. PDF-ul arată în continuare paginile. Documentele emise rămân valabile."
       }
     },
     {

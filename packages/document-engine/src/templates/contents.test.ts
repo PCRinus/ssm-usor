@@ -201,3 +201,21 @@ describe('the contents of the fire-safety own instructions', () => {
     }
   });
 });
+
+// `\n` with no levels after it: the in-app editor refuses to update a contents that
+// omits the numbers of some levels only.
+it.each([
+  '2.1_general_training_material.docx',
+  '3.1_own_instructions.docx',
+  '9.1_risk_assessment.docx',
+  '11.1_employer_briefing.docx',
+  'fire/2.1_fire_own_instructions.docx',
+])('the contents field of %s asks for no page numbers', (name) => {
+  const sample = setSamples.find((each) => each.label === 'long')!.data;
+  for (const bytes of [read(name), renderDocument(read(name), sample)]) {
+    const codes = partOf(bytes, 'word/document.xml').match(
+      /(?<=>)[^<]*\bTOC\b[^<]*(?=<\/w:instrText>)/g
+    );
+    expect(codes).toEqual([' TOC \\o "1-2" \\n \\h \\z \\u ']);
+  }
+});
