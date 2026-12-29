@@ -157,6 +157,12 @@ const materialDocument = {
   set: 'occupational_safety',
 };
 
+const ownInstructions = {
+  typeKey: 'own_instructions',
+  title: 'Instrucțiuni proprii de securitate și sănătate în muncă',
+  set: 'occupational_safety',
+};
+
 describe('GET /legislation/changes/open', () => {
   it('lists the open changes with what their passages touched and what cites the act', async () => {
     mockUpstream({
@@ -185,7 +191,7 @@ describe('GET /legislation/changes/open', () => {
       seenAt: '2026-11-07T03:47:00+00:00',
       outcome: 'quote_differs',
       touched: { documents: [materialDocument], units: ['Art. 36 alin. (2)'] },
-      citedBy: [materialDocument],
+      citedBy: [ownInstructions, materialDocument],
     });
     expect(items[1]).toMatchObject({
       outcome: null,
@@ -330,7 +336,7 @@ describe('GET /legislation/changes/{changeId}', () => {
       updatedDocuments: [
         expect.objectContaining({ typeKey: 'general_training_material', version: 2 }),
       ],
-      citedBy: [materialDocument],
+      citedBy: [ownInstructions, materialDocument],
       behind: {
         documents: 2,
         clients: 2,
