@@ -43,6 +43,41 @@ for (const menu of ['features', 'tools']) {
   });
 }
 
+test.describe('first visit in landscape', () => {
+  test.use({ hasTouch: true });
+
+  for (const [width, height, answer] of [
+    [915, 412, 'no'],
+    [932, 430, 'yes'],
+  ] as const) {
+    test(`menus and cookie choices are tappable at ${width}×${height}`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await page.route('https://e.ssmusor.ro/**', (route) => route.abort());
+      await page.goto('/?analytics=on');
+      const card = page.locator('[data-cookie-card]');
+      await expect(card).toBeVisible();
+
+      for (const menu of ['features', 'tools']) {
+        const trigger = page.locator(`[data-nav-trigger="${menu}"]`);
+        const panel = page.locator(`[data-nav-panel="${menu}"]`);
+        const last = panel.getByRole('link').last();
+        await trigger.tap();
+        await last.tap({ trial: true });
+        await trigger.tap();
+        await expect(panel).toBeHidden();
+
+        await trigger.press('Enter');
+        await last.focus();
+        await page.keyboard.press('Tab');
+        await expect(panel).toBeHidden();
+      }
+
+      await card.locator(`[value="${answer}"]`).tap();
+      await expect(card).toBeHidden();
+    });
+  }
+});
+
 for (const [path, selector] of [
   ['/', '.ctas'],
   ['/calculator-risc-incdpm/', '.card-actions, .bottom-actions'],

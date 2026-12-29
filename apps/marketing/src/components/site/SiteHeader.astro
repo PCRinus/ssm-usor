@@ -490,8 +490,7 @@ const drawerCtaHref = onFeature ? '#cont' : `${home}#cont`;
       }
     };
 
-    const getOpenMenuKey = () =>
-      navMenus.find((menu) => menu.panel && !menu.panel.hidden)?.key ?? null;
+    const getOpenMenu = () => navMenus.find((menu) => menu.panel && !menu.panel.hidden);
 
     const setDrawer = (open: boolean, { focus = false, instant = false } = {}) => {
       if (!drawerTrigger || !drawerPanel) return;
@@ -541,7 +540,7 @@ const drawerCtaHref = onFeature ? '#cont' : `${home}#cont`;
 
     const hoverMenu = (activeKey: string | null) => {
       window.clearTimeout(hoverTimer);
-      if (getOpenMenuKey() === activeKey) return;
+      if ((getOpenMenu()?.key ?? null) === activeKey) return;
       hoverTimer = window.setTimeout(
         () => setMenu(activeKey, { byHover: activeKey !== null }),
         activeKey ? HOVER_OPEN_DELAY_MS : HOVER_CLOSE_DELAY_MS
@@ -607,16 +606,22 @@ const drawerCtaHref = onFeature ? '#cont' : `${home}#cont`;
       if ((event.target as HTMLElement).closest('a')) setDrawer(false, { instant: true });
     });
 
+    document.addEventListener('focusin', (event) => {
+      const menu = getOpenMenu();
+      const target = event.target as Node;
+      if (menu && !menu.trigger.contains(target) && !menu.panel?.contains(target)) setMenu(null);
+    });
+
     document.addEventListener('click', (event) => {
       const target = event.target as Node;
-      if (getOpenMenuKey() && !root.contains(target)) {
+      if (getOpenMenu() && !root.contains(target)) {
         setMenu(null);
       }
     });
 
     document.addEventListener('keydown', (event) => {
       if (event.key !== 'Escape') return;
-      const openKey = getOpenMenuKey();
+      const openKey = getOpenMenu()?.key;
       const returnFocus = !openedByHover || panelHasKeyboardFocus();
       setMenu(null, { focusKey: openKey && returnFocus ? openKey : undefined });
     });
@@ -636,6 +641,9 @@ const drawerCtaHref = onFeature ? '#cont' : `${home}#cont`;
     border-bottom: 1px solid var(--line);
     background: rgba(255, 255, 255, 0.96);
     backdrop-filter: blur(8px);
+  }
+  .top:has(.navbtn.open) {
+    z-index: 50;
   }
   .bar {
     position: relative;

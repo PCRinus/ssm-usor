@@ -1,7 +1,6 @@
 import { defineConfig } from '@playwright/test';
 
-// What the site stores and sends for each answer to the cookie card, against a production build
-// with a made-up PostHog token. The tests answer the requests to PostHog themselves.
+// The local build needs a placeholder PostHog token to exercise the cookie card.
 //
 //   pnpm --filter @ssm-usor/marketing test:e2e
 
