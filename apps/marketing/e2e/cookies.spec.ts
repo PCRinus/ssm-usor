@@ -1,6 +1,6 @@
 import { gunzipSync } from 'node:zlib';
 
-import { type BrowserContext, expect, type Page, test } from '@playwright/test';
+import { type BrowserContext, expect, type Locator, type Page, test } from '@playwright/test';
 
 type Sent = { event: string; properties: Record<string, unknown> };
 
@@ -236,6 +236,103 @@ test('on a phone the card waits for the first scroll', async ({ page, context })
   await page.mouse.wheel(0, 300);
   await expect(card(page)).toBeVisible();
 });
+
+async function expectReachable(control: Locator) {
+  await expect(control).toBeInViewport({ ratio: 1 });
+  expect(
+    await control.evaluate((element) => {
+      const { left, top, width, height } = element.getBoundingClientRect();
+      return element.contains(document.elementFromPoint(left + width / 2, top + height / 2));
+    })
+  ).toBe(true);
+}
+
+const waitlistSizes = [
+  [320, 460],
+  [320, 480],
+  [320, 621],
+  [320, 640],
+  [320, 667],
+  [360, 800],
+  [390, 844],
+  [480, 320],
+  [568, 320],
+  [590, 390],
+  [640, 280],
+  [640, 300],
+  [667, 331],
+  [667, 375],
+  [844, 390],
+  [1024, 768],
+] as const;
+
+for (const [width, height] of waitlistSizes) {
+  for (const path of ['/', '/functionalitati/import-ai/']) {
+    test(`the waitlist and cookie choices are reachable together on ${path} at ${width}×${height}`, async ({
+      page,
+      context,
+    }) => {
+      const sent = await listen(context);
+      await page.setViewportSize({ width, height });
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.goto(path);
+      await page.evaluate(() => document.fonts.ready);
+      await expect.poll(() => pageviews(sent)).toHaveLength(1);
+      await page.locator('main a[href="#cont"]').first().click();
+      await expect(page).toHaveURL(/#cont$/);
+      await expect(card(page)).toBeVisible();
+
+      const header = await page.getByRole('banner').boundingBox();
+      const prompt = await card(page).boundingBox();
+      const form = page.locator('#cont');
+      for (const control of [
+        form.getByRole('textbox', { name: 'Adresa ta de email' }),
+        form.getByRole('button', { name: 'Anunță-mă' }),
+      ]) {
+        await expectReachable(control);
+        const box = await control.boundingBox();
+        expect(box!.y).toBeGreaterThanOrEqual(header!.y + header!.height);
+        expect(box!.y + box!.height).toBeLessThanOrEqual(prompt!.y);
+      }
+      await expectReachable(no(page));
+      await expectReachable(yes(page));
+      expect(await stored(page)).toEqual([]);
+    });
+  }
+}
+
+for (const [width, height] of [
+  [320, 640],
+  [568, 320],
+  [667, 375],
+  [844, 390],
+] as const) {
+  test(`reopening cookies keeps the close button clear of both answers at ${width}×${height}`, async ({
+    page,
+    context,
+  }) => {
+    await listen(context);
+    await page.setViewportSize({ width, height });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    await page.mouse.wheel(0, 300);
+    await no(page).click();
+    await expect.poll(() => stored(page)).toEqual([ANSWER]);
+    await reopen(page).click();
+    await expect(no(page)).toHaveAttribute('aria-pressed', 'true');
+    const close = card(page).getByRole('button', { name: 'Închide' });
+    await expectReachable(close);
+    const corner = await close.boundingBox();
+    for (const choice of [yes(page), no(page)]) {
+      await expectReachable(choice);
+      const box = await choice.boundingBox();
+      expect(box!.x + box!.width <= corner!.x || box!.y >= corner!.y + corner!.height).toBe(true);
+    }
+    await close.click();
+    await expect(reopen(page)).toBeFocused();
+    await expect.poll(() => stored(page)).toEqual([ANSWER]);
+  });
+}
 
 test('a browser kept out of the numbers is neither asked nor counted', async ({
   page,
