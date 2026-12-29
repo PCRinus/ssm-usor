@@ -1,4 +1,9 @@
-import { type DocumentSet, documentSetGroups, serviceContractTypeKey } from '@ssm-usor/contracts';
+import {
+  type DocumentSet,
+  documentSetGroups,
+  firstDecisionNumberFrom,
+  serviceContractTypeKey,
+} from '@ssm-usor/contracts';
 
 import type { Database } from '../../database';
 import { type DataClient, fromDatabaseError } from '../../lib/db';
@@ -18,7 +23,7 @@ export type RevisionRow = Pick<
   | 'issued_at'
   | 'created_at'
 > & {
-  document_generations: { issue_date: string; first_decision_number: number | null } | null;
+  document_generations: { issue_date: string } | null;
   document_template_versions: Pick<
     Tables['document_template_versions']['Row'],
     'version' | 'kind' | 'note'
@@ -39,7 +44,7 @@ export type DocumentRow = Pick<
 > & { document_revisions: RevisionRow[]; work_accident_case_id?: string | null };
 
 export const documentColumns =
-  'id, client_id, type_key, title, decision_number, period, document_group, document_revisions(id, revision, status, docx_path, pdf_path, generation_id, data_snapshot, edited_at, issued_at, created_at, document_generations(issue_date, first_decision_number), document_template_versions(version, kind, note), document_signed_copies(revision_id, source, confirmed_at, uploaded_at, storage_path, sha256))';
+  'id, client_id, type_key, title, decision_number, period, document_group, document_revisions(id, revision, status, docx_path, pdf_path, generation_id, data_snapshot, edited_at, issued_at, created_at, document_generations(issue_date), document_template_versions(version, kind, note), document_signed_copies(revision_id, source, confirmed_at, uploaded_at, storage_path, sha256))';
 
 export type Actor = { userId: string; organizationId: string; createdBy: string };
 
@@ -67,6 +72,21 @@ export async function readServiceContractRow(db: DataClient, clientId: string) {
     .maybeSingle();
   if (error) throw fromDatabaseError(error, 'find service contract document');
   return data;
+}
+
+/**
+ * What the set's decisions are numbered from, by the ones the client has; null without any. A
+ * decision whose drafts were deleted does not count, so a number typed wrong can be given again.
+ */
+export function firstDecisionNumberOf(documents: readonly DocumentRow[]) {
+  const firsts = documents.flatMap(({ type_key, decision_number, document_revisions }) => {
+    const first =
+      decision_number === null || document_revisions.length === 0
+        ? null
+        : firstDecisionNumberFrom(type_key, decision_number);
+    return first === null ? [] : [first];
+  });
+  return firsts.length > 0 ? Math.min(...firsts) : null;
 }
 
 export function lastGeneration(db: DataClient, clientId: string, set: DocumentSet) {

@@ -1229,8 +1229,9 @@ utilizează substanțe`) and a specialist `"Copiază ce lipsește"` button with 
   so section 7 holds the report alone. Its dialog states the headcount and what it means for
   those four documents (`fireSafetyHeadcountRule`: generated from ten, not generated under ten,
   kept once they exist; under ten, whether the register is generated, from `notApplicable`), as
-  the SSM dialog does for decision 1.5, and asks the date, "Numărul primei decizii PSI" (1 to
-  9991, the other decisions numbered by their places in the binder), "Semestrul de referință"
+  the SSM dialog does for decision 1.5, and asks the date, "Numărul primei decizii SU" (1 to
+  9991, the other decisions numbered by their places in the binder; asked in either set only while
+  the client has no decision of it), "Semestrul de referință"
   and "Anul", the half-year the report is made for, the current one proposed and sent as
   `period`. Once nothing else is missing the card keeps a "Generează pentru alt semestru"
   button, since another half-year is always one more document;

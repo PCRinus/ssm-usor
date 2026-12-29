@@ -128,17 +128,6 @@ describe('fire-safety set', () => {
   };
   const fire = {
     representativeRoleRunOn: 'administrator',
-    decisionNumbers: {
-      organization: '4 SU',
-      training: '5 SU',
-      openFire: '6 SU',
-      smoking: '7 SU',
-      technician: '8 SU',
-      instructions: '9 SU',
-      waste: '10 SU',
-      seasons: '11 SU',
-      control: '12 SU',
-    },
     schedule: {
       periodicHours: 2,
       periodicLabel: '2 ore',
@@ -589,7 +578,6 @@ describe('fire-safety set', () => {
       )
     );
   const fireForms = {
-    fireDecisionNumbers: fire.decisionNumbers,
     fireTrainingSchedule: {
       periodicLabel: '2 ore',
       workplaceNames: 'Magazin, Depozit',
@@ -635,6 +623,7 @@ describe('fire-safety set', () => {
   };
   const stageTwoData = {
     ...data,
+    decisionNumber: 7,
     issueDate: '19.01.2026',
     fireSafetyTechnician: technician,
     fire,
@@ -653,7 +642,9 @@ describe('fire-safety set', () => {
         ...stageTwoData,
         client: { ...stageTwoData.client, legalName },
       });
-      const titleNumber = /^Nr\. (\d+ SU) din 19\.01\.2026$/m.exec(documentText(merged))?.[1];
+      const titleNumber = /^Nr\. (\d+ SU) din 19\.01\.2026 privind /m.exec(
+        documentText(merged)
+      )?.[1];
       expect(titleNumber).toBeDefined();
       const zip = new PizZip(merged);
       expect(documentTextOf(zip.file('word/header1.xml')!.asText())).toBe(
@@ -727,7 +718,7 @@ describe('fire-safety set', () => {
     'fireThemes.',
     'workplaceTrainers.',
     'periodicTrainers.',
-    'fireDecisionNumbers.',
+    'decisionNumber',
     'fireTrainingSchedule.',
     'fireDrills.',
     'fireControlReport.',
@@ -781,22 +772,33 @@ describe('fire-safety set', () => {
     expect(text).toContain('S.C. CLIENT DEMO S.R.L.');
   });
 
-  it('numbers each decision as its place in the binder says', () => {
-    const numbers = {
-      'fire/1.1_fire_decision_organization.docx': '4 SU',
-      'fire/1.2_fire_decision_training.docx': '5 SU',
-      'fire/1.3_fire_decision_open_fire.docx': '6 SU',
-      'fire/1.4_fire_decision_smoking.docx': '7 SU',
-      'fire/1.5_fire_decision_technician.docx': '8 SU',
-      'fire/1.6_fire_decision_instructions.docx': '9 SU',
-      'fire/1.7_fire_decision_waste.docx': '10 SU',
-      'fire/1.8_fire_decision_seasons.docx': '11 SU',
-      'fire/1.9_fire_decision_control.docx': '12 SU',
-    };
-    for (const [name, number] of Object.entries(numbers)) {
-      const text = documentText(renderDocument(read(name), stageTwoData));
-      expect(text).toContain(`Nr. ${number} din 19.01.2026`);
-      expect(text).toContain(`nr. ${number} din 19.01.2026.`);
+  const decisions = manifest.templates.filter((entry) => entry.title.startsWith('Decizia '));
+
+  it('has each decision print its own number and the subject the other documents cite it by', () => {
+    expect(decisions).toHaveLength(9);
+    for (const { path, title } of decisions) {
+      const text = documentText(renderDocument(read(path), stageTwoData));
+      expect(text).toContain(
+        `DECIZIA\nNr. 7 SU din 19.01.2026 ${title.replace(/^Decizia /, '')}\nÎn baza`
+      );
+      expect(text).toContain('nr. 7 SU din 19.01.2026.');
+    }
+  });
+
+  it('cites a decision by its title and never by its number, which another decision may shift', () => {
+    const subjects = decisions.map(({ title }) => title.replace(/^Decizia privind /, ''));
+    for (const name of fireFiles) {
+      const text = documentText(read(name));
+      const others = text.replaceAll(/nr\.\s\{\{decisionNumber\}\} SU/gi, '');
+      expect(others, name).not.toMatch(/decizi\S*\s(?:\{\{client\.legalName\}\}\s)?nr\./i);
+      expect(others, name).not.toMatch(/nr\.\s\S+\sSU/i);
+      expect(templatePlaceholders(read(name)).join(), name).not.toMatch(/decisionNumbers/i);
+      for (const [, cited] of text.matchAll(/deciz(?:ia|iei|ie) privind ([^,.;:(){\n]+)/gi)) {
+        expect(
+          subjects.some((subject) => subject.startsWith(cited!) || cited!.startsWith(subject)),
+          `${name}: ${cited}`
+        ).toBe(true);
+      }
     }
   });
 
@@ -1038,14 +1040,14 @@ describe('fire-safety set', () => {
     );
     expect(forbidden).not.toContain('LOC PENTRU FUMAT');
     expect(documentText(renderDocument(read(sheet), stageTwoData))).toContain(
-      '– fumatul este permis numai în exteriorul clădirilor, în locurile amenajate și marcate „LOC PENTRU FUMAT” (în curtea interioară), conform Deciziei nr. 7 SU;'
+      '– fumatul este permis numai în exteriorul clădirilor, în locurile amenajate și marcate „LOC PENTRU FUMAT” (în curtea interioară), conform deciziei privind fumatul;'
     );
     expect(documentText(renderDocument(read(sheet), { ...stageTwoData, fire: sparse }))).toContain(
-      '– fumatul este interzis în toate spațiile și pe întreaga incintă a unității, conform Deciziei nr. 7 SU;'
+      '– fumatul este interzis în toate spațiile și pe întreaga incintă a unității, conform deciziei privind fumatul;'
     );
     const site = { ...fire, workplaces: [{ ...workplace, smokingPlace: null }] };
     expect(documentText(renderDocument(read(sheet), { ...stageTwoData, fire: site }))).toContain(
-      '– fumatul este permis numai în exteriorul clădirilor, în locurile amenajate și marcate „LOC PENTRU FUMAT”, conform Deciziei nr. 7 SU;'
+      '– fumatul este permis numai în exteriorul clădirilor, în locurile amenajate și marcate „LOC PENTRU FUMAT”, conform deciziei privind fumatul;'
     );
     const instructions = 'fire/1.6_fire_decision_instructions.docx';
     expect(documentText(renderDocument(read(instructions), stageTwoData))).toContain(
@@ -1354,7 +1356,7 @@ describe('fire-safety set', () => {
     expect(xml.match(/<w:br w:type="page"\/>/g)).toHaveLength(2);
     const text = documentText(merged);
     expect(text.match(/^INSTRUCȚIUNI DE APĂRARE ÎMPOTRIVA INCENDIILOR$/gm)).toHaveLength(2);
-    expect(text).toContain('ANEXA\nla Decizia nr. 9 SU din 19.01.2026');
+    expect(text).toContain('ANEXA\nla Decizia nr. 7 SU din 19.01.2026');
     expect(text).toMatch(
       /^Locul de muncă: Depozit \(gelaterie\)\nAdresa: Timișoara, județul Timiș, Str. Lungă 5$/m
     );
@@ -1362,9 +1364,9 @@ describe('fire-safety set', () => {
     expect(text).toMatch(/^P50\nPulbere\n50 kg, carosabil\n1$/m);
     expect(text).toMatch(/^Total\n3$/m);
     expect(text).toContain(
-      'personalul de execuție la 3 luni, respectiv în lunile februarie, mai, august și noiembrie, conform Deciziei nr. 5 SU;'
+      'personalul de execuție la 3 luni, respectiv în lunile februarie, mai, august și noiembrie, conform deciziei privind instruirea în domeniul situațiilor de urgență;'
     );
-    expect(text).toContain('redate în Decizia nr. 8 SU.');
+    expect(text).toContain('redate în decizia privind cadrul tehnic PSI.');
     expect(text).toContain('(Preluare din Legea 307/2006 – art. 19 alin. (1))');
     expect(text).toMatch(/^r¹⁶\)/m);
     expect(text).toContain(
@@ -1376,7 +1378,7 @@ describe('fire-safety set', () => {
       renderDocument(read(decision), { ...stageTwoData, fire: sparse })
     );
     expect(sparseText).toContain(
-      'Fumatul este interzis în toate spațiile și pe întreaga incintă a S.C. CLIENT DEMO S.R.L., conform Deciziei nr. 7 SU.'
+      'Fumatul este interzis în toate spațiile și pe întreaga incintă a S.C. CLIENT DEMO S.R.L., conform deciziei privind fumatul.'
     );
     expect(sparseText).not.toContain('LOC PENTRU FUMAT');
     expect(sparseText).not.toContain('Măsuri specifice locului de muncă');
@@ -1480,16 +1482,16 @@ describe('fire-safety set', () => {
     );
   });
 
-  it('cites decision 9 for the internal controls only while the set holds it', () => {
+  it('cites the control decision for the internal controls only while the set holds it', () => {
     const decision = read('fire/1.6_fire_decision_instructions.docx');
     expect(documentText(renderDocument(decision, stageTwoData))).toContain(
-      'a) executarea controalelor interne conform planificării, Decizia nr. 12 SU;'
+      'a) executarea controalelor interne conform planificării din decizia privind controlul propriu;'
     );
     const without = documentText(
       renderDocument(decision, { ...stageTwoData, controlDecision: false })
     );
     expect(without).toContain('a) executarea controalelor interne;');
-    expect(without).not.toContain('12 SU');
+    expect(without).not.toContain('decizia privind controlul propriu');
   });
 
   // The engine repeats a list's paragraphs under one numbering: a counted list would count on
@@ -1793,14 +1795,14 @@ describe('fire-safety set', () => {
       '1. Mijloace de alarmare/alertare\nTelefon 112 – serviciul profesionist pentru situații de urgență\nInstalație de detectare și alarmare la incendiu – Centrală\nConducătorul locului de muncă: Ion VLAD, șef magazin'
     );
     expect(text).toContain(
-      '2. Instalații și dispozitive de limitare și stingere a incendiilor\nHidranți interiori – Unul pe nivel\nStingătoarele repartizate prin Decizia nr. 9 SU\n3. Mijloace de protecție a salariaților\nDE COMPLETAT\n4.'
+      '2. Instalații și dispozitive de limitare și stingere a incendiilor\nHidranți interiori – Unul pe nivel\nStingătoarele repartizate prin decizia privind instrucțiunile de apărare împotriva incendiilor\n3. Mijloace de protecție a salariaților\nDE COMPLETAT\n4.'
     );
     expect(text).toContain(
       'Loc de adunare: Parcarea din spate\nCăile de evacuare au iluminat de siguranță.'
     );
     const bare = documentText(renderDocument(read(sheet), { ...stageTwoData, fire: sparse }));
     expect(bare).toContain(
-      '2. Instalații și dispozitive de limitare și stingere a incendiilor\nStingătoarele repartizate prin Decizia nr. 9 SU\n3. Mijloace de protecție a salariaților\nNu este cazul\n4.'
+      '2. Instalații și dispozitive de limitare și stingere a incendiilor\nStingătoarele repartizate prin decizia privind instrucțiunile de apărare împotriva incendiilor\n3. Mijloace de protecție a salariaților\nNu este cazul\n4.'
     );
     expect(bare).not.toContain('iluminat de siguranță');
   });
@@ -2072,13 +2074,13 @@ describe('fire-safety set', () => {
     expect(text).toContain(
       'Cine efectuează instruirea: Ion VLAD – conducătorul locului de muncă sau, după caz, S.C. SERVICIU EXTERN S.R.L. – Dan MARIN (cadru tehnic PSI)'
     );
-    expect(text).toContain('Decizia nr. 9 SU');
+    expect(text).toContain('Decizia privind instrucțiunile de apărare împotriva incendiilor');
     expect(text).toMatch(/^NOIEMBRIE\nIPSU Art. 236 – 257; Afișate; Testare.\n120 min$/m);
     expect(text).toContain(
-      'Conținutul materialului de instruire: IPSU art. 105–130, 140–149, 215–235; I.P.S.U. Lucrul cu foc deschis, art. 1–7; instrucțiunile afișate'
+      'Conținutul materialului de instruire: IPSU art. 105–130, 140–149, 215–235; I.P.S.U. Lucrul cu foc deschis, art. 1–7; instrucțiunile de apărare împotriva incendiilor afișate la locul de muncă; organizarea'
     );
     expect(text).toContain(
-      'Conținutul materialului de instruire: IPSU art. 105–130, 140–149, 215–235; instrucțiunile afișate'
+      'Conținutul materialului de instruire: IPSU art. 105–130, 140–149, 215–235; instrucțiunile de apărare împotriva incendiilor afișate'
     );
     expect(text).not.toMatch(/OMAI 106\/2007|OMAI 187\/2010/);
     const headsAndStaff = documentText(
@@ -2192,7 +2194,9 @@ describe('fire-safety set', () => {
   it('schedules the periodic training of each staff category by month, its trainers named as in the themes', () => {
     const rendered = renderDocument(read('fire/3.2_fire_training_schedule.docx'), stageTwoData);
     const text = documentText(rendered);
-    expect(text).toContain('Anexă la Decizia nr. 5 SU');
+    expect(text).toContain(
+      'Anexă la decizia privind instruirea în domeniul situațiilor de urgență'
+    );
     expect(text).toContain('la locurile de muncă: Magazin, Depozit');
     const rows = (
       new PizZip(rendered)
@@ -2255,9 +2259,7 @@ describe('fire-safety set', () => {
     expect(text).toContain(
       '1.\nMagazin\nTimișoara, județul Timiș, Str. Lungă 5\nHidranți interiori – Unul pe nivel\n2.\nDepozit\n—\n—\nb)'
     );
-    expect(text).toContain(
-      'art. 18 lit. r), potrivit Deciziei nr. 12 SU privind controlul propriu'
-    );
+    expect(text).toContain('art. 18 lit. r), potrivit deciziei privind controlul propriu');
     const smaller = report(false, false);
     expect(smaller).not.toContain('Decizia');
     expect(smaller).not.toContain('Deciziei');
@@ -2278,7 +2280,9 @@ describe('fire-safety set', () => {
     for (const letter of 'abcde') expect(text).toMatch(new RegExp(`^${letter}\\) `, 'm'));
     expect(text).toContain('e) vizitatori în grup de minimum 5 persoane');
     expect(text).toContain('instruite sumar (în maximum 15 minute)');
-    expect(text).toContain('Decizia nr. 5 SU'.replace('Decizia', 'Deciziei'));
+    expect(text).toContain(
+      'deciziei privind instruirea în domeniul situațiilor de urgență, pentru'
+    );
     expect(text).toMatch(/^10\.$/m);
     expect(text).toContain(
       'Locul din incintă în care se desfășoară activitatea\nSe marchează cu X\nMagazin\nDepozit\n'

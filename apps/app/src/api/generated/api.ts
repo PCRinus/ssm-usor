@@ -11092,12 +11092,6 @@ export type ClientDocumentListResponseItemsItem = {
  */
 export type ClientDocumentListResponseLastGeneration = {
   issueDate: string;
-  /**
-   * @minimum 1
-   * @maximum 9999
-   * @nullable
-   */
-  firstDecisionNumber: number | null;
 } | null;
 
 export type ClientDocumentListResponseNotApplicableItem =
@@ -11169,6 +11163,8 @@ export interface ClientDocumentListResponse {
   items: ClientDocumentListResponseItemsItem[];
   /** @nullable */
   lastGeneration: ClientDocumentListResponseLastGeneration;
+  /** @nullable */
+  firstDecisionNumber: number | null;
   notApplicable: ClientDocumentListResponseNotApplicableItem[];
   /** @minimum 0 */
   currentEmployeeCount: number;
@@ -46014,7 +46010,7 @@ export const getGenerateClientDocumentsUrl = (
 };
 
 /**
- * Every built-in document type of the set named by `set` (the occupational safety one when left out) that the client lacks is merged from its template and stored as revision 1, in draft. Documents that exist are left as they are and listed under `skipped`; the other set is never touched. Refused with the reason `missing_document_data` while the set's readiness list is not empty, which `missing` repeats. `firstDecisionNumber` numbers the decisions: left out, the occupational safety set starts from 1, and the fire-safety set is refused with `validation_error`; each fire-safety decision prints the first number plus its place in the binder minus one. `period` is the half-year the set's dated types report on (ADR 020), written as the year followed by the half (20261 for January to June 2026, 20262 for July to December), the current half-year in Romania when left out: a dated type is generated once per period, so another half-year makes another document of it beside the earlier ones, merged after the rest of the run so that it reads the set as the run leaves it.
+ * Every built-in document type of the set named by `set` (the occupational safety one when left out) that the client lacks is merged from its template and stored as revision 1, in draft. Documents that exist are left as they are and listed under `skipped`; the other set is never touched. Refused with the reason `missing_document_data` while the set's readiness list is not empty, which `missing` repeats. `firstDecisionNumber` numbers the decisions of a set in which none has a revision, and is ignored once one has, so a decision made later follows the numbering of the others: left out for a first decision, the occupational safety set starts from 1, and the fire-safety set is refused with `validation_error`; each fire-safety decision prints the first number plus its place in the binder minus one. `period` is the half-year the set's dated types report on (ADR 020), written as the year followed by the half (20261 for January to June 2026, 20262 for July to December), the current half-year in Romania when left out: a dated type is generated once per period, so another half-year makes another document of it beside the earlier ones, merged after the rest of the run so that it reads the set as the run leaves it.
  * @summary Generate the documents one of a client's documentation sets does not have yet
  */
 export const generateClientDocuments = async (
@@ -46081,7 +46077,7 @@ export type GenerateClientDocumentsMutationVariables = {
 };
 
 /**
- * Every built-in document type of the set named by `set` (the occupational safety one when left out) that the client lacks is merged from its template and stored as revision 1, in draft. Documents that exist are left as they are and listed under `skipped`; the other set is never touched. Refused with the reason `missing_document_data` while the set's readiness list is not empty, which `missing` repeats. `firstDecisionNumber` numbers the decisions: left out, the occupational safety set starts from 1, and the fire-safety set is refused with `validation_error`; each fire-safety decision prints the first number plus its place in the binder minus one. `period` is the half-year the set's dated types report on (ADR 020), written as the year followed by the half (20261 for January to June 2026, 20262 for July to December), the current half-year in Romania when left out: a dated type is generated once per period, so another half-year makes another document of it beside the earlier ones, merged after the rest of the run so that it reads the set as the run leaves it.
+ * Every built-in document type of the set named by `set` (the occupational safety one when left out) that the client lacks is merged from its template and stored as revision 1, in draft. Documents that exist are left as they are and listed under `skipped`; the other set is never touched. Refused with the reason `missing_document_data` while the set's readiness list is not empty, which `missing` repeats. `firstDecisionNumber` numbers the decisions of a set in which none has a revision, and is ignored once one has, so a decision made later follows the numbering of the others: left out for a first decision, the occupational safety set starts from 1, and the fire-safety set is refused with `validation_error`; each fire-safety decision prints the first number plus its place in the binder minus one. `period` is the half-year the set's dated types report on (ADR 020), written as the year followed by the half (20261 for January to June 2026, 20262 for July to December), the current half-year in Romania when left out: a dated type is generated once per period, so another half-year makes another document of it beside the earlier ones, merged after the rest of the run so that it reads the set as the run leaves it.
  * @summary Generate the documents one of a client's documentation sets does not have yet
  */
 export const useGenerateClientDocuments = <

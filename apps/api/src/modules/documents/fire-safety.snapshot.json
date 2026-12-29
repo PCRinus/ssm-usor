@@ -268,17 +268,6 @@
       "jobTitleRunOn": "administrator",
       "name": "Florin Cristian TALOȘ"
     },
-    "decisionNumbers": {
-      "control": "13 SU",
-      "instructions": "10 SU",
-      "openFire": "7 SU",
-      "organization": "5 SU",
-      "seasons": "12 SU",
-      "smoking": "8 SU",
-      "technician": "9 SU",
-      "training": "6 SU",
-      "waste": "11 SU"
-    },
     "designated": [
       {
         "jobTitle": "Administrator",
@@ -826,17 +815,17 @@
         {
           "hint": "dacă este organizată și pe baza căror documente",
           "title": "Organizarea alarmării",
-          "value": "da, prin Decizia nr. 5 SU privind organizarea apărării împotriva incendiilor și prin instrucțiunile proprii: persoana care observă un incendiu îl anunță imediat la 112 și apoi conducătorul locului de muncă; Florin Cristian TALOȘ, în calitate de administrator și de coordonator privind apărarea împotriva incendiilor, asigură sistemul de observare și de anunțare a incendiului pe plan intern; fișa de organizare a apărării împotriva incendiilor este afișată la fiecare loc de muncă"
+          "value": "da, prin decizia privind organizarea apărării împotriva incendiilor și prin instrucțiunile proprii: persoana care observă un incendiu îl anunță imediat la 112 și apoi conducătorul locului de muncă; Florin Cristian TALOȘ, în calitate de administrator și de coordonator privind apărarea împotriva incendiilor, asigură sistemul de observare și de anunțare a incendiului pe plan intern; fișa de organizare a apărării împotriva incendiilor este afișată la fiecare loc de muncă"
         },
         {
           "hint": "dacă se face periodic (periodicitatea pe categorii de personal), de către cine, dacă este persoană atestată",
           "title": "Instruirea personalului",
-          "value": "da, potrivit Deciziei nr. 6 SU: personalul administrativ este instruit periodic la 6 luni, câte 2 ore, de cadrul tehnic PSI, Radu STAN, titular al certificatului CT 1234/2024; personalul de execuție este instruit periodic la 3 luni, câte 2 ore, de conducătorii locurilor de muncă (Florin Cristian TALOȘ și Ioana PETRE), cu cadrul tehnic, după caz"
+          "value": "da, potrivit deciziei privind instruirea în domeniul situațiilor de urgență: personalul administrativ este instruit periodic la 6 luni, câte 2 ore, de cadrul tehnic PSI, Radu STAN, titular al certificatului CT 1234/2024; personalul de execuție este instruit periodic la 3 luni, câte 2 ore, de conducătorii locurilor de muncă (Florin Cristian TALOȘ și Ioana PETRE), cu cadrul tehnic, după caz"
         },
         {
           "hint": "dacă se execută, la ce interval și de către cine",
           "title": "Control intern de prevenire",
-          "value": "da, de persoanele desemnate prin Decizia nr. 5 SU: șefii locurilor de muncă – zilnic sau pe schimb, la locul de muncă pe care îl conduc; coordonatorul privind apărarea împotriva incendiilor, Florin Cristian TALOȘ – lunar, controlul fiecărui stingător de incendiu"
+          "value": "da, de persoanele desemnate prin decizia privind organizarea apărării împotriva incendiilor: șefii locurilor de muncă – zilnic sau pe schimb, la locul de muncă pe care îl conduc; coordonatorul privind apărarea împotriva incendiilor, Florin Cristian TALOȘ – lunar, controlul fiecărui stingător de incendiu"
         },
         {
           "hint": "dacă există sau dacă este încheiat un contract: obiectul contractului, datele firmei",
@@ -851,32 +840,32 @@
         {
           "hint": "dacă există",
           "title": "Afișare instrucțiuni specifice",
-          "value": "da: instrucțiunile de apărare împotriva incendiilor aprobate prin Decizia nr. 10 SU se afișează la fiecare loc de muncă"
+          "value": "da: instrucțiunile aprobate prin decizia privind instrucțiunile de apărare împotriva incendiilor se afișează la fiecare loc de muncă"
         },
         {
           "hint": "dacă există și ce documente sunt întocmite",
           "title": "Obligațiile administratorului/conducerii",
-          "value": "da: stabilite prin Decizia nr. 5 SU privind organizarea apărării împotriva incendiilor"
+          "value": "da: stabilite prin decizia privind organizarea apărării împotriva incendiilor"
         },
         {
           "hint": "dacă există și ce documente sunt întocmite pentru reglementarea lor",
           "title": "Obligațiile cadrului tehnic/​inspectorului/​personalului din structura cu atribuții de apărare împotriva incendiilor/de protecție civilă",
-          "value": "da: Decizia nr. 9 SU privind cadrul tehnic PSI, cu obligațiile din anexa ei, și Decizia nr. 5 SU privind organizarea apărării împotriva incendiilor, pentru coordonator și echipa de primă intervenție"
+          "value": "da: decizia privind cadrul tehnic PSI, cu obligațiile din anexa ei, și decizia privind organizarea apărării împotriva incendiilor, pentru coordonator și echipa de primă intervenție"
         },
         {
           "hint": "reglementările pentru lucrul cu foc deschis, fumat, deșeuri, sezonul rece și perioadele caniculare; căile de acces, de evacuare și de intervenție",
           "title": "Ordinea interioară",
-          "value": "reglementată prin Decizia nr. 7 SU privind lucrul cu foc deschis, Decizia nr. 8 SU privind fumatul și Decizia nr. 11 SU privind colectarea deșeurilor; asigurarea căilor de acces, de evacuare și de intervenție: DE COMPLETAT"
+          "value": "reglementată prin decizia privind lucrul cu foc deschis, decizia privind fumatul și decizia privind colectarea deșeurilor; asigurarea căilor de acces, de evacuare și de intervenție: DE COMPLETAT"
         },
         {
           "hint": "potrivit reglementărilor în domeniu",
           "title": "Documente specifice de apărare împotriva incendiilor",
-          "value": "– Decizia nr. 5 SU privind organizarea apărării împotriva incendiilor\n– Decizia nr. 6 SU privind instruirea în domeniul situațiilor de urgență\n– Decizia nr. 7 SU privind lucrul cu foc deschis\n– Decizia nr. 8 SU privind fumatul\n– Decizia nr. 9 SU privind cadrul tehnic PSI"
+          "value": "– Decizia privind organizarea apărării împotriva incendiilor\n– Decizia privind instruirea în domeniul situațiilor de urgență\n– Decizia privind lucrul cu foc deschis\n– Decizia privind fumatul\n– Decizia privind cadrul tehnic PSI"
         },
         {
           "hint": "potrivit reglementărilor în domeniu",
           "title": "Documente specifice de apărare împotriva incendiilor (continuare)",
-          "value": "– Decizia nr. 10 SU privind instrucțiunile de apărare împotriva incendiilor\n– Decizia nr. 11 SU privind colectarea deșeurilor\n– Instrucțiuni proprii în domeniul situațiilor de urgență\n– Tematica de instruire în domeniul situațiilor de urgență\n– Graficul anual de instruire în domeniul situațiilor de urgență"
+          "value": "– Decizia privind instrucțiunile de apărare împotriva incendiilor\n– Decizia privind colectarea deșeurilor\n– Instrucțiuni proprii în domeniul situațiilor de urgență\n– Tematica de instruire în domeniul situațiilor de urgență\n– Graficul anual de instruire în domeniul situațiilor de urgență"
         },
         {
           "hint": "potrivit reglementărilor în domeniu",
@@ -1236,17 +1225,6 @@
       }
     ]
   },
-  "fireDecisionNumbers": {
-    "control": "13 SU",
-    "instructions": "10 SU",
-    "openFire": "7 SU",
-    "organization": "5 SU",
-    "seasons": "12 SU",
-    "smoking": "8 SU",
-    "technician": "9 SU",
-    "training": "6 SU",
-    "waste": "11 SU"
-  },
   "fireDrills": {
     "rows": [
       {
@@ -1308,12 +1286,12 @@
         "postsText": "Contabil",
         "sessions": [
           {
-            "content": "IPSU art. 1–129; instrucțiunile afișate la locul de muncă (Decizia nr. 10 SU); organizarea apărării împotriva incendiilor la locul de muncă",
+            "content": "IPSU art. 1–129; instrucțiunile de apărare împotriva incendiilor afișate la locul de muncă; organizarea apărării împotriva incendiilor la locul de muncă",
             "duration": "120 min",
             "month": "FEBRUARIE"
           },
           {
-            "content": "IPSU art. 130–257; instrucțiunile afișate la locul de muncă (Decizia nr. 10 SU); organizarea apărării împotriva incendiilor la locul de muncă; testare.",
+            "content": "IPSU art. 130–257; instrucțiunile de apărare împotriva incendiilor afișate la locul de muncă; organizarea apărării împotriva incendiilor la locul de muncă; testare.",
             "duration": "120 min",
             "month": "AUGUST"
           }
@@ -1342,22 +1320,22 @@
         "postsText": "Sudor",
         "sessions": [
           {
-            "content": "IPSU art. 1–73; I.P.S.U. Lucrul cu foc deschis, art. 1–7; instrucțiunile afișate la locul de muncă (Decizia nr. 10 SU); organizarea apărării împotriva incendiilor la locul de muncă",
+            "content": "IPSU art. 1–73; I.P.S.U. Lucrul cu foc deschis, art. 1–7; instrucțiunile de apărare împotriva incendiilor afișate la locul de muncă; organizarea apărării împotriva incendiilor la locul de muncă",
             "duration": "120 min",
             "month": "FEBRUARIE"
           },
           {
-            "content": "IPSU art. 74–146; I.P.S.U. Lucrul cu foc deschis, art. 1–7; instrucțiunile afișate la locul de muncă (Decizia nr. 10 SU); organizarea apărării împotriva incendiilor la locul de muncă",
+            "content": "IPSU art. 74–146; I.P.S.U. Lucrul cu foc deschis, art. 1–7; instrucțiunile de apărare împotriva incendiilor afișate la locul de muncă; organizarea apărării împotriva incendiilor la locul de muncă",
             "duration": "120 min",
             "month": "MAI"
           },
           {
-            "content": "IPSU art. 147–214; I.P.S.U. Lucrul cu foc deschis, art. 1–7; instrucțiunile afișate la locul de muncă (Decizia nr. 10 SU); organizarea apărării împotriva incendiilor la locul de muncă",
+            "content": "IPSU art. 147–214; I.P.S.U. Lucrul cu foc deschis, art. 1–7; instrucțiunile de apărare împotriva incendiilor afișate la locul de muncă; organizarea apărării împotriva incendiilor la locul de muncă",
             "duration": "120 min",
             "month": "AUGUST"
           },
           {
-            "content": "IPSU art. 215–257; I.P.S.U. Lucrul cu foc deschis, art. 1–7; instrucțiunile afișate la locul de muncă (Decizia nr. 10 SU); organizarea apărării împotriva incendiilor la locul de muncă; testare.",
+            "content": "IPSU art. 215–257; I.P.S.U. Lucrul cu foc deschis, art. 1–7; instrucțiunile de apărare împotriva incendiilor afișate la locul de muncă; organizarea apărării împotriva incendiilor la locul de muncă; testare.",
             "duration": "120 min",
             "month": "NOIEMBRIE"
           }

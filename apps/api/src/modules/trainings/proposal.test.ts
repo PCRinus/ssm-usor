@@ -21,7 +21,6 @@ const fireThemes = {
     ...facts,
     issueDate: '2026-01-19',
     period: 20262,
-    firstDecisionNumber: 5,
     branding: true,
   }),
 };
@@ -125,7 +124,7 @@ describe('trainingProposal', () => {
     ).toEqual({
       durationMinutes: 120,
       material:
-        'IPSU art. 74–146; I.P.S.U. Lucrul cu foc deschis, art. 1–7; instrucțiunile afișate la locul de muncă (Decizia nr. 10 SU); organizarea apărării împotriva incendiilor la locul de muncă',
+        'IPSU art. 74–146; I.P.S.U. Lucrul cu foc deschis, art. 1–7; instrucțiunile de apărare împotriva incendiilor afișate la locul de muncă; organizarea apărării împotriva incendiilor la locul de muncă',
       trainer: manager,
       verifier: null,
       admittedBy: null,
@@ -177,13 +176,13 @@ describe('trainingProposal', () => {
     });
   });
 
-  it('names the instructions decision in the fire-safety workplace plan', () => {
+  it('names the posted instructions in the fire-safety workplace plan', () => {
     expect(
       trainingProposal({ ...base, domain: 'su', phase: 'workplace', themes: fireThemes })
     ).toMatchObject({
       durationMinutes: 480,
       material: expect.stringContaining(
-        'instrucțiunile afișate la locul de muncă (Decizia nr. 10 SU); organizarea'
+        'instrucțiunile de apărare împotriva incendiilor afișate la locul de muncă; organizarea'
       ),
       trainer: manager,
       verifier: null,
@@ -196,7 +195,7 @@ describe('trainingProposal', () => {
     expect(
       trainingProposal({ ...base, domain: 'su', phase: 'workplace', themes: fireThemes }).material
     ).toBe(
-      `${hiringPlans.su.workplaceOpening}I.P.S.U. Lucrul cu foc deschis, art. 1–7; ${hiringPlans.su.workplaceInstructions} (Decizia nr. 10 SU)${hiringPlans.su.workplaceClosing}`
+      `${hiringPlans.su.workplaceOpening}I.P.S.U. Lucrul cu foc deschis, art. 1–7; ${hiringPlans.su.workplaceClosing}`
     );
     const { fireThemes: themes, ...withoutModules } = fireThemes.snapshot;
     const before = {
@@ -211,9 +210,7 @@ describe('trainingProposal', () => {
     };
     expect(
       trainingProposal({ ...base, domain: 'su', phase: 'workplace', themes: before }).material
-    ).toBe(
-      `${hiringPlans.su.workplaceOpening}${hiringPlans.su.workplaceInstructions} (Decizia nr. 10 SU)${hiringPlans.su.workplaceClosing}`
-    );
+    ).toBe(`${hiringPlans.su.workplaceOpening}${hiringPlans.su.workplaceClosing}`);
   });
 
   it('has the workplace manager give the administrative staff their fire-safety workplace training, and the technician the heads', () => {

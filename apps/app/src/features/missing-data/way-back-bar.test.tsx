@@ -70,6 +70,7 @@ function mockApi({
       return Response.json({
         items: documents,
         lastGeneration: null,
+        firstDecisionNumber: null,
         notApplicable: [],
         currentEmployeeCount: 6,
       });

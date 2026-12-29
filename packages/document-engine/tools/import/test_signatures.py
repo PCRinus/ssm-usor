@@ -127,15 +127,15 @@ class DecisionPages(unittest.TestCase):
         self.assertEqual(decision_pages(numbered)['word/footer1.xml'], self.PARTS['word/footer1.xml'])
 
     def test_any_other_document_is_left_alone(self):
-        other = dict(self.PARTS, **{'word/document.xml': self.PARTS['word/document.xml'].replace('SSM', 'SU')})
+        other = dict(self.PARTS, **{'word/document.xml': self.PARTS['word/document.xml'].replace('SSM', 'PM')})
         self.assertEqual(decision_pages(other), other)
 
     def test_a_fire_title_across_runs_keeps_its_own_number_and_the_running_header_on_later_sections(self):
         section = self.PARTS['word/document.xml'].split('<w:sectPr>')[1].split('</w:sectPr>')[0]
         document = (
             '<w:document><w:body>'
-            + paragraph('Nr. {{fire.decisionNumbers.openFire}} din {{issueDate}}').replace(
-                'Numbers.openFire', 'Numbers.</w:t></w:r><w:r><w:t>openFire')
+            + paragraph('Nr. {{decisionNumber}} SU din {{issueDate}} privind fumatul').replace(
+                'decisionNumber', 'decision</w:t></w:r><w:r><w:t>Number')
             + f'<w:p><w:pPr><w:sectPr>{section}</w:sectPr></w:pPr></w:p>'
             + f'<w:sectPr>{section}</w:sectPr></w:body></w:document>'
         )
@@ -143,7 +143,7 @@ class DecisionPages(unittest.TestCase):
                                    'word/settings.xml': '<w:settings><w:evenAndOddHeaders/></w:settings>'})
         once = decision_pages(parts, fire=True)
         self.assertEqual(texts(once['word/header1.xml']),
-                         ['Decizia nr. {{fire.decisionNumbers.openFire}} din {{issueDate}} · {{client.legalName}}',
+                         ['Decizia nr. {{decisionNumber}} SU din {{issueDate}} · {{client.legalName}}',
                           'Pag. 1 din 1', ''])
         self.assertEqual(texts(once['word/header2.xml']), ['', 'Pag. 1 din 1', ''])
         self.assertEqual(once['word/document.xml'].count('w:type="even" r:id="rIdDecisionHeader"'), 2)

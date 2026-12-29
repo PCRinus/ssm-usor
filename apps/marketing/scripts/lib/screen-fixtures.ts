@@ -309,7 +309,8 @@ export function buildClientDocuments() {
     documents: {
       items,
       notApplicable: [],
-      lastGeneration: { issueDate: '2026-11-18', firstDecisionNumber: 1 },
+      lastGeneration: { issueDate: '2026-11-18' },
+      firstDecisionNumber: 1,
     },
     behind: { items: behindItems },
   };

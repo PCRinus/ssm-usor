@@ -255,6 +255,7 @@ function mockApi(routes: Partial<Record<string, Handler>> = {}) {
         return Response.json({
           items: [],
           lastGeneration: null,
+          firstDecisionNumber: null,
           notApplicable: [],
           currentEmployeeCount: 3,
         } satisfies ClientDocumentListResponse);

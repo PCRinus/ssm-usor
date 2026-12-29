@@ -81,7 +81,8 @@ function mockApi({
   client = sampleClient,
   role = 'owner' as MeResponseMembershipRole,
   items = [] as unknown[],
-  lastGeneration = null as { issueDate: string; firstDecisionNumber: number } | null,
+  lastGeneration = null as { issueDate: string } | null,
+  firstDecisionNumber = null as number | null,
   notApplicable = [] as string[],
   readiness = { ready: true, missing: [] as string[] } as {
     ready: boolean;
@@ -135,7 +136,13 @@ function mockApi({
       }
       if (pathname === '/documents/behind') return Response.json({ items: behind });
       if (pathname === `/clients/${clientId}/documents`) {
-        return Response.json({ items, lastGeneration, notApplicable, currentEmployeeCount });
+        return Response.json({
+          items,
+          lastGeneration,
+          firstDecisionNumber,
+          notApplicable,
+          currentEmployeeCount,
+        });
       }
       if (pathname === `/clients/${clientId}/documents/jobs/current`) {
         return Response.json({ job: null });
@@ -186,7 +193,9 @@ function mockApi({
       }
       if (pathname === '/signed') return new Response(new Uint8Array([80, 75, 3, 4]));
       if (pathname.startsWith(`/documents/${firstAidId}/`)) {
-        return method === 'DELETE' ? new Response(null, { status: 204 }) : action(init);
+        if (method !== 'DELETE') return action(init);
+        items = items.filter((item) => item !== firstAid);
+        return new Response(null, { status: 204 });
       }
     },
     {
@@ -717,6 +726,26 @@ describe('client documents', () => {
     expect(screen.queryByTestId('documents-generate')).toBeNull();
   });
 
+  it('generates a complete set again from another first number once its decision drafts are deleted', async () => {
+    mockApi({
+      items: documentTypeKeys.map((typeKey) =>
+        typeKey === firstAid.typeKey ? firstAid : { ...report, id: crypto.randomUUID(), typeKey }
+      ),
+    });
+    mount();
+    const user = userEvent.setup();
+    await screen.findByTestId('documents-archive');
+    expect(screen.queryByTestId('documents-generate')).toBeNull();
+
+    await openMenu(user, 'primul ajutor');
+    await user.click(await screen.findByTestId('document-delete-draft'));
+    await user.click(await screen.findByTestId('document-confirm'));
+    expect(await screen.findByTestId('document-missing')).toBeTruthy();
+    await showFolders();
+    await user.click(await screen.findByTestId('documents-generate'));
+    expect(await screen.findByTestId('generate-first-number')).toBeTruthy();
+  });
+
   it('offers no generation while the only document the client lacks waits for its risk zones', async () => {
     mockApi({
       items: documentTypeKeys
@@ -1139,10 +1168,11 @@ describe('client documents', () => {
     expect(vi.mocked(Element.prototype.scrollIntoView)).not.toHaveBeenCalled();
   });
 
-  it('generates with the date and the first number of the last generation', async () => {
+  it('asks no first number once the set has decisions, and keeps the date of the last generation', async () => {
     mockApi({
       items: [report],
-      lastGeneration: { issueDate: '2026-01-19', firstDecisionNumber: 3 },
+      lastGeneration: { issueDate: '2026-01-19' },
+      firstDecisionNumber: 3,
     });
     mount();
     const user = userEvent.setup();
@@ -1153,15 +1183,12 @@ describe('client documents', () => {
     expect((await screen.findByTestId<HTMLInputElement>('generate-issue-date')).value).toBe(
       '19.01.2026'
     );
-    expect(screen.getByTestId<HTMLInputElement>('generate-first-number').value).toBe('3');
+    expect(screen.queryByTestId('generate-first-number')).toBeNull();
     await user.click(screen.getByTestId('generate-submit'));
 
     expect(await screen.findByText('Au fost generate 2 documente.')).toBeTruthy();
     const [call] = requests('/documents/generate', 'POST');
-    expect(JSON.parse(String(call![1]?.body))).toEqual({
-      issueDate: '2026-01-19',
-      firstDecisionNumber: 3,
-    });
+    expect(JSON.parse(String(call![1]?.body))).toEqual({ issueDate: '2026-01-19' });
     await waitFor(() => expect(screen.queryByTestId('generate-documents-dialog')).toBeNull());
   });
 

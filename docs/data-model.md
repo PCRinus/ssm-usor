@@ -742,12 +742,12 @@ substances state `none`, or `listed` with at least one substance and none incomp
 category and nothing else of them. A revision's data snapshot projects only the paths its
 template actually read (plus retained downstream paths), compared by recursive containment, so
 editing a fact marks only the drafts that print or retain it as "Date modificate" and leaves the
-rest of the set and the occupational safety drafts alone. Fire-safety decisions print the generation's `first_decision_number` plus their
-fixed ordinal in the binder (1 to 9) minus one, and the fire-safety generation asks for
-that number. The two decisions required only from ten employees take the last ordinals, 8 the
+rest of the set and the occupational safety drafts alone. A fire-safety decision is numbered from the set's first decision number, plus its
+fixed ordinal in the binder (1 to 9) minus one. The generation asks for that number only while
+the client has no decision of the set; afterwards the stored decisions say it. The two decisions required only from ten employees take the last ordinals, 8 the
 seasons and 9 the own control (ADR 020). A fire-safety decision stores its printed number in
-`decision_number`, and a document of the set is compared with its snapshot, and generated
-again, with the first number it was made with.
+`decision_number`, and the other documents cite a decision by its title; only the annual report, which lists the
+decisions the client has, prints their stored numbers.
 
 **Documents from ten employees.** Decisions 8 and 9, the installation register
 (`fire_installation_register`) and the site sheet (`fire_site_sheet`) are part of a client's fire-safety set from 10 current employees,
@@ -1412,7 +1412,8 @@ what was asked when generating: the set in `document_group` (`documentation_set`
 default, or `fire_safety_set`, never `other`), the `issue_date` and the
 `first_decision_number`, which the occupational safety set always has and the fire-safety set
 has from its second stage on (ADR 018): a generation of its first stage, made before it had
-decisions, left it null. Users never see it; it keeps the inputs that are not facts about the
+decisions, left it null. A document generated again
+records the first number of the run before it. Users never see it; it keeps the inputs that are not facts about the
 client.
 
 **Revisions.** `document_revisions` holds a document's content over time:
@@ -1525,6 +1526,10 @@ service contract. The value predates client files, which are the "other
 documents" of the app (ADR 013) and live in a table of their own. `owners_only` marks a
 document that only an owner reaches, and a check constraint keeps a `service_contract` from
 being anything else, whoever writes the row.
+
+A member may update one column of `client_documents`, `decision_number`, and only while the document
+has no revision (`document_has_revision`): generating again renumbers a decision whose drafts were
+deleted.
 
 `can_access_document(id)` is the one answer for every way to a document: the select and
 insert policies of `client_documents` carry the same condition, the write policies of

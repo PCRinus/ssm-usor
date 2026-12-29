@@ -20,8 +20,8 @@
       "title": "Decizia privind organizarea apărării împotriva incendiilor",
       "file": "1.1_fire_decision_organization.docx",
       "change": {
-        "kind": "layout",
-        "note": "Sub locul de semnat scrie „semnătura”, nu „semnătura și ștampila”, pentru că ștampila nu este obligatorie (O.G. 17/2015, art. V). Documentele emise rămân valabile."
+        "kind": "correction",
+        "note": "Lângă număr scrie acum și despre ce este decizia, ca să o poți găsi după titlul cu care o citează celelalte documente. Documentele emise rămân valabile."
       }
     },
     {
@@ -32,8 +32,8 @@
       "title": "Decizia privind instruirea în domeniul situațiilor de urgență",
       "file": "1.2_fire_decision_training.docx",
       "change": {
-        "kind": "layout",
-        "note": "Sub locul de semnat scrie „semnătura”, nu „semnătura și ștampila”, pentru că ștampila nu este obligatorie (O.G. 17/2015, art. V). Documentele emise rămân valabile."
+        "kind": "correction",
+        "note": "Deciziile citate în text sunt numite după titlu, nu după număr, așa că trimiterea rămâne corectă și când se schimbă numerotarea. Lângă numărul deciziei scrie acum și despre ce este. Documentele emise rămân valabile."
       }
     },
     {
@@ -44,8 +44,8 @@
       "title": "Decizia privind lucrul cu foc deschis",
       "file": "1.3_fire_decision_open_fire.docx",
       "change": {
-        "kind": "layout",
-        "note": "Sub locul de semnat scrie „semnătura”, nu „semnătura și ștampila”, pentru că ștampila nu este obligatorie (O.G. 17/2015, art. V). Documentele emise rămân valabile."
+        "kind": "correction",
+        "note": "Lângă număr scrie acum și despre ce este decizia, ca să o poți găsi după titlul cu care o citează celelalte documente. Documentele emise rămân valabile."
       }
     },
     {
@@ -56,8 +56,8 @@
       "title": "Decizia privind fumatul",
       "file": "1.4_fire_decision_smoking.docx",
       "change": {
-        "kind": "layout",
-        "note": "Sub locul de semnat scrie „semnătura”, nu „semnătura și ștampila”, pentru că ștampila nu este obligatorie (O.G. 17/2015, art. V). Documentele emise rămân valabile."
+        "kind": "correction",
+        "note": "Deciziile citate în text sunt numite după titlu, nu după număr, așa că trimiterea rămâne corectă și când se schimbă numerotarea. Lângă numărul deciziei scrie acum și despre ce este. Documentele emise rămân valabile."
       }
     },
     {
@@ -68,8 +68,8 @@
       "title": "Decizia privind cadrul tehnic PSI",
       "file": "1.5_fire_decision_technician.docx",
       "change": {
-        "kind": "layout",
-        "note": "Sub locul de semnat scrie „semnătura”, nu „semnătura și ștampila”, pentru că ștampila nu este obligatorie (O.G. 17/2015, art. V). Documentele emise rămân valabile."
+        "kind": "correction",
+        "note": "Lângă număr scrie acum și despre ce este decizia, ca să o poți găsi după titlul cu care o citează celelalte documente. Documentele emise rămân valabile."
       }
     },
     {
@@ -82,8 +82,8 @@
       "title": "Decizia privind instrucțiunile de apărare împotriva incendiilor",
       "file": "1.6_fire_decision_instructions.docx",
       "change": {
-        "kind": "layout",
-        "note": "Sub locul de semnat scrie „semnătura”, nu „semnătura și ștampila”, pentru că ștampila nu este obligatorie (O.G. 17/2015, art. V). Documentele emise rămân valabile."
+        "kind": "correction",
+        "note": "Deciziile citate în text sunt numite după titlu, nu după număr, așa că trimiterea rămâne corectă și când se schimbă numerotarea. Lângă numărul deciziei scrie acum și despre ce este. Documentele emise rămân valabile."
       }
     },
     {
@@ -94,8 +94,8 @@
       "title": "Decizia privind colectarea deșeurilor",
       "file": "1.7_fire_decision_waste.docx",
       "change": {
-        "kind": "layout",
-        "note": "Sub locul de semnat scrie „semnătura”, nu „semnătura și ștampila”, pentru că ștampila nu este obligatorie (O.G. 17/2015, art. V). Documentele emise rămân valabile."
+        "kind": "correction",
+        "note": "Lângă număr scrie acum și despre ce este decizia, ca să o poți găsi după titlul cu care o citează celelalte documente. Documentele emise rămân valabile."
       }
     },
     {
@@ -106,8 +106,8 @@
       "title": "Decizia privind perioadele caniculare și sezonul rece",
       "file": "1.8_fire_decision_seasons.docx",
       "change": {
-        "kind": "layout",
-        "note": "Sub locul de semnat scrie „semnătura”, nu „semnătura și ștampila”, pentru că ștampila nu este obligatorie (O.G. 17/2015, art. V). Documentele emise rămân valabile."
+        "kind": "correction",
+        "note": "Lângă număr scrie acum și despre ce este decizia, ca să o poți găsi după titlul cu care o citează celelalte documente. Documentele emise rămân valabile."
       }
     },
     {
@@ -118,8 +118,8 @@
       "title": "Decizia privind controlul propriu",
       "file": "1.9_fire_decision_control.docx",
       "change": {
-        "kind": "layout",
-        "note": "Sub locul de semnat scrie „semnătura”, nu „semnătura și ștampila”, pentru că ștampila nu este obligatorie (O.G. 17/2015, art. V). Documentele emise rămân valabile."
+        "kind": "correction",
+        "note": "Lângă număr scrie acum și despre ce este decizia, ca să o poți găsi după titlul cu care o citează celelalte documente. Documentele emise rămân valabile."
       }
     },
     {
@@ -142,8 +142,8 @@
       "title": "Instrucțiuni proprii în domeniul situațiilor de urgență",
       "file": "2.1_fire_own_instructions.docx",
       "change": {
-        "kind": "layout",
-        "note": "Tot textul, și rândurile goale, e marcat ca fiind în limba română, așa că Word îi verifică ortografia în română, iar aspectul rămâne același."
+        "kind": "correction",
+        "note": "Decizia privind instruirea este numită cu titlul ei exact. Documentele emise rămân valabile."
       }
     },
     {
@@ -166,8 +166,8 @@
       "title": "Tematica de instruire în domeniul situațiilor de urgență",
       "file": "3.1_fire_training_themes.docx",
       "change": {
-        "kind": "layout",
-        "note": "Tot textul, și rândurile goale, e marcat ca fiind în limba română, așa că Word îi verifică ortografia în română, iar aspectul rămâne același."
+        "kind": "correction",
+        "note": "Deciziile citate în text sunt numite după titlu, nu după număr, așa că trimiterea rămâne corectă și când se schimbă numerotarea. Documentele emise rămân valabile."
       }
     },
     {
@@ -178,8 +178,8 @@
       "title": "Graficul anual de instruire în domeniul situațiilor de urgență",
       "file": "3.2_fire_training_schedule.docx",
       "change": {
-        "kind": "layout",
-        "note": "Sub locul de semnat scrie „semnătura”, nu „semnătura și ștampila”, pentru că ștampila nu este obligatorie (O.G. 17/2015, art. V). Documentele emise rămân valabile."
+        "kind": "correction",
+        "note": "Deciziile citate în text sunt numite după titlu, nu după număr, așa că trimiterea rămâne corectă și când se schimbă numerotarea. Documentele emise rămân valabile."
       }
     },
     {
@@ -238,8 +238,8 @@
       "title": "Organizarea apărării împotriva incendiilor la locul de muncă",
       "file": "5.2_fire_workplace_organization.docx",
       "change": {
-        "kind": "layout",
-        "note": "Tot textul, și rândurile goale, e marcat ca fiind în limba română, așa că Word îi verifică ortografia în română, iar aspectul rămâne același."
+        "kind": "correction",
+        "note": "Deciziile citate în text sunt numite după titlu, nu după număr, așa că trimiterea rămâne corectă și când se schimbă numerotarea. Documentele emise rămân valabile."
       }
     },
     {
@@ -350,8 +350,8 @@
       "title": "Raport de control propriu",
       "file": "6.6_fire_control_report.docx",
       "change": {
-        "kind": "layout",
-        "note": "Sub locul de semnat scrie „semnătura”, nu „semnătura și ștampila”, pentru că ștampila nu este obligatorie (O.G. 17/2015, art. V). Documentele emise rămân valabile."
+        "kind": "correction",
+        "note": "Deciziile citate în text sunt numite după titlu, nu după număr, așa că trimiterea rămâne corectă și când se schimbă numerotarea. Documentele emise rămân valabile."
       }
     },
     {
@@ -362,8 +362,8 @@
       "title": "Proces-verbal de instructaj pentru personalul din afara operatorului economic",
       "file": "6.7_fire_outside_staff_training.docx",
       "change": {
-        "kind": "layout",
-        "note": "Tot textul, și rândurile goale, e marcat ca fiind în limba română, așa că Word îi verifică ortografia în română, iar aspectul rămâne același."
+        "kind": "correction",
+        "note": "Deciziile citate în text sunt numite după titlu, nu după număr, așa că trimiterea rămâne corectă și când se schimbă numerotarea. Documentele emise rămân valabile."
       }
     },
     {

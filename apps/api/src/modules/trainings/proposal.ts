@@ -26,9 +26,8 @@ export const hiringPlans = {
     introductoryGeneral:
       'IPSU art. 1–104, 131–139, 150–214, 236–257; Legea 307/2006; Legea 481/2004; OMAI 712/2005; modul de acțiune în cazul unei situații de urgență; testare.',
     workplaceOpening: 'IPSU art. 105–130, 140–149, 215–235; ',
-    workplaceInstructions: 'instrucțiunile afișate la locul de muncă',
     workplaceClosing:
-      '; organizarea apărării împotriva incendiilor la locul de muncă; OMAI 1184/2006; OMAI 163/2007; prezentarea riscurilor de incendiu ale locului de muncă și a planului de evacuare; utilizarea stingătorului (demonstrații practice); deciziile interne în domeniul situațiilor de urgență.',
+      'instrucțiunile de apărare împotriva incendiilor afișate la locul de muncă; organizarea apărării împotriva incendiilor la locul de muncă; OMAI 1184/2006; OMAI 163/2007; prezentarea riscurilor de incendiu ale locului de muncă și a planului de evacuare; utilizarea stingătorului (demonstrații practice); deciziile interne în domeniul situațiilor de urgență.',
   },
 } as const;
 
@@ -176,9 +175,6 @@ function ssmWorkplaceMaterial(facts: ProposalFacts) {
 }
 
 function fireWorkplaceMaterial(facts: ProposalFacts) {
-  const decision = record(
-    record(record(facts.themes?.snapshot)?.fire)?.decisionNumbers
-  )?.instructions;
   const { themes, position } = facts;
   const citations = citationsOf(
     themes && position
@@ -186,10 +182,9 @@ function fireWorkplaceMaterial(facts: ProposalFacts) {
       : undefined
   );
   const plan = hiringPlans.su;
-  const reference = typeof decision === 'string' ? ` (Decizia nr. ${plain(decision)})` : '';
   return {
-    material: `${plan.workplaceOpening}${(citations ?? []).map((citation) => `${citation}; `).join('')}${plan.workplaceInstructions}${reference}${plan.workplaceClosing}`,
-    fromThemes: reference !== '',
+    material: `${plan.workplaceOpening}${(citations ?? []).map((citation) => `${citation}; `).join('')}${plan.workplaceClosing}`,
+    fromThemes: citations !== null,
   };
 }
 

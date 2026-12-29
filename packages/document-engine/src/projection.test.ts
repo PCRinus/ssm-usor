@@ -113,15 +113,14 @@ describe('renderTemplate reads and projectReadData', () => {
   it('attributes outer-scope fallbacks and outer object sections inside loops to their real scope', () => {
     const template = docx(
       paragraph(
-        '{{#fireThemes.categories}}{{label}} ({{fire.decisionNumbers.instructions}})' +
+        '{{#fireThemes.categories}}{{label}} ({{fire.waste.contractor}})' +
           '{{#client}} {{legalName}}{{/client}}; {{/fireThemes.categories}}'
       )
     );
     const data = {
       client: { legalName: 'S.C. CLIENT S.R.L.', representativeName: 'Ana' },
       fire: {
-        decisionNumbers: { instructions: '5 SU', waste: '11 SU' },
-        waste: { kinds: ['Hârtie'] },
+        waste: { kinds: ['Hârtie'], contractor: 'S.C. SALUBRITATE S.R.L.' },
       },
       fireThemes: {
         categories: [
@@ -134,11 +133,11 @@ describe('renderTemplate reads and projectReadData', () => {
     const { reads, document } = renderTemplate(template, data);
 
     expect(documentText(document)).toBe(
-      'TESA (5 SU) S.C. CLIENT S.R.L.; Execuție (5 SU) S.C. CLIENT S.R.L.; '
+      'TESA (S.C. SALUBRITATE S.R.L.) S.C. CLIENT S.R.L.; Execuție (S.C. SALUBRITATE S.R.L.) S.C. CLIENT S.R.L.; '
     );
     expect(projectReadData(data, reads)).toEqual({
       client: { legalName: 'S.C. CLIENT S.R.L.' },
-      fire: { decisionNumbers: { instructions: '5 SU' } },
+      fire: { waste: { contractor: 'S.C. SALUBRITATE S.R.L.' } },
       fireThemes: { categories: [{ label: 'TESA' }, { label: 'Execuție' }] },
     });
   });

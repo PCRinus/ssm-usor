@@ -141,10 +141,17 @@ function mockApi({
       if (pathname === `/clients/${clientId}/documents`) {
         return Response.json(
           fireSafety
-            ? { items: fireItems, lastGeneration: null, notApplicable, currentEmployeeCount }
+            ? {
+                items: fireItems,
+                lastGeneration: null,
+                firstDecisionNumber: null,
+                notApplicable,
+                currentEmployeeCount,
+              }
             : {
                 items: ssmItems,
                 lastGeneration: null,
+                firstDecisionNumber: null,
                 notApplicable: [],
                 currentEmployeeCount: 6,
               }

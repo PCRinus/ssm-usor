@@ -277,7 +277,6 @@ describe('the site sheet', () => {
       },
       workplaces: facts.workplaces,
       registeredOffice: facts.workplaces.find((workplace) => workplace.registeredOffice),
-      decisionNumbers: fire.decisionNumbers,
       people: {
         coordinator: fire.coordinator,
         interventionLeader: fire.interventionLeader,
@@ -295,20 +294,20 @@ describe('the site sheet', () => {
   it("states the organization from the decisions, and the control decision's intervals from ten employees", () => {
     const { organization } = sheetOf();
     expect(valueOf(organization, 'Instruirea personalului')).toBe(
-      'da, potrivit Deciziei nr.\u00a06 SU: personalul administrativ este instruit periodic la 6 luni, câte 2 ore, de cadrul tehnic PSI, Radu STAN, titular al certificatului CT 1234/2024; personalul de execuție este instruit periodic la 3 luni, câte 2 ore, de conducătorii locurilor de muncă (Florin Cristian TALOȘ și Ioana PETRE), cu cadrul tehnic, după caz'
+      'da, potrivit deciziei privind instruirea în domeniul situațiilor de urgență: personalul administrativ este instruit periodic la 6 luni, câte 2 ore, de cadrul tehnic PSI, Radu STAN, titular al certificatului CT 1234/2024; personalul de execuție este instruit periodic la 3 luni, câte 2 ore, de conducătorii locurilor de muncă (Florin Cristian TALOȘ și Ioana PETRE), cu cadrul tehnic, după caz'
     );
     expect(valueOf(organization, 'Control intern de prevenire')).toMatch(
-      /^da, potrivit Deciziei nr.\u00a013 SU: coordonatorul privind apărarea împotriva incendiilor, Florin Cristian TALOȘ, și cadrul tehnic – trimestrial/
+      /^da, potrivit deciziei privind controlul propriu: coordonatorul privind apărarea împotriva incendiilor, Florin Cristian TALOȘ, și cadrul tehnic – trimestrial/
     );
     expect(valueOf(organization, 'Serviciu privat pentru situații de urgență')).toBe(
       'nu este cazul'
     );
     expect(valueOf(organization, 'Planuri/exerciții de evacuare din clădire')).toBeNull();
     expect(valueOf(organization, 'Afișare instrucțiuni specifice')).toContain(
-      'Decizia nr.\u00a010 SU'
+      'decizia privind instrucțiunile de apărare împotriva incendiilor'
     );
     expect(valueOf(organization, 'Ordinea interioară')).toBe(
-      'reglementată prin Decizia nr.\u00a07 SU privind lucrul cu foc deschis, Decizia nr.\u00a08 SU privind fumatul, Decizia nr.\u00a011 SU privind colectarea deșeurilor și Decizia nr.\u00a012 SU privind perioadele caniculare și sezonul rece; asigurarea căilor de acces, de evacuare și de intervenție: DE COMPLETAT'
+      'reglementată prin decizia privind lucrul cu foc deschis, decizia privind fumatul, decizia privind colectarea deșeurilor și decizia privind perioadele caniculare și sezonul rece; asigurarea căilor de acces, de evacuare și de intervenție: DE COMPLETAT'
     );
     const documentRows = documentRowsOf(organization);
     expect(documentRows[0]!.title).toBe('Documente specifice de apărare împotriva incendiilor');
@@ -316,7 +315,7 @@ describe('the site sheet', () => {
     expect(documentRows.every(({ value }) => value!.split('\n').length <= 5)).toBe(true);
     const documents = documentRows.map(({ value }) => value).join('\n');
     expect(documents.split('\n')).toHaveLength(26);
-    expect(documents).toContain('– Decizia nr.\u00a013 SU privind controlul propriu');
+    expect(documents).toContain('– Decizia privind controlul propriu');
     expect(documents).toContain(
       '– Tematica de instruire în domeniul situațiilor de urgență\n– Graficul anual de instruire în domeniul situațiilor de urgență\n'
     );
@@ -353,7 +352,7 @@ describe('the site sheet', () => {
 
     it('as the legal representative', () => {
       expect(alarm()).toBe(
-        'da, prin Decizia nr.\u00a05 SU privind organizarea apărării împotriva incendiilor și prin instrucțiunile proprii: persoana care observă un incendiu îl anunță imediat la 112 și apoi conducătorul locului de muncă; Florin Cristian TALOȘ, în calitate de administrator și de coordonator privind apărarea împotriva incendiilor, asigură sistemul de observare și de anunțare a incendiului pe plan intern; fișa de organizare a apărării împotriva incendiilor este afișată la fiecare loc de muncă'
+        'da, prin decizia privind organizarea apărării împotriva incendiilor și prin instrucțiunile proprii: persoana care observă un incendiu îl anunță imediat la 112 și apoi conducătorul locului de muncă; Florin Cristian TALOȘ, în calitate de administrator și de coordonator privind apărarea împotriva incendiilor, asigură sistemul de observare și de anunțare a incendiului pe plan intern; fișa de organizare a apărării împotriva incendiilor este afișată la fiecare loc de muncă'
       );
       expect(alarm(leading)).toContain(
         'Florin Cristian TALOȘ, în calitate de administrator și de coordonator privind apărarea împotriva incendiilor și de șef al echipei de primă intervenție, asigură'
@@ -404,7 +403,7 @@ describe('the site sheet', () => {
   it('under ten employees lists only the documents the set holds, the schedules and the register with installations, and the daily and monthly checks', () => {
     const { organization } = sheetOf({ currentEmployeeCount: 4 });
     expect(valueOf(organization, 'Control intern de prevenire')).toBe(
-      'da, de persoanele desemnate prin Decizia nr.\u00a05 SU: șefii locurilor de muncă – zilnic sau pe schimb, la locul de muncă pe care îl conduc; coordonatorul privind apărarea împotriva incendiilor, Florin Cristian TALOȘ – lunar, controlul fiecărui stingător de incendiu'
+      'da, de persoanele desemnate prin decizia privind organizarea apărării împotriva incendiilor: șefii locurilor de muncă – zilnic sau pe schimb, la locul de muncă pe care îl conduc; coordonatorul privind apărarea împotriva incendiilor, Florin Cristian TALOȘ – lunar, controlul fiecărui stingător de incendiu'
     );
     expect(valueOf(organization, 'Ordinea interioară')).not.toContain('sezonul rece');
     const documents = documentRowsOf(organization)

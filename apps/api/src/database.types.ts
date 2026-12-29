@@ -12095,6 +12095,7 @@ export type Database = {
           version_id: string;
         }[];
       };
+      document_has_revision: { Args: { p_document_id: string }; Returns: boolean };
       documents_behind_counts: {
         Args: { p_client_id?: string; p_organization_id: string };
         Returns: {

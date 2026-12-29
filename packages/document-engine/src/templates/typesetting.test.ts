@@ -314,11 +314,9 @@ describe('typesetting', () => {
           expect(section).toMatch(/<w:pgMar [^>]*w:top="1134"/);
           expect(section).toMatch(/<w:pgMar [^>]*w:header="680"/);
         }
-        const titleNumber = fireDecisions.includes(name)
-          ? /Nr\. (\{\{fire\.decisionNumbers\.\w+\}\}) din/.exec(documentTextOf(xml))![1]
-          : '{{decisionNumber}} SSM';
+        const set = fireDecisions.includes(name) ? 'SU' : 'SSM';
         expect([...headers].sort()).toEqual([
-          `Decizia nr. ${titleNumber} din {{issueDate}} · {{client.legalName}}Pag. 1 din 1`,
+          `Decizia nr. {{decisionNumber}} ${set} din {{issueDate}} · {{client.legalName}}Pag. 1 din 1`,
           'Pag. 1 din 1',
         ]);
       } else if (sheetHeaders[name]) {

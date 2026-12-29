@@ -51,7 +51,6 @@ export type SiteSheetInput = {
   workplaces: FireSafetySetFacts['workplaces'];
   /** The operator's address where the client has none, even where no activity takes place. */
   registeredOffice: FireSafetySetFacts['workplaces'][number] | undefined;
-  decisionNumbers: Record<FireDecision, string>;
   people: FireNamedPeople;
   representativeIsCoordinator: boolean;
   inSet: (typeKey: FireSafetyTypeKeyFromTenEmployees) => boolean;
@@ -71,8 +70,10 @@ const row = (title: string, value: string | null, hint: string): SiteSheetRow =>
 
 const decimal = (value: number) => String(value).replace('.', ',');
 
-const decided = (number: string) => `Decizia nr.\u00a0${number}`;
-const following = (number: string) => `potrivit Deciziei nr.\u00a0${number}`;
+const subjectOf = (decision: FireDecision) =>
+  fireSafetyDocumentTitles[fireDecisionTypeKeys[decision]].replace(/^Decizia /, '');
+const decided = (decision: FireDecision) => `decizia ${subjectOf(decision)}`;
+const following = (decision: FireDecision) => `potrivit deciziei ${subjectOf(decision)}`;
 
 const notApplicable = 'nu este cazul';
 
@@ -146,7 +147,6 @@ export function buildSiteSheet({
   facts,
   workplaces,
   registeredOffice,
-  decisionNumbers,
   people,
   representativeIsCoordinator,
   inSet,
@@ -569,7 +569,7 @@ export function buildSiteSheet({
       .filter(Boolean)
       .join(', ');
   const training = card
-    ? `da, ${following(decisionNumbers.training)}: ${[
+    ? `da, ${following('training')}: ${[
         administrative &&
           `personalul administrativ este instruit ${periodically(card.administrativeTrainingIntervalMonths)}, de ${technician}`,
         execution &&
@@ -584,35 +584,21 @@ export function buildSiteSheet({
     ? `${coordinatorAsRepresentative}, cu cadrul tehnic`
     : 'conducerea, cu coordonatorul și cadrul tehnic';
   const control = inSet('fire_decision_control')
-    ? `da, ${following(decisionNumbers.control)}: coordonatorul privind apărarea împotriva incendiilor, ${coordinatorName}, și cadrul tehnic – trimestrial, pe tot perimetrul${card?.hasThirdParties ? ' și la persoanele juridice care desfășoară activități în spațiile operatorului' : ''}; coordonatorul – lunar, fiecare stingător; șefii locurilor de muncă – zilnic sau pe schimb; personalul de execuție – zilnic, la terminarea programului; ${yearlyControl} – anual, în ianuarie`
-    : `da, de persoanele desemnate prin ${decided(decisionNumbers.organization)}: șefii locurilor de muncă – zilnic sau pe schimb, la locul de muncă pe care îl conduc; coordonatorul privind apărarea împotriva incendiilor, ${coordinatorName} – lunar, controlul fiecărui stingător de incendiu`;
+    ? `da, ${following('control')}: coordonatorul privind apărarea împotriva incendiilor, ${coordinatorName}, și cadrul tehnic – trimestrial, pe tot perimetrul${card?.hasThirdParties ? ' și la persoanele juridice care desfășoară activități în spațiile operatorului' : ''}; coordonatorul – lunar, fiecare stingător; șefii locurilor de muncă – zilnic sau pe schimb; personalul de execuție – zilnic, la terminarea programului; ${yearlyControl} – anual, în ianuarie`
+    : `da, de persoanele desemnate prin ${decided('organization')}: șefii locurilor de muncă – zilnic sau pe schimb, la locul de muncă pe care îl conduc; coordonatorul privind apărarea împotriva incendiilor, ${coordinatorName} – lunar, controlul fiecărui stingător de incendiu`;
 
   const rules = [
-    `${decided(decisionNumbers.openFire)} privind lucrul cu foc deschis`,
-    `${decided(decisionNumbers.smoking)} privind fumatul`,
-    `${decided(decisionNumbers.waste)} privind colectarea deșeurilor`,
-    ...(inSet('fire_decision_seasons')
-      ? [`${decided(decisionNumbers.seasons)} privind perioadele caniculare și sezonul rece`]
-      : []),
+    decided('openFire'),
+    decided('smoking'),
+    decided('waste'),
+    ...(inSet('fire_decision_seasons') ? [decided('seasons')] : []),
   ];
 
   const holds = (typeKey: FireSafetyDocumentTypeKey) =>
     !isFromTenEmployees(typeKey) || inSet(typeKey);
-  const documents = [
-    ...(
-      Object.entries(fireDecisionTypeKeys) as [FireDecision, FireSafetyDocumentTypeKey][]
-    ).flatMap(([decision, typeKey]) =>
-      holds(typeKey)
-        ? [
-            fireSafetyDocumentTitles[typeKey].replace(
-              /^Decizia /,
-              `${decided(decisionNumbers[decision])} `
-            ),
-          ]
-        : []
-    ),
-    ...listedDocuments.filter(holds).map((typeKey) => fireSafetyDocumentTitles[typeKey]),
-  ];
+  const documents = [...Object.values(fireDecisionTypeKeys), ...listedDocuments]
+    .filter(holds)
+    .map((typeKey) => fireSafetyDocumentTitles[typeKey]);
   const documentRows = [];
   for (let first = 0; first < documents.length; first += 5) {
     documentRows.push(
@@ -650,7 +636,7 @@ export function buildSiteSheet({
   const organizationRows = [
     row(
       'Organizarea alarmării',
-      `da, prin ${decided(decisionNumbers.organization)} privind organizarea apărării împotriva incendiilor și prin instrucțiunile proprii: persoana care observă un incendiu îl anunță imediat la 112 și apoi conducătorul locului de muncă; ${alarmOrganizer} asigură sistemul de observare și de anunțare a incendiului pe plan intern; fișa de organizare a apărării împotriva incendiilor este afișată la fiecare loc de muncă`,
+      `da, prin ${decided('organization')} și prin instrucțiunile proprii: persoana care observă un incendiu îl anunță imediat la 112 și apoi conducătorul locului de muncă; ${alarmOrganizer} asigură sistemul de observare și de anunțare a incendiului pe plan intern; fișa de organizare a apărării împotriva incendiilor este afișată la fiecare loc de muncă`,
       'dacă este organizată și pe baza căror documente'
     ),
     row(
@@ -671,19 +657,19 @@ export function buildSiteSheet({
     ),
     row(
       'Afișare instrucțiuni specifice',
-      `da: instrucțiunile de apărare împotriva incendiilor aprobate prin ${decided(decisionNumbers.instructions)} se afișează la fiecare loc de muncă`,
+      `da: instrucțiunile aprobate prin ${decided('instructions')} se afișează la fiecare loc de muncă`,
       'dacă există'
     ),
     row(
       'Obligațiile administratorului/conducerii',
-      `da: stabilite prin ${decided(decisionNumbers.organization)} privind organizarea apărării împotriva incendiilor`,
+      `da: stabilite prin ${decided('organization')}`,
       'dacă există și ce documente sunt întocmite'
     ),
     row(
       // LibreOffice takes a slashed run for one word and, in the narrow label column, breaks it
       // inside a word; a zero-width space after each slash lets it break there instead.
       'Obligațiile cadrului tehnic/\u200binspectorului/\u200bpersonalului din structura cu atribuții de apărare împotriva incendiilor/de protecție civilă',
-      `da: ${decided(decisionNumbers.technician)} privind cadrul tehnic PSI, cu obligațiile din anexa ei, și ${decided(decisionNumbers.organization)} privind organizarea apărării împotriva incendiilor, pentru coordonator și echipa de primă intervenție`,
+      `da: ${decided('technician')}, cu obligațiile din anexa ei, și ${decided('organization')}, pentru coordonator și echipa de primă intervenție`,
       'dacă există și ce documente sunt întocmite pentru reglementarea lor'
     ),
     row(

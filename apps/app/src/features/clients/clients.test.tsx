@@ -179,6 +179,7 @@ function mockApi(
             ? [{ draft: { id: 'r3' } }, { draft: null }]
             : [{ draft: { id: 'r1' } }, { draft: null }, { draft: { id: 'r2' } }],
         lastGeneration: null,
+        firstDecisionNumber: null,
       });
     }
     if (url.pathname === `/clients/${sampleClient.id}/employees` && method === 'GET') {

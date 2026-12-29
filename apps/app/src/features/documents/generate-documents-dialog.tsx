@@ -61,6 +61,7 @@ export function GenerateDocumentsDialog({
   userId,
   open,
   lastGeneration,
+  firstDecisionNumber,
   generatedTypeKeys,
   lackingTypeKeys,
   notApplicable,
@@ -71,6 +72,7 @@ export function GenerateDocumentsDialog({
   userId: string;
   open: boolean;
   lastGeneration: ClientDocumentListResponse['lastGeneration'];
+  firstDecisionNumber: ClientDocumentListResponse['firstDecisionNumber'];
   generatedTypeKeys: readonly string[];
   /** The set's documents that apply to the client and that it does not have. */
   lackingTypeKeys: readonly string[];
@@ -85,6 +87,7 @@ export function GenerateDocumentsDialog({
           clientId={clientId}
           userId={userId}
           lastGeneration={lastGeneration}
+          firstDecisionNumber={firstDecisionNumber}
           generatedTypeKeys={generatedTypeKeys}
           lackingTypeKeys={lackingTypeKeys}
           notApplicable={notApplicable}
@@ -100,6 +103,7 @@ function GenerateDocumentsForm({
   clientId,
   userId,
   lastGeneration,
+  firstDecisionNumber,
   generatedTypeKeys,
   lackingTypeKeys,
   notApplicable,
@@ -109,6 +113,7 @@ function GenerateDocumentsForm({
   clientId: string;
   userId: string;
   lastGeneration: ClientDocumentListResponse['lastGeneration'];
+  firstDecisionNumber: ClientDocumentListResponse['firstDecisionNumber'];
   generatedTypeKeys: readonly string[];
   lackingTypeKeys: readonly string[];
   notApplicable: readonly string[];
@@ -129,7 +134,7 @@ function GenerateDocumentsForm({
     resolver: zodResolver(generateDocumentsFormSchema(set)),
     defaultValues: {
       issueDate: lastGeneration?.issueDate ?? todayIso(),
-      firstDecisionNumber: String(lastGeneration?.firstDecisionNumber ?? 1),
+      firstDecisionNumber: '1',
       ...currentHalfYear(),
     },
   });
@@ -151,6 +156,7 @@ function GenerateDocumentsForm({
         .filter((typeKey) => appliesAt(typeKey, readiness.data.currentEmployeeCount))
     : [];
   const asksPeriod = datedTypeKeys.length > 0;
+  const asksFirstNumber = firstDecisionNumber === null;
   // Generating would make nothing: every document the client lacks waits for data of its own.
   const onlyWaiting =
     !asksPeriod &&
@@ -164,7 +170,7 @@ function GenerateDocumentsForm({
     try {
       const result = await generate.mutateAsync({
         clientId,
-        data: toGenerateDocumentsRequest(values, asksPeriod),
+        data: toGenerateDocumentsRequest(values, { asksFirstNumber, asksPeriod }),
         params: setParams(set),
       });
       await queryClient.invalidateQueries({ queryKey: getListClientDocumentsQueryKey(clientId) });
@@ -320,6 +326,7 @@ function GenerateDocumentsForm({
             <Field
               id="generate-issue-date"
               label="Data documentelor"
+              className={asksFirstNumber ? undefined : 'sm:col-span-2'}
               mark="required"
               hint="De obicei data de început a contractului de prestări servicii cu acest client, nu a contractelor de muncă."
               error={errors.issueDate}
@@ -344,34 +351,36 @@ function GenerateDocumentsForm({
                 )}
               />
             </Field>
-            <Field
-              id="generate-first-number"
-              label={occupationalSafety ? 'Numărul primei decizii' : 'Numărul primei decizii SU'}
-              mark="required"
-              hint={
-                occupationalSafety
-                  ? 'Deciziile primesc numere consecutive.'
-                  : 'Celelalte decizii primesc numere după locul lor în biblioraft.'
-              }
-              error={errors.firstDecisionNumber}
-            >
-              <Input
-                required
+            {asksFirstNumber && (
+              <Field
                 id="generate-first-number"
-                data-testid="generate-first-number"
-                {...replayShow}
-                inputMode="numeric"
-                autoComplete="off"
-                disabled={busy}
-                aria-invalid={Boolean(errors.firstDecisionNumber)}
-                aria-describedby={
-                  errors.firstDecisionNumber
-                    ? 'generate-first-number-error'
-                    : 'generate-first-number-hint'
+                label={occupationalSafety ? 'Numărul primei decizii' : 'Numărul primei decizii SU'}
+                mark="required"
+                hint={
+                  occupationalSafety
+                    ? 'Deciziile primesc numere consecutive.'
+                    : 'Celelalte decizii primesc numere după locul lor în biblioraft.'
                 }
-                {...form.register('firstDecisionNumber')}
-              />
-            </Field>
+                error={errors.firstDecisionNumber}
+              >
+                <Input
+                  required
+                  id="generate-first-number"
+                  data-testid="generate-first-number"
+                  {...replayShow}
+                  inputMode="numeric"
+                  autoComplete="off"
+                  disabled={busy}
+                  aria-invalid={Boolean(errors.firstDecisionNumber)}
+                  aria-describedby={
+                    errors.firstDecisionNumber
+                      ? 'generate-first-number-error'
+                      : 'generate-first-number-hint'
+                  }
+                  {...form.register('firstDecisionNumber')}
+                />
+              </Field>
+            )}
             {asksPeriod && (
               <>
                 <Field

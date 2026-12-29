@@ -1,8 +1,6 @@
 import {
   countOf,
   type FireBuildingClassification,
-  type FireDecision,
-  fireDecisionOrdinals,
   type FireEquipmentKind,
   type FireExtinguisherNorm,
   fireExtinguisherNormLabels,
@@ -397,8 +395,6 @@ type FireSubstanceContext = {
 } & Record<FireSubstanceDetail, string>;
 
 export type FireContext = {
-  /** "5 SU": the first decision number plus each decision's ordinal in the binder, minus one. */
-  decisionNumbers: Record<FireDecision, string>;
   schedule: {
     periodicHours: number;
     /** "2 ore". */
@@ -543,12 +539,6 @@ export type FireSafetyContext = {
    * 2026-10-11).
    */
   fireThemes?: FireThemesContext;
-  /**
-   * The decisions' numbers again, outside `fire`, for the forms that print nothing else of it:
-   * the schedule 3.2 annexed to decision 2, and the reports and records of section 6 naming
-   * decisions 2 and 9.
-   */
-  fireDecisionNumbers: Record<FireDecision, string>;
   fireTrainingSchedule: FireTrainingScheduleContext;
   fireDrills: FireDrillsContext;
   fireControlReport: FireControlReportContext;
@@ -564,7 +554,6 @@ export type FireSafetySetFacts = Pick<
   | 'currentEmployeeCount'
   | 'currentEmployeesByWorkplace'
   | 'hasParticipants'
-  | 'firstDecisionNumber'
   | 'branding'
   | 'organization'
   | 'client'
@@ -635,7 +624,7 @@ const namesWorkplacesOnly = new Set<string>([
 
 /** With a type, what generating that one document again also needs. */
 export function missingFireSafetyData(
-  facts: Omit<FireSafetySetFacts, 'issueDate' | 'period' | 'firstDecisionNumber' | 'branding'>,
+  facts: Omit<FireSafetySetFacts, 'issueDate' | 'period' | 'branding'>,
   typeKey?: string
 ): FireSafetyMissingData[] {
   const { card } = facts.fireSafety;
@@ -1067,7 +1056,6 @@ function fireSafetyContextParts(
     annexes: () => annexedModules(facts, 'su'),
     noAnnexes: () => annexedModules(facts, 'su').length === 0,
     fireThemes: () => fireThemes(listed, scope),
-    fireDecisionNumbers: () => fireDecisionNumbers(facts.firstDecisionNumber),
     fireTrainingSchedule: () => fireTrainingSchedule(listed),
     fireDrills: () => fireDrills(listed),
     fireControlReport: () => fireControlReport(listed),
@@ -1077,13 +1065,17 @@ function fireSafetyContextParts(
   };
 }
 
-export function fireSafetyDocumentData(context: Partial<FireSafetyContext>, typeKey: string) {
+export function fireSafetyDocumentData(
+  context: Partial<FireSafetyContext>,
+  typeKey: string,
+  decisionNumber: number | null
+) {
   const data: Record<string, unknown> = {
     ...context,
     ...knowledgeTestData(context.knowledgeTests, typeKey),
   };
   delete data.knowledgeTests;
-  return data;
+  return decisionNumber === null ? data : { ...data, decisionNumber };
 }
 
 const asRunOnPerson = (person: DocumentFacts['responsiblePersons'][number]): Person => ({
@@ -1131,14 +1123,6 @@ function firePeople(
 
 type FirePeople = ReturnType<typeof firePeople>;
 
-const fireDecisionNumbers = (firstDecisionNumber: number) =>
-  Object.fromEntries(
-    (Object.keys(fireDecisionOrdinals) as FireDecision[]).map((decision) => [
-      decision,
-      `${firstDecisionNumber + fireDecisionOrdinals[decision] - 1} SU`,
-    ])
-  ) as Record<FireDecision, string>;
-
 const staffCategoryLabels: Record<StaffCategory, string> = {
   technical_administrative: 'Personal administrativ',
   execution: 'Personal de execuție',
@@ -1180,8 +1164,6 @@ function fireContext(
 ): FireContext | undefined {
   const result: Partial<FireContext> = {};
   const card = facts.fireSafety.card;
-  const decisionNumbers = fireDecisionNumbers(facts.firstDecisionNumber);
-  if (scope.include('fire.decisionNumbers')) result.decisionNumbers = decisionNumbers;
 
   const representativeRole = facts.client.representativeRole?.trim() ?? '';
   if (scope.include('fire.representativeRoleRunOn')) {
@@ -1584,7 +1566,6 @@ function fireContext(
         facts,
         workplaces: facts.workplaces,
         registeredOffice,
-        decisionNumbers,
         people: resolvedPeople,
         representativeIsCoordinator: coordinatorIsRepresentative(facts),
         inSet,
@@ -1987,7 +1968,6 @@ function fireThemes(facts: FireSafetySetFacts, scope: ContextScope): FireThemesC
   const card = facts.fireSafety.card!;
   const firstMonth = card.trainingFirstMonth!;
   const periodicMinutes = card.periodicTrainingHours! * 60;
-  const instructionsDecision = fireDecisionNumbers(facts.firstDecisionNumber).instructions;
   const executionTrainers = executionTrainersOf(facts);
   const legalRepresentative = legalRepresentativeOf(facts);
   const managerRows = distinctPeople(
@@ -2063,7 +2043,7 @@ function fireThemes(facts: FireSafetySetFacts, scope: ContextScope): FireThemesC
               content: [
                 `IPSU ${articleRange(range.from, range.to)}`,
                 ...modules,
-                `instrucțiunile afișate la locul de muncă (Decizia nr.\u00a0${instructionsDecision})`,
+                'instrucțiunile de apărare împotriva incendiilor afișate la locul de muncă',
                 'organizarea apărării împotriva incendiilor la locul de muncă',
                 ...(index === sessionMonths.length - 1 ? ['testare.'] : []),
               ].join('; '),
