@@ -264,7 +264,7 @@ describe('the dialogs that correct the data read from the sheets', () => {
         .split(' ')
         .map((id) => document.getElementById(id)!.textContent);
 
-    expect(described()).toEqual(['min']);
+    expect(described()).toEqual(['min', 'Într-un singur sens. Scrie 0 dacă nu face navetă.']);
     await user.type(minutes, '900');
     expect(described()).toEqual([
       'min',
@@ -325,7 +325,7 @@ describe('the card of the data read from the sheets', () => {
     expect(row('jobTitle').dataset.tone).toBe('done');
   });
 
-  it('does not call the commute route optional in its dialog, which the SSM sheet needs', async () => {
+  it('distinguishes the sheet that needs the route from the medical copy that needs the duration', async () => {
     const user = userEvent.setup();
     render(<Data who={withFields('pop', { commuteRoute: { options: [] } })} />);
 
@@ -333,8 +333,11 @@ describe('the card of the data read from the sheets', () => {
     const label = (name: string) =>
       dialog().querySelector(`label[for="person-field-${name}"]`)?.textContent;
     expect(label('commuteRoute')).toContain('Traseul spre locul de muncă');
-    expect(label('commuteRoute')).not.toContain('(opțional)');
-    expect(label('commuteMinutes')).toContain('(opțional)');
+    expect(label('commuteRoute')).toContain('(pentru fișa de instruire individuală SSM)');
+    expect(label('commuteMinutes')).toContain('(pentru fișa lucrătorului pentru medicina muncii)');
+    expect(label('commuteMeans')).toContain('(opțional)');
+    expect(dialog().textContent).toContain('înainte de a genera documentul indicat');
+    expect(dialog().textContent).not.toContain('steluță');
   });
 
   it('shows the means of transport by their names and corrects them in the same picker as the form', async () => {

@@ -22,7 +22,7 @@ import {
   FormDialogContent,
   ResponsiveFormDialog,
 } from '@/components/form-dialog';
-import { Field } from '@/components/form-field';
+import { DocumentFieldsNote, Field, type FieldRequirement } from '@/components/form-field';
 import { Masked } from '@/components/replay';
 import { CommuteMeansCombobox } from '@/features/employees/commute-means-combobox';
 
@@ -633,21 +633,26 @@ function FieldsDialog({
 
   const set = (name: FieldName, value: string) =>
     setValues((current) => ({ ...current, [name]: value }));
-  const mark = (name: FieldName) => {
-    if (!isExisting(context, person) && requiredForNewField(name)) return 'required';
-    // The worker is created without a route, but their SSM sheet cannot be drawn up without one.
-    return name === 'commuteRoute' ? undefined : 'optional';
+  const creating = !isExisting(context, person);
+  const mark = (name: FieldName): FieldRequirement => {
+    if (creating && requiredForNewField(name)) return 'required';
+    if (name === 'commuteRoute') return { for: 'ssmSheet' };
+    if (name === 'cnp' || name === 'commuteMinutes') return { for: 'medicalCopy' };
+    return 'optional';
   };
 
   function field(name: FieldName, subgrid?: 'always' | 'sm') {
     const id = `person-field-${name}`;
     const problem = problems[name];
+    const hint =
+      name === 'commuteMinutes' ? 'Într-un singur sens. Scrie 0 dacă nu face navetă.' : undefined;
     return (
       <Field
         key={name}
         id={id}
         label={fieldTitles[name]}
         mark={mark(name)}
+        hint={hint}
         subgrid={subgrid}
         error={problem ? { type: 'validate', message: problem } : undefined}
       >
@@ -656,7 +661,7 @@ function FieldsDialog({
           name={name}
           value={values[name]}
           invalid={Boolean(problem)}
-          describedBy={problem ? `${id}-error` : undefined}
+          describedBy={problem ? `${id}-error` : hint ? `${id}-hint` : undefined}
           multiline
           onChange={(next) => set(name, next)}
         />
@@ -669,7 +674,14 @@ function FieldsDialog({
       className="sm:max-w-lg"
       data-testid="person-fields-dialog"
       title={title}
-      description="Ce scrii aici înlocuiește valoarea citită de pe fișă."
+      description={
+        <>
+          Ce scrii aici înlocuiește valoarea citită de pe fișă.
+          {creating &&
+            names.some(requiredForNewField) &&
+            ' Poți salva acum. Câmpurile cu steluță sunt obligatorii la verificarea persoanei.'}
+        </>
+      }
       form={{ ref: focusField, onSubmit: submit }}
       dirty={names.some((name) => values[name] !== initial[name])}
       saving={false}
@@ -682,6 +694,9 @@ function FieldsDialog({
         </>
       }
     >
+      {names.some((name) => typeof mark(name) === 'object') && (
+        <DocumentFieldsNote className="mb-4" />
+      )}
       <div className="grid gap-4">
         {dialogRowsFor(names).map((row) => {
           if ('full' in row) return field(row.full);

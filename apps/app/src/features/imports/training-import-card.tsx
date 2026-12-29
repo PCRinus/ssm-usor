@@ -103,12 +103,12 @@ const titles: Record<
 > = {
   ssm: {
     title: 'Instruire SSM',
-    description: 'Intră în documentele SSM ale clientului.',
+    description: 'Completează programul înainte de a genera documentația SSM.',
     icon: ClipboardList,
   },
   su: {
     title: 'Instruire SU',
-    description: 'Intră în documentele SU ale clientului.',
+    description: 'Completează programul înainte de a genera documentația SU.',
     icon: CalendarClock,
   },
 };
@@ -273,6 +273,7 @@ function FieldPicker({
           tone={field.settled ? undefined : 'warning'}
         >
           Documentele nu dau intervalul pentru această categorie.
+          {!field.settled && ' Alege un interval înainte de a confirma importul.'}
         </KindLine>
         <PickList label={label}>
           <PickOption

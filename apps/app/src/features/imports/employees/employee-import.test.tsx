@@ -832,6 +832,10 @@ describe('the person page', () => {
     ).toBeTruthy();
     expect(within(test).getByRole('button', { name: /^Modifică testul anual din / })).toBeTruthy();
     expect(test.textContent).toContain('promovat pe fișă');
+    await userEvent.click(
+      within(test).getByRole('button', { name: /^Modifică testul anual din / })
+    );
+    expect(screen.getByTestId('person-test-dialog').textContent).not.toContain('(obligatoriu)');
   });
 
   it('shows a periodic row that records the annual test as the training and its test', async () => {
@@ -861,6 +865,17 @@ describe('the person page', () => {
     expect(within(test).getByTestId('person-annual-test-with-training').textContent).toContain(
       'în rândul instruirii periodice din aceeași zi'
     );
+    await userEvent.click(
+      within(test).getByRole('button', { name: /^Modifică testul anual din / })
+    );
+    const dialog = within(screen.getByTestId('person-test-dialog'));
+    const name = dialog.getByLabelText(/^Examinator/);
+    const title = dialog.getByLabelText(/^Funcția examinatorului/);
+    await userEvent.clear(name);
+    expect(dialog.getByLabelText(/^Examinator.*obligatoriu/)).toBe(name);
+    await userEvent.clear(title);
+    expect(dialog.getByLabelText(/^Examinator.*opțional/)).toBe(name);
+    expect(dialog.getByLabelText(/^Funcția examinatorului.*opțional/)).toBe(title);
   });
 
   it('collapses a training switched off to one line with no buttons, and opens it again', async () => {
@@ -915,7 +930,7 @@ describe('the person page', () => {
     );
   });
 
-  it('marks the names, job title and hire date a new employee needs, and the rest optional', async () => {
+  it('separates the fields needed to check a new employee from those needed for documents', async () => {
     mockEmployeeImport();
     const user = userEvent.setup();
     mount(`${importPath}/pop`);
@@ -930,7 +945,10 @@ describe('the person page', () => {
     );
     expect(label('lastName')).toBe('Nume*(obligatoriu)');
     expect(label('firstName')).toBe('Prenume*(obligatoriu)');
-    expect(label('cnp')).toBe('CNP(opțional)');
+    expect(label('cnp')).toBe('CNP(pentru fișa lucrătorului pentru medicina muncii)');
+    expect(screen.getByTestId('person-fields-dialog').textContent).toContain(
+      'obligatorii la verificarea persoanei'
+    );
     await user.click(screen.getByRole('button', { name: 'Renunță' }));
 
     await user.click(

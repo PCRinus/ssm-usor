@@ -11,10 +11,9 @@ import { rowTones } from './row-tones';
 
 export type Tone = 'done' | 'todo' | 'optional' | 'info' | 'warning' | 'spelling' | 'editing';
 
-const toneLabels: Record<Tone, string> = {
+const toneLabels: Record<Exclude<Tone, 'optional'>, string> = {
   done: 'Gata',
   todo: 'De ales',
-  optional: 'Opțional',
   info: 'De știut',
   warning: 'Atenționare',
   spelling: 'Scriere corectată',
@@ -36,7 +35,7 @@ export function StatusDot({ tone, className }: { tone: Tone; className?: string 
         tone === 'editing' && 'bg-primary text-primary-foreground'
       )}
     >
-      <span className="sr-only">{toneLabels[tone]}</span>
+      {tone !== 'optional' && <span className="sr-only">{toneLabels[tone]}</span>}
       {tone === 'done' && <Check className="size-3" strokeWidth={3} aria-hidden="true" />}
       {tone === 'todo' && <span className="size-2 rounded-full bg-chart-3" aria-hidden="true" />}
       {tone === 'info' && <span className="h-0.5 w-2 rounded-full bg-ring" aria-hidden="true" />}

@@ -32,6 +32,7 @@ import { Controller, type Resolver, useForm, type UseFormReturn } from 'react-ho
 import { z } from 'zod';
 
 import { replayShow } from '@/app/observability/replay-masking';
+import { DocumentFieldsNote, FieldMark, type FieldRequirement } from '@/components/form-field';
 import { Segmented } from '@/components/segmented';
 import { CaenCombobox } from '@/features/clients/caen-combobox';
 import { VatPayerField } from '@/features/clients/client-fields';
@@ -117,6 +118,19 @@ export type FieldContext = {
 };
 
 const requiredPaths = new Set(['client.legalName', 'client.cui']);
+
+const documentMarks: Partial<Record<string, FieldRequirement>> = {
+  'client.tradeRegisterNumber': { for: 'contract' },
+  'client.caenCode': { for: 'examRequest' },
+  'client.countyCode': { for: 'contractAndMedical' },
+  'client.locality': { for: 'contractAndMedical' },
+  'client.addressLine': { for: 'contractAndMedical' },
+  'client.legalRepresentativeName': { for: 'setsAndContract' },
+  'client.legalRepresentativeRole': { for: 'setsAndContract' },
+  'client.contactPhone': { for: 'medicalSheets' },
+  'fireSafety.smokingPolicy': { for: 'smoking' },
+  'fireSafety.wasteKinds': { for: 'waste' },
+};
 
 function fieldValue(path: string, raw: string): string | number | null {
   const text = raw.trim();
@@ -349,12 +363,15 @@ function FieldEditor({
     invalid: Boolean(error),
     describedBy,
   };
+  const mark = requiredPaths.has(path) ? 'required' : (documentMarks[path] ?? 'optional');
   const hint =
     path === 'fireSafety.wasteKinds'
       ? 'Desparte tipurile de deșeuri cu punct și virgulă.'
       : path === 'client.cui'
         ? 'Cu sau fără prefixul RO, de exemplu RO1590082.'
-        : 'Ce salvezi aici intră în documente în locul valorii din import.';
+        : typeof mark === 'object'
+          ? 'Poți completa după import, înainte de a genera documentul indicat.'
+          : 'Ce salvezi aici intră în documente în locul valorii din import.';
 
   return (
     <DecisionRow
@@ -366,7 +383,10 @@ function FieldEditor({
       testId="review-row-editing"
       label={
         <label htmlFor={id} className="grid gap-0.5 sm:mt-2">
-          {state.label}
+          <span>
+            {state.label}
+            <FieldMark mark={mark} />
+          </span>
           <span className="text-xs font-semibold text-ring">Schimbi acum</span>
         </label>
       }
@@ -434,6 +454,7 @@ function FieldEditor({
             autoFocus
             inputMode={undefined}
             aria-invalid={Boolean(error)}
+            aria-required={mark === 'required' || undefined}
             aria-describedby={describedBy}
             {...form.register(key)}
           />
@@ -877,7 +898,8 @@ function MissingRow({
   onEdit: () => void;
 }) {
   const yesNo = yesNoLabels[state.path];
-  const required = requiredPaths.has(state.path);
+  const required = requiredPaths.has(state.path) && !context.existingClient;
+  const documentMark = documentMarks[state.path];
   return (
     <DecisionRow
       tone={required ? 'todo' : 'optional'}
@@ -885,7 +907,12 @@ function MissingRow({
       id={anchorOf(state.path)}
       personal={personalPaths.has(state.path)}
       testId="review-row"
-      label={state.label}
+      label={
+        <>
+          {state.label}
+          {documentMark && <FieldMark mark={documentMark} />}
+        </>
+      }
       actions={
         yesNo ? (
           <Segmented
@@ -922,9 +949,11 @@ function MissingRow({
       <span className={required ? 'font-medium text-destructive' : 'text-muted-foreground'}>
         {required
           ? 'Lipsește din documente. E obligatoriu pentru crearea clientului.'
-          : yesNo
-            ? 'Opțional. Alege doar dacă ai această informație.'
-            : 'Opțional. Completează doar dacă ai această informație.'}
+          : documentMark
+            ? 'Necompletat'
+            : yesNo
+              ? 'Opțional. Alege doar dacă ai această informație.'
+              : 'Opțional. Completează doar dacă ai această informație.'}
       </span>
     </DecisionRow>
   );
@@ -1348,10 +1377,26 @@ export function FieldsSection({ section, context }: { section: SectionId; contex
     );
   }
   const groups = fieldGroups.filter((group) => group.section === section);
-  if (context.existingClient) {
-    return <ExistingFieldGroups paths={groups.flatMap((group) => group.paths)} context={context} />;
-  }
-  return groups.map((group) => (
-    <FieldGroupCard key={group.title} title={group.title} paths={group.paths} context={context} />
-  ));
+  const paths = groups.flatMap((group) => group.paths);
+  const hasDeferred = paths.some((path) => {
+    const state = context.states[path];
+    return documentMarks[path] && state?.status === 'missing' && state.comparison === 'none';
+  });
+  return (
+    <>
+      {hasDeferred && <DocumentFieldsNote />}
+      {context.existingClient ? (
+        <ExistingFieldGroups paths={paths} context={context} />
+      ) : (
+        groups.map((group) => (
+          <FieldGroupCard
+            key={group.title}
+            title={group.title}
+            paths={group.paths}
+            context={context}
+          />
+        ))
+      )}
+    </>
+  );
 }

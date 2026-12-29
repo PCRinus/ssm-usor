@@ -6,13 +6,20 @@ import { type FormEvent, type ReactNode, useState } from 'react';
 
 import { replayMask, replayShow } from '@/app/observability/replay-masking';
 import { FormDialogCancel, FormDialogContent } from '@/components/form-dialog';
-import { Field } from '@/components/form-field';
+import {
+  DocumentFieldsNote,
+  Field,
+  FieldMark,
+  type FieldRequirement,
+} from '@/components/form-field';
 
 export type ItemDialogField = {
   name: string;
   label: string;
   kind: 'text' | 'number' | 'date' | 'select' | 'reference' | 'checkbox' | 'roles';
   required?: boolean;
+  document?: Extract<FieldRequirement, { for: string }>;
+  confirmationHint?: (draft: Record<string, Value>) => string | undefined;
   options?: { value: string; label: string }[];
 };
 
@@ -113,6 +120,7 @@ export function ItemEditDialog({
         </>
       }
     >
+      {fields.some((field) => field.document) && <DocumentFieldsNote required className="mb-4" />}
       <div className="grid gap-5 sm:grid-cols-2">
         {fields.map((field) => {
           const id = `review-item-${field.name}`;
@@ -120,6 +128,8 @@ export function ItemEditDialog({
             ? { type: 'manual', message: errors[field.name] }
             : undefined;
           const value = draft[field.name];
+          const hint = field.confirmationHint?.(draft);
+          const describedBy = error ? `${id}-error` : hint ? `${id}-hint` : undefined;
           const wide =
             field.kind === 'text' || field.kind === 'roles' || field.kind === 'reference';
           if (field.kind === 'checkbox') {
@@ -138,7 +148,11 @@ export function ItemEditDialog({
             const chosen = (value as string[]) ?? [];
             return (
               <fieldset key={field.name} className="grid gap-2 sm:col-span-2">
-                <legend className="mb-1 text-sm font-medium">{field.label}</legend>
+                <legend className="mb-1 text-sm font-medium">
+                  {field.label}
+                  <FieldMark mark="required" />
+                </legend>
+                {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
                 {field.options?.map((option) => (
                   <label key={option.value} className="flex items-center gap-2 text-sm">
                     <Checkbox
@@ -168,7 +182,8 @@ export function ItemEditDialog({
               key={field.name}
               id={id}
               label={field.label}
-              mark={field.required ? 'required' : 'optional'}
+              mark={field.required ? 'required' : hint ? undefined : (field.document ?? 'optional')}
+              hint={hint}
               error={error}
               className={wide ? 'sm:col-span-2' : undefined}
             >
@@ -180,6 +195,8 @@ export function ItemEditDialog({
                   className="w-full"
                   value={String(value ?? '')}
                   aria-invalid={Boolean(error)}
+                  aria-required={field.required}
+                  aria-describedby={describedBy}
                   onChange={(event) => set(field.name, event.target.value)}
                 >
                   {field.kind === 'reference' &&
@@ -201,7 +218,8 @@ export function ItemEditDialog({
                   inputMode={field.kind === 'number' ? 'numeric' : undefined}
                   value={String(value ?? '')}
                   aria-invalid={Boolean(error)}
-                  aria-describedby={error ? `${id}-error` : undefined}
+                  aria-required={field.required}
+                  aria-describedby={describedBy}
                   onChange={(event) => set(field.name, event.target.value)}
                 />
               )}

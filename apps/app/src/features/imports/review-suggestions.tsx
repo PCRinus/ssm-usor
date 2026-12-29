@@ -13,6 +13,8 @@ import { Textarea } from '@ssm-usor/ui/components/textarea';
 import { Sparkles } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 
+import { FieldMark } from '@/components/form-field';
+
 import { DecisionRow } from './decision-row';
 import { FieldCard, type FieldContext } from './review-fields';
 import {
@@ -98,6 +100,9 @@ function SuggestedValueRow({
 }) {
   const id = useId();
   const label = suggestedLabels[field];
+  const optional =
+    field === 'specificMeasures' ||
+    (field === 'extinguisherNorm' && state.values.kind === 'mobile_site');
   const suggestion = state.item[field];
   const current = suggestedValue(state.item, context.changes, field);
   const [editing, setEditing] = useState(false);
@@ -147,6 +152,7 @@ function SuggestedValueRow({
       <div className="flex flex-wrap items-center gap-2">
         <span id={`${id}-label`} className="text-[13px] font-semibold text-muted-foreground">
           {label}
+          <FieldMark mark={optional ? 'optional' : { for: 'su' }} />
         </span>
         {current.kind === 'keep' ? <SuggestionTag /> : <EditedTag />}
       </div>
@@ -161,7 +167,7 @@ function SuggestedValueRow({
         >
           {field === 'extinguisherNorm' ? (
             <NativeSelect
-              aria-label={label}
+              aria-labelledby={`${id}-label`}
               data-testid="review-suggested-input"
               value={draft}
               onChange={(event) => setDraft(event.target.value)}
@@ -174,7 +180,7 @@ function SuggestedValueRow({
             </NativeSelect>
           ) : (
             <Textarea
-              aria-label={label}
+              aria-labelledby={`${id}-label`}
               data-testid="review-suggested-input"
               autoFocus
               rows={3}
@@ -298,8 +304,8 @@ function SuggestionsRow({ state, context }: { state: ItemState; context: ItemsCo
       label={<span id={`${name}-label`}>{itemName('workplaces', state.values)}</span>}
     >
       <KindLine icon={<Sparkles aria-hidden="true" />} tone={confirmed ? undefined : 'warning'}>
-        Niciun document nu le scrie. Le-am propus din ce spun documentele despre activitatea de
-        aici. Păstrează-le doar dacă se potrivesc locului.
+        Păstrează doar sugestiile care se potrivesc locului. Poți completa datele marcate „pentru
+        documentația SU” și după import, înainte de a o genera.
       </KindLine>
       <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2">
         {fields.map((field) => (
@@ -336,7 +342,7 @@ function SuggestionsRow({ state, context }: { state: ItemState; context: ItemsCo
           testId="review-suggestions-empty"
         >
           <span className="text-muted-foreground">
-            Nu se preia nimic. Le completezi pe fișa punctului de lucru când le afli.
+            Nu se preia nimic. Le poți completa pe fișa punctului de lucru.
           </span>
         </PickOption>
       </PickList>

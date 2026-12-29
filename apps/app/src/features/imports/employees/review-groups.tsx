@@ -353,7 +353,7 @@ export function WorkplaceGroups({
       headingId={workplacesSectionId}
       icon={MapPin}
       title="Locuri de muncă"
-      description="Pentru același loc de muncă scris pe mai multe fișe hotărăști o singură dată. Un lucrător fără loc de muncă se poate crea, iar locul îl completezi după."
+      description="Pentru același loc de muncă scris pe mai multe fișe hotărăști o singură dată. Poți importa lucrătorul fără loc de muncă. Completează-l înainte de a genera fișele individuale de instruire SSM și SU."
       status={<OpenTag statuses={asked.map((group) => workplaceStatus(changes, group))} />}
     >
       {asked.map((group) => (

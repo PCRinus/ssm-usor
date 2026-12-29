@@ -423,7 +423,8 @@ export function WorkplaceDecision({
         {group.personIds.length > 1
           ? `Ce alegi aici se aplică tuturor celor ${group.personIds.length} cu același loc pe fișă.`
           : 'Alege unul dintre locurile de muncă ale clientului.'}{' '}
-        Fără el, lucrătorul se creează, iar locul îl completezi după.
+        Poți importa lucrătorul fără loc de muncă. Completează-l înainte de a genera fișele
+        individuale de instruire SSM și SU.
       </p>
       <div role="group" aria-labelledby="workplace-title" className="grid gap-2">
         {workplaces.map((workplace) => (
