@@ -62,7 +62,7 @@ export function jobPositionColumns({
       header: 'Post',
       enableSorting: true,
       meta: {
-        headerClassName: 'w-full min-w-44',
+        headerClassName: 'w-full min-w-44 @7xl:w-1/4',
         cellClassName: 'whitespace-normal',
         skeletonClassName: 'w-40',
       },

@@ -27,7 +27,7 @@ const searchSchema = listPageSearchSchema(organizationEmployeeSortKeys)
   }));
 
 export const Route = createFileRoute('/_authenticated/angajati/')({
-  staticData: { title: 'Lucrători' },
+  staticData: { title: 'Lucrători', widePage: true },
   validateSearch: searchSchema,
   component: OrganizationEmployeesPage,
 });
