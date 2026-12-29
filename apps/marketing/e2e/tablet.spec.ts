@@ -8,6 +8,13 @@ test('the hero keeps the action and product in view across tablet widths', async
   const action = page.locator('.hero .primary');
   const measure = async (width: number) => {
     await page.setViewportSize({ width, height: 768 });
+    // Chromium can report the previous viewport's vw-based sizes until the next paint.
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+        )
+    );
     const size = await page
       .getByRole('heading', { level: 1 })
       .evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
