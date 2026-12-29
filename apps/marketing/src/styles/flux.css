@@ -266,4 +266,12 @@
   .flux h2 {
     font-size: 32px;
   }
+  .flux :is(.ctas, .card-actions, .bottom-actions) .button {
+    max-width: 100%;
+    padding-block: 10px;
+    white-space: normal;
+    text-align: center;
+    text-wrap: balance;
+    line-height: 1.3;
+  }
 }

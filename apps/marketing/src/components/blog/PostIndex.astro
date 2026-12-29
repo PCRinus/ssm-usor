@@ -90,6 +90,18 @@ const sizes = {
   </div>
 </FluxLayout>
 
+<script>
+  const topics = document.querySelector<HTMLElement>('.topics');
+  const current = topics?.querySelector<HTMLElement>('[aria-current]');
+  if (topics && current) {
+    const reveal = new ResizeObserver(() => {
+      topics.scrollLeft = current.offsetLeft - (topics.clientWidth - current.offsetWidth) / 2;
+    });
+    reveal.observe(topics);
+    reveal.observe(current);
+  }
+</script>
+
 <style>
   .blog {
     padding: 64px 0 96px;
@@ -109,6 +121,7 @@ const sizes = {
   }
 
   .topics {
+    position: relative;
     display: flex;
     gap: 28px;
     margin-top: 32px;

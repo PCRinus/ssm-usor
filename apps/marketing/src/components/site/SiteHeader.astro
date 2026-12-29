@@ -484,6 +484,7 @@ const drawerCtaHref = onFeature ? '#cont' : `${home}#cont`;
         const open = menu.key === activeKey;
         menu.trigger.setAttribute('aria-expanded', String(open));
         menu.trigger.classList.toggle('open', open);
+        if (!open && !menu.panel.hidden) menu.panel.scrollTop = 0;
         menu.panel.hidden = !open;
         if (!open && focusKey === menu.key) menu.trigger.focus({ preventScroll: true });
       }
@@ -531,6 +532,13 @@ const drawerCtaHref = onFeature ? '#cont' : `${home}#cont`;
     const panelHasKeyboardFocus = () =>
       root.querySelector('[data-nav-panel] :focus-visible') !== null;
 
+    const panelResize = new ResizeObserver((entries) => {
+      for (const { target } of entries) {
+        const link = target.querySelector<HTMLElement>('a:focus-visible');
+        if (link) target.scrollTop = link.offsetTop - (target.clientHeight - link.offsetHeight) / 2;
+      }
+    });
+
     const hoverMenu = (activeKey: string | null) => {
       window.clearTimeout(hoverTimer);
       if (getOpenMenuKey() === activeKey) return;
@@ -541,6 +549,7 @@ const drawerCtaHref = onFeature ? '#cont' : `${home}#cont`;
     };
 
     for (const menu of navMenus) {
+      if (menu.panel) panelResize.observe(menu.panel);
       menu.trigger.addEventListener('click', () => {
         const isOpen = menu.trigger.getAttribute('aria-expanded') === 'true';
         // Hover has usually opened the menu before the click lands, so that click keeps it open.
@@ -714,19 +723,25 @@ const drawerCtaHref = onFeature ? '#cont' : `${home}#cont`;
     height: 18px;
   }
 
-  .mega {
+  .mega,
+  .tools-pop {
     position: absolute;
-    top: calc(100% + 12px);
     left: 0;
-    right: 0;
     z-index: 30;
+    max-height: calc(100dvh - var(--header-height) - 24px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scroll-padding-block: 8px;
     border: 1px solid var(--line);
     border-radius: 20px;
     background: #fff;
     box-shadow:
       0 32px 64px -28px rgba(24, 52, 46, 0.42),
       0 2px 6px rgba(24, 52, 46, 0.06);
-    overflow: hidden;
+  }
+  .mega {
+    top: calc(100% + 12px);
+    right: 0;
   }
   .mega-cols {
     display: grid;
@@ -785,19 +800,9 @@ const drawerCtaHref = onFeature ? '#cont' : `${home}#cont`;
     position: relative;
   }
   .tools-pop {
-    position: absolute;
     top: calc(100% + 28px);
-    left: 0;
-    z-index: 30;
     width: 440px;
     max-width: calc(100vw - 32px);
-    border: 1px solid var(--line);
-    border-radius: 20px;
-    background: #fff;
-    box-shadow:
-      0 32px 64px -28px rgba(24, 52, 46, 0.42),
-      0 2px 6px rgba(24, 52, 46, 0.06);
-    overflow: hidden;
   }
   .tools-flagship {
     display: grid;
