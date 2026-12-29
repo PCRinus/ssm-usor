@@ -268,7 +268,7 @@ function CardBody({
         <section
           aria-labelledby="risk-zone-suggestions-title"
           data-testid="risk-zone-suggestions"
-          className={cn('grid', data.zones.length > 0 && 'pt-7')}
+          className={cn('grid', data.zones.length > 0 && 'pt-11')}
         >
           <h3 id="risk-zone-suggestions-title" className="pb-1 text-sm font-semibold">
             Sugestii din fișele de evaluare (factori peste nivelul 3)
@@ -292,7 +292,7 @@ function CardBody({
           <p
             className={cn(
               'flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground',
-              (data.zones.length > 0 || suggestions.length > 0) && 'pt-4'
+              (data.zones.length > 0 || suggestions.length > 0) && 'pt-8'
             )}
           >
             <span data-testid="risk-zones-ignored-count">{ignoredCountLabel(ignored.length)}</span>
