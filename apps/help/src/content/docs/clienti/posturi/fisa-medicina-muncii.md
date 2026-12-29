@@ -250,6 +250,6 @@ Pe fișa de solicitare apare codul CAEN al clientului. Fără cod, poți descăr
 
 ## Fișele pentru controlul medical periodic
 
-În **Posturi și riscuri**, apasă **Descarcă fișele pentru controlul periodic** sau, pe telefon, **Fișe pentru controlul periodic**. Primești fișele lucrătorilor actuali cu date complete într-un singur PDF.
+În **Posturi și riscuri**, apasă **Descarcă fișele pentru controlul periodic** sau, pe telefon, **Fișe pentru controlul periodic**. PDF-ul reunește fișele lucrătorilor actuali cu date complete.
 
 Fereastra arată câte fișe sunt gata și ce lucrători rămân fără fișă, cu motivul și butonul spre ce trebuie completat: datele lucrătorului, postul lui sau documentația SSM. Dacă lipsesc date obligatorii ale clientului, vezi ce lipsește și butonul **Completează datele firmei**. Poți include și fișele de solicitare dacă clientul are codul CAEN completat.
