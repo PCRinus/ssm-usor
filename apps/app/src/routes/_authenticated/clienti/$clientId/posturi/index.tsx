@@ -8,6 +8,7 @@ import { ClientRiskEvaluationsCard } from '@/features/risk-evaluations/client-ri
 import { RiskZonesCard } from '@/features/risk-zones/risk-zones-card';
 
 export const Route = createFileRoute('/_authenticated/clienti/$clientId/posturi/')({
+  staticData: { widePage: true },
   validateSearch: focusSearch(jobPositionsFocus).extend(jobPositionListSearch),
   component: JobPositionsPage,
 });

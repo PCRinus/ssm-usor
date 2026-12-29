@@ -832,9 +832,11 @@ describe('clients list', () => {
     await screen.findByTestId('clients-empty');
     expect(screen.queryByTestId('page-back')).toBeNull();
     expect(screen.getByTestId('clients-count').textContent).toBe('0 clienți');
+    expect(screen.getByRole('main').classList).toContain('max-w-[110rem]');
     const user = userEvent.setup();
     await user.click(screen.getByRole('link', { name: /^Adaugă manual/ }));
     await screen.findByTestId('new-client-page');
+    expect(screen.getByRole('main').classList).toContain('max-w-7xl');
     await waitFor(() => expect(document.title).toBe('Client nou — Clienți — SSM Ușor'));
     expect(runtime.router.state.location.pathname).toBe('/clienti/nou');
     expect(screen.getByRole('heading', { level: 1, name: 'Client nou' })).toBeTruthy();
@@ -842,6 +844,7 @@ describe('clients list', () => {
     expect(back.getAttribute('href')).toBe('/clienti');
     await user.click(back);
     await screen.findByTestId('clients-empty');
+    expect(screen.getByRole('main').classList).toContain('max-w-[110rem]');
     expect(runtime.router.state.location.pathname).toBe('/clienti');
   });
 

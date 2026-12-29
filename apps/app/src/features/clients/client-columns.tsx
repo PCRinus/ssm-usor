@@ -29,8 +29,8 @@ export type ClientRow = ClientListResponse['items'][number];
 
 const helper = createDataTableColumns<ClientRow>();
 
-// Every column but the name keeps to its content, and the long headers break into two lines,
-// so the name gets the room: at 1440 px with the sidebar open a long one stays on one line.
+// Keep space for long company names on laptops without separating them from their counts on wide screens.
+const statusHeader = `${narrowHeader} @7xl:w-auto`;
 
 const numeric = {
   headerClassName: 'w-px text-right',
@@ -46,7 +46,7 @@ function documentationColumn(
   return helper.accessor((client) => client[id]?.issuedCount ?? 0, {
     id,
     header: twoLineHeader(header),
-    meta: { headerClassName: narrowHeader, skeletonClassName: 'w-24' },
+    meta: { headerClassName: statusHeader, skeletonClassName: 'w-24' },
     cell: ({ row }) => {
       const documentation = row.original[id];
       if (!documentation) return <CellEmpty />;
@@ -83,6 +83,7 @@ export function clientColumns({
       id: 'legalName',
       header: 'Companie',
       meta: {
+        headerClassName: '@7xl:w-2/5',
         cellClassName: 'min-w-56 font-medium whitespace-normal',
         skeletonClassName: 'w-48',
       },
@@ -118,14 +119,14 @@ export function clientColumns({
     helper.accessor((client) => client.training?.attentionCount ?? 0, {
       id: 'training',
       header: 'Instruire',
-      meta: { headerClassName: narrowHeader, skeletonClassName: 'w-24' },
+      meta: { headerClassName: statusHeader, skeletonClassName: 'w-24' },
       cell: ({ row }) => <TrainingCell client={row.original} />,
     }),
     helper.accessor((client) => client.training?.nextDueOn ?? null, {
       id: 'nextTrainingDueOn',
       header: twoLineHeader('Următorul termen'),
       meta: {
-        headerClassName: narrowHeader,
+        headerClassName: statusHeader,
         cellClassName: 'tabular-nums',
         skeletonClassName: 'w-20',
       },
@@ -139,7 +140,7 @@ export function clientColumns({
       header: 'Adăugat',
       sortDescFirst: true,
       meta: {
-        headerClassName: narrowHeader,
+        headerClassName: statusHeader,
         cellClassName: 'tabular-nums',
         skeletonClassName: 'w-20',
       },

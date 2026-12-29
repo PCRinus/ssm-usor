@@ -21,6 +21,9 @@ import { TestStatesLine } from '@/features/knowledge-tests/test-state-badge';
 import { TrainingStateCell } from '@/features/trainings/training-state-badge';
 import { formatDate } from '@/lib/dates';
 
+// Only share the width beyond the standard page's 75rem so the two labels don't push status columns off screen.
+export const workerLabelWidth = 'max-w-[max(12rem,12rem+(100cqw-75rem)/2)]';
+
 interface WorkerRow {
   id: string;
   clientId: string;
@@ -70,7 +73,7 @@ export function workerColumns<TData extends WorkerRow>(
         id: 'jobPosition',
         header: 'Post de lucru',
         enableSorting: true,
-        meta: { cellClassName: 'max-w-48', skeletonClassName: 'w-28' },
+        meta: { cellClassName: workerLabelWidth, skeletonClassName: 'w-28' },
         cell: ({ row, getValue }) => {
           const status = withDuties ? row.original.dutiesAcknowledgement : null;
           const line = status ? dutiesListLines[status] : undefined;

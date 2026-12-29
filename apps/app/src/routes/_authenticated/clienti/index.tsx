@@ -24,6 +24,7 @@ const searchSchema = listPageSearchSchema(clientSortKeys).extend({
 });
 
 export const Route = createFileRoute('/_authenticated/clienti/')({
+  staticData: { widePage: true },
   validateSearch: searchSchema,
   component: ClientsPage,
 });

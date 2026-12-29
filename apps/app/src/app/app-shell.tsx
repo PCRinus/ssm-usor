@@ -522,6 +522,9 @@ export function AppShell() {
   const editorRoute = useMatches({
     select: (matches) => matches.some((match) => match.staticData.editorPage),
   });
+  const widePage = useMatches({
+    select: (matches) => matches.at(-1)?.staticData.widePage,
+  });
   const [editorViews, setEditorViews] = useState(0);
   const countEditorViews = useCallback(
     (change: 1 | -1) => setEditorViews((count) => count + change),
@@ -686,7 +689,7 @@ export function AppShell() {
                           'flex min-h-0 max-w-none flex-col overflow-hidden',
                           !fullScreen && 'px-3 py-3 sm:px-5'
                         )
-                      : 'max-w-7xl px-5 py-6 sm:px-8 lg:px-10'
+                      : cn('px-5 py-6 sm:px-8 lg:px-10', widePage ? 'max-w-[110rem]' : 'max-w-7xl')
                   )}
                 >
                   {error && (

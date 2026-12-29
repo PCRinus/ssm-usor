@@ -4,7 +4,7 @@ import type { OrganizationEmployeeListResponse } from '@/api/generated/api';
 import { openedFromSection, openedHere } from '@/app/opener';
 import { createDataTableColumns } from '@/components/data-table/columns';
 
-import { workerColumns } from './worker-columns';
+import { workerColumns, workerLabelWidth } from './worker-columns';
 
 export type OrganizationEmployeeRow = OrganizationEmployeeListResponse['items'][number];
 
@@ -18,7 +18,7 @@ const clientColumn = helper.accessor((row) => row.client.name, {
   id: 'client',
   header: 'Client',
   enableSorting: true,
-  meta: { cellClassName: 'max-w-48', skeletonClassName: 'w-36' },
+  meta: { cellClassName: workerLabelWidth, skeletonClassName: 'w-36' },
   cell: ({ row, getValue }) => (
     <Link
       to="/clienti/$clientId"
