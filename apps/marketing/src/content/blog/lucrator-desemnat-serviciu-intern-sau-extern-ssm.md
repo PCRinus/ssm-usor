@@ -4,7 +4,7 @@ description: Când te poți ocupa singur de SSM, ce îi trebuie unui lucrător d
 lede: Afli ce variante ai în funcție de câți lucrători ai, ce condiții trebuie să îndeplinești pentru fiecare și pentru ce poți fi amendat.
 topics: [servicii-externe, ssm]
 published: 2026-11-26
-updated: 2026-12-22
+updated: 2026-12-29
 sources:
   - act: hg-1425-2006
     portalId: 76337
@@ -40,7 +40,7 @@ Indiferent ce alegi, ai de acoperit aceleași activități: [evaluarea riscurilo
 
 ## Ce variante ai după numărul de lucrători
 
-- **1–9 lucrători:** te poți ocupa singur dacă îndeplinești trei condiții. Dacă nu, numești un lucrător desemnat, organizezi un serviciu intern sau apelezi la un serviciu extern (art. 16).
+- **1–9 lucrători:** te poți ocupa singur dacă îndeplinești trei condiții. Dacă nu, numești unul sau mai mulți lucrători desemnați ori organizezi un serviciu intern și/sau apelezi la un serviciu extern (art. 16).
 - **10–49 de lucrători:** ai aceleași variante. Ca să te ocupi singur, mai trebuie să îndeplinești o condiție legată de gravitatea riscurilor (art. 17).
 - **50–249 de lucrători:** numești lucrători desemnați sau organizezi un serviciu intern. Dacă ai activități din anexa nr. 5, **serviciul intern e obligatoriu** (art. 18).
 - **Peste 250 de lucrători:** **serviciul intern e obligatoriu**, indiferent de activitate (art. 19).
