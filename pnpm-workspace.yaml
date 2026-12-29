@@ -38,3 +38,13 @@ overrides:
   # typedoc 0.28.20 (auto-installed optional peer of orval) still asks for minimatch ^10.2.5, which
   # has open advisories fixed in 11.0.8. Drop this once typedoc updates to minimatch 11.x.
   typedoc>minimatch: ^11.0.8
+
+# When a member updates a contents, the editor cuts every heading at 200 characters, which loses
+# the end of real titles (the risk assessment's subchapters), and writes each row as plain text,
+# so the bold labels and their column (packages/document-engine/src/toc.ts) disappear. The patch
+# raises the cut to 1,000 characters and writes a row whose level has a "ContentsLabels" style as
+# the merge does. 2.46.0 is the newest release and has no option for either. For the next version,
+# run packages/document-engine/src/templates/editor-contents.test.ts without the patch: drop it if
+# that passes, else make it again.
+patchedDependencies:
+  '@docx-editor.dev/core@2.46.0': patches/@docx-editor.dev__core@2.46.0.patch
