@@ -105,4 +105,18 @@ describe('a contents updated in the in-app editor', () => {
     const [first] = contentsRows(updatedByEditor(docx));
     expect(first).toMatchObject({ left: 466 + 1778, hanging: 1778, tab: 466 + 1778 });
   });
+
+  it('keeps every title of the SU 2.1 on its column at a smaller size', () => {
+    const { data } = setSamples[0]!;
+    const docx = withStyle(
+      renderDocument(read('fire/2.1_fire_own_instructions.docx'), data),
+      'TOC1',
+      (style) => style.replace(/<w:sz w:val="\d+"\/>/, '<w:sz w:val="16"/>')
+    );
+    const labelled = contentsRows(updatedByEditor(docx)).filter(({ text }) =>
+      text.startsWith('**Capitolul')
+    );
+    expect(labelled.length).toBeGreaterThan(20);
+    for (const { text } of labelled) expect(text).toContain('.**\t');
+  });
 });
