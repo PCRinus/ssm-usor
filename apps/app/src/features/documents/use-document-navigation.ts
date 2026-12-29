@@ -2,7 +2,7 @@ import type { DocxEditorNavigationProps, NavigationTabValue } from '@docx-editor
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 const pane = '.docx-nav';
-const findInput = '#docx-nav-panel-find .docx-nav__search-input';
+const findInput = '[data-docx-nav-panel="find"] .docx-nav__search-input';
 const documentContent = '.docx-pages, .docx-editor-one-surface__viewport';
 
 // Ctrl+F on a Mac moves the cursor one letter forward in text, so there only Cmd+F searches.

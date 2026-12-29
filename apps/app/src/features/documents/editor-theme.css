@@ -23,7 +23,8 @@
 
 /* The editor's dialogs, such as the one for a file that does not open, open outside the page;
    the selector outranks the editor's own colours on the same element. */
-.docx-editor.docx-dialog {
+.docx-editor.docx-dialog,
+.docx-editor .docx-toc-dialog {
   --doc-primary: var(--app-primary);
   --doc-primary-hover: color-mix(in srgb, var(--app-primary) 90%, black);
   --doc-on-primary: var(--app-primary-foreground);
