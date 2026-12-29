@@ -1898,7 +1898,9 @@ def size_list_labels(xml, numbering, styles):
 TEXT_WIDTH = round((21000 - MARGINS['LeftMargin'] - MARGINS['RightMargin']) * 1440 / 2540)  # twips
 TOC_HANG = 1134  # twips: a wrapped entry's lines run 2 cm in, clear of its "Capitolul IV." label
 TOC_NUMBER_ROOM = 567  # twips
-TOC_INSTRUCTION = r' TOC \o "1-2" \h \z \u '
+# `\n`, no page numbers: the entries carry none, and an update of the numbers alone, which the
+# in-app editor offers without it, would write them over the titles.
+TOC_INSTRUCTION = r' TOC \o "1-2" \n \h \z \u '
 TOC_PLACEHOLDER = (
     '<w:sdt><w:sdtPr><w:docPartObj><w:docPartGallery w:val="Table of Contents"/><w:docPartUnique/>'
     '</w:docPartObj></w:sdtPr><w:sdtContent><w:p><w:pPr><w:pStyle w:val="TOC1"/></w:pPr>'

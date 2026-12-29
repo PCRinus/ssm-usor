@@ -97,8 +97,8 @@ function converting(files: ArrayBuffer[], archival: boolean): FormData {
     form.append('files', new Blob([file], { type: docxType }), `${numbered(index)}.docx`);
   });
   if (files.length > 1) form.append('merge', 'true');
-  // Gotenberg's default, said out loud: a document's table of contents leaves the merge
-  // without page numbers, and LibreOffice writes them in while it lays the pages out.
+  // Gotenberg's default, said out loud: LibreOffice rebuilds a contents field from the
+  // headings. Our contents arrive without the field, their page numbers as references.
   form.append('updateIndexes', 'true');
   // LibreOffice adds a blank page, without even a header, before a section that restarts its
   // numbers at 1 on an even page: an appended annex after one of an odd number of pages.
