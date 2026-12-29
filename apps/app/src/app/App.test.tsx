@@ -198,8 +198,8 @@ describe('dashboard authentication and routing', () => {
   it('closes mobile navigation after selecting a page', async () => {
     vi.stubGlobal(
       'matchMedia',
-      vi.fn(() => ({
-        matches: true,
+      vi.fn((query: string) => ({
+        matches: query === '(max-width: 767px)',
         addEventListener: vi.fn(),
         removeEventListener: vi.fn(),
       }))
@@ -218,8 +218,8 @@ describe('dashboard authentication and routing', () => {
   it('opens the help home in the help tab and closes mobile navigation', async () => {
     vi.stubGlobal(
       'matchMedia',
-      vi.fn(() => ({
-        matches: true,
+      vi.fn((query: string) => ({
+        matches: query === '(max-width: 767px)',
         addEventListener: vi.fn(),
         removeEventListener: vi.fn(),
       }))
@@ -247,6 +247,33 @@ describe('dashboard authentication and routing', () => {
     expect(open).toHaveBeenCalledWith('http://localhost:4331/', helpTabName);
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
+
+  it.each(['true', 'false'])(
+    'keeps the desktop sidebar preference %s across tablet navigation',
+    async (saved) => {
+      localStorage.setItem('ssm-usor:sidebar-open', saved);
+      const desktop = Object.assign(new EventTarget(), { matches: false });
+      const match = window.matchMedia;
+      vi.stubGlobal('matchMedia', (query: string) =>
+        query === '(width >= 64rem)' ? desktop : match(query)
+      );
+      mountApp(authFixture(makeSession()).client, '/clienti');
+      const user = userEvent.setup();
+      await user.click(await screen.findByTestId('sidebar-toggle'));
+      const drawer = await screen.findByRole('dialog');
+      await user.click(within(drawer).getByTestId('nav-dashboard'));
+      await screen.findByTestId('dashboard-page');
+      expect(localStorage.getItem('ssm-usor:sidebar-open')).toBe(saved);
+
+      desktop.matches = true;
+      act(() => {
+        desktop.dispatchEvent(new Event('change'));
+      });
+      expect(document.querySelector('[data-slot="sidebar"]')?.getAttribute('data-state')).toBe(
+        saved === 'true' ? 'expanded' : 'collapsed'
+      );
+    }
+  );
 
   it('remembers collapsing and expanding the navigation, by the trigger and by the shortcut', async () => {
     mountApp(authFixture(makeSession()).client);

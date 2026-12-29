@@ -363,6 +363,14 @@ describe('EvacuationPlanEditor interactions', () => {
     expect(container.querySelector('[data-wall-end="w1:2"]')).not.toBeNull();
   });
 
+  it('associates the plan details labels with the controls in the open drawer', () => {
+    render(<ControlledEditor initialPlan={createStarterPlan('birou_parter')} />);
+
+    fireEvent.click(screen.getByTestId('evacuation-mobile-details-btn'));
+    const drawer = screen.getByTestId('evacuation-mobile-details-sheet');
+    expect(drawer.contains(screen.getByLabelText('Capacitate maximă'))).toBe(true);
+  });
+
   it('collapses and expands left and right desktop rails and formats OS-aware shortcuts', () => {
     expect(detectIsMac({ userAgentData: { platform: 'macOS' } })).toBe(true);
     expect(detectIsMac({ userAgentData: { platform: 'Windows' } })).toBe(false);

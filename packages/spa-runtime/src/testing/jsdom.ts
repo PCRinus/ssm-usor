@@ -5,7 +5,7 @@ import { fakeTurnstile } from './turnstile';
 
 // Testing Library's cleanup and configure stay in each app's setup: this package does not
 // resolve the apps' copy of it, and a second copy would clean up nothing the tests rendered.
-export function installUiTestEnvironment() {
+export function installUiTestEnvironment(matchingQueries: string[] = []) {
   afterEach(() => {
     sessionStorage.clear();
     localStorage.clear();
@@ -36,7 +36,7 @@ export function installUiTestEnvironment() {
     vi.stubGlobal(
       'matchMedia',
       vi.fn((query: string) => ({
-        matches: false,
+        matches: matchingQueries.includes(query),
         media: query,
         onchange: null,
         addEventListener: vi.fn(),

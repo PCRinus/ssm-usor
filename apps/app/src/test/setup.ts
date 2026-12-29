@@ -8,7 +8,7 @@ configure({ asyncUtilTimeout: 5_000 });
 
 afterEach(cleanup);
 
-installUiTestEnvironment();
+installUiTestEnvironment(['(width >= 64rem)']);
 
 // jsdom has no PDF viewer and does not say so; the browsers the app supports have one.
 beforeEach(() => {

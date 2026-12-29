@@ -1093,8 +1093,8 @@ export function EvacuationPlanEditor({
         </span>
       </div>
 
-      <div className="flex min-h-0 flex-1 overflow-hidden pb-16 md:pb-0">
-        {view === 'edit' && (
+      <div className="flex min-h-0 flex-1 overflow-hidden pb-16 xl:pb-0">
+        {view === 'edit' && mobileSheet !== 'palette' && (
           <Palette
             tool={tool}
             onSelectTool={setTool}
@@ -1156,29 +1156,31 @@ export function EvacuationPlanEditor({
           />
         )}
 
-        <Inspector
-          exportOptions={exportOptions}
-          plan={activePlan}
-          view={view}
-          selectedItems={selectedItems}
-          activePinId={effectivePinId}
-          inventory={inventory}
-          collapsed={inspectorCollapsed}
-          deferPrintChecks={isCanvasDragging}
-          onToggleCollapse={() => setInspectorCollapsed((c) => !c)}
-          onDeselect={() => setSelectedItems([])}
-          onSelect={selectSingle}
-          onFocusPin={setActivePinId}
-          onDuplicateSelected={duplicateSelected}
-          onCopySelected={copySelected}
-          onDeleteSelected={deleteSelected}
-          onUpdatePlan={updatePlan}
-        />
+        {mobileSheet !== 'inspector' && (
+          <Inspector
+            exportOptions={exportOptions}
+            plan={activePlan}
+            view={view}
+            selectedItems={selectedItems}
+            activePinId={effectivePinId}
+            inventory={inventory}
+            collapsed={inspectorCollapsed}
+            deferPrintChecks={isCanvasDragging}
+            onToggleCollapse={() => setInspectorCollapsed((c) => !c)}
+            onDeselect={() => setSelectedItems([])}
+            onSelect={selectSingle}
+            onFocusPin={setActivePinId}
+            onDuplicateSelected={duplicateSelected}
+            onCopySelected={copySelected}
+            onDeleteSelected={deleteSelected}
+            onUpdatePlan={updatePlan}
+          />
+        )}
       </div>
 
       <div
         data-testid="evacuation-mobile-bottom-bar"
-        className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-2 border-t border-border bg-card px-3 py-2.5 md:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-2 border-t border-border bg-card px-3 py-2.5 xl:hidden"
       >
         <Button
           type="button"
@@ -1206,7 +1208,7 @@ export function EvacuationPlanEditor({
           type="button"
           variant="default"
           size="sm"
-          className="flex-[1.3]"
+          className="flex-[1.3] md:hidden"
           disabled={isExporting}
           onClick={handleDownloadPdf}
         >
@@ -1431,7 +1433,7 @@ export function EvacuationPlanEditor({
 
       {toast && (
         <div
-          className="pointer-events-none fixed bottom-20 left-1/2 z-50 -translate-x-1/2 rounded-lg bg-primary px-3.5 py-2 text-xs font-medium text-primary-foreground shadow-lg md:bottom-4"
+          className="pointer-events-none fixed bottom-20 left-1/2 z-50 -translate-x-1/2 rounded-lg bg-primary px-3.5 py-2 text-xs font-medium text-primary-foreground shadow-lg xl:bottom-4"
           role="status"
           aria-live="polite"
         >
