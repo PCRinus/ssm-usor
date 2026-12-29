@@ -49,6 +49,7 @@ function SidebarProvider({
 }) {
   const isMobile = !useIsDesktop();
   const [openMobile, setOpenMobile] = React.useState(false);
+  if (!isMobile && openMobile) setOpenMobile(false);
 
   const [_open, _setOpen] = React.useState(defaultOpen);
   const open = openProp ?? _open;

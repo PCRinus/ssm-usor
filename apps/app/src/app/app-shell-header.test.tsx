@@ -168,7 +168,7 @@ describe('the count on the menu button', () => {
   });
 });
 
-describe('the plan badge on a phone', () => {
+describe('the plan badge', () => {
   it('leaves the header for an Abonament row in the menu, above the account', async () => {
     phoneWidth();
     me = meFor({
@@ -200,21 +200,32 @@ describe('the plan badge on a phone', () => {
     expect(screen.queryByTestId('subscription-badge')).toBeNull();
   });
 
-  it('stays in the header on a computer, with no Abonament row', async () => {
-    me = meFor({
-      subscription: {
-        plan: 'start',
-        planChosen: true,
-        step: 1500,
-        status: 'active',
-        trialEndsAt: null,
-        accessUntil: null,
-        access: 'full',
-        deletesAt: null,
-      },
-    });
-    mount();
-    expect((await screen.findByTestId('subscription-badge')).textContent).toBe('Start');
-    expect(screen.queryByTestId('nav-subscription')).toBeNull();
-  });
+  it.each(['computer', 'tablet'])(
+    'stays in the header on a %s, with no Abonament row',
+    async (device) => {
+      if (device === 'tablet') {
+        const match = window.matchMedia;
+        vi.stubGlobal('matchMedia', (query: string) => ({ ...match(query), matches: false }));
+      }
+      me = meFor({
+        subscription: {
+          plan: 'start',
+          planChosen: true,
+          step: 1500,
+          status: 'active',
+          trialEndsAt: null,
+          accessUntil: null,
+          access: 'full',
+          deletesAt: null,
+        },
+      });
+      mount();
+      expect((await screen.findByTestId('subscription-badge')).textContent).toBe('Start');
+      if (device === 'tablet') {
+        await userEvent.setup().click(screen.getByTestId('sidebar-toggle'));
+        await screen.findByRole('dialog');
+      }
+      expect(screen.queryByTestId('nav-subscription')).toBeNull();
+    }
+  );
 });

@@ -86,21 +86,21 @@ interface HistoryState {
   future: HistorySnapshot[];
 }
 
-function useIsTouchDevice(): boolean {
-  const [isTouch, setIsTouch] = useState(() => {
+function useMediaQuery(query: string): boolean {
+  const [matches, setMatches] = useState(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
-    return window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+    return window.matchMedia(query).matches;
   });
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
-    const mq = window.matchMedia('(hover: none) and (pointer: coarse)');
-    const onChange = () => setIsTouch(mq.matches);
+    const mq = window.matchMedia(query);
+    const onChange = () => setMatches(mq.matches);
     mq.addEventListener?.('change', onChange);
     return () => mq.removeEventListener?.('change', onChange);
-  }, []);
+  }, [query]);
 
-  return isTouch;
+  return matches;
 }
 
 export function EvacuationPlanEditor({
@@ -170,7 +170,9 @@ export function EvacuationPlanEditor({
   const activePlan = dragPlan ?? value;
 
   const isMac = detectIsMac();
-  const isTouchDevice = useIsTouchDevice();
+  const isTouchDevice = useMediaQuery('(hover: none) and (pointer: coarse)');
+  const showSidePanels = useMediaQuery('(width >= 80rem)');
+  if (showSidePanels && mobileSheet !== null) setMobileSheet(null);
   const shortcuts = formatShortcutTokens(isMac);
 
   const valueRef = useRef(value);
@@ -1182,17 +1184,19 @@ export function EvacuationPlanEditor({
         data-testid="evacuation-mobile-bottom-bar"
         className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-2 border-t border-border bg-card px-3 py-2.5 xl:hidden"
       >
-        <Button
-          type="button"
-          variant="secondary"
-          size="sm"
-          className="flex-1"
-          data-testid="evacuation-mobile-elements-btn"
-          onClick={() => setMobileSheet('palette')}
-        >
-          <Layers className="size-4" aria-hidden="true" />
-          Elemente
-        </Button>
+        {view === 'edit' && (
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            className="flex-1"
+            data-testid="evacuation-mobile-elements-btn"
+            onClick={() => setMobileSheet('palette')}
+          >
+            <Layers className="size-4" aria-hidden="true" />
+            Elemente
+          </Button>
+        )}
         <Button
           type="button"
           variant="secondary"

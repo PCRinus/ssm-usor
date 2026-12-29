@@ -265,13 +265,22 @@ describe('dashboard authentication and routing', () => {
       await screen.findByTestId('dashboard-page');
       expect(localStorage.getItem('ssm-usor:sidebar-open')).toBe(saved);
 
-      desktop.matches = true;
-      act(() => {
-        desktop.dispatchEvent(new Event('change'));
-      });
+      await user.click(screen.getByTestId('sidebar-toggle'));
+      await screen.findByRole('dialog');
+      const resize = (wide: boolean) => {
+        desktop.matches = wide;
+        act(() => {
+          desktop.dispatchEvent(new Event('change'));
+        });
+      };
+      resize(true);
+      expect(screen.queryByRole('dialog')).toBeNull();
       expect(document.querySelector('[data-slot="sidebar"]')?.getAttribute('data-state')).toBe(
         saved === 'true' ? 'expanded' : 'collapsed'
       );
+      resize(false);
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(localStorage.getItem('ssm-usor:sidebar-open')).toBe(saved);
     }
   );
 
