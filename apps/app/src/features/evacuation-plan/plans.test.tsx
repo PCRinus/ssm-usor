@@ -377,7 +377,7 @@ describe('evacuation plan directory', () => {
     await user.click(await dialog.findByText(client.legalName));
     await user.click(await dialog.findByRole('button', { name: 'După un plan' }));
     expect(dialog.queryByText('Sediu fără activitate')).toBeNull();
-    await user.type(dialog.getByLabelText('Nivel sau încăpere'), 'Etaj 2');
+    await user.type(dialog.getByLabelText(/Nivel sau încăpere.*obligatoriu/), 'Etaj 2');
     await user.click(dialog.getByRole('button', { name: 'Deschide editorul' }));
     await screen.findByTestId('evacuation-topbar');
     expect(runtime.router.state.location.pathname).not.toContain(plan.id);

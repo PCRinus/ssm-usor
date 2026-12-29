@@ -945,7 +945,7 @@ describe('the person page', () => {
     );
     expect(label('lastName')).toBe('Nume*(obligatoriu)');
     expect(label('firstName')).toBe('Prenume*(obligatoriu)');
-    expect(label('cnp')).toBe('CNP(pentru fișa lucrătorului pentru medicina muncii)');
+    expect(label('cnp')).toBe('CNP (pentru fișa lucrătorului pentru medicina muncii)');
     expect(screen.getByTestId('person-fields-dialog').textContent).toContain(
       'obligatorii la verificarea persoanei'
     );

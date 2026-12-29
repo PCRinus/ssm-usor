@@ -267,7 +267,11 @@ function AuthorizationsForm({
           block
           title="Cadru tehnic PSI"
           help="organizatie.cadru-tehnic-psi"
-          description="Fără nume și certificat, contractul de prestări servicii și documentația SU nu se generează."
+          description={
+            canEdit
+              ? undefined
+              : 'Fără nume și certificat, contractul de prestări servicii și documentația SU nu se generează.'
+          }
         >
           {text('fireSafetyTechnicianName', 'Nume și prenume', { for: 'suContract' })}
           {text(

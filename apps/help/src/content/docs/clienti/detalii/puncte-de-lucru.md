@@ -94,7 +94,7 @@ Lucrătorii care îl aveau îl păstrează marcat **Arhivat**, dar nu mai poate 
 
 ## Datele SU
 
-Secțiunea **Apărare împotriva incendiilor** cere toate câmpurile fără „(opțional)” pentru generarea documentației SU, la fiecare punct de lucru activ cu activitate. Acestea sunt activitatea, punctul de adunare, materialele, sursele de aprindere, echipamentele și, la un spațiu fix, suprafața utilă și norma de dotare.
+Pentru documentația SU, completează secțiunea **Apărare împotriva incendiilor** la fiecare punct de lucru activ unde se desfășoară activitate. Scrie activitatea, punctul de adunare, materialele, sursele de aprindere și echipamentele. La un spațiu fix, mai scrie suprafața utilă și alege norma de dotare.
 
 Un singur punct de lucru incomplet oprește generarea întregului set SU.
 
@@ -135,4 +135,4 @@ Documentul **14** preia condițiile spațiului de la punctul de lucru pentru toa
 - **Iluminat**: alege dacă este **Suficient** sau **Insuficient** și **Natural**, **Artificial** ori **Mixt**.
 - **Dimensiunile încăperii**: scrie dimensiunile în metri sau bifează **Se lucrează în mai multe încăperi, de mărimi diferite**. La un șantier mobil nu se cer și pe fișă apare „variabile (pe teren / la beneficiar)”.
 
-Aceste câmpuri sunt opționale la salvare și blochează doar documentul **14**, nu restul setului SSM. Pentru câmpurile postului, vezi [Fișa pentru medicina muncii](/clienti/posturi/fisa-medicina-muncii/).
+Poți salva punctul de lucru fără aceste date. Dacă lipsesc, poți genera toate celelalte documente SSM în afară de documentul **14**. Pentru câmpurile postului, vezi [Fișa pentru medicina muncii](/clienti/posturi/fisa-medicina-muncii/).

@@ -2471,7 +2471,7 @@ describe('the persistent import review bar', () => {
     const phone = document.getElementById('review-client-contactPhone')!;
     expect(phone.textContent).toContain('pentru fișele pentru medicina muncii');
     expect(phone.textContent).not.toContain('Opțional');
-    expect(screen.getAllByText(/înainte de a genera documentul indicat/)).toHaveLength(1);
+    expect(screen.getAllByText(/documentele indicate/)).toHaveLength(1);
     expect(optional.dataset.tone).toBe('optional');
     expect(optional.textContent).toContain('Opțional.');
     expect(optional.textContent).not.toContain('De ales');

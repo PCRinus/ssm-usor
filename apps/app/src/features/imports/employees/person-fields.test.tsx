@@ -336,7 +336,7 @@ describe('the card of the data read from the sheets', () => {
     expect(label('commuteRoute')).toContain('(pentru fișa de instruire individuală SSM)');
     expect(label('commuteMinutes')).toContain('(pentru fișa lucrătorului pentru medicina muncii)');
     expect(label('commuteMeans')).toContain('(opțional)');
-    expect(dialog().textContent).toContain('înainte de a genera documentul indicat');
+    expect(dialog().textContent).toContain('documentele indicate');
     expect(dialog().textContent).not.toContain('steluță');
   });
 

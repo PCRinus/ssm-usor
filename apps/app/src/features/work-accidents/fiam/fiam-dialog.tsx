@@ -16,7 +16,7 @@ import { z } from 'zod';
 import { replayMask } from '@/app/observability/replay-masking';
 import { DatePicker } from '@/components/date-picker';
 import { FormDialogCancel, FormDialogContent } from '@/components/form-dialog';
-import { Field, FieldMark } from '@/components/form-field';
+import { Field } from '@/components/form-field';
 import { HelpLink } from '@/components/help-link';
 import { useRevealErrors } from '@/components/use-reveal-errors';
 import { isoToDate } from '@/lib/dates';
@@ -322,7 +322,7 @@ export default function FiamForm({
     emptyLabel = 'Alege'
   ) {
     return (
-      <Field id={id} label={label} mark="optional" error={errors[name]}>
+      <Field id={id} label={label} error={errors[name]}>
         <NativeSelect id={id} data-testid={id} disabled={busy} {...form.register(name)}>
           <NativeSelectOption value="">{emptyLabel}</NativeSelectOption>
           {fiamCodeLists[list].map((option) => (
@@ -347,7 +347,7 @@ export default function FiamForm({
   function input(name: TextField, label: string, inputMode?: 'numeric') {
     const id = `fiam-${name}`;
     return (
-      <Field id={id} label={label} mark="optional" error={errors[name]}>
+      <Field id={id} label={label} error={errors[name]}>
         <Input
           id={id}
           data-testid={id}
@@ -365,7 +365,7 @@ export default function FiamForm({
   function date(name: 'workplaceStartedOn' | 'invalidityDecisionDate', label: string) {
     const id = `fiam-${name}`;
     return (
-      <Field id={id} label={label} mark="optional" error={errors[name]}>
+      <Field id={id} label={label} error={errors[name]}>
         <Controller
           control={form.control}
           name={name}
@@ -399,7 +399,7 @@ export default function FiamForm({
   ) {
     const id = `fiam-${name}`;
     return (
-      <Field id={id} label={label} mark="optional" className="sm:col-span-2">
+      <Field id={id} label={label} className="sm:col-span-2">
         <Controller
           control={form.control}
           name={name}
@@ -422,7 +422,7 @@ export default function FiamForm({
   function agent(name: 'physicalAgent' | 'deviationAgent' | 'contactAgent', label: string) {
     const id = `fiam-${name}`;
     return (
-      <Field id={id} label={label} mark="optional" className="sm:col-span-2">
+      <Field id={id} label={label} className="sm:col-span-2">
         <Controller
           control={form.control}
           name={name}
@@ -448,7 +448,7 @@ export default function FiamForm({
   ) {
     const id = `fiam-${name}`;
     return (
-      <Field id={id} label={label} mark="optional" className="sm:col-span-2">
+      <Field id={id} label={label} className="sm:col-span-2">
         <Controller
           control={form.control}
           name={name}
@@ -499,10 +499,7 @@ export default function FiamForm({
         name={name}
         render={({ field }) => (
           <fieldset className="grid gap-2 sm:col-span-2">
-            <legend className="mb-1 text-sm font-medium">
-              {label}
-              <FieldMark mark="optional" />
-            </legend>
+            <legend className="mb-1 text-sm font-medium">{label}</legend>
             {fiamCodeLists[name].map((option) => {
               const key = fiamOptionKey(option);
               const id = `fiam-${name}-${key}`;
@@ -540,12 +537,7 @@ export default function FiamForm({
 
   const incapacity = (
     <>
-      <Field
-        id="fiam-hospitalDays"
-        label="Zile de spitalizare"
-        mark="optional"
-        error={errors.hospitalDays}
-      >
+      <Field id="fiam-hospitalDays" label="Zile de spitalizare" error={errors.hospitalDays}>
         <Input
           id="fiam-hospitalDays"
           data-testid="fiam-hospitalDays"
@@ -559,7 +551,7 @@ export default function FiamForm({
       </Field>
       {data.incapacityOutcome === 'invalidity' && (
         <>
-          <Field id="fiam-invalidityGrade" label="Gradul de invaliditate" mark="optional">
+          <Field id="fiam-invalidityGrade" label="Gradul de invaliditate">
             <NativeSelect
               id="fiam-invalidityGrade"
               data-testid="fiam-invalidityGrade"
@@ -600,7 +592,8 @@ export default function FiamForm({
           <span {...replayMask}>
             {kind === 'case'
               ? 'Se folosesc în toate formularele FIAM din dosar.'
-              : victim.displayName}
+              : victim.displayName}{' '}
+            Poți salva și cu rubrici necompletate.
           </span>
         </>
       }
@@ -732,7 +725,6 @@ export default function FiamForm({
               <Field
                 id="fiam-workDaysPerWeek"
                 label="Zile lucrătoare pe săptămână"
-                mark="optional"
                 error={errors.workDaysPerWeek}
               >
                 <Input
@@ -749,7 +741,6 @@ export default function FiamForm({
               <Field
                 id="fiam-shiftStartedAt"
                 label="Ora la care a început schimbul"
-                mark="optional"
                 error={errors.shiftStartedAt}
               >
                 <Input

@@ -313,7 +313,7 @@ export function ContactFields({
 export function RepresentativeDocumentsNote() {
   return (
     <p className="text-sm text-muted-foreground sm:col-span-2">
-      Numele și funcția sunt necesare și pentru actul adițional de semnare electronică și fișa
+      Numele și funcția sunt necesare și pentru actul adițional privind semnarea electronică și fișa
       lucrătorului pentru medicina muncii.
     </p>
   );

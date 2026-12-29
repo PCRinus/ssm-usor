@@ -370,7 +370,7 @@ function FieldEditor({
       : path === 'client.cui'
         ? 'Cu sau fără prefixul RO, de exemplu RO1590082.'
         : typeof mark === 'object'
-          ? 'Poți completa după import, înainte de a genera documentul indicat.'
+          ? 'Poți completa după import, înainte de a genera sau descărca documentele indicate.'
           : 'Ce salvezi aici intră în documente în locul valorii din import.';
 
   return (
