@@ -6,9 +6,9 @@ import { describe, expect, it } from 'vitest';
 import { templatesUrl } from './template-store';
 
 // A template may print a passage of another, copied at import (ADR 019): the fire-safety set's
-// first aid is 3.1's, and the advice on fire is one text in four documents. The import lists each copy in copied-passages.json, since its specs live
-// outside the repository, and a copy that no longer reads as its source fails here, so a
-// correction cannot reach one set and not the other.
+// first aid is 3.1's, and the advice on fire is one text in four documents. The import's specs live
+// outside the repository, so copied-passages.json lists each copy, and one that no longer reads as
+// its source fails here: a correction cannot reach one set and not the other.
 
 type CopiedPassage = { template: string; from: string; first: string; last: string };
 
