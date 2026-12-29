@@ -327,7 +327,7 @@ export const editorStrings: NonNullable<DocxEditorProps['i18n']> = {
     emptyHint: 'Cuprinsul este gol.',
     update: 'Actualizează',
     updatePages: 'Actualizează doar numerele de pagină',
-    updateAll: 'Actualizează tot cuprinsul',
+    updateAll: 'Actualizează cuprinsul',
     customize: 'Particularizează',
     dialogTitle: 'Particularizarea cuprinsului',
     hint: 'Modificările se aplică tuturor cuprinsurilor din acest document.',
