@@ -1526,7 +1526,7 @@ The API builds the data once per generation and merges every template with it
   fire-safety IPSU are `ChapterStructure` constants of `apps/api/src/modules/documents/themes.ts`
   (`ownInstructionsChapters`, `generalTrainingChapters`, `fireOwnInstructionsChapters`), which
   `dealChapters(structure, sessions)` deals, held to the templates, and to the ranges 4.1 prints,
-  by `apps/api/scripts/lib/theme-chapters.test.ts`. The IPSU's twenty-three chapters count
+  by `apps/api/scripts/lib/template-facts.test.ts`. The IPSU's twenty-three chapters count
   257 articles, the 46 of 3.1's first aid among them; its chapter XXIV is the list of annexes,
   with no article, like 3.1's chapter XIII.
 
@@ -1752,7 +1752,7 @@ sign's text spans its half of the catalogue row. Its cover (2.0) prints the set'
 the occupational safety covers of the instructions do.
 The training themes (3.1) and the two tests (4.1, 4.2) are drawn the same way. The themes cite
 the IPSU by article ranges written into the template, each chapter once across the two
-eight-hour plans, which `apps/api/scripts/lib/theme-chapters.test.ts` holds to the IPSU's
+eight-hour plans, which `apps/api/scripts/lib/template-facts.test.ts` holds to the IPSU's
 chapters. Chapters II and III loop on `fireThemes.categories`. Trainer lines use the category's
 `workplaceTrainers` or `periodicTrainers` fields explicitly and print the wording for the trainers
 present. Rubric labels are in sentence case and the interval prints in lower case, as in the

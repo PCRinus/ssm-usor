@@ -19,6 +19,7 @@ import { printedAddress } from '../../lib/address';
 import { listed, runOn } from '../../lib/romanian';
 import { extinguisherGroups, firmsOf } from './equipment';
 import type { FireNamedPeople, FireSafetyClientFacts, FireSafetySetFacts } from './fire-safety';
+import { fireControlMonths, monthNames } from './themes';
 
 /**
  * A row of the site sheet as OMAI 89/2013 annex 4 titles it. `value` null prints the gap mark
@@ -584,7 +585,7 @@ export function buildSiteSheet({
     ? `${coordinatorAsRepresentative}, cu cadrul tehnic`
     : 'conducerea, cu coordonatorul și cadrul tehnic';
   const control = inSet('fire_decision_control')
-    ? `da, ${following('control')}: coordonatorul privind apărarea împotriva incendiilor, ${coordinatorName}, și cadrul tehnic – trimestrial, pe tot perimetrul${card?.hasThirdParties ? ' și la persoanele juridice care desfășoară activități în spațiile operatorului' : ''}; coordonatorul – lunar, fiecare stingător; șefii locurilor de muncă – zilnic sau pe schimb; personalul de execuție – zilnic, la terminarea programului; ${yearlyControl} – anual, în ianuarie`
+    ? `da, ${following('control')}: coordonatorul privind apărarea împotriva incendiilor, ${coordinatorName}, și cadrul tehnic – trimestrial, pe tot perimetrul${card?.hasThirdParties ? ' și la persoanele juridice care desfășoară activități în spațiile operatorului' : ''}; coordonatorul – lunar, fiecare stingător; șefii locurilor de muncă – zilnic sau pe schimb; personalul de execuție – zilnic, la terminarea programului; ${yearlyControl} – anual, în ${listed(fireControlMonths.yearly.map((month) => monthNames[month - 1]!))}`
     : `da, de persoanele desemnate prin ${decided('organization')}: șefii locurilor de muncă – zilnic sau pe schimb, la locul de muncă pe care îl conduc; coordonatorul privind apărarea împotriva incendiilor, ${coordinatorName} – lunar, controlul fiecărui stingător de incendiu`;
 
   const rules = [

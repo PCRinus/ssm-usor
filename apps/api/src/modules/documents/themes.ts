@@ -5,7 +5,7 @@ import { listed } from '../../lib/romanian';
 /** Where each chapter's first article falls in a document's one numbered list of articles. */
 export type ChapterStructure = { chapterStarts: readonly number[]; articleCount: number };
 
-// Each is held to its template by scripts/lib/theme-chapters.test.ts.
+// Each is held to its template by scripts/lib/template-facts.test.ts.
 export const ownInstructionsChapters: ChapterStructure = {
   chapterStarts: [1, 10, 45, 47, 57, 64, 96, 160, 180, 195, 236, 256],
   articleCount: 290,
@@ -38,6 +38,13 @@ export const monthNames = [
   'noiembrie',
   'decembrie',
 ] as const;
+
+/** The months decision 1.9 plans its checks in; held to it by scripts/lib/template-facts.test.ts. */
+export const fireControlMonths = {
+  quarterly: [3, 6, 9, 12],
+  weighing: [6, 12],
+  yearly: [1],
+} as const;
 
 export type ArticleRange = { from: number; to: number };
 
