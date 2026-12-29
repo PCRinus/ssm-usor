@@ -34,7 +34,7 @@ import type {
   FireStaffCategory,
 } from './fire-safety';
 import { descriptionNamesKind, installationText } from './installations';
-import { monthNames } from './themes';
+import { fireControlMonths, monthNames } from './themes';
 
 type MeansRow = { what: string; quantity: string; next: string };
 
@@ -433,9 +433,9 @@ export function buildAnnualReport({
     };
   });
 
-  const quarterly = plannedIn('trimestrial', [3, 6, 9, 12], coveredMonths);
-  const weighed = plannedIn('la cel mult 6 luni', [6, 12], coveredMonths);
-  const yearly = plannedIn('anual', [1], coveredMonths);
+  const quarterly = plannedIn('trimestrial', fireControlMonths.quarterly, coveredMonths);
+  const weighed = plannedIn('la cel mult 6 luni', fireControlMonths.weighing, coveredMonths);
+  const yearly = plannedIn('anual', fireControlMonths.yearly, coveredMonths);
   const management = definiteRole(representativeRole) ?? 'Conducerea';
   const controls =
     inSet('fire_decision_control') && controlDecisionLater === null
