@@ -23,7 +23,7 @@ import {
   FormDialogContent,
   ResponsiveFormDialog,
 } from '@/components/form-dialog';
-import { Field } from '@/components/form-field';
+import { Field, FieldMark } from '@/components/form-field';
 import { useRevealErrors } from '@/components/use-reveal-errors';
 import { SummaryList, SummaryNote, SummaryRow } from '@/features/clients/details/summary-list';
 import { isOptionalIsoDate, todayIso } from '@/lib/dates';
@@ -246,7 +246,7 @@ function WorkerFactsForm({
   });
 
   const dateField = (name: 'firstEmploymentOn' | 'occupationStartedOn') => (
-    <Field id={`facts-${name}`} label={factLabels[name]} error={errors[name]}>
+    <Field id={`facts-${name}`} label={factLabels[name]} mark="optional" error={errors[name]}>
       <Controller
         control={form.control}
         name={name}
@@ -271,7 +271,7 @@ function WorkerFactsForm({
     name: 'corCode' | 'citizenship' | 'childrenInCare' | 'minorChildrenInCare' | 'otherDependants',
     numeric = false
   ) => (
-    <Field id={`facts-${name}`} label={factLabels[name]} error={errors[name]}>
+    <Field id={`facts-${name}`} label={factLabels[name]} mark="optional" error={errors[name]}>
       <Input
         id={`facts-${name}`}
         data-testid={`facts-${name}`}
@@ -320,7 +320,7 @@ function WorkerFactsForm({
         {textField('citizenship')}
         {dateField('firstEmploymentOn')}
         {dateField('occupationStartedOn')}
-        <Field id="facts-maritalStatus" label={factLabels.maritalStatus}>
+        <Field id="facts-maritalStatus" label={factLabels.maritalStatus} mark="optional">
           <NativeSelect
             id="facts-maritalStatus"
             data-testid="facts-maritalStatus"
@@ -340,7 +340,10 @@ function WorkerFactsForm({
         {textField('otherDependants', true)}
         {employeeId && (
           <fieldset className="grid gap-2 sm:col-span-2">
-            <legend className="mb-1 text-sm font-medium">Unde se salvează</legend>
+            <legend className="mb-1 text-sm font-medium">
+              Unde se salvează
+              <FieldMark mark="required" />
+            </legend>
             {(
               [
                 ['worker', 'La lucrător, pentru toate documentele lui'],
@@ -351,6 +354,7 @@ function WorkerFactsForm({
                 <input
                   type="radio"
                   name="facts-target"
+                  required
                   value={value}
                   data-testid={`facts-target-${value}`}
                   checked={target === value}

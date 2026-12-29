@@ -17,7 +17,7 @@ import {
   FormDialogContent,
   ResponsiveFormDialog,
 } from '@/components/form-dialog';
-import { Field, FieldMessage } from '@/components/form-field';
+import { Field, FieldMark, FieldMessage } from '@/components/form-field';
 import { useRevealErrors } from '@/components/use-reveal-errors';
 
 import {
@@ -130,7 +130,7 @@ function QuestionForm({
       }
     >
       <div className="grid gap-5">
-        <Field id="test-question-test" label="Testul" mark="required">
+        <Field id="test-question-test" label="Testul">
           <Input
             id="test-question-test"
             data-testid="test-question-test"
@@ -142,6 +142,7 @@ function QuestionForm({
           <Textarea
             id="test-question-text"
             data-testid="test-question-text"
+            required
             rows={3}
             disabled={busy}
             aria-invalid={Boolean(errors.text)}
@@ -152,10 +153,7 @@ function QuestionForm({
         <fieldset className="grid gap-3" aria-describedby="test-question-options-hint">
           <legend className="mb-2 text-sm font-medium">
             Variantele de răspuns
-            <span aria-hidden="true" className="text-destructive">
-              {' '}
-              *
-            </span>
+            <FieldMark mark="required" />
           </legend>
           <p id="test-question-options-hint" className="-mt-1 text-xs text-muted-foreground">
             Între două și patru variante. Bifează-le pe cele corecte: întrebarea e corectă doar când
@@ -178,6 +176,7 @@ function QuestionForm({
                       id={id}
                       data-testid="test-question-option-text"
                       aria-label={`Varianta ${optionLetter(index)}`}
+                      required
                       disabled={busy}
                       aria-invalid={Boolean(error)}
                       aria-describedby={error ? `${id}-error` : undefined}

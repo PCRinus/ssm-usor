@@ -507,6 +507,8 @@ describe('the FIAM annex step', () => {
     const dialog = await screen.findByTestId('fiam-annex-dialog');
     expect(within(dialog).queryByTestId('fiam-invalidityGrade')).toBeNull();
     await user.type(within(dialog).getByTestId('fiam-fiamNumber'), '127/2026');
+    expect(within(dialog).getByLabelText(/Zile de spitalizare.*opțional/)).toBeTruthy();
+    expect(within(dialog).queryByText('(obligatoriu)')).toBeNull();
     await user.type(within(dialog).getByTestId('fiam-hospitalDays'), '4');
     await user.click(within(dialog).getByTestId('fiam-save'));
 

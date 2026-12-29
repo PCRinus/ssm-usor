@@ -613,6 +613,7 @@ function PaperSheetForm({
         <Field
           id="duties-acknowledgement-signed-on"
           label="Data semnării"
+          mark="required"
           error={dateError ? { type: 'manual', message: dateError } : undefined}
         >
           <DatePicker

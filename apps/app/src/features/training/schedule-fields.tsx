@@ -487,6 +487,16 @@ export function TrainingScheduleFields({
   );
 }
 
+export function ScheduleNote({ domain }: { domain: ScheduleDomain }) {
+  return (
+    <p className="-mb-4 text-sm text-muted-foreground">
+      Poți salva programul și cu date lipsă. Pentru a genera documentația {domain.toUpperCase()},
+      completează prima lună, zilele și durata instruirii și alege un interval pentru fiecare
+      categorie cu posturi.
+    </p>
+  );
+}
+
 export function SessionSentence({
   duration,
   dayFrom,

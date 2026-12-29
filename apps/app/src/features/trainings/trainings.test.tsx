@@ -584,6 +584,34 @@ describe("an employee's training tabs", () => {
     expect(requests('GET', employeePath).length).toBeGreaterThan(1);
   });
 
+  it('requires the rest of each training group only while the group is in use', async () => {
+    mockApi({
+      [`POST ${trainingsPath}/proposal`]: () => Response.json(proposal({ verifier: null })),
+    });
+    mountApp(authFixture(makeSession()).client, `${employeePage}/instruire/ssm`);
+    const user = userEvent.setup();
+    await user.click(await screen.findByTestId('training-record'));
+    const dialog = within(await screen.findByTestId('training-dialog'));
+    await user.selectOptions(dialog.getByTestId('training-phase'), 'workplace');
+    const verifier = dialog.getByTestId<HTMLInputElement>('training-verifier-name');
+    const title = dialog.getByTestId<HTMLInputElement>('training-verifier-job-title');
+    expect(title.required).toBe(false);
+    await user.type(verifier, 'Ion');
+    expect(title.required).toBe(true);
+    await user.clear(verifier);
+    expect(title.required).toBe(false);
+    const admitter = dialog.getByTestId<HTMLInputElement>('training-admitted-by-name');
+    const day = dialog.getByTestId<HTMLInputElement>('training-admitted-on');
+    expect(day.required).toBe(false);
+    await user.type(admitter, 'Dan');
+    expect(day.required).toBe(true);
+    expect(dialog.getByTestId<HTMLInputElement>('training-admitted-by-job-title').required).toBe(
+      true
+    );
+    await user.clear(admitter);
+    expect(day.required).toBe(false);
+  });
+
   it('keeps what the person typed when a later proposal arrives, and asks for the material the themes lack', async () => {
     mockApi({
       [`POST ${trainingsPath}/proposal`]: (_url, init) =>
@@ -1638,6 +1666,14 @@ describe("an employee's knowledge tests", () => {
     const dialog = within(await screen.findByTestId('test-result-dialog'));
     const name = dialog.getByTestId('test-result-examiner-name') as HTMLInputElement;
     expect(name.placeholder).toBe('nume neînscris pe fișă');
+    await user.clear(name);
+    expect(dialog.getByTestId<HTMLInputElement>('test-result-examiner-job-title').required).toBe(
+      false
+    );
+    await user.type(name, 'Dan');
+    expect(dialog.getByTestId<HTMLInputElement>('test-result-examiner-job-title').required).toBe(
+      true
+    );
     await user.clear(name);
     await user.click(dialog.getByTestId('test-result-submit'));
     await waitFor(() => expect(screen.queryByTestId('test-result-dialog')).toBeNull());

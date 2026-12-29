@@ -492,6 +492,13 @@ describe('the people in a case', () => {
     const dialog = await screen.findByTestId('work-accident-victim-dialog');
     await user.selectOptions(within(dialog).getByTestId('victim-consequence'), 'minor');
     await user.click(within(dialog).getByTestId('victim-period-add'));
+    const end = within(dialog).getByTestId<HTMLInputElement>('victim-period-end');
+    const outcome = within(dialog).getByTestId<HTMLSelectElement>('victim-period-outcome');
+    expect(end.required).toBe(false);
+    await user.selectOptions(outcome, outcome.options[1]!);
+    expect(end.required).toBe(true);
+    await user.selectOptions(outcome, '');
+    expect(end.required).toBe(false);
     await user.type(within(dialog).getByTestId('victim-period-start'), '07.12.2026');
     expect(within(dialog).getByTestId('victim-period-remove').getAttribute('aria-label')).toBe(
       'Scoate perioada care începe pe 07.12.2026'

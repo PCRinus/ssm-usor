@@ -25,7 +25,7 @@ import {
   FormDialogContent,
   ResponsiveFormDialog,
 } from '@/components/form-dialog';
-import { Field, FieldMessage } from '@/components/form-field';
+import { Field, FieldMark, FieldMessage } from '@/components/form-field';
 import { HelpLink } from '@/components/help-link';
 import { useRevealErrors } from '@/components/use-reveal-errors';
 import { clientFileAccept } from '@/features/client-files/client-file-format';
@@ -201,10 +201,16 @@ function IntakeForm({
     >
       <div className="grid gap-5 sm:grid-cols-2">
         {!reserved && (
-          <Field id="intake-start" label="Cum începe dosarul" className="sm:col-span-2">
+          <Field
+            id="intake-start"
+            label="Cum începe dosarul"
+            mark="required"
+            className="sm:col-span-2"
+          >
             <NativeSelect
               id="intake-start"
               data-testid="intake-start"
+              required
               disabled={busy}
               {...form.register('start')}
             >
@@ -253,10 +259,7 @@ function IntakeForm({
                 >
                   <legend className="mb-2 text-sm font-medium">
                     Unde s-a întâmplat
-                    <span aria-hidden="true" className="ml-1 text-destructive">
-                      *
-                    </span>
-                    <span className="sr-only">(obligatoriu)</span>
+                    <FieldMark mark="required" />
                   </legend>
                   {(workplaces.data?.items ?? []).map((workplace) => (
                     <PlaceOption

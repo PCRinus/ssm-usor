@@ -212,6 +212,9 @@ describe('the statements step', () => {
     const dialog = await screen.findByTestId('paper-statement-dialog');
     await user.selectOptions(within(dialog).getByTestId('paper-statement-who'), `e:${ids.florin}`);
     await user.type(within(dialog).getByTestId('paper-statement-text'), 'Am văzut căderea.');
+    expect(within(dialog).getByTestId<HTMLInputElement>('paper-statement-file').required).toBe(
+      false
+    );
     await user.upload(
       within(dialog).getByTestId('paper-statement-file'),
       new File(['%PDF-1.7'], 'declaratie.pdf', { type: 'application/pdf' })
@@ -233,7 +236,7 @@ describe('the statements step', () => {
     await user.click(await screen.findByTestId('statements-paper'));
     const dialog = await screen.findByTestId('paper-statement-dialog');
     const who = within(dialog).getByTestId<HTMLSelectElement>('paper-statement-who');
-    const role = () => within(dialog).getByLabelText<HTMLSelectElement>('Rolul').value;
+    const role = () => within(dialog).getByLabelText<HTMLSelectElement>(/Rolul.*obligatoriu/).value;
     expect(who.value).toBe(`e:${ids.andrei}`);
     expect(role()).toBe('victim');
     await user.selectOptions(who, `e:${ids.ioana}`);

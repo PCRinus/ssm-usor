@@ -154,6 +154,9 @@ describe('the fire-safety training card', () => {
 
     await user.click(await screen.findByTestId('fire-safety-edit'));
     expect(await screen.findByTestId('fire-safety-starting')).toBeTruthy();
+    expect(screen.getByTestId('fire-safety-form').textContent).toContain(
+      'Pentru a genera documentația SU'
+    );
     expect(checked('fire-training-duration-2')).toBe(true);
     expect(checked('fire-administrative-interval-6')).toBe(true);
     expect(checked('fire-worker-interval-3')).toBe(true);
@@ -439,6 +442,13 @@ describe('the fire-safety training card', () => {
 
     await user.click(await screen.findByTestId('fire-rules-edit'));
     await user.type(screen.getByTestId('fire-waste-input'), 'deșeuri de carton{Enter}');
+    const rulesForm = within(screen.getByTestId('fire-rules-form'));
+    expect(rulesForm.getByText(/Poți completa câmpurile marcate/)).toBeTruthy();
+    expect(rulesForm.getByLabelText(/Fumatul.*pentru decizia privind fumatul/)).toBeTruthy();
+    expect(
+      rulesForm.getByLabelText(/Deșeuri colectate.*pentru decizia privind colectarea deșeurilor/)
+    ).toBeTruthy();
+    expect(rulesForm.queryByText('(obligatoriu)')).toBeNull();
     await user.type(screen.getByTestId('fire-waste-input'), 'Deșeuri de carton{Enter}');
     expect(screen.getByTestId('fire-waste-input-error').textContent).toContain('deja în listă');
     await user.clear(screen.getByTestId('fire-waste-input'));

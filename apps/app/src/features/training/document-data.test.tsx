@@ -189,6 +189,9 @@ describe('client document data', () => {
     const user = userEvent.setup();
 
     await user.click(await screen.findByTestId('training-program-edit'));
+    expect((await screen.findByTestId('training-program-form')).textContent).toContain(
+      'Pentru a genera documentația SSM'
+    );
     const administrative = screen.getByTestId('details-category-technical_administrative');
     expect(administrative.textContent).toContain(
       'Intervalul salvat, la 9 luni, nu mai e în listă. Alege unul din listă.'

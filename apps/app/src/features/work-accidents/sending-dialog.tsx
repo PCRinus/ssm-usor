@@ -23,7 +23,7 @@ import {
   FormDialogContent,
   ResponsiveFormDialog,
 } from '@/components/form-dialog';
-import { Field } from '@/components/form-field';
+import { Field, FieldMark } from '@/components/form-field';
 import { LoadFailed } from '@/components/load-failed';
 import { useRevealErrors } from '@/components/use-reveal-errors';
 import { formatRoDateOf, isoToDate, todayIso } from '@/lib/dates';
@@ -356,7 +356,10 @@ function SendingForm({
         )}
         {caseDocuments.isSuccess && tickableDocuments.length > 0 && (
           <fieldset className="grid gap-2 sm:col-span-2" data-testid="sending-documents">
-            <legend className="mb-1 text-sm font-medium">Documente trimise</legend>
+            <legend className="mb-1 text-sm font-medium">
+              Documente trimise
+              <FieldMark mark="optional" />
+            </legend>
             {tickableDocuments.map(({ document, revision }) => (
               <div key={revision.id} className="flex items-start gap-2 text-sm">
                 <Checkbox
@@ -420,7 +423,10 @@ function SendingForm({
         )}
         {files.length > 0 && (
           <fieldset className="grid gap-2 sm:col-span-2">
-            <legend className="mb-1 text-sm font-medium">Probe trimise</legend>
+            <legend className="mb-1 text-sm font-medium">
+              Probe trimise
+              <FieldMark mark="optional" />
+            </legend>
             {files.map((file) => (
               <div key={file.id} className="flex items-start gap-2 text-sm">
                 <Checkbox

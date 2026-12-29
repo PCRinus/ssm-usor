@@ -417,7 +417,10 @@ describe('the commission', () => {
     const [named, teammate, repeated] = within(dialog).getAllByTestId('commission-row');
     expect(within(dialog).getByTestId('commission-too-small').textContent).toContain('Art. 116');
     await user.selectOptions(within(named!).getByTestId('commission-kind'), 'named');
+    const title = within(named!).getByTestId<HTMLInputElement>('commission-title');
+    expect(title.required).toBe(false);
     await user.click(within(named!).getByTestId('commission-chair'));
+    expect(title.required).toBe(true);
     await user.selectOptions(within(teammate!).getByTestId('commission-user'), memberUserId);
     await user.selectOptions(within(repeated!).getByTestId('commission-user'), memberUserId);
     await user.click(within(dialog).getByTestId('commission-save'));

@@ -17,6 +17,7 @@ import {
   FormDialogContent,
   ResponsiveFormDialog,
 } from '@/components/form-dialog';
+import { FieldMark } from '@/components/form-field';
 
 import type { OrganizationMember } from './commission-members';
 import type { AccidentCase } from './steps/step-parts';
@@ -135,6 +136,7 @@ function CommissionForm({
   const errors = submitted ? rowErrors(rows, chair) : {};
 
   const filled = rows.filter((row) => !isBlank(row)).length;
+  const needsPerson = (row: Row) => chair === row.key || (row.kind === 'named' && !isBlank(row));
 
   const change = (key: string, patch: Partial<Row>) =>
     setRows((previous) => previous.map((row) => (row.key === key ? { ...row, ...patch } : row)));
@@ -208,10 +210,14 @@ function CommissionForm({
             </div>
             {row.kind === 'organization_member' ? (
               <div className="grid gap-1 sm:col-span-2">
-                <Label htmlFor={`commission-user-${row.key}`}>Persoana</Label>
+                <Label className="inline" htmlFor={`commission-user-${row.key}`}>
+                  Persoana
+                  <FieldMark mark={needsPerson(row) ? 'required' : 'optional'} />
+                </Label>
                 <NativeSelect
                   id={`commission-user-${row.key}`}
                   data-testid="commission-user"
+                  required={needsPerson(row)}
                   value={row.userId}
                   disabled={busy}
                   onChange={(event) => change(row.key, { userId: event.target.value })}
@@ -233,10 +239,14 @@ function CommissionForm({
             ) : (
               <>
                 <div className="grid gap-1">
-                  <Label htmlFor={`commission-name-${row.key}`}>Nume și prenume</Label>
+                  <Label className="inline" htmlFor={`commission-name-${row.key}`}>
+                    Nume și prenume
+                    <FieldMark mark={needsPerson(row) ? 'required' : 'optional'} />
+                  </Label>
                   <Input
                     id={`commission-name-${row.key}`}
                     data-testid="commission-name"
+                    required={needsPerson(row)}
                     autoComplete="off"
                     value={row.name}
                     disabled={busy}
@@ -244,10 +254,14 @@ function CommissionForm({
                   />
                 </div>
                 <div className="grid gap-1">
-                  <Label htmlFor={`commission-title-${row.key}`}>Funcția</Label>
+                  <Label className="inline" htmlFor={`commission-title-${row.key}`}>
+                    Funcția
+                    <FieldMark mark={needsPerson(row) ? 'required' : 'optional'} />
+                  </Label>
                   <Input
                     id={`commission-title-${row.key}`}
                     data-testid="commission-title"
+                    required={needsPerson(row)}
                     autoComplete="off"
                     value={row.jobTitle}
                     disabled={busy}

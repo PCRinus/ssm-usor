@@ -192,10 +192,11 @@ function VictimForm({
       }
     >
       <div className="grid gap-5 sm:grid-cols-2">
-        <Field id="victim-consequence" label="Urmări">
+        <Field id="victim-consequence" label="Urmări" mark="required">
           <NativeSelect
             id="victim-consequence"
             data-testid="victim-consequence"
+            required
             disabled={busy}
             {...form.register('consequence')}
           >
@@ -209,11 +210,13 @@ function VictimForm({
         <Field
           id="victim-registration"
           label="Înregistrează accidentul"
+          mark="required"
           help="accidente.cine-inregistreaza"
         >
           <NativeSelect
             id="victim-registration"
             data-testid="victim-registration"
+            required
             disabled={busy}
             {...form.register('registration')}
           >
@@ -244,6 +247,8 @@ function VictimForm({
           <legend className="mb-2 text-sm font-medium">Perioade de incapacitate</legend>
           {periods.fields.map((period, index) => {
             const periodErrors = errors.periods?.[index];
+            const current = periodValues[index];
+            const closing = Boolean(current?.endedOn || current?.outcome);
             return (
               <div
                 key={period.id}
@@ -253,6 +258,7 @@ function VictimForm({
                 <Field
                   id={`victim-period-${index}-start`}
                   label="Prima zi"
+                  mark="required"
                   error={periodErrors?.startedOn}
                 >
                   <Controller
@@ -262,6 +268,7 @@ function VictimForm({
                       <DatePicker
                         id={`victim-period-${index}-start`}
                         testId="victim-period-start"
+                        required
                         value={field.value}
                         min={min}
                         max={todayIso()}
@@ -279,7 +286,7 @@ function VictimForm({
                 <Field
                   id={`victim-period-${index}-end`}
                   label="Ultima zi"
-                  mark="optional"
+                  mark={closing ? 'required' : 'optional'}
                   error={periodErrors?.endedOn}
                 >
                   <Controller
@@ -289,6 +296,7 @@ function VictimForm({
                       <DatePicker
                         id={`victim-period-${index}-end`}
                         testId="victim-period-end"
+                        required={closing}
                         value={field.value}
                         min={min}
                         disabled={busy}
@@ -305,12 +313,13 @@ function VictimForm({
                 <Field
                   id={`victim-period-${index}-outcome`}
                   label="Cum s-a încheiat"
-                  mark="optional"
+                  mark={closing ? 'required' : 'optional'}
                   error={periodErrors?.outcome}
                 >
                   <NativeSelect
                     id={`victim-period-${index}-outcome`}
                     data-testid="victim-period-outcome"
+                    required={closing}
                     disabled={busy}
                     aria-invalid={Boolean(periodErrors?.outcome)}
                     aria-describedby={
@@ -333,7 +342,7 @@ function VictimForm({
                     size="sm"
                     disabled={busy}
                     data-testid="victim-period-remove"
-                    aria-label={periodRemoveLabel(periodValues[index]?.startedOn, index)}
+                    aria-label={periodRemoveLabel(current?.startedOn, index)}
                     onClick={() => periods.remove(index)}
                   >
                     Scoate perioada

@@ -13,7 +13,7 @@ import {
 } from 'react-hook-form';
 
 import { replayMask } from '@/app/observability/replay-masking';
-import { Field, FieldMessage } from '@/components/form-field';
+import { Field, FieldMark, FieldMessage } from '@/components/form-field';
 import { EmployeeCombobox } from '@/features/employees/employee-combobox';
 
 import { newVictim, type VictimDraft } from './intake-schema';
@@ -56,14 +56,7 @@ export function VictimsField({
     >
       <legend className="mb-2 text-sm font-medium">
         {legend}
-        {required && (
-          <>
-            <span aria-hidden="true" className="ml-1 text-destructive">
-              *
-            </span>
-            <span className="sr-only">(obligatoriu)</span>
-          </>
-        )}
+        <FieldMark mark={required ? 'required' : 'optional'} />
       </legend>
       {fields.map((victim, index) => (
         <VictimRow
@@ -187,10 +180,11 @@ function VictimRow({
           </span>
         </p>
       )}
-      <Field id={`${id}-consequence`} label="Urmări cunoscute acum">
+      <Field id={`${id}-consequence`} label="Urmări cunoscute acum" mark="required">
         <NativeSelect
           id={`${id}-consequence`}
           data-testid="intake-victim-consequence"
+          required
           disabled={busy}
           {...form.register(`victims.${index}.consequence`)}
         >
@@ -201,10 +195,11 @@ function VictimRow({
           ))}
         </NativeSelect>
       </Field>
-      <Field id={`${id}-registration`} label="Înregistrează accidentul">
+      <Field id={`${id}-registration`} label="Înregistrează accidentul" mark="required">
         <NativeSelect
           id={`${id}-registration`}
           data-testid="intake-victim-registration"
+          required
           disabled={busy}
           {...form.register(`victims.${index}.registration`)}
         >
