@@ -74,13 +74,16 @@ export async function readServiceContractRow(db: DataClient, clientId: string) {
   return data;
 }
 
-/** What the set's decisions are numbered from, by the ones the client has; null without any. */
-export function firstDecisionNumberOf(
-  documents: readonly Pick<DocumentRow, 'type_key' | 'decision_number'>[]
-) {
-  const firsts = documents.flatMap(({ type_key, decision_number }) => {
+/**
+ * What the set's decisions are numbered from, by the ones the client has; null without any. A
+ * decision whose drafts were deleted does not count, so a number typed wrong can be given again.
+ */
+export function firstDecisionNumberOf(documents: readonly DocumentRow[]) {
+  const firsts = documents.flatMap(({ type_key, decision_number, document_revisions }) => {
     const first =
-      decision_number === null ? null : firstDecisionNumberFrom(type_key, decision_number);
+      decision_number === null || document_revisions.length === 0
+        ? null
+        : firstDecisionNumberFrom(type_key, decision_number);
     return first === null ? [] : [first];
   });
   return firsts.length > 0 ? Math.min(...firsts) : null;

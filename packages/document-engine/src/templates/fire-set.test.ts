@@ -789,9 +789,9 @@ describe('fire-safety set', () => {
     const subjects = decisions.map(({ title }) => title.replace(/^Decizia privind /, ''));
     for (const name of fireFiles) {
       const text = documentText(read(name));
-      if (!decisions.some(({ path }) => path === name)) {
-        expect(text, name).not.toMatch(/decizi\S* nr\./i);
-      }
+      const others = text.replaceAll(/nr\.\s\{\{decisionNumber\}\} SU/gi, '');
+      expect(others, name).not.toMatch(/decizi\S*\s(?:\{\{client\.legalName\}\}\s)?nr\./i);
+      expect(others, name).not.toMatch(/nr\.\s\S+\sSU/i);
       expect(templatePlaceholders(read(name)).join(), name).not.toMatch(/decisionNumbers/i);
       for (const [, cited] of text.matchAll(/deciz(?:ia|iei|ie) privind ([^,.;:(){\n]+)/gi)) {
         expect(

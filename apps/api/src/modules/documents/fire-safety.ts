@@ -395,7 +395,6 @@ type FireSubstanceContext = {
 } & Record<FireSubstanceDetail, string>;
 
 export type FireContext = {
-  /** "5 SU": the first decision number plus each decision's ordinal in the binder, minus one. */
   schedule: {
     periodicHours: number;
     /** "2 ore". */
@@ -540,11 +539,6 @@ export type FireSafetyContext = {
    * 2026-10-11).
    */
   fireThemes?: FireThemesContext;
-  /**
-   * The decisions' numbers again, outside `fire`, for the forms that print nothing else of it:
-   * the schedule 3.2 annexed to decision 2, and the reports and records of section 6 naming
-   * decisions 2 and 9.
-   */
   fireTrainingSchedule: FireTrainingScheduleContext;
   fireDrills: FireDrillsContext;
   fireControlReport: FireControlReportContext;

@@ -38,7 +38,7 @@ Fiecare document are un număr fix în dosar. Copertele au numărul **X.0**, iar
 | 6. Registre și formulare SU                                | 6.0 coperta, 6.1 evidența exercițiilor, controalelor și permiselor, 6.2 permisul de lucru cu foc, 6.3 registrul instalațiilor, 6.4 registrul stingătoarelor, 6.5 graficul și raportul exercițiilor, 6.6 raportul de control propriu, 6.7 procesul-verbal de instructaj al personalului din afară |
 | 7. Documente pentru inspectorat                            | 7.1 fișa obiectivului, 7.2 raportul de evaluare                                                                                                                                                                                                                                                  |
 
-Deciziile **1.1–1.9** își primesc numărul după locul în dosar, pornind de la **Numărul primei decizii SU**, cerut la prima generare. Deciziile **1.8** și **1.9** sunt ultimele, așa că continuă numerele deciziilor **1.1–1.7** când clientul ajunge la 10 lucrători. Celelalte documente numesc o decizie după titlu, nu după număr.
+Deciziile **1.1–1.9** își primesc numărul după locul în dosar, pornind de la **Numărul primei decizii SU**, cerut la prima generare. Dacă ai greșit numărul, șterge ciornele deciziilor și generează din nou. Deciziile **1.8** și **1.9** sunt ultimele, așa că continuă numerele deciziilor **1.1–1.7** când clientul ajunge la 10 lucrători. Celelalte documente numesc o decizie după titlu, nu după număr.
 
 ## Documentele cerute de la 10 lucrători
 

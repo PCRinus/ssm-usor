@@ -1,5 +1,5 @@
 begin;
-select plan(39);
+select plan(43);
 
 -- Fixtures: organizations A and B with one member and one client each, an archived client
 -- in A, a document in each organization, and a draft revision in each.
@@ -333,6 +333,40 @@ select throws_ok(
   'DOC03',
   null,
   'an issued revision refuses changes even without row-level security'
+);
+
+-- Renumbering a document without a revision ----------------------------------------------------
+insert into public.client_documents (id, organization_id, client_id, type_key, title, decision_number) values
+  ('d1d1d1d1-0000-4000-8000-000000000009', '11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000001', 'decision_first_aid', 'Decizia nr. 12', 12);
+select pg_temp.act_as('aaaaaaaa-0000-4000-8000-000000000001', '{"provider":"email","organization_id":"11111111-0000-4000-8000-000000000001"}');
+
+select results_eq(
+  $$ with changed as (
+       update public.client_documents set decision_number = 3
+       where id = 'd1d1d1d1-0000-4000-8000-000000000009' returning decision_number)
+     select decision_number from changed $$,
+  $$ values (3::smallint) $$,
+  'a member renumbers a decision that has no revision'
+);
+
+select is_empty(
+  $$ update public.client_documents set decision_number = 9
+     where id = 'd1d1d1d1-0000-4000-8000-000000000001' returning id $$,
+  'a decision with a revision keeps its number'
+);
+
+select is_empty(
+  $$ update public.client_documents set decision_number = 9
+     where id = 'd2d2d2d2-0000-4000-8000-000000000002' returning id $$,
+  'a decision of another organization is out of reach'
+);
+
+select throws_ok(
+  $$ update public.client_documents set title = 'Altul'
+     where id = 'd1d1d1d1-0000-4000-8000-000000000009' $$,
+  '42501',
+  null,
+  'a member changes nothing of a document but its number'
 );
 
 -- An account without an organization ------------------------------------------------------------

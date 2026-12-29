@@ -3991,6 +3991,45 @@ describe('the fire-safety set', () => {
     });
   });
 
+  it('asks the first number again once the decisions have no revision, and renumbers the rows left', async () => {
+    const seasons = 'fire_decision_seasons';
+    const emptied = {
+      ...wasteDecisionRow,
+      id: fireDocumentId,
+      type_key: seasons,
+      decision_number: 47,
+      document_revisions: [],
+    };
+    mockUpstream({ documents: () => Response.json([emptied]) });
+    const listed = await request(`/clients/${clientId}/documents?set=fire_safety`);
+    expect(
+      clientDocumentListResponseSchema.parse(await listed.json()).firstDecisionNumber
+    ).toBeNull();
+
+    fetchMock.mockClear();
+    mockUpstream({
+      employees: currentEmployees(10),
+      templates: () =>
+        Response.json([
+          {
+            type_key: seasons,
+            title: seasons,
+            document_template_versions: [
+              { id: 'f8', version: 1, storage_path: `built-in/${seasons}/one.docx` },
+            ],
+          },
+        ]),
+      documents: (init) =>
+        Response.json(init?.method === 'PATCH' ? { id: fireDocumentId } : [emptied]),
+    });
+    const response = await generate('fire_safety', {
+      issueDate: '2026-10-01',
+      firstDecisionNumber: 4,
+    });
+    expect(response.status).toBe(201);
+    expect(sentBody('/rest/v1/client_documents', 0, 'PATCH')).toEqual({ decision_number: 11 });
+  });
+
   it('generates the documents required from ten employees only from ten, the schedules always and the installation register with an installation it keeps, and the cover lists them then', async () => {
     const fromTenTemplates = [
       'fire_decision_control',

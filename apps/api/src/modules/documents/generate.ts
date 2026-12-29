@@ -138,9 +138,9 @@ export async function generateClientDocuments(
 
   const create = (template: Template, merged: Merged) =>
     createDocument(db, files, actor, clientId, generation.data.id, template, merged, {
-      existingId: existing.find(
+      existing: existing.find(
         (document) => document.type_key === template.typeKey && ofAskedPeriod(document)
-      )?.id,
+      ),
       period: periodOf(template.typeKey),
       set,
     });
@@ -262,7 +262,7 @@ async function createDocument(
   generationId: string,
   template: Template,
   { data, decisionNumber }: Merged,
-  options: { existingId?: string; period: number | null; set: DocumentSet }
+  options: { existing?: DocumentRow; period: number | null; set: DocumentSet }
 ) {
   const { bytes, snapshot } = merge(
     await files.readTemplate(template.storagePath),
@@ -271,7 +271,7 @@ async function createDocument(
     { printing: printedNames, project: true, retain: retainedSnapshotPaths(template.typeKey) }
   );
 
-  let documentId = options.existingId;
+  let documentId = options.existing?.id;
   if (!documentId) {
     const document = await db
       .from('client_documents')
@@ -289,6 +289,14 @@ async function createDocument(
       .single();
     if (document.error) throw fromDatabaseError(document.error, 'create client document');
     documentId = document.data.id;
+  } else if (options.existing?.decision_number !== decisionNumber) {
+    const { error } = await db
+      .from('client_documents')
+      .update({ decision_number: decisionNumber })
+      .eq('id', documentId)
+      .select('id')
+      .single();
+    if (error) throw fromDatabaseError(error, 'renumber client document');
   }
 
   // Generation only fills a document that has no revision yet.
@@ -558,7 +566,7 @@ export async function regenerateDraft(
       { path: 'issueDate', message: 'Required for a document that was not generated before.' },
     ]);
   }
-  // The form is filled in again from the set's last generation, so its first number carries over.
+  // Only recorded with this run: the document keeps its own number.
   const previous = await lastGeneration(db, document.client_id, set);
   if (previous.error) throw fromDatabaseError(previous.error, 'last document generation');
   const rules = rulesOf(facts, {
