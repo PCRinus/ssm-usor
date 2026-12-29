@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { templatesUrl } from './template-store';
 
 // A template may print a passage of another, copied at import (ADR 019): the fire-safety set's
-// first aid is 3.1's. The import lists each copy in copied-passages.json, since its specs live
+// first aid is 3.1's, and the advice on fire is one text in four documents. The import lists each copy in copied-passages.json, since its specs live
 // outside the repository, and a copy that no longer reads as its source fails here, so a
 // correction cannot reach one set and not the other.
 
@@ -43,8 +43,13 @@ function passage(paragraphs: string[], first: string, last: string) {
 // The occupational safety set sets an article's "Art. N." on a line of its own over its list, an
 // empty paragraph that prints only its number; the fire-safety copies run on, so the text compares
 // without it.
+//
+// It numbers its lists automatically, while the fire-safety copies type some labels as text.
 const written = (paragraphs: string[] | null) =>
-  paragraphs && paragraphs.filter((text) => text.trim() !== '');
+  paragraphs &&
+  paragraphs
+    .filter((text) => text.trim() !== '')
+    .map((text) => text.replace(/^(?:–|[a-z]\)|\(\d+\)|\d+\.)\s*/u, ''));
 
 function differences(copy: Uint8Array, source: Uint8Array, { first, last }: CopiedPassage) {
   const copied = written(passage(bodyParagraphs(copy), first, last));
@@ -107,6 +112,15 @@ describe('a copied passage', () => {
       true
     );
     expect(differences(copy, source, entry)).toEqual([]);
+  });
+
+  it('reads as its source when it types the list labels its source numbers automatically', () => {
+    const copy = docx([
+      'Primul ajutor este ajutorul imediat.',
+      ['a) ', 'Conduita salvatorului cuprinde:'],
+      '(2) Salvatorul nu trebuie să devină a doua victimă.',
+    ]);
+    expect(differences(copy, source, { ...entry, last: 'Salvatorul nu' })).toEqual([]);
   });
 
   it('differs from its source by a word, and says in which paragraph', () => {

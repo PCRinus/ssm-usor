@@ -1308,7 +1308,7 @@ describe('fire-safety set', () => {
     expect(full).toContain('completarea registrului de control al instalațiilor;');
     expect(full).toContain(', a hidranților interiori și a dispozitivelor de alarmare;');
     expect(full).toContain(
-      'sau prin acționarea celui mai apropiat buton de alarmare, unde există,'
+      'sau prin acționarea celui mai apropiat buton de alarmare, unde există și se poate ajunge la el fără pericol,'
     );
     expect(full).toContain('și menținerea în funcțiune a iluminatului de siguranță;');
     expect(full).toContain(
@@ -1989,14 +1989,12 @@ describe('fire-safety set', () => {
     const text = documentText(
       renderDocument(read('fire/2.1_fire_own_instructions.docx'), stageTwoData)
     );
-    expect(text).toContain(
-      'persoana care l-a observat anunță imediat incendiul la numărul unic de urgență 112'
-    );
+    expect(text).toContain('Apoi sună imediat la 112, dintr-un loc sigur');
     expect(text).toContain(
       'pompierii se anunță imediat la numărul unic de urgență 112 de persoana care a observat incendiul'
     );
-    expect(text).toContain('nu deschideți ușile și ferestrele încăperii în care arde');
-    expect(text).toContain('nu aruncați apă cu jet sau cu găleata peste carburantul aprins');
+    expect(text).toContain('nu deschideți ușa sau ferestrele acestei încăperi');
+    expect(text).toContain('nu aruncați apă peste carburantul aprins');
     expect(text).toContain('se predau pentru reîncărcare unei persoane atestate');
     for (const gone of [
       'la solicitarea șefului echipei de primă intervenție sau a conducerii se vor anunța',
@@ -2016,6 +2014,35 @@ describe('fire-safety set', () => {
       'tip IP și IPY',
       'recuperate și repuse în funcțiune',
       'se înfășoară cu un cearșaf',
+    ]) {
+      expect(text).not.toContain(gone);
+    }
+  });
+
+  it.each([
+    '2.1_general_training_material.docx',
+    '3.1_own_instructions.docx',
+    'fire/1.6_fire_decision_instructions.docx',
+    'fire/2.1_fire_own_instructions.docx',
+  ])('%s gives no advice on fire that could hurt whoever follows it', (file) => {
+    const text = documentText(read(file));
+    for (const gone of [
+      'cu mâna înfășurată',
+      'prelată udă',
+      'prelată umedă',
+      'pătrunderea în interior',
+      'pătrundeți prin deschiderea forțată',
+      'deschideți ferestrele pentru evacuarea fumului',
+      'aplicați-vă pe față',
+      'desfaceți capacul dozei',
+      'scoaterea siguranței',
+      'scoaterea legăturilor de la baterie',
+      'împingeți mașina',
+      'apă aruncată cu găleata',
+      'dezbrăcați-le imediat',
+      'o pătură, o haină sau',
+      'o pătură sau cu o haină',
+      'Salvați persoanele aflate în pericol',
     ]) {
       expect(text).not.toContain(gone);
     }

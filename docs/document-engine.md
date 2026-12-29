@@ -408,6 +408,11 @@ copied passage with its source paragraph by paragraph, by their text without lis
 fails on the first word that differs, so a correction to 3.1 fails the test until every
 template that copies from it is imported again.
 
+The advice on fires, burning clothes and rescue is one text in 2.1, 3.1, decision 1.6 and the
+fire-safety 2.1. It was rewritten in the templates themselves, not in the import's specs, and its
+entries in the list were added by hand: importing one of the four again brings the old, unsafe
+wording and drops its entries, so both are put back.
+
 A decision's spec may set `articles: true`: every paragraph that opens with a typed article
 label ("Art. 3.") or is numbered by a list of the original's own ("Art.3") joins one list
 numbered "Art. %1.", as the other decisions' are, so an article added or deleted in the editor

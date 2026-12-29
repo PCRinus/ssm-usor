@@ -83,7 +83,7 @@
       "file": "1.6_fire_decision_instructions.docx",
       "change": {
         "kind": "correction",
-        "note": "Deciziile citate în text sunt numite după titlu, nu după număr, așa că trimiterea rămâne corectă și când se schimbă numerotarea. Lângă numărul deciziei scrie acum și despre ce este. Documentele emise rămân valabile."
+        "note": "Sfaturile la incendiu și arsuri sunt rescrise: nimeni nu intră în fum, nu se apropie de o butelie aprinsă și nu împinge o mașină care arde. Deciziile citate sunt numite după titlu, nu după număr. Documentele emise rămân valabile."
       }
     },
     {
@@ -143,7 +143,7 @@
       "file": "2.1_fire_own_instructions.docx",
       "change": {
         "kind": "correction",
-        "note": "Decizia privind instruirea este numită cu titlul ei exact. La actualizarea cuprinsului în editor, titlurile capitolelor nu mai pot fi înlocuite din greșeală cu numere de pagină, iar PDF-ul le arată în continuare. Documentele emise rămân valabile."
+        "note": "Sfaturile la incendiu și arsuri sunt rescrise: nimeni nu intră în fum, nu se apropie de o butelie aprinsă și nu împinge o mașină care arde. Decizia privind instruirea are titlul exact, iar titlurile din cuprins nu mai pot fi înlocuite din greșeală cu numere de pagină."
       }
     },
     {

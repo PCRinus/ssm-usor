@@ -273,11 +273,11 @@ const pools: Record<KnowledgeTestCode, { title: string; questions: Question[] }>
         [0],
       ],
       [
-        'Dacă încăperile sunt puternic încălzite și inundate de fum:',
+        'Scara pe care coborâți de obicei este plină de fum. Ce faceți?',
         [
-          'folosiți echipamentul de protecție aferent sau, în lipsa acestuia, aplicați-vă pe față, în dreptul gurii și al nasului, o batistă umedă și mergeți aplecat, deoarece concentrația fumului este mai mică și temperatura mai scăzută la nivelul pardoselii;',
-          'fugiți spre cea mai apropiată ușă;',
-          'săriți pe geam.',
+          'ies pe altă cale, fără fum; dacă nu există, rămân într-o încăpere fără fum, cu ușa închisă, sun la 112 și fac semne la fereastră;',
+          'îmi pun o batistă umedă pe față și cobor prin fum;',
+          'cobor cu liftul, ca să ajung mai repede afară.',
         ],
         [0],
       ],
