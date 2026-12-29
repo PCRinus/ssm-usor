@@ -438,6 +438,17 @@ test('a draft is corrected in the in-app editor, and the correction is still the
   // The editor's own interface is in Romanian too.
   await expect(frame.getByRole('button', { name: /^Aldin/ })).toBeVisible();
 
+  // Our shortcut and styles reach the editor's navigation pane through its own attributes, which
+  // an upgrade can rename.
+  await page.getByTestId('editor-navigation').click();
+  await expect(frame.locator('[data-docx-nav-panel="headings"]')).toBeVisible();
+  await expect(frame.locator('[data-docx-nav-panel="headings"] input')).toBeHidden();
+  await frame.getByText('DECIDE:').click();
+  await page.keyboard.press('ControlOrMeta+f');
+  await expect(frame.locator('[data-docx-nav-panel="find"] input[type="search"]')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('editor-navigation')).toHaveAttribute('aria-expanded', 'false');
+
   await frame.getByText('DECIDE:').click();
   await page.keyboard.press('End');
   await page.keyboard.type(' CORECTAT ÎN APLICAȚIE');

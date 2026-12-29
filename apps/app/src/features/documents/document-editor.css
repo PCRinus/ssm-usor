@@ -119,7 +119,7 @@
 }
 
 /* The outline's filter box reads like the search beside it, and twenty chapters need no filter. */
-.docx-editor #docx-nav-panel-headings .docx-nav__searchbox {
+.docx-editor [data-docx-nav-panel='headings'] .docx-nav__searchbox {
   display: none;
 }
 

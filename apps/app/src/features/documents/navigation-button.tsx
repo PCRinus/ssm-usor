@@ -8,7 +8,6 @@ export function NavigationButton({ open, onToggle }: { open: boolean; onToggle: 
       size="sm"
       data-testid="editor-navigation"
       aria-expanded={open}
-      aria-controls="docx-nav-panel-headings docx-nav-panel-find docx-nav-panel-goto"
       onClick={onToggle}
     >
       <TableOfContents aria-hidden="true" />

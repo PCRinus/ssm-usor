@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NavigationButton } from './navigation-button';
 import { useDocumentNavigation } from './use-document-navigation';
 
-// The hook reaches the editor's document and pane through their class names and ids.
+// The hook reaches the editor's document and pane through their class names and data attributes.
 function Page() {
   const pane = useDocumentNavigation();
   return (
@@ -23,12 +23,12 @@ function Page() {
         <button type="button" onClick={() => pane.navigation.onOpenChange?.(false)}>
           Închide
         </button>
-        <div id="docx-nav-panel-headings">
+        <div data-docx-nav-panel="headings">
           <button type="button" className="docx-nav__heading">
             Capitolul VIII. Semnalizarea
           </button>
         </div>
-        <div id="docx-nav-panel-find">
+        <div data-docx-nav-panel="find">
           <input type="search" className="docx-nav__search-input" aria-label="Caută în document" />
         </div>
       </div>
