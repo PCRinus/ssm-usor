@@ -10,7 +10,7 @@
       "template": "fire/1.6_fire_decision_instructions.docx",
       "from": "3.1_own_instructions.docx",
       "first": "^La arsurile produse de flacără",
-      "last": "^Se sună la 112 sau victima este dusă la medic dacă arsura"
+      "last": "^Se sună la 112 dacă arsura"
     },
     {
       "template": "fire/1.6_fire_decision_instructions.docx",
@@ -29,6 +29,126 @@
       "from": "3.1_own_instructions.docx",
       "first": "^Primul ajutor este ajutorul imediat",
       "last": "^nu oprește resuscitarea decât dacă victima își revine"
+    },
+    {
+      "template": "2.1_general_training_material.docx",
+      "from": "3.1_own_instructions.docx",
+      "first": "robinetul de alimentare se închide imediat",
+      "last": "dacă s-a produs o explozie sau s-au aprins gaze"
+    },
+    {
+      "template": "2.1_general_training_material.docx",
+      "from": "3.1_own_instructions.docx",
+      "first": "fumul, mirosul de ars sau căldura unei prize",
+      "last": "după stingere, este interzisă repunerea"
+    },
+    {
+      "template": "2.1_general_training_material.docx",
+      "from": "3.1_own_instructions.docx",
+      "first": "opriți autovehiculul cât mai repede",
+      "last": "dacă iese fum sau foc din zona bateriei"
+    },
+    {
+      "template": "2.1_general_training_material.docx",
+      "from": "3.1_own_instructions.docx",
+      "first": "dacă vi s-au aprins hainele",
+      "last": "dacă altei persoane i s-au aprins hainele"
+    },
+    {
+      "template": "2.1_general_training_material.docx",
+      "from": "3.1_own_instructions.docx",
+      "first": "Acțiuni în caz de",
+      "last": "după lichidarea incendiului, cu"
+    },
+    {
+      "template": "2.1_general_training_material.docx",
+      "from": "3.1_own_instructions.docx",
+      "first": "Pentru a ști aceste",
+      "last": "Lichidele combustibile, grăsimile și"
+    },
+    {
+      "template": "2.1_general_training_material.docx",
+      "from": "3.1_own_instructions.docx",
+      "first": "în cazul folosirii stingătorului portabil",
+      "last": "Recomandări în caz de"
+    },
+    {
+      "template": "2.1_general_training_material.docx",
+      "from": "3.1_own_instructions.docx",
+      "first": "Urmați instrucțiunile transmise prin",
+      "last": "Ajutați persoanele aflate în"
+    },
+    {
+      "template": "2.1_general_training_material.docx",
+      "from": "3.1_own_instructions.docx",
+      "first": "Este obligatorie cunoașterea de",
+      "last": "alegerea drept cale de"
+    },
+    {
+      "template": "2.1_general_training_material.docx",
+      "from": "3.1_own_instructions.docx",
+      "first": "căile de acces către ieșire",
+      "last": "Securitatea persoanelor din clădiri"
+    },
+    {
+      "template": "fire/1.6_fire_decision_instructions.docx",
+      "from": "3.1_own_instructions.docx",
+      "first": "robinetul de alimentare se închide imediat",
+      "last": "dacă s-a produs o explozie sau s-au aprins gaze"
+    },
+    {
+      "template": "fire/1.6_fire_decision_instructions.docx",
+      "from": "3.1_own_instructions.docx",
+      "first": "fumul, mirosul de ars sau căldura unei prize",
+      "last": "după stingere, este interzisă repunerea"
+    },
+    {
+      "template": "fire/1.6_fire_decision_instructions.docx",
+      "from": "3.1_own_instructions.docx",
+      "first": "opriți autovehiculul cât mai repede",
+      "last": "dacă iese fum sau foc din zona bateriei"
+    },
+    {
+      "template": "fire/2.1_fire_own_instructions.docx",
+      "from": "3.1_own_instructions.docx",
+      "first": "robinetul de alimentare se închide imediat",
+      "last": "dacă s-a produs o explozie sau s-au aprins gaze"
+    },
+    {
+      "template": "fire/2.1_fire_own_instructions.docx",
+      "from": "3.1_own_instructions.docx",
+      "first": "fumul, mirosul de ars sau căldura unei prize",
+      "last": "după stingere, este interzisă repunerea"
+    },
+    {
+      "template": "fire/2.1_fire_own_instructions.docx",
+      "from": "3.1_own_instructions.docx",
+      "first": "opriți autovehiculul cât mai repede",
+      "last": "dacă iese fum sau foc din zona bateriei"
+    },
+    {
+      "template": "fire/2.1_fire_own_instructions.docx",
+      "from": "3.1_own_instructions.docx",
+      "first": "dacă vi s-au aprins hainele",
+      "last": "dacă altei persoane i s-au aprins hainele"
+    },
+    {
+      "template": "fire/1.6_fire_decision_instructions.docx",
+      "from": "2.1_general_training_material.docx",
+      "first": "salvarea persoanelor din încăperile în care sunt",
+      "last": "persoanele ieșite merg la locul de adunare"
+    },
+    {
+      "template": "fire/2.1_fire_own_instructions.docx",
+      "from": "2.1_general_training_material.docx",
+      "first": "salvarea persoanelor din încăperile în care sunt",
+      "last": "persoanele ieșite merg la locul de adunare"
+    },
+    {
+      "template": "fire/2.1_fire_own_instructions.docx",
+      "from": "3.1_own_instructions.docx",
+      "first": "stingeți întâi flăcările",
+      "last": "stingeți întâi flăcările"
     }
   ]
 }

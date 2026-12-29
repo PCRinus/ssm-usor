@@ -92,8 +92,8 @@
       "title": "Material de instruire introductiv-generală",
       "file": "2.1_general_training_material.docx",
       "change": {
-        "kind": "layout",
-        "note": "La actualizarea cuprinsului în editor, titlurile capitolelor nu mai pot fi înlocuite din greșeală cu numere de pagină. PDF-ul arată în continuare numerele de pagină."
+        "kind": "correction",
+        "note": "Sfaturile la incendiu și arsuri sunt rescrise: nimeni nu intră în fum, nu se apropie de o butelie aprinsă și nu împinge o mașină care arde. Titlurile din cuprins nu mai pot fi înlocuite din greșeală cu numere de pagină."
       }
     },
     {
@@ -116,8 +116,8 @@
       "title": "Instrucțiuni proprii de securitate și sănătate în muncă",
       "file": "3.1_own_instructions.docx",
       "change": {
-        "kind": "layout",
-        "note": "La actualizarea cuprinsului în editor, titlurile capitolelor nu mai pot fi înlocuite din greșeală cu numere de pagină. PDF-ul arată în continuare numerele de pagină."
+        "kind": "correction",
+        "note": "Sfaturile la incendiu și arsuri sunt rescrise: nimeni nu intră în fum, nu se apropie de o butelie aprinsă și nu împinge o mașină care arde. Titlurile din cuprins nu mai pot fi înlocuite din greșeală cu numere de pagină."
       }
     },
     {
