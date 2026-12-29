@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { StrictMode, useState } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { evacuationOpeningKinds, type EvacuationPlanScene, MAX_OCCUPANCY } from '../schema';
 import { createStarterPlan } from '../templates';
@@ -361,6 +361,60 @@ describe('EvacuationPlanEditor interactions', () => {
     fireEvent.pointerUp(wallEl, { button: 0, clientX: 180, clientY: 500 });
     expect(container.querySelector('[data-wall-end="w1:1"]')).not.toBeNull();
     expect(container.querySelector('[data-wall-end="w1:2"]')).not.toBeNull();
+  });
+
+  it('associates the plan details labels with the controls in the open drawer', () => {
+    render(<ControlledEditor initialPlan={createStarterPlan('birou_parter')} />);
+
+    fireEvent.click(screen.getByTestId('evacuation-mobile-details-btn'));
+    const drawer = screen.getByTestId('evacuation-mobile-details-sheet');
+    expect(drawer.contains(screen.getByLabelText('Capacitate maximă'))).toBe(true);
+  });
+
+  it.each(['elements', 'details'])(
+    'closes the %s drawer when the side panels fit and keeps edits',
+    (sheet) => {
+      const wide = Object.assign(new EventTarget(), { matches: false });
+      vi.stubGlobal('matchMedia', (query: string) =>
+        query === '(width >= 80rem)' ? wide : Object.assign(new EventTarget(), { matches: false })
+      );
+      onTestFinished(() => {
+        vi.unstubAllGlobals();
+      });
+      const resize = (matches: boolean) => {
+        wide.matches = matches;
+        act(() => {
+          wide.dispatchEvent(new Event('change'));
+        });
+      };
+      render(<ControlledEditor initialPlan={createStarterPlan('birou_parter')} />);
+      fireEvent.click(screen.getByTestId(`evacuation-mobile-${sheet}-btn`));
+      expect(screen.getByRole('dialog')).toBeTruthy();
+      if (sheet === 'details') {
+        const field = screen.getByLabelText('Capacitate maximă');
+        fireEvent.focus(field);
+        fireEvent.change(field, { target: { value: '254' } });
+      }
+
+      resize(true);
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(screen.getByTestId('evacuation-inspector-panel')).toBeTruthy();
+      expect(screen.getByTestId('evacuation-palette-panel')).toBeTruthy();
+      if (sheet === 'details') {
+        expect(screen.getByLabelText<HTMLInputElement>('Capacitate maximă').value).toBe('254');
+      }
+      resize(false);
+      expect(screen.queryByRole('dialog')).toBeNull();
+    }
+  );
+
+  it('offers drawing tools only in edit mode and keeps details available in print preview', () => {
+    render(<ControlledEditor initialPlan={createStarterPlan('birou_parter')} />);
+    fireEvent.click(screen.getByRole('tab', { name: /Tipar/ }));
+    expect(screen.queryByTestId('evacuation-mobile-elements-btn')).toBeNull();
+    expect(screen.getByTestId('evacuation-mobile-details-btn')).toBeTruthy();
+    fireEvent.click(screen.getByRole('tab', { name: /Editare/ }));
+    expect(screen.getByTestId('evacuation-mobile-elements-btn')).toBeTruthy();
   });
 
   it('collapses and expands left and right desktop rails and formats OS-aware shortcuts', () => {

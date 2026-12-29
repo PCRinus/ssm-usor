@@ -86,21 +86,21 @@ interface HistoryState {
   future: HistorySnapshot[];
 }
 
-function useIsTouchDevice(): boolean {
-  const [isTouch, setIsTouch] = useState(() => {
+function useMediaQuery(query: string): boolean {
+  const [matches, setMatches] = useState(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
-    return window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+    return window.matchMedia(query).matches;
   });
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
-    const mq = window.matchMedia('(hover: none) and (pointer: coarse)');
-    const onChange = () => setIsTouch(mq.matches);
+    const mq = window.matchMedia(query);
+    const onChange = () => setMatches(mq.matches);
     mq.addEventListener?.('change', onChange);
     return () => mq.removeEventListener?.('change', onChange);
-  }, []);
+  }, [query]);
 
-  return isTouch;
+  return matches;
 }
 
 export function EvacuationPlanEditor({
@@ -170,7 +170,9 @@ export function EvacuationPlanEditor({
   const activePlan = dragPlan ?? value;
 
   const isMac = detectIsMac();
-  const isTouchDevice = useIsTouchDevice();
+  const isTouchDevice = useMediaQuery('(hover: none) and (pointer: coarse)');
+  const showSidePanels = useMediaQuery('(width >= 80rem)');
+  if (showSidePanels && mobileSheet !== null) setMobileSheet(null);
   const shortcuts = formatShortcutTokens(isMac);
 
   const valueRef = useRef(value);
@@ -1093,8 +1095,8 @@ export function EvacuationPlanEditor({
         </span>
       </div>
 
-      <div className="flex min-h-0 flex-1 overflow-hidden pb-16 md:pb-0">
-        {view === 'edit' && (
+      <div className="flex min-h-0 flex-1 overflow-hidden pb-16 xl:pb-0">
+        {view === 'edit' && mobileSheet !== 'palette' && (
           <Palette
             tool={tool}
             onSelectTool={setTool}
@@ -1156,41 +1158,45 @@ export function EvacuationPlanEditor({
           />
         )}
 
-        <Inspector
-          exportOptions={exportOptions}
-          plan={activePlan}
-          view={view}
-          selectedItems={selectedItems}
-          activePinId={effectivePinId}
-          inventory={inventory}
-          collapsed={inspectorCollapsed}
-          deferPrintChecks={isCanvasDragging}
-          onToggleCollapse={() => setInspectorCollapsed((c) => !c)}
-          onDeselect={() => setSelectedItems([])}
-          onSelect={selectSingle}
-          onFocusPin={setActivePinId}
-          onDuplicateSelected={duplicateSelected}
-          onCopySelected={copySelected}
-          onDeleteSelected={deleteSelected}
-          onUpdatePlan={updatePlan}
-        />
+        {mobileSheet !== 'inspector' && (
+          <Inspector
+            exportOptions={exportOptions}
+            plan={activePlan}
+            view={view}
+            selectedItems={selectedItems}
+            activePinId={effectivePinId}
+            inventory={inventory}
+            collapsed={inspectorCollapsed}
+            deferPrintChecks={isCanvasDragging}
+            onToggleCollapse={() => setInspectorCollapsed((c) => !c)}
+            onDeselect={() => setSelectedItems([])}
+            onSelect={selectSingle}
+            onFocusPin={setActivePinId}
+            onDuplicateSelected={duplicateSelected}
+            onCopySelected={copySelected}
+            onDeleteSelected={deleteSelected}
+            onUpdatePlan={updatePlan}
+          />
+        )}
       </div>
 
       <div
         data-testid="evacuation-mobile-bottom-bar"
-        className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-2 border-t border-border bg-card px-3 py-2.5 md:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-2 border-t border-border bg-card px-3 py-2.5 xl:hidden"
       >
-        <Button
-          type="button"
-          variant="secondary"
-          size="sm"
-          className="flex-1"
-          data-testid="evacuation-mobile-elements-btn"
-          onClick={() => setMobileSheet('palette')}
-        >
-          <Layers className="size-4" aria-hidden="true" />
-          Elemente
-        </Button>
+        {view === 'edit' && (
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            className="flex-1"
+            data-testid="evacuation-mobile-elements-btn"
+            onClick={() => setMobileSheet('palette')}
+          >
+            <Layers className="size-4" aria-hidden="true" />
+            Elemente
+          </Button>
+        )}
         <Button
           type="button"
           variant="secondary"
@@ -1206,7 +1212,7 @@ export function EvacuationPlanEditor({
           type="button"
           variant="default"
           size="sm"
-          className="flex-[1.3]"
+          className="flex-[1.3] md:hidden"
           disabled={isExporting}
           onClick={handleDownloadPdf}
         >
@@ -1431,7 +1437,7 @@ export function EvacuationPlanEditor({
 
       {toast && (
         <div
-          className="pointer-events-none fixed bottom-20 left-1/2 z-50 -translate-x-1/2 rounded-lg bg-primary px-3.5 py-2 text-xs font-medium text-primary-foreground shadow-lg md:bottom-4"
+          className="pointer-events-none fixed bottom-20 left-1/2 z-50 -translate-x-1/2 rounded-lg bg-primary px-3.5 py-2 text-xs font-medium text-primary-foreground shadow-lg xl:bottom-4"
           role="status"
           aria-live="polite"
         >

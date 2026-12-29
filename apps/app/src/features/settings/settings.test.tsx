@@ -22,6 +22,7 @@ function installWidth(start: number) {
   width = start;
   vi.stubGlobal('matchMedia', (query: string) => ({
     get matches() {
+      if (query === '(width >= 64rem)') return width >= 1024;
       return query === '(max-width: 767px)' ? width < 768 : false;
     },
     media: query,

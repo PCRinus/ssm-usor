@@ -172,12 +172,13 @@ export function QuestionItem({
       data-built-in={builtIn}
       data-hidden={hidden}
       className={cn(
+        '@container',
         hidden
           ? 'rounded-lg border border-dashed bg-muted/50 px-4 py-3.5 sm:px-7 sm:py-[18px]'
           : cn(panel, 'px-4 py-[18px] sm:px-7 sm:py-6')
       )}
     >
-      <div className="grid grid-cols-[1.5rem_minmax(0,1fr)] items-start gap-x-2 sm:grid-cols-[1.875rem_minmax(0,1fr)_auto] sm:gap-x-3">
+      <div className="grid grid-cols-[1.5rem_minmax(0,1fr)] items-start gap-x-2 sm:grid-cols-[1.875rem_minmax(0,1fr)] sm:gap-x-3 @2xl:grid-cols-[1.875rem_minmax(0,1fr)_auto]">
         <span
           aria-hidden={number === null}
           className={cn(
@@ -191,7 +192,7 @@ export function QuestionItem({
           <p
             data-testid="test-question-text"
             className={cn(
-              'text-[17px] leading-[26px] text-pretty',
+              'text-[17px] leading-[26px] text-pretty wrap-anywhere',
               hidden ? 'font-medium text-section-tab-foreground' : 'font-semibold'
             )}
           >
@@ -208,7 +209,7 @@ export function QuestionItem({
         </div>
         <div
           className={cn(
-            'col-span-full mt-3 flex flex-wrap gap-2 sm:col-span-1 sm:-mt-[3px] sm:justify-end',
+            'col-span-full mt-3 flex flex-wrap gap-2 sm:ml-[42px] @2xl:col-span-1 @2xl:-mt-[3px] @2xl:ml-0 @2xl:justify-end',
             !hidden && 'max-sm:grid max-sm:grid-cols-2'
           )}
         >

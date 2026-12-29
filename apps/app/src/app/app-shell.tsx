@@ -406,7 +406,7 @@ function AppNavigation({
               )}
             </SidebarMenuButton>
           </SidebarMenuItem>
-          {isMobile && subscription && (
+          {subscription && (
             <SidebarMenuItem>
               <SidebarMenuButton asChild isActive={within(subscriptionPath)} className="h-11">
                 <Link to={subscriptionPath} data-testid="nav-subscription" onClick={closeOnMobile}>
@@ -656,7 +656,7 @@ export function AppShell() {
                   onReportProblem={() => reportProblem()}
                   unreadCount={unreadCount}
                   unreadReleases={releases.unreadCount}
-                  subscription={me.data?.subscription ?? null}
+                  subscription={phone ? (me.data?.subscription ?? null) : null}
                 />
               )}
               <div className={cn('flex min-w-0 flex-1 flex-col', editorPage && 'min-h-0')}>

@@ -107,7 +107,7 @@ export function Inspector({
       <aside
         data-testid="evacuation-inspector-rail"
         aria-label="Detaliile planului (restrâns)"
-        className="hidden w-12 shrink-0 flex-col items-center gap-1.5 border-l border-border bg-card py-2.5 md:flex"
+        className="hidden w-12 shrink-0 flex-col items-center gap-1.5 border-l border-border bg-card py-2.5 xl:flex"
       >
         <Button
           type="button"
@@ -208,7 +208,7 @@ export function Inspector({
       aria-label={showingSelection ? selectionTitle : 'Detaliile planului'}
       className={cn(
         'flex min-h-0 flex-col bg-card',
-        inSheet ? 'w-full' : 'hidden w-[316px] shrink-0 border-l border-border md:flex'
+        inSheet ? 'w-full' : 'hidden w-[316px] shrink-0 border-l border-border xl:flex'
       )}
     >
       {panelHeader}

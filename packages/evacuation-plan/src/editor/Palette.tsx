@@ -538,7 +538,7 @@ export function Palette({
       <aside
         data-testid="evacuation-palette-rail"
         aria-label="Paletă de elemente (restrânsă)"
-        className="hidden w-12 shrink-0 flex-col items-center gap-1.5 border-r border-border bg-card py-2.5 md:flex"
+        className="hidden w-12 shrink-0 flex-col items-center gap-1.5 border-r border-border bg-card py-2.5 xl:flex"
       >
         <Button
           type="button"
@@ -667,7 +667,7 @@ export function Palette({
       aria-label="Paletă de elemente"
       className={cn(
         'flex min-h-0 flex-col bg-card',
-        inSheet ? 'w-full' : 'hidden w-[272px] shrink-0 border-r border-border md:flex'
+        inSheet ? 'w-full' : 'hidden w-[272px] shrink-0 border-r border-border xl:flex'
       )}
     >
       {!inSheet && (

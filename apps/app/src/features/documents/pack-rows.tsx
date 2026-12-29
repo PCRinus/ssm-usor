@@ -16,7 +16,7 @@ import { packCells } from './pack-styles';
 
 export function PackTable({ children }: { children: ReactNode }) {
   return (
-    <Table data-testid="pack-table" className="md:table-fixed">
+    <Table data-testid="pack-table" className="@3xl:table-fixed">
       <TableHeader>
         <TableRow>
           <TableHead className="px-3">Document</TableHead>
