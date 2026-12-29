@@ -819,4 +819,31 @@ const BandTag = feature.bandOrdered ? 'ol' : 'ul';
       font-size: 17px;
     }
   }
+  @media (max-height: 700px) {
+    .cta {
+      scroll-margin-top: 8px;
+      row-gap: 16px;
+    }
+  }
+  @media (max-width: 760px) and (max-height: 540px) {
+    .cta {
+      gap: 8px;
+      padding: 12px;
+    }
+    .cta h2 {
+      font-size: 20px;
+    }
+    .cta .copy {
+      margin-top: 4px;
+      font-size: 14px;
+    }
+  }
+  @media (min-width: 480px) and (max-width: 1080px) and (max-height: 380px) {
+    .cta {
+      grid-template-columns: minmax(0, 1fr) minmax(296px, 1.6fr);
+      align-items: start;
+      gap: 12px;
+      padding: 12px;
+    }
+  }
 </style>

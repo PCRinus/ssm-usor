@@ -13,8 +13,10 @@ const { placement } = Astro.props;
   <div class="wrap">
     <div class="access">
       <div class="details">
-        <h2>{access.title}</h2>
-        <p class="intro">{access.intro}</p>
+        <div>
+          <h2>{access.title}</h2>
+          <p class="intro">{access.intro}</p>
+        </div>
         <ul class="trust">
           {access.trust.map((line) => (
             <li>{line}</li>
@@ -122,7 +124,10 @@ const { placement } = Astro.props;
       padding: 20px;
     }
   }
-  @media (max-height: 620px) {
+  @media (max-height: 700px) {
+    .closing {
+      scroll-margin-top: 8px;
+    }
     .access {
       padding: 16px;
     }
@@ -135,8 +140,46 @@ const { placement } = Astro.props;
       font-size: 16px;
     }
     .wl {
-      margin-top: 16px;
       padding: 16px;
+    }
+    .wl :global(.waitlist) {
+      max-width: none;
+    }
+  }
+  @media (max-width: 1080px) and (max-height: 700px) {
+    .wl {
+      margin-top: 16px;
+    }
+  }
+  @media (max-width: 760px) and (max-height: 540px) {
+    .access {
+      padding: 12px;
+    }
+    .access h2 {
+      font-size: 20px;
+    }
+    .intro {
+      margin-top: 4px;
+      font-size: 14px;
+    }
+    .wl {
+      margin-top: 8px;
+      padding: 0;
+      border: none;
+      background: none;
+    }
+  }
+  @media (min-width: 480px) and (max-width: 1080px) and (max-height: 380px) {
+    .access {
+      grid-template-columns: minmax(0, 1fr) minmax(296px, 1.6fr);
+      column-gap: 12px;
+      align-items: start;
+    }
+    .wl {
+      margin-top: 0;
+    }
+    .trust {
+      grid-column: 1 / -1;
     }
   }
 </style>
