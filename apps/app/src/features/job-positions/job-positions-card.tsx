@@ -275,12 +275,15 @@ export function JobPositionsCard({
                   <div className="ml-auto flex flex-wrap gap-2">
                     <Button
                       variant="secondary"
-                      className="h-auto min-h-9 shrink text-balance whitespace-normal"
+                      className="h-auto min-h-9 shrink whitespace-normal max-sm:has-[>svg]:px-2"
                       data-testid="job-positions-risk-sheet-copies"
                       onClick={() => setCopying(true)}
                     >
                       <FileDown aria-hidden="true" />
-                      Descarcă fișele pentru controlul periodic
+                      <span className="sm:hidden">Fișe pentru controlul periodic</span>
+                      <span className="max-sm:hidden">
+                        Descarcă fișele pentru controlul periodic
+                      </span>
                     </Button>
                     {!readOnly && <AddButton ref={addRef} onClick={() => setEditing('new')} />}
                   </div>
