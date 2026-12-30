@@ -140,6 +140,16 @@ describe('the evaluation report', () => {
       });
       expect(monthsOf(yearly)[0]).toBe('—');
     });
+
+    it('as monthly, not every one month', () => {
+      const monthly = reportOf({
+        fireSafety: {
+          ...facts.fireSafety,
+          card: { ...facts.fireSafety.card!, administrativeTrainingIntervalMonths: 1 },
+        },
+      });
+      expect(monthly.training[0]!.interval).toBe('lunar');
+    });
   });
 
   it("plans the controls of decision 9, the third parties' and the weighing only where they apply", () => {
@@ -244,7 +254,7 @@ describe('the evaluation report', () => {
       missingCount: 23,
       allGenerated: false,
       documentsSummary:
-        'Din cele 26 de documente cerute operatorului, 2 sunt emise (1 în curs de actualizare), 1 este în curs de întocmire și 23 nu sunt întocmite încă.',
+        'Din cele 26 de documente cerute operatorului, 2 sunt emise (unul în curs de actualizare), unul este în curs de întocmire și 23 nu sunt întocmite încă.',
     });
     expect(reportOf({ currentEmployeeCount: 4 }).documents).toHaveLength(23);
     expect(
@@ -260,19 +270,20 @@ describe('the evaluation report', () => {
     const listedTitles = reportOf().documents.map((document) => document.title);
     const everyDocument = (
       draft: { revision: number; issueDate: string } | null,
-      issued: { revision: number; issueDate: string } | null = issuedRevision
+      issued: { revision: number; issueDate: string } | null = issuedRevision,
+      drafts = Infinity
     ) =>
       reportOf({
         fireSafety: {
           ...facts.fireSafety,
           documents: Object.entries(fireSafetyDocumentTitles)
             .filter(([, title]) => listedTitles.includes(title))
-            .map(([typeKey, title]) => ({
+            .map(([typeKey, title], index) => ({
               typeKey,
               title,
               decisionNumber: null,
               period: null,
-              draft,
+              draft: index < drafts ? draft : null,
               issued,
               issuedRevisions: [],
             })),
@@ -288,6 +299,11 @@ describe('the evaluation report', () => {
       documentsSummary:
         'Toate documentele cerute operatorului sunt emise, iar 26 sunt în curs de actualizare.',
     });
+    expect(
+      everyDocument({ revision: 2, issueDate: '2026-06-02' }, issuedRevision, 1).documentsSummary
+    ).toBe(
+      'Toate documentele cerute operatorului sunt emise, iar unul este în curs de actualizare.'
+    );
     expect(everyDocument({ revision: 1, issueDate: '2026-12-06' }, null)).toMatchObject({
       allGenerated: true,
       documentsSummary: 'Toate documentele cerute operatorului sunt în curs de întocmire.',
@@ -295,6 +311,19 @@ describe('the evaluation report', () => {
     expect(reportOf({ fireSafety: { ...facts.fireSafety, documents: [] } }).documentsSummary).toBe(
       'Niciunul dintre documentele cerute operatorului nu este întocmit încă.'
     );
+    const revised = {
+      ...facts.fireSafety.documents[0]!,
+      draft: { revision: 2, issueDate: '2026-06-02' },
+      issued: issuedRevision,
+    };
+    expect(
+      reportOf({ fireSafety: { ...facts.fireSafety, documents: [revised] } }).documentsSummary
+    ).toContain('unul este emis (în curs de actualizare) și ');
+    const alsoRevised = { ...revised, typeKey: 'fire_decision_training' as const };
+    expect(
+      reportOf({ fireSafety: { ...facts.fireSafety, documents: [revised, alsoRevised] } })
+        .documentsSummary
+    ).toContain('2 sunt emise (2 în curs de actualizare) și ');
   });
 
   describe('presents the decisions as they stood at the end of the time covered', () => {

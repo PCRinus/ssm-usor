@@ -1121,7 +1121,7 @@ describe('the fire-safety context', () => {
             'la 20 de ani de la data fabricării, marcată pe corpul stingătorului, dacă producătorul nu dispune o perioadă mai scurtă',
           who: 'S.C. FOC STOP S.R.L.',
           basis:
-            'OMAI 135/2023 – art. 19; fabricate în 2021 (P6 – 1\u00a0buc.): cel târziu în 2041; fabricate în 2022 (P6 – 1\u00a0buc.): cel târziu în 2042',
+            'OMAI 135/2023 – art. 19; fabricat în 2021 (P6 – 1\u00a0buc.): cel târziu în 2041; fabricat în 2022 (P6 – 1\u00a0buc.): cel târziu în 2042',
         },
         {
           what: 'Hidranți exteriori – Doi hidranți în curte',
@@ -1153,6 +1153,21 @@ describe('the fire-safety context', () => {
     ]);
     expect(office!.rows.map((row) => row.what)).not.toContainEqual(
       expect.stringContaining('cântărire')
+    );
+  });
+
+  it('counts the extinguishers of one year of manufacture together', () => {
+    const { schedules } = buildFireSafetyContext({
+      ...facts,
+      fireSafety: {
+        ...facts.fireSafety,
+        equipment: facts.fireSafety.equipment.map((unit) =>
+          unit.manufacturedYear === 2022 ? { ...unit, manufacturedYear: 2021 } : unit
+        ),
+      },
+    }).fire;
+    expect(schedules.flatMap(({ rows }) => rows.map((row) => row.basis))).toContain(
+      'OMAI 135/2023 – art. 19; fabricate în 2021 (P6 – 2\u00a0buc.): cel târziu în 2041'
     );
   });
 
@@ -1599,8 +1614,12 @@ describe('the fire-safety context', () => {
     ).toEqual({
       places: [{ name: 'Sediul social' }, { name: 'Atelier Ghiroda' }],
       managers: [
-        { name: 'Florin Cristian TALOȘ', jobTitle: 'Administrator' },
-        { name: 'Ioana PETRE', jobTitle: 'Șef de echipă' },
+        {
+          name: 'Florin Cristian TALOȘ',
+          jobTitle: 'Administrator',
+          jobTitleRunOn: 'administrator',
+        },
+        { name: 'Ioana PETRE', jobTitle: 'Șef de echipă', jobTitleRunOn: 'șef de echipă' },
       ],
     });
   });

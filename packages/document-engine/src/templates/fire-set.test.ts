@@ -618,7 +618,7 @@ describe('fire-safety set', () => {
     },
     fireOutsideStaffTraining: {
       places: [{ name: 'Magazin' }, { name: 'Depozit' }],
-      managers: [{ name: 'Ion VLAD', jobTitle: 'Șef magazin' }],
+      managers: [{ name: 'Ion VLAD', jobTitle: 'Șef magazin', jobTitleRunOn: 'șef magazin' }],
     },
   };
   const stageTwoData = {
@@ -2286,7 +2286,9 @@ describe('fire-safety set', () => {
     expect(text).toContain(
       '1.\nMagazin\nTimișoara, județul Timiș, Str. Lungă 5\nHidranți interiori – Unul pe nivel\n2.\nDepozit\n—\n—\nb)'
     );
-    expect(text).toContain('art. 18 lit. r), potrivit deciziei privind controlul propriu');
+    expect(text).toContain(
+      'art. 18 lit. r) și art. 149 alin. (2) și alin. (4), potrivit deciziei privind controlul propriu'
+    );
     const smaller = report(false, false);
     expect(smaller).not.toContain('Decizia');
     expect(smaller).not.toContain('Deciziei');
@@ -2315,7 +2317,7 @@ describe('fire-safety set', () => {
       'Locul din incintă în care se desfășoară activitatea\nSe marchează cu X\nMagazin\nDepozit\n'
     );
     expect(text).toContain(
-      'Instructajul a fost efectuat de\nSe marchează cu X\nDan MARIN, cadru tehnic cu atribuții în domeniul apărării împotriva incendiilor\nIon VLAD, Șef magazin (conducător al locului de muncă)\nAltă persoană (numele și funcția):'
+      'Instructajul a fost efectuat de\nSe marchează cu X\nDan MARIN, cadru tehnic cu atribuții în domeniul apărării împotriva incendiilor\nIon VLAD, șef magazin (conducător al locului de muncă)\nAltă persoană (numele și funcția):'
     );
   });
 

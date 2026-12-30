@@ -308,8 +308,8 @@ def drills():
             title('GRAFICUL EXERCIȚIILOR DE INTERVENȚIE ȘI EVACUARE'),
             para('pentru anul ____________', jc='center', after=240, keep=True),
             para(
-                'Grafic întocmit în baza prevederilor OMAI 163/2007 – art. 144 alin. (2), art. 145 lit. a) '
-                '{{#fromTenEmployees}}și art. 18 lit. l) și m) {{/fromTenEmployees}}și ale Legii '
+                'Grafic întocmit în baza prevederilor OMAI 163/2007 – {{#fromTenEmployees}}art. 18 lit. l) '
+                'și m), {{/fromTenEmployees}}art. 144 alin. (2) și art. 145 lit. a) și ale Legii '
                 '307/2006 – art. 27 alin. (1) lit. f). Exercițiile se planifică astfel încât la ele să '
                 'participe eșalonat toți salariații cu atribuții de intervenție de la locurile de muncă și '
                 'verifică modul în care se execută alarmarea, evacuarea și stingerea incendiului.',
@@ -427,8 +427,8 @@ def control_report():
             ),
             para('Nr. __________ din ____________', jc='center', after=120, keep=True),
             para(
-                'Raport întocmit în baza prevederilor OMAI 163/2007 – art. 149 alin. (2) și alin. (4)'
-                '{{#fromTenEmployees}} și art. 18 lit. r){{/fromTenEmployees}}'
+                'Raport întocmit în baza prevederilor OMAI 163/2007 – {{#fromTenEmployees}}art. 18 lit. r) '
+                'și {{/fromTenEmployees}}art. 149 alin. (2) și alin. (4)'
                 '{{#controlDecision}}, potrivit deciziei privind controlul '
                 'propriu{{/controlDecision}}. Controlul efectuat de structurile cu atribuții de '
                 'apărare împotriva incendiilor se finalizează prin documente scrise, în care se consemnează '
@@ -579,7 +579,7 @@ def outside_staff_training():
                         '{{fireSafetyTechnician.name}}, cadru tehnic cu atribuții în domeniul apărării '
                         'împotriva incendiilor',
                         (
-                            '{{#fireOutsideStaffTraining.managers}}{{name}}, {{jobTitle}} (conducător al '
+                            '{{#fireOutsideStaffTraining.managers}}{{name}}, {{jobTitleRunOn}} (conducător al '
                             'locului de muncă)',
                             '{{/fireOutsideStaffTraining.managers}}',
                         ),

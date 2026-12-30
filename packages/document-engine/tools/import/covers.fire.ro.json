@@ -1,6 +1,5 @@
 {
   "folder": "fire",
-  "motto": "Prezentele instrucțiuni proprii în domeniul situațiilor de urgență sunt obligatorii\nși se aplică la toate locurile de muncă.",
   "covers": [
     {
       "number": "1.0",
@@ -28,7 +27,7 @@
     {
       "number": "2.0",
       "typeKey": "fire_cover_own_instructions",
-      "motto": true,
+      "motto": "Prezentele instrucțiuni proprii în domeniul situațiilor de urgență sunt obligatorii\nși se aplică la toate locurile de muncă.",
       "title": "INSTRUCȚIUNI PROPRII\nÎN DOMENIUL SITUAȚIILOR DE URGENȚĂ",
       "subtitle": "pentru"
     },

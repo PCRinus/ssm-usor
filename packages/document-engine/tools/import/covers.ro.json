@@ -1,5 +1,4 @@
 {
-  "motto": "Instrucțiunile în domeniul securității și sănătății în muncă sunt obligatorii și se aplică în cadrul tuturor compartimentelor de muncă.",
   "covers": [
     {
       "number": "1.0",
@@ -20,21 +19,21 @@
     {
       "number": "2.0",
       "typeKey": "cover_general_training_material",
-      "motto": true,
+      "motto": "Materialul de instruire în domeniul securității și sănătății în muncă este obligatoriu și se aplică în cadrul tuturor compartimentelor de muncă.",
       "title": "MATERIAL DE INSTRUIRE ÎN DOMENIUL SECURITĂȚII ȘI SĂNĂTĂȚII ÎN MUNCĂ PENTRU INSTRUIREA INTRODUCTIV-GENERALĂ",
       "subtitle": "pentru"
     },
     {
       "number": "3.0",
       "typeKey": "cover_own_instructions",
-      "motto": true,
+      "motto": "Instrucțiunile în domeniul securității și sănătății în muncă sunt obligatorii și se aplică în cadrul tuturor compartimentelor de muncă.",
       "title": "INSTRUCȚIUNI PROPRII ÎN DOMENIUL SECURITĂȚII ȘI SĂNĂTĂȚII ÎN MUNCĂ",
       "subtitle": "pentru"
     },
     {
       "number": "4.0",
       "typeKey": "cover_training_themes",
-      "motto": true,
+      "motto": "Tematica și programul de instruire-testare în domeniul securității și sănătății în muncă sunt obligatorii și se aplică în cadrul tuturor compartimentelor de muncă.",
       "title": "TEMATICA DE INSTRUIRE ȘI PROGRAMUL DE INSTRUIRE – TESTARE LA NIVELUL UNITĂȚII ÎN DOMENIUL SECURITĂȚII ȘI SĂNĂTĂȚII ÎN MUNCĂ",
       "subtitle": "pentru"
     },

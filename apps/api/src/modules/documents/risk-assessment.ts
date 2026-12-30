@@ -384,8 +384,7 @@ export type RiskAssessmentContext = {
 
 function findings(total: number, unacceptable: number) {
   const lead = 'Rezultatul este susținut de „Fișa de evaluare”, din care se observă că';
-  const exceeds =
-    'ca nivel parțial de risc, valoarea 3, încadrându-se în categoria factorilor de risc mediu sau mare';
+  const exceeds = 'ca nivel parțial de risc, valoarea 3, situându-se în domeniul inacceptabil';
   const factors = countOf(total, 'factor de risc identificat', 'factori de risc identificați');
   if (total === 1) {
     return unacceptable === 0
@@ -442,6 +441,11 @@ const limit = String(maxAcceptableGlobalRiskLevel).replace('.', ',');
 const verdicts = {
   within: `valoare care îl încadrează în categoria locurilor de muncă cu nivel de risc acceptabil, nedepășind limita maximă acceptabilă de ${limit}`,
   over: `valoare care depășește limita maximă acceptabilă de ${limit} și îl încadrează în categoria locurilor de muncă cu nivel de risc inacceptabil`,
+};
+
+const groupVerdicts = {
+  within: `valoare care indică un nivel de risc acceptabil, nedepășind limita maximă acceptabilă de ${limit}`,
+  over: `valoare care depășește limita maximă acceptabilă de ${limit} și indică un nivel de risc inacceptabil`,
 };
 
 const byLevel = <T extends { level: number; index: number }>(a: T, b: T) =>
@@ -580,7 +584,9 @@ function evaluationContext(
     }, []),
     ranked: [...facts].sort(byLevel).map(sheetFactor),
     globalLevel: printedLevel(level),
-    verdict: isOverAcceptableLimit(level) ? verdicts.over : verdicts.within,
+    verdict: (position ? verdicts : groupVerdicts)[
+      isOverAcceptableLimit(level) ? 'over' : 'within'
+    ],
     unacceptable: unacceptable.map(sheetFactor),
     hasUnacceptable: unacceptable.length > 0,
     noUnacceptable: unacceptable.length === 0,

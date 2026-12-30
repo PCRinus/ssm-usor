@@ -80,8 +80,8 @@
       "title": "Copertă – Material de instruire introductiv-generală",
       "file": "2.0_cover_general_training_material.docx",
       "change": {
-        "kind": "layout",
-        "note": "Sub locul de semnat scrie „semnătura”, nu „semnătura și ștampila”, pentru că ștampila nu este obligatorie (O.G. 17/2015, art. V). Documentele emise rămân valabile."
+        "kind": "correction",
+        "note": "Coperta spune că materialul de instruire este obligatoriu, nu „instrucțiunile”, cum scria din greșeală. Documentele emise rămân valabile."
       }
     },
     {
@@ -93,7 +93,7 @@
       "file": "2.1_general_training_material.docx",
       "change": {
         "kind": "correction",
-        "note": "Sfaturile la incendiu și arsuri sunt rescrise: nimeni nu intră în fum, nu se apropie de o butelie aprinsă și nu împinge o mașină care arde. Titlurile din cuprins nu mai pot fi înlocuite din greșeală cu numere de pagină."
+        "note": "Sfaturile la incendiu și arsuri sunt rescrise: nimeni nu intră în fum, nu se apropie de o butelie aprinsă și nu împinge o mașină care arde. Titlurile din cuprins nu mai pot fi înlocuite din greșeală cu numere de pagină. Sunt corectați termenii învechiți și punctuația."
       }
     },
     {
@@ -117,7 +117,7 @@
       "file": "3.1_own_instructions.docx",
       "change": {
         "kind": "correction",
-        "note": "Sfaturile la incendiu și arsuri sunt rescrise: nimeni nu intră în fum, nu se apropie de o butelie aprinsă și nu împinge o mașină care arde. Corectate după lege: fumatul, bicicletele, răspunderea pentru echipamentul de protecție, pauzele la ecran, cerințele pentru locul de muncă, cine face instruirea introductiv-generală; scoasă o obligație privind incendiile, abrogată. Titlurile din cuprins nu mai pot fi înlocuite din greșeală cu numere de pagină."
+        "note": "Sfaturile la incendiu și arsuri sunt rescrise: nimeni nu intră în fum, nu se apropie de o butelie aprinsă și nu împinge o mașină care arde. Corectate după lege: fumatul, bicicletele, răspunderea pentru echipamentul de protecție, pauzele la ecran, cerințele locului de muncă, cine face instruirea introductiv-generală; scoasă o obligație privind incendiile, abrogată. Clarificate verificarea tensiunii, predarea deșeurilor și alte fraze. Titlurile din cuprins nu mai pot deveni numere de pagină."
       }
     },
     {
@@ -128,8 +128,8 @@
       "title": "Copertă – Tematica de instruire",
       "file": "4.0_cover_training_themes.docx",
       "change": {
-        "kind": "layout",
-        "note": "Sub locul de semnat scrie „semnătura”, nu „semnătura și ștampila”, pentru că ștampila nu este obligatorie (O.G. 17/2015, art. V). Documentele emise rămân valabile."
+        "kind": "correction",
+        "note": "Coperta spune că tematica și programul de instruire-testare sunt obligatorii, nu „instrucțiunile”, cum scria din greșeală. Documentele emise rămân valabile."
       }
     },
     {
@@ -140,8 +140,8 @@
       "title": "Tematica și programul de instruire",
       "file": "4.1_training_themes.docx",
       "change": {
-        "kind": "layout",
-        "note": "Tot textul, și rândurile goale, e marcat ca fiind în limba română, așa că Word îi verifică ortografia în română, iar aspectul rămâne același."
+        "kind": "correction",
+        "note": "Corectat un dezacord gramatical la tema despre echipamentele individuale de protecție. Documentele emise rămân valabile."
       }
     },
     {
@@ -224,8 +224,8 @@
       "title": "Evaluarea riscurilor de accidentare și îmbolnăvire profesională",
       "file": "9.1_risk_assessment.docx",
       "change": {
-        "kind": "layout",
-        "note": "La actualizarea cuprinsului în editor, titlurile capitolelor nu mai pot fi înlocuite din greșeală cu numere de pagină. PDF-ul arată în continuare numerele de pagină."
+        "kind": "correction",
+        "note": "Reformulate frazele cu termeni învechiți și corectată bibliografia. Titlurile din cuprins nu mai pot fi înlocuite din greșeală cu numere de pagină. Documentele emise rămân valabile."
       }
     },
     {
@@ -272,7 +272,7 @@
       "file": "11.1_employer_briefing.docx",
       "change": {
         "kind": "correction",
-        "note": "Corectate după lege: protecția maternității (evaluare, concediu, consultații, pauze de alăptare), comitetul SSM, documentele medicale și raportul anual al medicului, tematicile de instruire, cine face instruirea introductiv-generală și cine controlează aplicarea măsurilor. Scoasă o obligație privind incendiile, abrogată. Titlurile din cuprins nu mai pot fi înlocuite din greșeală cu numere de pagină; PDF-ul arată în continuare numerele de pagină."
+        "note": "Corectate după lege: protecția maternității (evaluare, concediu, consultații, pauze de alăptare), comitetul SSM, documentele medicale și raportul anual al medicului, tematicile de instruire, cine face instruirea introductiv-generală și cine controlează aplicarea măsurilor. Scoasă o obligație privind incendiile, abrogată. Titlurile din cuprins nu mai pot fi înlocuite din greșeală cu numere de pagină. Completate obligațiile angajatorului la incendiu, clarificate frazele, scoase două repetări."
       }
     },
     {
@@ -294,8 +294,8 @@
       "title": "Atribuții și răspunderi în domeniul securității și sănătății în muncă – anexe la fișele posturilor",
       "file": "13_ssm_duties.docx",
       "change": {
-        "kind": "layout",
-        "note": "Sub locul de semnat scrie „semnătura”, nu „semnătura și ștampila”, pentru că ștampila nu este obligatorie (O.G. 17/2015, art. V). Documentele emise rămân valabile."
+        "kind": "correction",
+        "note": "Lista anexelor este introdusă printr-o formulare potrivită și când există o singură anexă. Documentele emise rămân valabile."
       }
     },
     {
@@ -316,8 +316,8 @@
       "title": "Anexă la Regulamentul intern privind semnarea electronică a fișelor de instruire și a declarațiilor din cercetarea evenimentelor",
       "file": "15_signing_regulation_annex.docx",
       "change": {
-        "kind": "layout",
-        "note": "Sub locul de semnat scrie „semnătura”, nu „semnătura și ștampila”, pentru că ștampila nu este obligatorie (O.G. 17/2015, art. V). Documentele emise rămân valabile."
+        "kind": "correction",
+        "note": "Codul de unică folosință este descris ca primit la adresa de e-mail sau la numărul de telefon mobil comunicat. Documentele emise rămân valabile."
       }
     },
     {

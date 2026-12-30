@@ -351,7 +351,7 @@ type FireControlReportContext = {
  */
 type FireOutsideStaffTrainingContext = {
   places: { name: string }[];
-  managers: { name: string; jobTitle: string }[];
+  managers: Person[];
 };
 
 type FireScheduleRow = { what: string; interval: string; who: string; basis: string };
@@ -1709,7 +1709,9 @@ function endsOfLife(groups: ReturnType<typeof extinguisherGroups>) {
       .filter((group) => group.count > 0)
       .map((group) => `${group.label} – ${group.count}\u00a0buc.`)
       .join(', ');
-    return `fabricate în ${year} (${made}): cel târziu în ${year + 20}`;
+    const units = groups.flatMap((group) => group.units);
+    const alone = units.filter((unit) => unit.manufacturedYear === year).length === 1;
+    return `${alone ? 'fabricat' : 'fabricate'} în ${year} (${made}): cel târziu în ${year + 20}`;
   });
 }
 
@@ -1945,7 +1947,7 @@ function fireOutsideStaffTraining(facts: FireSafetySetFacts): FireOutsideStaffTr
     managers: distinctPeople(
       withRole(facts.responsiblePersons, 'workplace_manager'),
       legalRepresentativeOf(facts)
-    ).map(asPerson),
+    ).map(asRunOnPerson),
   };
 }
 
