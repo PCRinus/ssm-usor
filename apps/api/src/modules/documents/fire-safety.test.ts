@@ -965,7 +965,7 @@ describe('the fire-safety context', () => {
     expect(atOffice(false)).toBe(false);
   });
 
-  it('counts every installation but the lightning rod among those whose stop is analysed', () => {
+  it('counts the installations that ensure fire safety among those whose outage is analysed', () => {
     const [installation] = facts.fireSafety.installations;
     const analysed = (kind: FireInstallationKind) =>
       buildFireSafetyContext({
@@ -975,17 +975,7 @@ describe('the fire-safety context', () => {
     expect(analysed('emergency_lighting')).toBe(true);
     expect(analysed('interior_hydrants')).toBe(true);
     expect(analysed('lightning_protection')).toBe(false);
-  });
-
-  it('has someone start and stop only the installations of the workplace that can be', () => {
-    const [installation] = facts.fireSafety.installations;
-    const operated = (kind: FireInstallationKind) =>
-      buildFireSafetyContext({
-        ...facts,
-        fireSafety: { ...facts.fireSafety, installations: [{ ...installation!, kind }] },
-      }).fire.workplaces.map((workplace) => workplace.hasOperatedInstallations);
-    expect(operated('emergency_lighting')).toEqual([false, false]);
-    expect(operated('detection_alarm').filter(Boolean)).toHaveLength(1);
+    expect(analysed('gas_detection')).toBe(false);
   });
 
   it('schedules training only on days the month has', () => {

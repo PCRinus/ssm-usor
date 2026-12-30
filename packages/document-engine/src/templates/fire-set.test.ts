@@ -121,7 +121,6 @@ describe('fire-safety set', () => {
     hasInstallations: true,
     hasExteriorHydrants: true,
     hasInteriorHydrants: true,
-    hasOperatedInstallations: true,
     manager: person,
     firstIntervention: [{ ...person, roleLabel: 'șef echipă de primă intervenție' }],
     firstInterventionNames: 'Ion VLAD',
@@ -466,7 +465,6 @@ describe('fire-safety set', () => {
         ],
         hasExteriorHydrants: false,
         hasInteriorHydrants: false,
-        hasOperatedInstallations: false,
         manager: null,
         firstIntervention: [],
       },
@@ -1845,8 +1843,7 @@ describe('fire-safety set', () => {
     );
     expect(text).toContain('declanșare/oprire instalații: Ion VLAD.');
     const bare = documentText(renderDocument(read(sheet), { ...stageTwoData, fire: sparse }));
-    expect(bare).toContain('tablou electric: Ion VLAD.');
-    expect(bare).not.toContain('declanșare/oprire instalații');
+    expect(bare).toContain('declanșare/oprire instalații: Ion VLAD.');
     expect(bare).toContain(
       '2. Instalații și dispozitive de limitare și stingere a incendiilor\nStingător P6 – Pulbere, 6 kg: 2 buc.\nStingător P50 – Pulbere, 50 kg, carosabil: 1 buc.\n3. Mijloace de protecție a salariaților\nNu este cazul\n4.'
     );

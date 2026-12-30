@@ -239,8 +239,6 @@ type FireWorkplaceContext = {
   hasInstallations: boolean;
   hasExteriorHydrants: boolean;
   hasInteriorHydrants: boolean;
-  /** An installation someone starts or stops: any but the emergency lighting and the lightning rod. */
-  hasOperatedInstallations: boolean;
   /**
    * The workplace manager tied to this workplace or to none, first by name; on a mobile site one
    * tied to it before one tied to none.
@@ -517,7 +515,7 @@ export type FireSafetyContext = {
    * lit. r¹)), which decision 1 assigns. Kept top-level for the template placeholders.
    */
   hasDetectionOrSprinklers: boolean;
-  /** Any installation Legea 307/2006 art. 19 (1) r^9) has the operator act on when it stops. */
+  /** One whose outage Legea 307/2006 art. 19 (1) r^9) has analysed, as art. 1 (2) p) defines them. */
   hasFireSafetyInstallations: boolean;
   /**
    * The set holds the site sheet 7.1, which decision 6 then tells the workplace managers to
@@ -1058,7 +1056,9 @@ function fireSafetyContextParts(
       const listedIds = new Set(listed.workplaces.map((workplace) => workplace.id));
       return facts.fireSafety.installations.some(
         (installation) =>
-          listedIds.has(installation.workplaceId) && installation.kind !== 'lightning_protection'
+          listedIds.has(installation.workplaceId) &&
+          installation.kind !== 'lightning_protection' &&
+          installation.kind !== 'gas_detection'
       );
     },
     siteSheetInSet: () => inSet('fire_site_sheet'),
@@ -1414,9 +1414,6 @@ function fireContext(
           .map((installation) => installationParts(installation.kind, installation.description)),
         hasEmergencyLighting: installations.some((each) => each.kind === 'emergency_lighting'),
         hasInstallations: installations.length > 0,
-        hasOperatedInstallations: installations.some(
-          (each) => !neitherAlarmNorExtinguishing.has(each.kind)
-        ),
         hasExteriorHydrants: installations.some((each) => each.kind === 'exterior_hydrants'),
         hasInteriorHydrants: installations.some((each) => each.kind === 'interior_hydrants'),
       };

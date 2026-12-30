@@ -1070,7 +1070,6 @@
         "hasExteriorHydrants": false,
         "hasInstallations": true,
         "hasInteriorHydrants": true,
-        "hasOperatedInstallations": true,
         "hasPlaces": false,
         "ignitionSources": "Instalația electrică",
         "installations": [
@@ -1160,7 +1159,6 @@
         "hasExteriorHydrants": true,
         "hasInstallations": true,
         "hasInteriorHydrants": false,
-        "hasOperatedInstallations": true,
         "hasPlaces": true,
         "ignitionSources": "Arcul electric, scântei de la polizare",
         "installations": [

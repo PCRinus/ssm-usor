@@ -165,7 +165,6 @@ function fireSetSample(people: ReturnType<typeof person>[], long: boolean) {
     hasInstallations: false,
     hasExteriorHydrants: false,
     hasInteriorHydrants: false,
-    hasOperatedInstallations: false,
     manager: first,
     firstIntervention: [{ ...first!, roleLabel: 'șef echipă de primă intervenție' }],
     firstInterventionNames: first!.name,
@@ -244,7 +243,6 @@ function fireSetSample(people: ReturnType<typeof person>[], long: boolean) {
           hasInstallations: true,
           hasExteriorHydrants: true,
           hasInteriorHydrants: true,
-          hasOperatedInstallations: true,
           manager: null,
           firstIntervention: people.slice(1).map((each) => ({
             ...each,
