@@ -896,18 +896,18 @@ the four policies of the organization's members (insert only for an active clien
 archived-client freeze and the lead trigger, as the other tables under a client do. The records
 are kept whatever becomes of the employee: a leaver's sheets stay printable.
 
-| `trainings` column                    | Notes                                                                                                                                   |
-| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `domain`                              | `training_domain`: `ssm` or `su`.                                                                                                       |
-| `phase`                               | `training_phase`: `introductory_general`, `workplace`, `periodic` or `supplementary`.                                                   |
-| `held_on`                             | The day it was held. The API refuses a day after today in Romania.                                                                      |
-| `duration_minutes`, `material`        | 1 to 600 minutes; the material taught as text, 1 to 4000 characters. Kept as saved, whatever the themes they were proposed from become. |
-| `trainer_name`, `trainer_job_title`   | 1 to 160 characters each.                                                                                                               |
-| `verifier_name`, `verifier_job_title` | Both or neither: the fire-safety sheet has no verifier's signature.                                                                     |
-| `supplementary_reason`                | `supplementary_training_reason`, one of the cases of H.G. 1425/2006 art. 98; set exactly when the phase is `supplementary`.             |
-| `source`                              | `training_source`: `app`, or `paper` for a training typed from a sheet filled by hand, whose signatures are on the paper.               |
-| `themes_revision_id`                  | The training themes revision the material was proposed from, if any; set null when that revision is deleted.                            |
-| `notes`                               | Optional, up to 2000 characters.                                                                                                        |
+| `trainings` column                    | Notes                                                                                                                                                                                              |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `domain`                              | `training_domain`: `ssm` or `su`.                                                                                                                                                                  |
+| `phase`                               | `training_phase`: `introductory_general`, `workplace`, `periodic` or `supplementary`.                                                                                                              |
+| `held_on`                             | The day it was held. The API refuses a day after today in Romania.                                                                                                                                 |
+| `duration_minutes`, `material`        | 1 to 600 minutes; the material taught as text, 1 to 4000 characters. Kept as saved, whatever the themes they were proposed from become.                                                            |
+| `trainer_name`, `trainer_job_title`   | 1 to 160 characters each.                                                                                                                                                                          |
+| `verifier_name`, `verifier_job_title` | Both or neither: the fire-safety sheet has no verifier's signature.                                                                                                                                |
+| `supplementary_reason`                | `supplementary_training_reason`, of the domain's cases: H.G. 1425/2006 art. 98 for `ssm`, OMAI 712/2005 art. 17¹ and changed instructions for `su`; set exactly when the phase is `supplementary`. |
+| `source`                              | `training_source`: `app`, or `paper` for a training typed from a sheet filled by hand, whose signatures are on the paper.                                                                          |
+| `themes_revision_id`                  | The training themes revision the material was proposed from, if any; set null when that revision is deleted.                                                                                       |
+| `notes`                               | Optional, up to 2000 characters.                                                                                                                                                                   |
 
 A training held in the app names its duration, material, trainer and trainer's function
 (`trainings_app_source_complete`). A training from paper holds what its sheet writes, so any of

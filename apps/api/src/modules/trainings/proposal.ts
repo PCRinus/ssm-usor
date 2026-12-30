@@ -1,10 +1,11 @@
-import type {
-  ProposedTrainingPerson,
-  StaffCategory,
-  SupplementaryTrainingReason,
-  TrainingDomain,
-  TrainingPhase,
-  TrainingProposal,
+import {
+  type ProposedTrainingPerson,
+  repeatsFireWorkplaceTraining,
+  type StaffCategory,
+  type SupplementaryTrainingReason,
+  type TrainingDomain,
+  type TrainingPhase,
+  type TrainingProposal,
 } from '@ssm-usor/contracts';
 
 import { type Identified, samePerson } from '../documents/people';
@@ -35,12 +36,12 @@ export const hiringPlans = {
 export const hiringMinutes: Record<TrainingDomain, number> = { ssm: 240, su: 480 };
 
 /**
- * The floors of H.G. 1425/2006 art. 80^1 and OMAI 712/2005 art. 18: art. 17^1 repeats the workplace
- * training. No act sets one for changed fire-safety instructions.
+ * The floors of H.G. 1425/2006 art. 80^1 and OMAI 712/2005 art. 18. No act sets one for changed
+ * fire-safety instructions.
  */
 const supplementaryMinutes = (domain: TrainingDomain, reason?: SupplementaryTrainingReason) => {
   if (domain === 'ssm') return 60;
-  return reason === undefined || reason === 'rules_changed' ? null : hiringMinutes.su;
+  return repeatsFireWorkplaceTraining(reason) ? hiringMinutes.su : null;
 };
 
 export const fireSafetyTechnicianJobTitle = 'Cadru tehnic PSI';

@@ -124,7 +124,8 @@ Sunt semnalate fără blocaj:
 - durata SSM periodică diferită de 60, 90 sau 120 de minute;
 - SSM la angajare ori suplimentară sub o oră (HG 1425/2006, art. 80¹);
 - SU la angajare sub 8 ore (OMAI 712/2005, art. 13 și 18);
-- SU periodică sub 2 ore (OMAI 712/2005, art. 21) sau SU suplimentară sub 15 minute;
+- SU periodică sub 2 ore (OMAI 712/2005, art. 21);
+- SU suplimentară sub 8 ore (OMAI 712/2005, art. 17¹ și 18) sau, când motivul lipsește ori este schimbarea instrucțiunilor, sub 15 minute;
 - o instruire periodică ori suplimentară cu data înaintea angajării.
 
 O dată viitoare, o dată lipsă ori o instruire suplimentară fără motiv blochează confirmarea.

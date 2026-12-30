@@ -421,7 +421,12 @@ describe('buildTrainingSheetData', () => {
       employee: { ...facts.employee, commuteRoute: null },
       records: facts.records.map((each) => ({
         ...each,
-        training: { ...each.training, verifier: null },
+        training: {
+          ...each.training,
+          domain: 'su',
+          verifier: null,
+          supplementaryReason: each.training.supplementaryReason && 'absence_over_thirty_days',
+        },
       })),
     };
     const data = buildTrainingSheetData(su);
@@ -430,6 +435,9 @@ describe('buildTrainingSheetData', () => {
       '18.05.2026',
       '02.07.2026',
     ]);
+    expect(data.periodic[1]!.material).toBe(
+      'IP Sudură Art. 31 – 42 (motivul: absență de peste 30 de zile calendaristice)'
+    );
     expect(data.supplementary).toEqual([]);
     expect(data.blankRows.supplementary).toEqual([]);
     expect(data.blankRows.periodic).toHaveLength(14);

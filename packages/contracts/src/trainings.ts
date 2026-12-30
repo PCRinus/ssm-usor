@@ -74,6 +74,18 @@ export const supplementaryTrainingReasonsOf = {
 export const isSupplementaryTrainingReasonOf = (domain: TrainingDomain, reason: unknown) =>
   (supplementaryTrainingReasonsOf[domain] as readonly unknown[]).includes(reason);
 
+const repeatedFireTrainingReasons: readonly SupplementaryTrainingReason[] = [
+  'absence_over_thirty_days',
+  'changed_procedure',
+  'new_technology',
+  'after_emergency',
+];
+
+/** OMAI 712/2005 art. 17^1 repeats the workplace training, to which art. 18 gives eight hours. */
+export const repeatsFireWorkplaceTraining = (
+  reason: SupplementaryTrainingReason | null | undefined
+) => reason != null && repeatedFireTrainingReasons.includes(reason);
+
 const supplementaryTrainingReasonLabels: Record<SupplementaryTrainingReason, string> = {
   absence_over_thirty_days: 'Absență de peste 30 de zile lucrătoare',
   rules_changed:

@@ -1,3 +1,4 @@
+import type { SupplementaryTrainingReason } from '@ssm-usor/contracts';
 import { describe, expect, it } from 'vitest';
 
 import { checkCnp, parseBloodType, rowFlags } from './employee-checks';
@@ -63,6 +64,7 @@ describe('rowFlags', () => {
     heldOn: '2025-07-14',
     durationMinutes: 120,
     testOnly: false,
+    supplementaryReason: null,
     signatures: signed,
   };
   const context = { hiredAt: '2021-01-18', today };
@@ -102,6 +104,18 @@ describe('rowFlags', () => {
       'unusual_duration',
     ]);
     expect(rowFlags({ ...su, phase: 'supplementary', durationMinutes: 30 }, context)).toEqual([]);
+  });
+
+  it('asks eight hours of a supplementary fire-safety training that repeats the workplace one', () => {
+    const flags = (supplementaryReason: SupplementaryTrainingReason, durationMinutes: number) =>
+      rowFlags(
+        { ...base, domain: 'su', phase: 'supplementary', supplementaryReason, durationMinutes },
+        context
+      );
+
+    expect(flags('absence_over_thirty_days', 60)).toEqual(['unusual_duration']);
+    expect(flags('absence_over_thirty_days', 480)).toEqual([]);
+    expect(flags('rules_changed', 60)).toEqual([]);
   });
 
   it('flags a date before the hire date or after today, but not a hiring training', () => {
