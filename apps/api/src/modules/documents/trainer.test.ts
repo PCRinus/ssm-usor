@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { resolveTrainer } from './trainer';
+import { resolveSsmTrainer, resolveTrainer } from './trainer';
 
 const owner = { employeeId: 'e-owner', fullName: 'Maria POPESCU' };
 const head = { employeeId: 'e-head', fullName: 'Ion POP' };
@@ -98,5 +98,22 @@ describe('who trains', () => {
         unlinked
       )
     ).toBeNull();
+  });
+});
+
+describe('who gives the SSM workplace and periodic training', () => {
+  const chain = { managers: [head], legalRepresentative: owner, specialist };
+
+  it('is the specialist for the technical-administrative staff', () => {
+    expect(resolveSsmTrainer('technical_administrative', [worker], chain, unlinked)).toEqual({
+      kind: 'specialist',
+    });
+  });
+
+  it.each(['execution', null] as const)('is the head of the workplace for %s', (category) => {
+    expect(resolveSsmTrainer(category, [worker], chain, unlinked)).toEqual({
+      kind: 'managers',
+      managers: [head],
+    });
   });
 });

@@ -86,7 +86,7 @@ import {
   trainingThemes,
   workplaceManagersTrainer,
 } from './themes';
-import { resolveTrainer } from './trainer';
+import { resolveSsmTrainer } from './trainer';
 
 // Pure: reading the database and merging happen elsewhere. Each revision's data snapshot
 // projects only the paths its template actually reads (plus retained downstream paths).
@@ -788,8 +788,8 @@ function contextParts(facts: SsmSetFacts, scope: ContextScope): ContextParts<Doc
   const representative = client.representativeName?.trim();
   const trainerOf = (position: DocumentFacts['jobPositions'][number]) => {
     const provider = providerTrainer(organization.legalName!, facts.specialist!.fullName!);
-    if (position.staffCategory !== 'execution') return provider;
-    const resolved = resolveTrainer(
+    const resolved = resolveSsmTrainer(
+      position.staffCategory,
       position.currentEmployees,
       {
         managers: managerRows,

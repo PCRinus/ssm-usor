@@ -10,7 +10,7 @@ import {
 
 import { type Identified, samePerson } from '../documents/people';
 import { monthNames } from '../documents/themes';
-import { resolveTrainer } from '../documents/trainer';
+import { resolveSsmTrainer, resolveTrainer } from '../documents/trainer';
 
 // The content lines of the hiring plans, as the 4.1 and SU 3.1 templates print them in chapters I
 // and II: static text there, so a plan edited in a Word file is never read back (ADR 021).
@@ -225,26 +225,25 @@ function positionTrainer(facts: ProposalFacts) {
   const heads = [people.workplaceManager, people.legalRepresentative].flatMap((person) =>
     person ? [identified(person)] : []
   );
-  const administrative = facts.position?.staffCategory === 'technical_administrative';
+  const staffCategory = facts.position?.staffCategory ?? null;
+  const chain = {
+    managers: people.workplaceManager ? [identified(people.workplaceManager)] : [],
+    legalRepresentative: people.legalRepresentative && identified(people.legalRepresentative),
+    specialist: external && identified(external),
+  };
+  const administrative = staffCategory === 'technical_administrative';
   const leads = trainees.some((trainee) =>
     heads.some((head) => samePerson(head, trainee, legalRepresentative))
   );
-  if (
-    facts.domain === 'su' && facts.phase === 'workplace'
+  const technicianTrains =
+    facts.phase === 'workplace'
       ? leads || (administrative && trainees.length === 0)
-      : administrative
-  ) {
-    return external;
-  }
-  const resolved = resolveTrainer(
-    trainees,
-    {
-      managers: people.workplaceManager ? [identified(people.workplaceManager)] : [],
-      legalRepresentative: people.legalRepresentative && identified(people.legalRepresentative),
-      specialist: external && identified(external),
-    },
-    legalRepresentative
-  );
+      : administrative;
+  if (facts.domain === 'su' && technicianTrains) return external;
+  const resolved =
+    facts.domain === 'ssm'
+      ? resolveSsmTrainer(staffCategory, trainees, chain, legalRepresentative)
+      : resolveTrainer(trainees, chain, legalRepresentative);
   switch (resolved?.kind) {
     case 'managers':
       return people.workplaceManager;
