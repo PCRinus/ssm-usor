@@ -28052,7 +28052,7 @@
       "act": "omai-163-2007",
       "article": "99",
       "locator": "Art. 99",
-      "text": "(1) Efectuarea lucrărilor de sudare, tăiere, lipire sau a altor asemenea operațiuni care prezintă pericol de incendiu, în construcții civile (publice), pe timpul programului cu publicul, în instalații tehnologice cu risc de incendiu sau explozie, în depozite ori în alte spații cu pericol de aprindere a materialelor, produselor sau substanțelor combustibile este interzisă.\n(2) Lucrările prevăzute la alin. (1) se pot executa în spațiile respective numai după ce s-au luat măsuri pentru: evacuarea persoanelor, îndepărtarea sau protejarea materialelor combustibile, golirea, spălarea, blindarea traseelor de conducte ori a utilajelor, aerisirea sau ventilarea spațiilor, dotarea locurilor de muncă cu mijloace de limitare și stingere a incendiilor.\n(3) Lucrările menționate la alin. (1) […] se execută numai pe baza permisului de lucru cu foc, al cărui model este prezentat în anexa nr. 4 la [normele generale aprobate prin OMAI 163/2007].\n(4) În toate cazurile prevăzute la alin. (1)–(3) sunt obligatorii instruirea personalului de execuție, control și supraveghere asupra măsurilor de apărare împotriva incendiilor, precum și informarea serviciului privat/voluntar pentru situații de urgență."
+      "text": "(1) Efectuarea lucrărilor de sudare, tăiere, lipire sau a altor asemenea operațiuni care prezintă pericol de incendiu, în construcții civile (publice), pe timpul programului cu publicul, în instalații tehnologice cu risc de incendiu sau explozie, în depozite ori în alte spații cu pericol de aprindere a materialelor, produselor sau substanțelor combustibile este interzisă.\n(2) Lucrările prevăzute la alin. (1) se pot executa în spațiile respective numai după ce s-au luat măsuri pentru: evacuarea persoanelor, îndepărtarea sau protejarea materialelor combustibile, golirea, spălarea, blindarea traseelor de conducte ori a utilajelor, aerisirea sau ventilarea spațiilor, dotarea locurilor de muncă cu mijloace de limitare și stingere a incendiilor.\n(3) Lucrările menționate la alin. (1) […] se execută numai pe baza permisului de lucru cu foc, al cărui model este prezentat în anexa nr. 4 la OMAI 163/2007.\n(4) În toate cazurile prevăzute la alin. (1)–(3) sunt obligatorii instruirea personalului de execuție, control și supraveghere asupra măsurilor de apărare împotriva incendiilor, precum și informarea serviciului privat/voluntar pentru situații de urgență."
     },
     {
       "manifest": "fire",
@@ -28064,7 +28064,7 @@
       "form": "reference",
       "act": "omai-163-2007",
       "article": null,
-      "locator": null,
+      "locator": "Anexa 4",
       "text": null
     },
     {
@@ -28207,7 +28207,7 @@
       "form": "quote",
       "act": "omai-163-2007",
       "article": "106",
-      "locator": "Art. 106 alin. (1) – (7) și (9) – (11)",
+      "locator": "Art. 106 alin. (1), (2), (3), (4), (5), (6), (7), (9), (10) și (11)",
       "text": "(1) Reglementarea fumatului din punct de vedere al prevenirii incendiilor este obligatorie în cadrul fiecărui operator economic sau al fiecărei instituții publice și se face prin dispoziție scrisă, dată de persoana cu atribuții de conducere.\n(2) Pentru situațiile în care o construcție sau o amenajare este folosită de mai mulți utilizatori, reglementarea fumatului se face prin dispoziție emisă de proprietarul construcției sau al amenajării respective, însușită de utilizatorii în cauză.\n(3) În dispoziția pentru reglementarea fumatului se menționează:\na) locurile cu pericol de incendiu sau de explozie, pe lângă spațiile publice închise, conform legii, în care este interzis fumatul sau, după caz, accesul cu țigări, chibrituri sau brichete; se prevăd obligatoriu locurile cu schele, cofraje și eșafodaje, realizate din materiale combustibile, precum și lanurile de cereale în faza de coacere și zonele împădurite;\nb) locurile amenajate pentru fumat;\nc) persoanele desemnate să răspundă de supravegherea respectării reglementării, pe locuri și sectoare de activitate;\nd) alte date și informații necesare să fie precizate pentru a diminua pericolul de incendiu.\n(4) Locurile în care este interzis fumatul se marchează conform legii.\n(5) Locurile în care este permis fumatul se marchează cu indicatorul „LOC PENTRU FUMAT”.\n(6) Locurile pentru fumat stabilite în exteriorul clădirilor sunt amplasate la o distanță mai mare de 40 m față de locurile în care există pericol de explozie: gaze și lichide combustibile, explozivi, vapori inflamabili etc., 10 m față de locurile în care există materiale solide combustibile: lemn, textile, hârtie, carton asfaltat, bitum, și 50 m față de culturile de cereale păioase în perioada coacerii și recoltării sau de zonele împădurite.\n(7) Locurile stabilite pentru fumat se prevăd cu:\na) scrumiere sau vase cu apă, nisip sau pământ;\nb) instrucțiuni afișate, cuprinzând măsuri de prevenire a incendiilor și reguli de comportare în caz de incendiu;\nc) mijloace tehnice de apărare împotriva incendiilor.\n(9) Depunerea în scrumiere a altor deșeuri de materiale combustibile, cum sunt hârtia, cartonul, textilele, este interzisă.\n(10) Golirea scrumierelor în coșurile de hârtie sau în alte locuri în care există materiale combustibile este interzisă.\n(11) Aruncarea la întâmplare a resturilor de țigări sau chibrituri aprinse este interzisă."
     },
     {
@@ -28972,7 +28972,7 @@
       "lastParagraph": 1576,
       "block": null,
       "form": "reference",
-      "act": "oug-21-2004",
+      "act": "lege-349-2002",
       "article": null,
       "locator": null,
       "text": null
@@ -28985,7 +28985,7 @@
       "lastParagraph": 1577,
       "block": null,
       "form": "reference",
-      "act": "lege-349-2002",
+      "act": "oug-21-2004",
       "article": null,
       "locator": null,
       "text": null
