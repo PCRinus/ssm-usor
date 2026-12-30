@@ -50,6 +50,7 @@ describe('fire-safety set', () => {
     seasonsDecision: true,
     fromTenEmployees: true,
     hasDetectionOrSprinklers: true,
+    hasFireSafetyInstallations: true,
     siteSheetInSet: true,
     hasWaterReserve: true,
     representativeIsCoordinator: false,
@@ -521,6 +522,8 @@ describe('fire-safety set', () => {
   const fireThemes = {
     ownInstructionsRevision: { id: 'r-1', number: 1, versionIds: ['v-1', 'v-2'] },
     workplaceNames: 'Magazin, Depozit',
+    manyWorkplaces: true,
+    modulesText: null,
     categories: [
       {
         staffCategory: 'technical_administrative',
@@ -581,6 +584,7 @@ describe('fire-safety set', () => {
     fireTrainingSchedule: {
       periodicLabel: '2 ore',
       workplaceNames: 'Magazin, Depozit',
+      manyWorkplaces: true,
       categories: [
         {
           label: 'Personal administrativ',
@@ -926,7 +930,11 @@ describe('fire-safety set', () => {
   it('has decision 1 assign the 24-hour report and the analysis of a failed detection or sprinkler installation only to a client that has one', () => {
     const decision = read('fire/1.1_fire_decision_organization.docx');
     const rendered = (hasDetectionOrSprinklers: boolean) =>
-      renderDocument(decision, { ...stageTwoData, hasDetectionOrSprinklers });
+      renderDocument(decision, {
+        ...stageTwoData,
+        hasDetectionOrSprinklers,
+        hasFireSafetyInstallations: hasDetectionOrSprinklers,
+      });
     const paragraphs = (source: Uint8Array) =>
       new PizZip(source)
         .file('word/document.xml')!
@@ -940,6 +948,39 @@ describe('fire-safety set', () => {
     expect(without).not.toContain('Pentru informarea inspectoratului');
     expect(without).not.toContain('Pentru analiza situațiilor de întrerupere');
     expect(paragraphs(rendered(true)) - paragraphs(rendered(false))).toBe(2);
+  });
+
+  it('has decision 1 assign the analysis of any stopped installation, reported or not', () => {
+    const text = documentText(
+      renderDocument(read('fire/1.1_fire_decision_organization.docx'), {
+        ...stageTwoData,
+        hasDetectionOrSprinklers: false,
+      })
+    );
+    expect(text).not.toContain('Pentru informarea inspectoratului');
+    expect(text).toContain('Pentru analiza situațiilor de întrerupere');
+  });
+
+  it('names one workplace or several, and plans the annexed modules, in the themes and the schedule', () => {
+    const [themes, schedule] = ['3.1_fire_training_themes', '3.2_fire_training_schedule'].map(
+      (name) => read(`fire/${name}.docx`)
+    ) as [Uint8Array, Uint8Array];
+    const rendered = (template: Uint8Array, manyWorkplaces: boolean, modulesText: string | null) =>
+      documentText(
+        renderDocument(template, {
+          ...stageTwoData,
+          fireThemes: { ...stageTwoData.fireThemes, manyWorkplaces, modulesText },
+          fireTrainingSchedule: { ...stageTwoData.fireTrainingSchedule, manyWorkplaces },
+        })
+      );
+    expect(rendered(themes, true, 'I.P.S.U. Scări, art. 1–12')).toMatch(
+      /^Locurile de muncă: Magazin, Depozit$[^]*IPSU art\. 105–118; I\.P\.S\.U\. Scări, art\. 1–12\n/m
+    );
+    const single = rendered(themes, false, null);
+    expect(single).toMatch(/^Locul de muncă: Magazin, Depozit$/m);
+    expect(single).toContain('IPSU art. 105–118\n');
+    expect(rendered(schedule, true, null)).toContain('la locurile de muncă: Magazin, Depozit.');
+    expect(rendered(schedule, false, null)).toContain('la locul de muncă: Magazin, Depozit.');
   });
 
   it('prints the interval of a staff category in decision 2 only when it has posts', () => {
@@ -1599,7 +1640,7 @@ describe('fire-safety set', () => {
     );
     expect(text).toContain('Serviciu privat pentru situații de urgență\nnu există; nu este cazul');
     expect(text).not.toContain('nu utilizează substanțe periculoase');
-    expect(text).not.toContain('Operatorul nu are clădiri proprii');
+    expect(text).not.toContain('Fișa nu cuprinde clădiri');
     expect(text).toContain('Data: 19.01.2026');
     expect(text).toContain('Cadru tehnic PSI al S.C. SERVICIU EXTERN S.R.L.');
     expect(text).toContain('Administrator/Conducător');
@@ -1612,7 +1653,7 @@ describe('fire-safety set', () => {
       renderDocument(file, { ...stageTwoData, fire: { ...fire, siteSheet: sparse.siteSheet } })
     );
     expect(sparseText).toContain(
-      'Operatorul nu are clădiri proprii: activitatea se desfășoară numai în puncte de lucru temporare sau mobile, enumerate mai sus.'
+      'Fișa nu cuprinde clădiri: activitatea se desfășoară numai în puncte de lucru temporare sau mobile, enumerate mai sus.'
     );
     expect(sparseText).toContain(
       'S.C. CLIENT DEMO S.R.L. declară că în activitatea sa nu utilizează substanțe periculoase.'
@@ -1767,7 +1808,7 @@ describe('fire-safety set', () => {
   it('gives every workplace a page of its own on the posted sheet', () => {
     const sheet = renderDocument(read('fire/5.2_fire_workplace_organization.docx'), stageTwoData);
     const xml = new PizZip(sheet).file('word/document.xml')!.asText();
-    expect(xml.match(/<w:br w:type="page"\/>/g)).toHaveLength(1);
+    expect(xml.match(/<w:pageBreakBefore\/>/g)).toHaveLength(2);
     expect(documentText(sheet).match(/ORGANIZAREA APĂRĂRII ÎMPOTRIVA INCENDIILOR/g)).toHaveLength(
       2
     );
@@ -1795,14 +1836,16 @@ describe('fire-safety set', () => {
       '1. Mijloace de alarmare/alertare\nTelefon 112 – serviciul profesionist pentru situații de urgență\nInstalație de detectare și alarmare la incendiu – Centrală\nConducătorul locului de muncă: Ion VLAD, șef magazin'
     );
     expect(text).toContain(
-      '2. Instalații și dispozitive de limitare și stingere a incendiilor\nHidranți interiori – Unul pe nivel\nStingătoarele repartizate prin decizia privind instrucțiunile de apărare împotriva incendiilor\n3. Mijloace de protecție a salariaților\nDE COMPLETAT\n4.'
+      '2. Instalații și dispozitive de limitare și stingere a incendiilor\nHidranți interiori – Unul pe nivel\nStingător P6 – Pulbere, 6 kg: 2 buc.\nStingător P50 – Pulbere, 50 kg, carosabil: 1 buc.\nLadă cu nisip: 1 buc.\n3. Mijloace de protecție a salariaților\nDE COMPLETAT\n4.'
     );
     expect(text).toContain(
       'Loc de adunare: Parcarea din spate\nCăile de evacuare au iluminat de siguranță.'
     );
+    expect(text).toContain('declanșare/oprire instalații: Ion VLAD.');
     const bare = documentText(renderDocument(read(sheet), { ...stageTwoData, fire: sparse }));
+    expect(bare).toContain('declanșare/oprire instalații: Ion VLAD.');
     expect(bare).toContain(
-      '2. Instalații și dispozitive de limitare și stingere a incendiilor\nStingătoarele repartizate prin decizia privind instrucțiunile de apărare împotriva incendiilor\n3. Mijloace de protecție a salariaților\nNu este cazul\n4.'
+      '2. Instalații și dispozitive de limitare și stingere a incendiilor\nStingător P6 – Pulbere, 6 kg: 2 buc.\nStingător P50 – Pulbere, 50 kg, carosabil: 1 buc.\n3. Mijloace de protecție a salariaților\nNu este cazul\n4.'
     );
     expect(bare).not.toContain('iluminat de siguranță');
   });
@@ -2140,7 +2183,7 @@ describe('fire-safety set', () => {
   it("names the workplaces in every chapter of the themes, and keeps each plan's last rows with its total", () => {
     const themes = 'fire/3.1_fire_training_themes.docx';
     const text = documentText(renderDocument(read(themes), stageTwoData));
-    expect(text.match(/^Locul de muncă: Magazin, Depozit$/gm)).toHaveLength(5);
+    expect(text.match(/^Locurile de muncă: Magazin, Depozit$/gm)).toHaveLength(5);
     expect(text).not.toContain('--');
     const plans = (bodyOf(themes).match(/<w:tbl>[\s\S]*?<\/w:tbl>/g) ?? []).filter((table) =>
       table.includes('TIMP TOTAL DE INSTRUIRE')

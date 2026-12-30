@@ -533,6 +533,13 @@ describe('the merge context', () => {
       administrativeMonths: 'lunile februarie și august',
       workerFrequency: 'TRIMESTRIAL',
       workerMonths: 'lunile februarie, mai, august și noiembrie',
+      exceptions: [
+        {
+          name: 'Sudor',
+          frequency: 'LA 2 LUNI',
+          months: 'lunile februarie, aprilie, iunie, august, octombrie și decembrie',
+        },
+      ],
       dayFrom: 2,
       dayTo: 7,
     });
@@ -565,6 +572,51 @@ describe('the merge context', () => {
     expect(late.training.workerFrequency).toBe('SEMESTRIAL');
     expect(late.training.workerMonths).toBe('lunile mai și noiembrie');
     expect(late.training.administrativeMonths).toBe('lunile mai și noiembrie');
+  });
+
+  it('starts the training days on one every planned month has', () => {
+    const dayFrom = (trainingFirstMonth: number) =>
+      buildDocumentContext({
+        ...facts,
+        jobPositions: facts.jobPositions.map((position) => ({
+          ...position,
+          trainingIntervalMonths: null,
+        })),
+        client: {
+          ...facts.client,
+          administrativeTrainingIntervalMonths: 6,
+          workerTrainingIntervalMonths: 6,
+          trainingFirstMonth,
+          trainingDayFrom: 31,
+          trainingDayTo: 31,
+        },
+      }).training.dayFrom;
+    expect([dayFrom(1), dayFrom(2), dayFrom(4)]).toEqual([31, 28, 30]);
+  });
+
+  it('states the positions trained at an interval of their own', () => {
+    const first = facts.jobPositions[0];
+    const rest = facts.jobPositions
+      .slice(1)
+      .map((position) => ({ ...position, trainingIntervalMonths: null }));
+    const withInterval = (trainingIntervalMonths: number) =>
+      buildDocumentContext({
+        ...facts,
+        jobPositions: [{ ...first!, trainingIntervalMonths }, ...rest],
+      }).training;
+    expect(withInterval(1).exceptions).toEqual([
+      {
+        name: first!.name,
+        frequency: 'LUNAR',
+        months:
+          'lunile ianuarie, februarie, martie, aprilie, mai, iunie, iulie, august, septembrie, octombrie, noiembrie și decembrie',
+      },
+    ]);
+    const ofCategory =
+      first!.staffCategory === 'execution'
+        ? facts.client.workerTrainingIntervalMonths
+        : facts.client.administrativeTrainingIntervalMonths;
+    expect(withInterval(ofCategory!).exceptions).toEqual([]);
   });
 
   it('prints only the categories the client has posts in', () => {

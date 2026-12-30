@@ -21,6 +21,7 @@ import {
   type SensitiveGroupsState,
   staffCategoriesWithPosts,
   type StaffCategory,
+  trainingDayInEvery,
   trainingIntervalLabel,
   trainingMonths,
 } from '@ssm-usor/contracts';
@@ -305,6 +306,8 @@ export type DocumentContext = {
     administrativeMonths?: string;
     workerFrequency?: string;
     workerMonths?: string;
+    /** The positions trained at an interval of their own, which the category's line does not state. */
+    exceptions: { name: string; frequency: string; months: string }[];
     dayFrom: number;
     dayTo: number;
   };
@@ -529,6 +532,7 @@ const trainingSchedulePaths = [
   'training.administrativeMonths',
   'training.workerFrequency',
   'training.workerMonths',
+  'training.exceptions',
   'training.dayFrom',
   'training.dayTo',
   'positions[].intervalLabel',
@@ -638,7 +642,7 @@ function missingDocumentPaths(facts: SsmSetFacts, code: MissingDocumentData): re
       if (withPosts.includes('technical_administrative'))
         paths.push('training.administrativeMonths');
       if (withPosts.includes('execution')) paths.push('training.workerMonths');
-      paths.push('themes');
+      paths.push('training.exceptions', 'themes');
     }
     const inheritsMissingInterval = facts.jobPositions.some(
       (position) =>
@@ -820,6 +824,12 @@ function contextParts(facts: SsmSetFacts, scope: ContextScope): ContextParts<Doc
     withPosts.includes(category) ? categoryInterval(client, category) : null;
   const administrativeInterval = printedInterval('technical_administrative');
   const workerInterval = printedInterval('execution');
+  const intervalExceptions = facts.jobPositions.flatMap((position) => {
+    const interval = position.trainingIntervalMonths;
+    return interval === null || interval === categoryInterval(client, position.staffCategory)
+      ? []
+      : [{ name: position.name.trim(), interval }];
+  });
   const positionContext = (
     position: DocumentFacts['jobPositions'][number],
     rootPath: 'positions' | 'equippedPositions'
@@ -925,7 +935,8 @@ function contextParts(facts: SsmSetFacts, scope: ContextScope): ContextParts<Doc
       }
       if (scope.include('training.intervalPhrase')) {
         result.intervalPhrase =
-          administrativeInterval !== null && workerInterval !== null
+          (administrativeInterval !== null && workerInterval !== null) ||
+          intervalExceptions.length > 0
             ? 'se stabilesc următoarele intervale de timp'
             : 'se stabilește următorul interval de timp';
       }
@@ -951,8 +962,28 @@ function contextParts(facts: SsmSetFacts, scope: ContextScope): ContextParts<Doc
           result.workerMonths = months(client.trainingFirstMonth, workerInterval);
         }
       }
+      const { trainingFirstMonth } = client;
+      if (trainingFirstMonth !== null && scope.include('training.exceptions')) {
+        result.exceptions = intervalExceptions.map(({ name, interval }) => ({
+          name,
+          frequency: frequency(interval),
+          months: months(trainingFirstMonth, interval),
+        }));
+      }
       if (client.trainingDayFrom !== null && scope.include('training.dayFrom')) {
-        result.dayFrom = client.trainingDayFrom;
+        const intervals = [
+          administrativeInterval,
+          workerInterval,
+          ...intervalExceptions.map(({ interval }) => interval),
+        ];
+        result.dayFrom = trainingDayInEvery(
+          client.trainingDayFrom,
+          trainingFirstMonth === null
+            ? []
+            : intervals.flatMap((interval) =>
+                interval === null ? [] : trainingMonths(trainingFirstMonth, interval)
+              )
+        );
       }
       if (client.trainingDayTo !== null && scope.include('training.dayTo')) {
         result.dayTo = client.trainingDayTo;

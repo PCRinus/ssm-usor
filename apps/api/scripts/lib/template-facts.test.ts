@@ -95,10 +95,9 @@ describe('the chapters the training themes cite', () => {
       start,
       (chapterStarts[index + 1] ?? total + 1) - 1,
     ]);
-    const rows = [...text.matchAll(/^IPSU art\. (\d+)(?:–(\d+))?$/gm)].map(([, from, to]) => [
-      Number(from),
-      Number(to ?? from),
-    ]);
+    const rows = [...text.matchAll(/^IPSU art\. (\d+)(?:–(\d+))?(?=$|\{\{#)/gm)].map(
+      ([, from, to]) => [Number(from), Number(to ?? from)]
+    );
     expect([...rows].sort((a, b) => a[0]! - b[0]!)).toEqual(chapters);
     const summaries = [
       ...text.matchAll(/^Conținutul materialului de instruire: IPSU art\. ([^;]+);/gm),

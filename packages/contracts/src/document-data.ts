@@ -457,6 +457,16 @@ export function trainingMonths(firstMonth: number, intervalMonths: number): numb
   return months.sort((a, b) => a - b);
 }
 
+// The schedule holds for any year, so February counts 28 days.
+const daysInMonth = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31] as const;
+
+/**
+ * The first training day every one of the given months has: a schedule on 29–31 gives 28 as soon as
+ * one of them is February, where no day of 29–31 exists.
+ */
+export const trainingDayInEvery = (day: number, months: readonly number[]) =>
+  Math.min(day, ...months.map((month) => daysInMonth[month - 1]!));
+
 export type PersonRef = { employeeId: string | null; fullName: string };
 
 export type LegalRepresentativeRef = { employeeId: string | null; fullName: string | null };

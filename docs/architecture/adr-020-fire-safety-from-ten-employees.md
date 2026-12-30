@@ -145,7 +145,7 @@ A review of the SU pack found four records the law asks of every operator, whate
 
 The forms cite, besides: 3.2 OMAI 712/2005 art. 26, the longest interval between two periodic trainings per category; 6.5 OMAI 163/2007 art. 144 (2), what a drill exercises („a) alarmarea; b) evacuarea; c) stingerea incendiului”), and from ten employees art. 18 lit. l) „evidența exercițiilor de evacuare” and m) „evidența exercițiilor de intervenție efectuate, având anexate concluziile”; 6.6 from ten employees art. 18 lit. r) „rapoartele întocmite în urma controalelor preventive proprii”; 6.7 OMAI 712/2005 art. 42, who trains outside staff: „după caz, de cadrul tehnic cu atribuții în domeniul prevenirii și stingerii incendiilor sau de personalul de specialitate în domeniul protecției civile ori de șeful locului de muncă respectiv”.
 
-The chart prints the days of decision 2 (`trainingDayFrom`–`trainingDayTo`) in the column of each month a category trains in, as art. 25 asks the days to be stated and decision 2 already fixes them; only the year is left to fill by hand.
+The chart prints the days of decision 2 (`trainingDayFrom`–`trainingDayTo`) in the column of each month a category trains in, as art. 25 asks the days to be stated and decision 2 already fixes them; only the year is left to fill by hand. A day some month does not have is brought back to that month's last one, February counted at 28 days, and decision 2 prints the same first day.
 
 The numbers follow the binder: the schedule after the themes it goes with, the three forms after the extinguisher register, so no number the set printed before moves; 6.3 stays conditional and keeps its place, and the covers 3.0 and 6.0 list the new documents at the same height of their hand-over block.
 

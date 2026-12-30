@@ -224,7 +224,9 @@ def training_schedule():
                 'Graficul anual de instruire al {{client.legalName}}, întocmit în baza prevederilor OMAI '
                 '712/2005 – art. 22, art. 25 și art. 26, stabilește periodicitatea instructajului periodic '
                 'și zilele în care acesta se execută eșalonat, trecute în coloana fiecărei luni (I–XII), pe '
-                'categorii de salariați, la locurile de muncă: {{fireTrainingSchedule.workplaceNames}}. '
+                'categorii de salariați, {{#fireTrainingSchedule.manyWorkplaces}}la locurile'
+                '{{/fireTrainingSchedule.manyWorkplaces}}{{^fireTrainingSchedule.manyWorkplaces}}la locul'
+                '{{/fireTrainingSchedule.manyWorkplaces}} de muncă: {{fireTrainingSchedule.workplaceNames}}. '
                 'Fiecare ședință durează {{fireTrainingSchedule.periodicLabel}} și urmează tematica anuală '
                 'de instruire.',
                 after=80,
@@ -292,7 +294,7 @@ def drills():
             ('Felul exercițiului', 'planificat / inopinat'),
             ('Ce s-a exersat', 'alarmarea / evacuarea / stingerea incendiului'),
             ('Conducătorul exercițiului', ''),
-            ('Participanți (număr și funcții)', ''),
+            ('Participanți (nume, funcții și semnături)', ''),
         ],
         width,
         3400,

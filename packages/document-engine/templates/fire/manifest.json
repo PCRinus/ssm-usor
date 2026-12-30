@@ -21,7 +21,7 @@
       "file": "1.1_fire_decision_organization.docx",
       "change": {
         "kind": "correction",
-        "note": "Lângă număr scrie acum și despre ce este decizia, ca să o poți găsi după titlul cu care o citează celelalte documente. Documentele emise rămân valabile."
+        "note": "Analiza întreruperii instalațiilor se atribuie și când clientul are doar hidranți, iluminat de siguranță sau altă instalație. Lângă număr scrie acum și despre ce este decizia, ca să o poți găsi după titlul cu care o citează celelalte documente. Documentele emise rămân valabile."
       }
     },
     {
@@ -69,7 +69,7 @@
       "file": "1.5_fire_decision_technician.docx",
       "change": {
         "kind": "correction",
-        "note": "Lângă număr scrie acum și despre ce este decizia, ca să o poți găsi după titlul cu care o citează celelalte documente. Documentele emise rămân valabile."
+        "note": "Prestatorul autorizat nu mai este numit „persoană juridică”, fiindcă legea permite și persoane fizice. Lângă număr scrie acum și despre ce este decizia, ca să o poți găsi după titlul cu care o citează celelalte documente. Documentele emise rămân valabile."
       }
     },
     {
@@ -167,7 +167,7 @@
       "file": "3.1_fire_training_themes.docx",
       "change": {
         "kind": "correction",
-        "note": "Deciziile citate în text sunt numite după titlu, nu după număr, așa că trimiterea rămâne corectă și când se schimbă numerotarea. Documentele emise rămân valabile."
+        "note": "Planul instruirii la locul de muncă cuprinde și instrucțiunile specifice anexate. La mai multe locuri de muncă, lângă fiecare conducător scrie locul pe care îl conduce. Deciziile citate în text sunt numite după titlu, nu după număr, așa că trimiterea rămâne corectă și când se schimbă numerotarea. Documentele emise rămân valabile."
       }
     },
     {
@@ -179,7 +179,7 @@
       "file": "3.2_fire_training_schedule.docx",
       "change": {
         "kind": "correction",
-        "note": "Deciziile citate în text sunt numite după titlu, nu după număr, așa că trimiterea rămâne corectă și când se schimbă numerotarea. Documentele emise rămân valabile."
+        "note": "Graficul trece numai zile care există în fiecare lună. La mai multe locuri de muncă, lângă fiecare conducător scrie locul pe care îl conduce. Deciziile citate în text sunt numite după titlu, nu după număr, așa că trimiterea rămâne corectă și când se schimbă numerotarea. Documentele emise rămân valabile."
       }
     },
     {
@@ -239,7 +239,7 @@
       "file": "5.2_fire_workplace_organization.docx",
       "change": {
         "kind": "correction",
-        "note": "Deciziile citate în text sunt numite după titlu, nu după număr, așa că trimiterea rămâne corectă și când se schimbă numerotarea. Documentele emise rămân valabile."
+        "note": "Fișa afișată arată stingătoarele și celelalte mijloace ale locului de muncă, cu numărul lor. Deciziile citate în text sunt numite după titlu, nu după număr, așa că trimiterea rămâne corectă și când se schimbă numerotarea. Documentele emise rămân valabile."
       }
     },
     {
@@ -339,7 +339,7 @@
       "file": "6.5_fire_drills.docx",
       "change": {
         "kind": "correction",
-        "note": "Articolele din temeiul legal sunt așezate în ordine. Documentele emise rămân valabile."
+        "note": "Raportul exercițiului cere numele, funcțiile și semnăturile participanților, cum prevăd instrucțiunile afișate. Articolele din temeiul legal sunt așezate în ordine. Documentele emise rămân valabile."
       }
     },
     {
@@ -374,8 +374,8 @@
       "title": "Fișa obiectivului",
       "file": "7.1_fire_site_sheet.docx",
       "change": {
-        "kind": "layout",
-        "note": "Sub locul de semnat scrie „semnătura”, nu „semnătura și ștampila”, pentru că ștampila nu este obligatorie (O.G. 17/2015, art. V). Documentele emise rămân valabile."
+        "kind": "correction",
+        "note": "Fișa unui operator care lucrează numai în puncte temporare sau mobile nu mai spune că nu are clădiri proprii, ci că fișa nu cuprinde clădiri. La controale apare și cântărirea semestrială a stingătoarelor cu CO₂ sau agent curat. Documentele emise rămân valabile."
       }
     },
     {

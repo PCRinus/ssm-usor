@@ -20,8 +20,8 @@
       "title": "Decizia privind responsabilii cu instruirea",
       "file": "1.1_decision_training.docx",
       "change": {
-        "kind": "layout",
-        "note": "Sub locul de semnat scrie „semnătura”, nu „semnătura și ștampila”, pentru că ștampila nu este obligatorie (O.G. 17/2015, art. V). Documentele emise rămân valabile."
+        "kind": "correction",
+        "note": "Decizia spune și intervalul posturilor care au un interval propriu de instruire, nu mai numește instructori pentru personal de execuție pe care clientul nu îl are, iar zilele de instruire încep cu una care există în fiecare lună planificată. Documentele emise rămân valabile."
       }
     },
     {
@@ -225,7 +225,7 @@
       "file": "9.1_risk_assessment.docx",
       "change": {
         "kind": "correction",
-        "note": "Consultarea lucrătorilor (VI.III) este scrisă la prezent, ca obligație potrivit art. 18 din Legea 319/2006. Reformulate frazele cu termeni învechiți și corectată bibliografia. Titlurile din cuprins nu mai pot fi înlocuite din greșeală cu numere de pagină. Documentele emise rămân valabile."
+        "note": "Antetul paginilor numește evaluatorul de risc, ca restul documentului. Consultarea lucrătorilor (VI.III) este scrisă la prezent, ca obligație potrivit art. 18 din Legea 319/2006. Reformulate frazele cu termeni învechiți și corectată bibliografia. Titlurile din cuprins nu mai pot fi înlocuite din greșeală cu numere de pagină. Documentele emise rămân valabile."
       }
     },
     {

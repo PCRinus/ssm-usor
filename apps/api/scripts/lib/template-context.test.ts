@@ -1351,7 +1351,7 @@ describe('the fire-safety templates', () => {
     expect(text).toContain('Funcția: Personal administrativ (Contabil)');
     expect(text).toContain('Funcția: Personal de execuție (Sudor)');
     expect(text).toContain(
-      'Cine efectuează instruirea: Florin Cristian TALOȘ și Ioana PETRE – conducătorii locurilor de muncă sau, după caz, S.C. SERVICIU EXTERN DEMO S.R.L. – Radu STAN (cadru tehnic PSI)'
+      'Cine efectuează instruirea: Florin Cristian TALOȘ și Ioana PETRE (Atelier Ghiroda) – conducătorii locurilor de muncă sau, după caz, S.C. SERVICIU EXTERN DEMO S.R.L. – Radu STAN (cadru tehnic PSI)'
     );
     expect(text).toMatch(/^NOIEMBRIE\nIPSU art\.\u00a0215–257; .+; testare\.\n120 min$/m);
     expect(text).toMatch(
@@ -1492,6 +1492,7 @@ describe('the fire-safety templates', () => {
           'fire_decision_instructions',
           'fire_decision_control',
           'fire_means_list',
+          'fire_workplace_organization',
           'fire_maintenance_schedules',
           'fire_extinguisher_register',
           'fire_site_sheet',

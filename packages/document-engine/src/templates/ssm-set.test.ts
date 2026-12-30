@@ -106,10 +106,25 @@ describe('decision_training', () => {
       administrativeMonths: 'lunile februarie și august',
       workerFrequency: 'ANUAL',
       workerMonths: 'luna februarie',
+      exceptions: [],
       dayFrom: 2,
       dayTo: 7,
     },
   };
+
+  it('states the posts trained at an interval of their own, and trains no execution staff the client does not have', () => {
+    const rendered = (training: object) =>
+      documentText(
+        renderDocument(template, { ...data, training: { ...data.training, ...training } })
+      );
+    const exceptions = [{ name: 'Sudor', frequency: 'LUNAR', months: 'luna martie' }];
+    expect(rendered({ exceptions })).toContain(
+      'personalul de pe postul „Sudor” va fi instruit, prin excepție, LUNAR, respectiv în luna martie, în perioada (zilele) 2 – 7 ale lunii;'
+    );
+    expect(rendered({})).not.toContain('prin excepție');
+    expect(rendered({})).toContain('instruirea periodică pentru personalul de execuție');
+    expect(rendered({ worker: false })).not.toContain('personalul de execuție');
+  });
 
   it('prints the training schedule, and names the workplace managers once as those who train the execution staff', () => {
     const text = documentText(renderDocument(template, data));

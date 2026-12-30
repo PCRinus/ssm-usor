@@ -132,7 +132,6 @@ function evaluation(
 function fireSetSample(people: ReturnType<typeof person>[], long: boolean) {
   const [first] = people;
   const workplace = (name: string, activity: string, extra: Record<string, unknown> = {}) => ({
-    first: true,
     name,
     activity,
     activityRunOn: runOn(activity),
@@ -177,7 +176,6 @@ function fireSetSample(people: ReturnType<typeof person>[], long: boolean) {
     ? [
         workplace('Punct de lucru Calea Aradului', 'Gelaterie și cofetărie cu laborator propriu'),
         workplace('Depozit central', 'Depozitare de materii prime și ambalaje', {
-          first: false,
           areaLabel: '1250\u00a0m²',
           normLabel: 'Alte amenajări (1 buc./150 m²)',
           specificMeasures: 'Stivuirea ambalajelor la cel puțin 1 m de corpurile de iluminat.',
@@ -254,7 +252,6 @@ function fireSetSample(people: ReturnType<typeof person>[], long: boolean) {
           interventionLeaderName: people[1]!.name,
         }),
         workplace('Șantier Dumbrăvița', 'Lucrări de construcții și instalații', {
-          first: false,
           address: 'Dumbrăvița, județul Timiș, Str. Petőfi Sándor 50',
           areaLabel: '—',
           normLabel: '—',
@@ -486,6 +483,8 @@ function fireThemesSample(people: ReturnType<typeof person>[], long: boolean) {
   return {
     ownInstructionsRevision: { id: 'r-2', number: 1, versionIds: long ? ['v-2', 'v-3'] : [] },
     workplaceNames: long ? 'Sediu social, Depozit Str. Fabricii 3' : 'Sediu social',
+    manyWorkplaces: long,
+    modulesText: citations.length > 0 ? citations.join('; ') : null,
     categories: [
       ...(long
         ? []
@@ -590,11 +589,15 @@ function fireFormsSample(people: ReturnType<typeof person>[], long: boolean) {
   ];
   const days = (trained: number[]) =>
     Object.fromEntries(months.map((key, index) => [key, trained.includes(index + 1) ? '2–6' : '']));
-  const managers = `${listed(people.map(({ name }) => name))} – ${people.length === 1 ? 'conducătorul locului de muncă' : 'conducătorii locurilor de muncă'}`;
+  const headed = people.map(({ name }, index) =>
+    workplaces.length > 1 ? `${name} (${workplaces[index % workplaces.length]!.name})` : name
+  );
+  const managers = `${listed(headed)} – ${people.length === 1 ? 'conducătorul locului de muncă' : 'conducătorii locurilor de muncă'}`;
   return {
     fireTrainingSchedule: {
       periodicLabel: '2 ore',
       workplaceNames: workplaces.map(({ name }) => name).join(', '),
+      manyWorkplaces: workplaces.length > 1,
       categories: [
         {
           label: 'Personal tehnico-administrativ',
@@ -1782,6 +1785,7 @@ function setSample(
         people.length > 1 ? { address: 'Timișoara, județul Timiș, Str. Gheorghe Lazăr 24' } : null,
       fromTenEmployees: people.length > 1,
       hasDetectionOrSprinklers: people.length > 1,
+      hasFireSafetyInstallations: people.length > 1,
       siteSheetInSet: people.length > 1,
       hasWaterReserve: people.length > 1,
       representativeIsCoordinator: true,
@@ -1813,6 +1817,16 @@ function setSample(
         administrativeMonths: 'lunile februarie și august',
         workerFrequency: 'TRIMESTRIAL',
         workerMonths: 'lunile februarie, mai, august și noiembrie',
+        exceptions:
+          people.length > 1
+            ? [
+                {
+                  name: 'Barman preparator',
+                  frequency: 'LA 2 LUNI',
+                  months: 'lunile februarie, aprilie, iunie, august, octombrie și decembrie',
+                },
+              ]
+            : [],
         dayFrom: 2,
         dayTo: 7,
       },
