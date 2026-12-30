@@ -28,6 +28,7 @@ const record = (
   occupation: 'Sudor',
   admission,
   training: {
+    domain: 'ssm',
     phase,
     heldOn,
     durationMinutes: 120,

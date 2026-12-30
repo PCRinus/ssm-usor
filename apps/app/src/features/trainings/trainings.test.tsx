@@ -648,6 +648,36 @@ describe("an employee's training tabs", () => {
     expect(requests('POST', trainingsPath)).toHaveLength(0);
   });
 
+  it('offers each domain its own reasons and drops one the other domain does not have', async () => {
+    mockApi({ [`POST ${trainingsPath}/proposal`]: () => Response.json(proposal()) });
+    mountApp(authFixture(makeSession()).client, `${employeePage}/instruire/ssm`);
+    const user = userEvent.setup();
+    await user.click(await screen.findByTestId('training-record'));
+    const dialog = within(await screen.findByTestId('training-dialog'));
+    await user.selectOptions(dialog.getByTestId('training-phase'), 'supplementary');
+    const reason = dialog.getByTestId<HTMLSelectElement>('training-reason');
+    const labels = () => [...reason.options].slice(1).map((option) => option.text);
+    expect(labels()).toContain('Absență de peste 30 de zile lucrătoare');
+    expect(labels()).toHaveLength(7);
+    await user.selectOptions(reason, 'special_works');
+
+    await user.selectOptions(dialog.getByTestId('training-domain'), 'su');
+    expect(reason.value).toBe('');
+    expect(labels()).toEqual([
+      'Absență de peste 30 de zile calendaristice',
+      'Modificarea procesului tehnologic',
+      'Introducerea unor noi tehnologii',
+      'Reluarea activității după un incendiu, o explozie sau altă situație de urgență',
+      'Modificarea regulilor sau a instrucțiunilor proprii de apărare împotriva incendiilor',
+    ]);
+    await user.selectOptions(reason, 'absence_over_thirty_days');
+    await waitFor(() =>
+      expect(
+        requests('POST', `${trainingsPath}/proposal`).map(({ body }) => body.supplementaryReason)
+      ).toContain('absence_over_thirty_days')
+    );
+  });
+
   it.each(['choosing a signer', 'using the signer name'])(
     'asks before discarding a training after only %s',
     async (action) => {

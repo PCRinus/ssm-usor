@@ -284,6 +284,7 @@ export const PortalTrainingRecordsResponseItemsItemSupplementaryReason = {
   new_equipment: 'new_equipment',
   changed_procedure: 'changed_procedure',
   new_technology: 'new_technology',
+  after_emergency: 'after_emergency',
 } as const;
 
 export type PortalTrainingRecordsResponseItemsItemSource =
@@ -2104,6 +2105,7 @@ export const PortalSignatureRequestsResponseItemsItemRecordSupplementaryReason =
   new_equipment: 'new_equipment',
   changed_procedure: 'changed_procedure',
   new_technology: 'new_technology',
+  after_emergency: 'after_emergency',
 } as const;
 
 /**

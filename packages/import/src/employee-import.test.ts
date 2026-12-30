@@ -249,6 +249,20 @@ describe('toEmployeeProposal', () => {
     expect(proposal.pages[0]!.rows[0]!.test).toMatchObject({ test: 'hiring', verified: true });
   });
 
+  it('keeps a supplementary reason only when it is one of the row’s domain', () => {
+    const supplementary = (domain: 'ssm' | 'su') =>
+      row({ domain, phase: 'supplementary', supplementaryReason: 'special_works' });
+    const proposal = toEmployeeProposal({
+      pages: pagesOf(page({ trainings: [supplementary('ssm'), supplementary('su')] }), comanFront),
+      client,
+      today,
+    });
+    expect(proposal.pages[0]!.rows.map((each) => each.supplementaryReason)).toEqual([
+      'special_works',
+      null,
+    ]);
+  });
+
   it('puts the admission on the workplace row of its sheet', () => {
     const proposal = propose();
     const rows = rowsOf(proposal, personNamed(proposal, 'Coman').id);

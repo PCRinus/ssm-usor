@@ -3935,6 +3935,7 @@
                     "new_equipment",
                     "changed_procedure",
                     "new_technology",
+                    "after_emergency",
                     null
                   ]
                 },
@@ -4114,6 +4115,19 @@
             "type": "string",
             "format": "date"
           },
+          "supplementaryReason": {
+            "type": "string",
+            "enum": [
+              "absence_over_thirty_days",
+              "rules_changed",
+              "after_accident",
+              "special_works",
+              "new_equipment",
+              "changed_procedure",
+              "new_technology",
+              "after_emergency"
+            ]
+          },
           "jobPositionId": {
             "type": "string",
             "format": "uuid"
@@ -4201,6 +4215,7 @@
                   "new_equipment",
                   "changed_procedure",
                   "new_technology",
+                  "after_emergency",
                   null
                 ]
               },
@@ -4428,6 +4443,7 @@
               "new_equipment",
               "changed_procedure",
               "new_technology",
+              "after_emergency",
               null
             ]
           },
@@ -4602,6 +4618,7 @@
                         "new_equipment",
                         "changed_procedure",
                         "new_technology",
+                        "after_emergency",
                         null
                       ]
                     },
@@ -20671,6 +20688,7 @@
                               "new_equipment",
                               "changed_procedure",
                               "new_technology",
+                              "after_emergency",
                               null
                             ]
                           },
@@ -30437,6 +30455,7 @@
                     "new_equipment",
                     "changed_procedure",
                     "new_technology",
+                    "after_emergency",
                     null
                   ]
                 },
@@ -33866,6 +33885,7 @@
                         "new_equipment",
                         "changed_procedure",
                         "new_technology",
+                        "after_emergency",
                         null
                       ]
                     },

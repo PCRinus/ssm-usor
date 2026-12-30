@@ -1,3 +1,4 @@
+import type { SupplementaryTrainingReason } from '@ssm-usor/contracts';
 import { describe, expect, it } from 'vitest';
 
 import { buildDocumentContext } from '../documents/context';
@@ -318,6 +319,16 @@ describe('trainingProposal', () => {
       admittedBy: null,
       themesRevisionId: null,
     });
+  });
+
+  it('proposes the eight hours of the workplace training only for the cases the fire-safety order repeats it', () => {
+    const minutes = (supplementaryReason?: SupplementaryTrainingReason) =>
+      trainingProposal({ ...base, domain: 'su', phase: 'supplementary', supplementaryReason })
+        .durationMinutes;
+    expect(minutes('absence_over_thirty_days')).toBe(480);
+    expect(minutes('after_emergency')).toBe(480);
+    expect(minutes('rules_changed')).toBeNull();
+    expect(minutes()).toBeNull();
   });
 });
 

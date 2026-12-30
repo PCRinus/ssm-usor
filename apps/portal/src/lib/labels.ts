@@ -90,7 +90,7 @@ export const trainingPhaseMessages: Record<TrainingPhase, MessageDescriptor> = {
   supplementary: msg`Instruire periodică suplimentară`,
 };
 
-export const supplementaryReasonMessages: Record<SupplementaryTrainingReason, MessageDescriptor> = {
+const supplementaryReasonMessages: Record<SupplementaryTrainingReason, MessageDescriptor> = {
   absence_over_thirty_days: msg`Absență de peste 30 de zile lucrătoare`,
   rules_changed: msg`Modificarea prevederilor de securitate și sănătate în muncă sau a instrucțiunilor proprii`,
   after_accident: msg`Reluarea activității după un accident de muncă`,
@@ -98,7 +98,22 @@ export const supplementaryReasonMessages: Record<SupplementaryTrainingReason, Me
   new_equipment: msg`Introducerea unui echipament de muncă sau modificarea celui existent`,
   changed_procedure: msg`Modificarea tehnologiilor existente sau a procedurilor de lucru`,
   new_technology: msg`Introducerea unei noi tehnologii sau proceduri de lucru`,
+  after_emergency: msg`Reluarea activității după un incendiu, o explozie sau altă situație de urgență`,
 };
+
+const fireSafetyReasonMessages: Partial<Record<SupplementaryTrainingReason, MessageDescriptor>> = {
+  absence_over_thirty_days: msg`Absență de peste 30 de zile calendaristice`,
+  changed_procedure: msg`Modificarea procesului tehnologic`,
+  new_technology: msg`Introducerea unor noi tehnologii`,
+  rules_changed: msg`Modificarea regulilor sau a instrucțiunilor proprii de apărare împotriva incendiilor`,
+};
+
+export const supplementaryReasonMessage = (
+  domain: TrainingDomain,
+  reason: SupplementaryTrainingReason
+) =>
+  (domain === 'su' ? fireSafetyReasonMessages[reason] : undefined) ??
+  supplementaryReasonMessages[reason];
 
 export const responsiblePersonRoleMessages: Record<ResponsiblePersonRole, MessageDescriptor> = {
   workplace_manager: msg`Conducător al locului de muncă`,

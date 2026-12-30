@@ -7,7 +7,7 @@ import type { EmployeeImportFieldName } from './imports';
 import { foldName } from './name-match';
 import {
   inMinutesRange,
-  supplementaryTrainingReasons,
+  isSupplementaryTrainingReasonOf,
   type TrainingDomain,
   type TrainingPhase,
 } from './trainings';
@@ -224,7 +224,7 @@ export type TrainingRowProblem = { field: TrainingRowField; problem: 'missing' |
 
 export function trainingRowProblems(
   values: Readonly<Record<TrainingRowField, unknown>>,
-  phase: TrainingPhase,
+  { domain, phase }: { domain: TrainingDomain; phase: TrainingPhase },
   today: string
 ): TrainingRowProblem[] {
   const { heldOn, durationMinutes, supplementaryReason } = values;
@@ -243,7 +243,7 @@ export function trainingRowProblems(
   if (
     phase === 'supplementary' &&
     filled(supplementaryReason) &&
-    !(supplementaryTrainingReasons as readonly unknown[]).includes(supplementaryReason)
+    !isSupplementaryTrainingReasonOf(domain, supplementaryReason)
   ) {
     problems.push({ field: 'supplementaryReason', problem: 'invalid' });
   }

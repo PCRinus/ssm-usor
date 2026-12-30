@@ -10,7 +10,7 @@ import { FactRows } from '@/components/facts';
 import { BackHeader, cardClass } from '@/components/page';
 import { Section } from '@/components/rows';
 import { useFormatDate, useFormatDuration } from '@/lib/format';
-import { supplementaryReasonMessages } from '@/lib/labels';
+import { supplementaryReasonMessage } from '@/lib/labels';
 
 import { RecordSignatures } from './record-signatures';
 import { type TrainingRecord, useTrainingTitle } from './training-items';
@@ -115,7 +115,12 @@ function RecordFacts({ record }: { record: TrainingRecord }) {
               : formatDuration(record.durationMinutes),
         },
         ...(supplementaryReason
-          ? [{ label: t`Motivul`, value: i18n._(supplementaryReasonMessages[supplementaryReason]) }]
+          ? [
+              {
+                label: t`Motivul`,
+                value: i18n._(supplementaryReasonMessage(record.domain, supplementaryReason)),
+              },
+            ]
           : []),
         { label: t`Ocupația`, value: record.occupation },
         ...(admission

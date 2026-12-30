@@ -2908,6 +2908,7 @@ export const TrainingListResponseItemsItemSupplementaryReason = {
   new_equipment: 'new_equipment',
   changed_procedure: 'changed_procedure',
   new_technology: 'new_technology',
+  after_emergency: 'after_emergency',
 } as const;
 
 export type TrainingListResponseItemsItemSource =
@@ -3036,10 +3037,25 @@ export const TrainingProposalRequestPhase = {
   supplementary: 'supplementary',
 } as const;
 
+export type TrainingProposalRequestSupplementaryReason =
+  (typeof TrainingProposalRequestSupplementaryReason)[keyof typeof TrainingProposalRequestSupplementaryReason];
+
+export const TrainingProposalRequestSupplementaryReason = {
+  absence_over_thirty_days: 'absence_over_thirty_days',
+  rules_changed: 'rules_changed',
+  after_accident: 'after_accident',
+  special_works: 'special_works',
+  new_equipment: 'new_equipment',
+  changed_procedure: 'changed_procedure',
+  new_technology: 'new_technology',
+  after_emergency: 'after_emergency',
+} as const;
+
 export interface TrainingProposalRequest {
   domain: TrainingProposalRequestDomain;
   phase: TrainingProposalRequestPhase;
   heldOn: string;
+  supplementaryReason?: TrainingProposalRequestSupplementaryReason;
   jobPositionId?: string;
   /** @maxItems 500 */
   employeeIds?: string[];
@@ -3093,6 +3109,7 @@ export const TrainingResponseTrainingSupplementaryReason = {
   new_equipment: 'new_equipment',
   changed_procedure: 'changed_procedure',
   new_technology: 'new_technology',
+  after_emergency: 'after_emergency',
 } as const;
 
 export type TrainingResponseTrainingSource =
@@ -3285,6 +3302,7 @@ export const TrainingRequestSupplementaryReason = {
   new_equipment: 'new_equipment',
   changed_procedure: 'changed_procedure',
   new_technology: 'new_technology',
+  after_emergency: 'after_emergency',
 } as const;
 
 export type TrainingRequestSource =
@@ -3422,6 +3440,7 @@ export const EmployeeTrainingRecordListResponseItemsItemTrainingSupplementaryRea
   new_equipment: 'new_equipment',
   changed_procedure: 'changed_procedure',
   new_technology: 'new_technology',
+  after_emergency: 'after_emergency',
 } as const;
 
 export type EmployeeTrainingRecordListResponseItemsItemTrainingSource =
@@ -12398,6 +12417,7 @@ export const EmployeeImportReviewProposalPagesItemRowsItemSupplementaryReason = 
   new_equipment: 'new_equipment',
   changed_procedure: 'changed_procedure',
   new_technology: 'new_technology',
+  after_emergency: 'after_emergency',
 } as const;
 
 export type EmployeeImportReviewProposalPagesItemRowsItemSignaturesTrainee =

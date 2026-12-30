@@ -1,7 +1,7 @@
 import {
   capitalized,
   formatEmployeeName,
-  supplementaryTrainingReasonLabels,
+  supplementaryTrainingReasonLabel,
   type TrainingDomain,
   trainingDomainLabels,
   trainingIntervalLabel,
@@ -674,7 +674,7 @@ function RecordDetails({
         )}
         {training.supplementaryReason && (
           <RecordFact label="Motivul" wide>
-            {supplementaryTrainingReasonLabels[training.supplementaryReason]}
+            {supplementaryTrainingReasonLabel(training.domain, training.supplementaryReason)}
           </RecordFact>
         )}
         {admission && (

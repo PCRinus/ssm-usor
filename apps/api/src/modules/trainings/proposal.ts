@@ -1,6 +1,7 @@
 import type {
   ProposedTrainingPerson,
   StaffCategory,
+  SupplementaryTrainingReason,
   TrainingDomain,
   TrainingPhase,
   TrainingProposal,
@@ -33,8 +34,14 @@ export const hiringPlans = {
 
 export const hiringMinutes: Record<TrainingDomain, number> = { ssm: 240, su: 480 };
 
-// The floor of H.G. 1425/2006 art. 80^1.
-const supplementaryMinutes = 60;
+/**
+ * The floors of H.G. 1425/2006 art. 80^1 and OMAI 712/2005 art. 18: art. 17^1 repeats the workplace
+ * training. No act sets one for changed fire-safety instructions.
+ */
+const supplementaryMinutes = (domain: TrainingDomain, reason?: SupplementaryTrainingReason) => {
+  if (domain === 'ssm') return 60;
+  return reason === undefined || reason === 'rules_changed' ? null : hiringMinutes.su;
+};
 
 export const fireSafetyTechnicianJobTitle = 'Cadru tehnic PSI';
 
@@ -68,6 +75,7 @@ export type ProposalPeople = {
 export type ProposalFacts = {
   domain: TrainingDomain;
   phase: TrainingPhase;
+  supplementaryReason?: SupplementaryTrainingReason;
   /** ISO date. */
   heldOn: string;
   position: { name: string; staffCategory: StaffCategory } | null;
@@ -294,7 +302,7 @@ export function trainingProposal(facts: ProposalFacts): TrainingProposal {
     }
     case 'supplementary':
       return proposal({
-        durationMinutes: supplementaryMinutes,
+        durationMinutes: supplementaryMinutes(domain, facts.supplementaryReason),
         material: null,
         trainer: positionTrainer(facts),
         fromThemes: false,
