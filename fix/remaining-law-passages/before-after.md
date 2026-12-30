@@ -41,7 +41,7 @@
 **F8**
 
 - Înainte: (3) Lucrările menționate la alin. (1) și la art. 97 alin. (4) din OMAI 163/2007 se execută numai pe baza permisului de lucru cu foc, al cărui model este prezentat în anexa nr. 4 la OMAI 163/2007.
-- Acum: (3) Lucrările menționate la alin. (1) […] se execută numai pe baza permisului de lucru cu foc, al cărui model este prezentat în anexa nr. 4 la [normele generale aprobate prin OMAI 163/2007].
+- Acum: (3) Lucrările menționate la alin. (1) […] se execută numai pe baza permisului de lucru cu foc, al cărui model este prezentat în anexa nr. 4 la OMAI 163/2007.
 
 **F9**
 
@@ -56,7 +56,7 @@
 **F11**
 
 - Înainte: (Preluare din OMAI 163/2007 – art. 106)
-- Acum: (Preluare din OMAI 163/2007 – art. 106 alin. (1)–(7) și (9)–(11))
+- Acum: (Preluare din OMAI 163/2007 – art. 106 alin. (1), (2), (3), (4), (5), (6), (7), (9), (10) și (11))
 
 **F12**
 
@@ -85,7 +85,7 @@
 
 **F17**
 
-- Înainte: (rând nou, după: –O.U.G. 21/2004 privind Sistemul Național de Management al Situațiilor de Urgență;…)
+- Înainte: (rând nou, după: –Legea 481/2004 privind protecția civilă;…)
 - Acum: –Legea 349/2002 pentru prevenirea și combaterea efectelor consumului produselor din tutun;
 
 
