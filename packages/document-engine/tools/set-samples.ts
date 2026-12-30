@@ -1023,7 +1023,7 @@ function siteSheetSample({
     organization: [
       row(
         'Organizarea alarmării',
-        `da, prin decizia privind organizarea apărării împotriva incendiilor și prin instrucțiunile proprii: persoana care observă un incendiu îl anunță imediat la 112 și apoi conducătorul locului de muncă; ${people[0]!.name}, coordonatorul privind apărarea împotriva incendiilor${long ? '' : ' și șeful echipei de primă intervenție'}, asigură sistemul de observare și de anunțare a incendiului pe plan intern; fișa de organizare a apărării împotriva incendiilor este afișată la fiecare loc de muncă`,
+        `da, prin decizia privind organizarea apărării împotriva incendiilor și prin instrucțiunile proprii: persoana care observă un incendiu îl anunță imediat la 112 și apoi conducătorul locului de muncă; ${people[0]!.name}, coordonatorul privind apărarea împotriva incendiilor${long ? '' : ' și șeful echipei de primă intervenție'}, asigură sistemul de observare și de anunțare a incendiului pe plan intern; fișa de organizare a apărării împotriva incendiilor se afișează la fiecare loc de muncă`,
         'dacă este organizată și pe baza căror documente'
       ),
       row(

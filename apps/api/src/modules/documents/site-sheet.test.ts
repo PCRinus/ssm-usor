@@ -352,7 +352,7 @@ describe('the site sheet', () => {
 
     it('as the legal representative', () => {
       expect(alarm()).toBe(
-        'da, prin decizia privind organizarea apărării împotriva incendiilor și prin instrucțiunile proprii: persoana care observă un incendiu îl anunță imediat la 112 și apoi conducătorul locului de muncă; Florin Cristian TALOȘ, în calitate de administrator și de coordonator privind apărarea împotriva incendiilor, asigură sistemul de observare și de anunțare a incendiului pe plan intern; fișa de organizare a apărării împotriva incendiilor este afișată la fiecare loc de muncă'
+        'da, prin decizia privind organizarea apărării împotriva incendiilor și prin instrucțiunile proprii: persoana care observă un incendiu îl anunță imediat la 112 și apoi conducătorul locului de muncă; Florin Cristian TALOȘ, în calitate de administrator și de coordonator privind apărarea împotriva incendiilor, asigură sistemul de observare și de anunțare a incendiului pe plan intern; fișa de organizare a apărării împotriva incendiilor se afișează la fiecare loc de muncă'
       );
       expect(alarm(leading)).toContain(
         'Florin Cristian TALOȘ, în calitate de administrator și de coordonator privind apărarea împotriva incendiilor și de șef al echipei de primă intervenție, asigură'
