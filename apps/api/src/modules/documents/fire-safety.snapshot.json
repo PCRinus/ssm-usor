@@ -1057,7 +1057,6 @@
           }
         ],
         "fireRiskEquipment": "Calculatoare, imprimante",
-        "first": true,
         "firstIntervention": [
           {
             "jobTitle": "Administrator",
@@ -1142,7 +1141,6 @@
           }
         ],
         "fireRiskEquipment": "Aparate de sudură, polizoare unghiulare",
-        "first": false,
         "firstIntervention": [
           {
             "jobTitle": "Șef de echipă",
