@@ -112,7 +112,7 @@ Când schimbi categoria, verifică și **Interval de instruire**. Dacă noua cat
 
 ### Intervalul propriu al postului
 
-Intervalul ales la **Interval de instruire** este valabil doar pentru SSM. Apare în documentele 3.1, 4.1 și 13. În decizia 1.1 rămân doar intervalele categoriilor.
+Intervalul ales la **Interval de instruire** este valabil doar pentru SSM. Apare în documentele 3.1, 4.1 și 13, iar în decizia 1.1 ca excepție de la intervalul categoriei.
 
 ## Zona de lucru și activitățile
 

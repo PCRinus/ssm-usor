@@ -1810,7 +1810,7 @@ describe('fire-safety set', () => {
   it('gives every workplace a page of its own on the posted sheet', () => {
     const sheet = renderDocument(read('fire/5.2_fire_workplace_organization.docx'), stageTwoData);
     const xml = new PizZip(sheet).file('word/document.xml')!.asText();
-    expect(xml.match(/<w:br w:type="page"\/>/g)).toHaveLength(1);
+    expect(xml.match(/<w:pageBreakBefore\/>/g)).toHaveLength(2);
     expect(documentText(sheet).match(/ORGANIZAREA APĂRĂRII ÎMPOTRIVA INCENDIILOR/g)).toHaveLength(
       2
     );
