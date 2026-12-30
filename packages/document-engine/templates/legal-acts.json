@@ -100,6 +100,15 @@
       "portalId": 50294
     },
     {
+      "id": "lege-418-2004",
+      "kind": "lege",
+      "number": "418",
+      "year": 2004,
+      "name": "Legea 418/2004",
+      "title": "Legea nr. 418 din 18 octombrie 2004 privind statutul profesional specific al medicului de medicină a muncii",
+      "portalId": 56279
+    },
+    {
       "id": "lege-481-2004",
       "kind": "lege",
       "number": "481",
@@ -233,6 +242,24 @@
       "name": "O.U.G. 158/2005",
       "title": "Ordonanța de urgență a Guvernului nr. 158 din 17 noiembrie 2005 privind concediile și indemnizațiile de asigurări sociale de sănătate",
       "portalId": 66305
+    },
+    {
+      "id": "oug-195-2005",
+      "kind": "oug",
+      "number": "195",
+      "year": 2005,
+      "name": "O.U.G. 195/2005",
+      "title": "Ordonanța de urgență a Guvernului nr. 195 din 22 decembrie 2005 privind protecția mediului",
+      "portalId": 67634
+    },
+    {
+      "id": "oug-92-2021",
+      "kind": "oug",
+      "number": "92",
+      "year": 2021,
+      "name": "O.U.G. 92/2021",
+      "title": "Ordonanța de urgență a Guvernului nr. 92 din 19 august 2021 privind regimul deșeurilor",
+      "portalId": 245846
     },
     {
       "id": "og-1-2000",
