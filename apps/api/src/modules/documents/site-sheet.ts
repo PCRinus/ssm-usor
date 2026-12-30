@@ -637,7 +637,7 @@ export function buildSiteSheet({
   const organizationRows = [
     row(
       'Organizarea alarmării',
-      `da, prin ${decided('organization')} și prin instrucțiunile proprii: persoana care observă un incendiu îl anunță imediat la 112 și apoi conducătorul locului de muncă; ${alarmOrganizer} asigură sistemul de observare și de anunțare a incendiului pe plan intern; fișa de organizare a apărării împotriva incendiilor este afișată la fiecare loc de muncă`,
+      `da, prin ${decided('organization')} și prin instrucțiunile proprii: persoana care observă un incendiu îl anunță imediat la 112 și apoi conducătorul locului de muncă; ${alarmOrganizer} asigură sistemul de observare și de anunțare a incendiului pe plan intern; fișa de organizare a apărării împotriva incendiilor se afișează la fiecare loc de muncă`,
       'dacă este organizată și pe baza căror documente'
     ),
     row(
