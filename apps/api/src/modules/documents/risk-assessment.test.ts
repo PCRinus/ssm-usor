@@ -428,6 +428,17 @@ describe('an evaluation of the risk assessment', () => {
     });
   });
 
+  it('calls no workplace what an evaluation of people or of an activity rates', () => {
+    const verdicts = build([
+      { ...sensitiveGroups, factors: [factor(2, 2)] },
+      other('Vizitatori', [factor(7, 4)], 'e0e0e0e0-0000-4000-8000-000000000004'),
+    ]).evaluations.map((evaluation) => evaluation.verdict);
+    expect(verdicts).toEqual([
+      'valoare care indică un nivel de risc acceptabil, nedepășind limita maximă acceptabilă de 3,5',
+      'valoare care depășește limita maximă acceptabilă de 3,5 și indică un nivel de risc inacceptabil',
+    ]);
+  });
+
   it('lists the unacceptable factors, the highest first', () => {
     expect(sudor!.unacceptable.map((row) => row.code)).toEqual(['F1', 'F3', 'F4', 'F8']);
     expect(sudor!.unacceptable[1]).toEqual({
@@ -458,8 +469,7 @@ describe('an evaluation of the risk assessment', () => {
       ];
     };
     const lead = 'Rezultatul este susținut de „Fișa de evaluare”, din care se observă că';
-    const exceeds =
-      'ca nivel parțial de risc, valoarea 3, încadrându-se în categoria factorilor de risc mediu sau mare.';
+    const exceeds = 'ca nivel parțial de risc, valoarea 3, situându-se în domeniul inacceptabil.';
     expect(sentences([factor(2, 2)])).toEqual([
       `${lead} singurul factor de risc identificat nu depășește, ca nivel parțial de risc, valoarea 3.`,
       '',

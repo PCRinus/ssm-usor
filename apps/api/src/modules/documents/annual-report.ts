@@ -322,7 +322,7 @@ function datedBy(document: StoredDocument, lastDay: string, currentDate: string 
 }
 
 const counted = (count: number, one: string, many: string) =>
-  `${count} ${count === 1 ? one : many}`;
+  count === 1 ? `unul ${one}` : `${count} ${many}`;
 
 function summaryOf(documents: readonly (StoredDocument | undefined)[]) {
   const issued = documents.filter((document) => document?.issued).length;
@@ -340,9 +340,10 @@ function summaryOf(documents: readonly (StoredDocument | undefined)[]) {
   if (missing === documents.length) {
     return 'Niciunul dintre documentele cerute operatorului nu este întocmit încă.';
   }
+  const whose = updating > 1 ? `${updating} ` : issued > 1 ? 'unul ' : '';
   const parts = [
     issued > 0 &&
-      `${counted(issued, 'este emis', 'sunt emise')}${updating > 0 ? ` (${updating} în curs de actualizare)` : ''}`,
+      `${counted(issued, 'este emis', 'sunt emise')}${updating > 0 ? ` (${whose}în curs de actualizare)` : ''}`,
     drafting > 0 && `${counted(drafting, 'este', 'sunt')} în curs de întocmire`,
     missing > 0 && counted(missing, 'nu este întocmit încă', 'nu sunt întocmite încă'),
   ].filter((part): part is string => Boolean(part));
@@ -544,7 +545,7 @@ export function buildAnnualReport({
     training: staffCategories.map(({ label, posts, intervalMonths }) => ({
       label,
       posts: posts.join(', '),
-      interval: `la ${countOf(intervalMonths, 'lună', 'luni')}`,
+      interval: intervalMonths === 1 ? 'lunar' : `la ${countOf(intervalMonths, 'lună', 'luni')}`,
       months:
         trainingMonths(card.trainingFirstMonth!, intervalMonths)
           .filter((month) => coveredMonths.includes(month))

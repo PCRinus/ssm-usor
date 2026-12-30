@@ -373,7 +373,7 @@ export function buildSiteSheet({
         row(
           'Stabilitatea la foc',
           null,
-          'din proiect sau din alte documente tehnice; în lipsa lor se precizează că conducerea nu poate prezenta documente privind stabilitatea la foc'
+          'din proiect sau din alte documente tehnice; în lipsa lor se precizează că documentele privind stabilitatea la foc nu pot fi prezentate de conducere'
         ),
         row(
           'Compartimente de incendiu',

@@ -156,7 +156,7 @@
           "title": "Proces-verbal de instructaj pentru personalul din afara operatorului economic"
         }
       ],
-      "documentsSummary": "Din cele 23 de documente cerute operatorului, 2 sunt emise (1 în curs de actualizare), 1 este în curs de întocmire și 20 nu sunt întocmite încă.",
+      "documentsSummary": "Din cele 23 de documente cerute operatorului, 2 sunt emise (unul în curs de actualizare), unul este în curs de întocmire și 20 nu sunt întocmite încă.",
       "hasControls": false,
       "hasDecisions": true,
       "hasLaterDecisions": false,
@@ -398,7 +398,7 @@
             "who": "S.C. FOC STOP S.R.L."
           },
           {
-            "basis": "OMAI 135/2023 – art. 19; fabricate în 2021 (P6 – 1 buc.): cel târziu în 2041; fabricate în 2022 (P6 – 1 buc.): cel târziu în 2042",
+            "basis": "OMAI 135/2023 – art. 19; fabricat în 2021 (P6 – 1 buc.): cel târziu în 2041; fabricat în 2022 (P6 – 1 buc.): cel târziu în 2042",
             "interval": "la 20 de ani de la data fabricării, marcată pe corpul stingătorului, dacă producătorul nu dispune o perioadă mai scurtă",
             "what": "Scoaterea din uz a stingătoarelor la sfârșitul duratei de viață (P6 – 2 buc., P50 carosabil – 1 buc., G5 – 1 buc.)",
             "who": "S.C. FOC STOP S.R.L."
@@ -417,7 +417,7 @@
         {
           "constructive": [
             {
-              "hint": "din proiect sau din alte documente tehnice; în lipsa lor se precizează că conducerea nu poate prezenta documente privind stabilitatea la foc",
+              "hint": "din proiect sau din alte documente tehnice; în lipsa lor se precizează că documentele privind stabilitatea la foc nu pot fi prezentate de conducere",
               "title": "Stabilitatea la foc",
               "value": null
             },
@@ -560,7 +560,7 @@
         {
           "constructive": [
             {
-              "hint": "din proiect sau din alte documente tehnice; în lipsa lor se precizează că conducerea nu poate prezenta documente privind stabilitatea la foc",
+              "hint": "din proiect sau din alte documente tehnice; în lipsa lor se precizează că documentele privind stabilitatea la foc nu pot fi prezentate de conducere",
               "title": "Stabilitatea la foc",
               "value": null
             },
@@ -1249,10 +1249,12 @@
     "managers": [
       {
         "jobTitle": "Administrator",
+        "jobTitleRunOn": "administrator",
         "name": "Florin Cristian TALOȘ"
       },
       {
         "jobTitle": "Șef de echipă",
+        "jobTitleRunOn": "șef de echipă",
         "name": "Ioana PETRE"
       }
     ],

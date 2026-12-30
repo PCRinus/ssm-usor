@@ -624,7 +624,7 @@ function fireFormsSample(people: ReturnType<typeof person>[], long: boolean) {
     fireControlReport: { workplaces },
     fireOutsideStaffTraining: {
       places: workplaces.map(({ name }) => ({ name })),
-      managers: people.map(({ name, jobTitle }) => ({ name, jobTitle })),
+      managers: people,
     },
   };
 }
@@ -656,7 +656,7 @@ function siteSheetSample({
       row(
         'Stabilitatea la foc',
         null,
-        'din proiect sau din alte documente tehnice; în lipsa lor se precizează că conducerea nu poate prezenta documente privind stabilitatea la foc'
+        'din proiect sau din alte documente tehnice; în lipsa lor se precizează că documentele privind stabilitatea la foc nu pot fi prezentate de conducere'
       ),
       row(
         'Compartimente de incendiu',
@@ -1330,7 +1330,7 @@ function annualReportSample(people: ReturnType<typeof person>[], long: boolean) 
           {
             label: 'Personal de execuție',
             posts: 'Barman preparator, Lucrător comercial, Operator montaj linii automate',
-            interval: 'la 1 lună',
+            interval: 'lunar',
             months:
               'ianuarie, februarie, martie, aprilie, mai, iunie, iulie, august, septembrie, octombrie, noiembrie, decembrie',
           },
