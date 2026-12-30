@@ -64,7 +64,7 @@ Numele apare în contract și în cele mai multe documente SU. Certificatul apar
 
 ### Autorizația ISU
 
-La **Autorizație ISU**, scrie numărul, data și inspectoratul care a emis autorizația firmei tale. Apare doar în decizia 1.5, care te numește atunci persoană juridică autorizată. Documentația SU se generează și fără autorizație, iar aplicația nu verifică dacă o ai.
+La **Autorizație ISU**, scrie numărul, data și inspectoratul care a emis autorizația firmei tale. Apare doar în decizia 1.5, care te numește atunci prestator autorizat. Documentația SU se generează și fără autorizație, iar aplicația nu verifică dacă o ai.
 
 O instituție publică sau un operator economic care nu este obligat să angajeze cadru tehnic are două variante (Legea 307/2006, art. 12 alin. (3) și art. 12² alin. (1)):
 

@@ -21,7 +21,7 @@
       "file": "1.1_decision_training.docx",
       "change": {
         "kind": "correction",
-        "note": "Decizia spune și intervalul posturilor care au un interval propriu de instruire, nu mai numește instructori pentru personal de execuție pe care clientul nu îl are, iar zilele de instruire există în fiecare lună planificată. Documentele emise rămân valabile."
+        "note": "Decizia spune și intervalul posturilor care au un interval propriu de instruire, nu mai numește instructori pentru personal de execuție pe care clientul nu îl are, iar zilele de instruire încep cu una care există în fiecare lună planificată. Documentele emise rămân valabile."
       }
     },
     {
