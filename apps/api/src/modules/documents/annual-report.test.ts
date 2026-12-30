@@ -270,19 +270,20 @@ describe('the evaluation report', () => {
     const listedTitles = reportOf().documents.map((document) => document.title);
     const everyDocument = (
       draft: { revision: number; issueDate: string } | null,
-      issued: { revision: number; issueDate: string } | null = issuedRevision
+      issued: { revision: number; issueDate: string } | null = issuedRevision,
+      drafts = Infinity
     ) =>
       reportOf({
         fireSafety: {
           ...facts.fireSafety,
           documents: Object.entries(fireSafetyDocumentTitles)
             .filter(([, title]) => listedTitles.includes(title))
-            .map(([typeKey, title]) => ({
+            .map(([typeKey, title], index) => ({
               typeKey,
               title,
               decisionNumber: null,
               period: null,
-              draft,
+              draft: index < drafts ? draft : null,
               issued,
               issuedRevisions: [],
             })),
@@ -298,6 +299,11 @@ describe('the evaluation report', () => {
       documentsSummary:
         'Toate documentele cerute operatorului sunt emise, iar 26 sunt în curs de actualizare.',
     });
+    expect(
+      everyDocument({ revision: 2, issueDate: '2026-06-02' }, issuedRevision, 1).documentsSummary
+    ).toBe(
+      'Toate documentele cerute operatorului sunt emise, iar unul este în curs de actualizare.'
+    );
     expect(everyDocument({ revision: 1, issueDate: '2026-12-06' }, null)).toMatchObject({
       allGenerated: true,
       documentsSummary: 'Toate documentele cerute operatorului sunt în curs de întocmire.',
@@ -313,6 +319,11 @@ describe('the evaluation report', () => {
     expect(
       reportOf({ fireSafety: { ...facts.fireSafety, documents: [revised] } }).documentsSummary
     ).toContain('unul este emis (în curs de actualizare) și ');
+    const alsoRevised = { ...revised, typeKey: 'fire_decision_training' as const };
+    expect(
+      reportOf({ fireSafety: { ...facts.fireSafety, documents: [revised, alsoRevised] } })
+        .documentsSummary
+    ).toContain('2 sunt emise (2 în curs de actualizare) și ');
   });
 
   describe('presents the decisions as they stood at the end of the time covered', () => {

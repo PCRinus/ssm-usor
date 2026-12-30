@@ -159,7 +159,7 @@ def compose(desktop, definition, cover, placing=None):
 
     paragraph(text, cursor, '{{provider.legalName}}', bold=True, below=0, first=True)
     if cover.get('motto'):
-        first, *continued = definition['motto'].split('\n')
+        first, *continued = cover['motto'].split('\n')
         paragraph(text, cursor, first, italic=True, above=90, below=0)
         for line in continued:
             text.insertControlCharacter(cursor, LINE_BREAK, False)

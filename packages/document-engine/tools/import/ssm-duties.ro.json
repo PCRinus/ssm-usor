@@ -10,7 +10,7 @@
   "intro": [
     "Temei legal: art. 13 lit. d) din Legea 319/2006 și art. 15 alin. (1) pct. 4 din H.G. 1425/2006.",
     "Prezentul document cuprinde atribuțiile și răspunderile în domeniul securității și sănătății în muncă ce revin lucrătorilor din cadrul {{client.legalName}}, corespunzător funcțiilor exercitate, propuse de serviciul extern de prevenire și protecție {{provider.legalName}} și aprobate de angajator.",
-    "Fiecărui post de lucru îi corespunde o anexă, care se atașează fișei postului respectiv și se aduce la cunoștința fiecărui lucrător care ocupă postul. Anexele sunt următoarele:"
+    "Fiecărui post de lucru îi corespunde o anexă, care se atașează fișei postului respectiv și se aduce la cunoștința fiecărui lucrător care ocupă postul. Lista anexelor:"
   ],
   "contents": "Anexa {{number}} – {{position}}",
   "annex": {

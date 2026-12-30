@@ -1156,6 +1156,21 @@ describe('the fire-safety context', () => {
     );
   });
 
+  it('counts the extinguishers of one year of manufacture together', () => {
+    const { schedules } = buildFireSafetyContext({
+      ...facts,
+      fireSafety: {
+        ...facts.fireSafety,
+        equipment: facts.fireSafety.equipment.map((unit) =>
+          unit.manufacturedYear === 2022 ? { ...unit, manufacturedYear: 2021 } : unit
+        ),
+      },
+    }).fire;
+    expect(schedules.flatMap(({ rows }) => rows.map((row) => row.basis))).toContain(
+      'OMAI 135/2023 – art. 19; fabricate în 2021 (P6 – 2\u00a0buc.): cel târziu în 2041'
+    );
+  });
+
   it('derives an installation interval from its last and next check, and invents none', () => {
     const intervalOf = (lastCheckOn: string | null, nextCheckOn: string | null) =>
       buildFireSafetyContext({
