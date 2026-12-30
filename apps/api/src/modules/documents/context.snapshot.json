@@ -2324,6 +2324,13 @@
     "administrativeMonths": "lunile februarie și august",
     "dayFrom": 2,
     "dayTo": 7,
+    "exceptions": [
+      {
+        "frequency": "LA 2 LUNI",
+        "months": "lunile februarie, aprilie, iunie, august, octombrie și decembrie",
+        "name": "Sudor"
+      }
+    ],
     "intervalPhrase": "se stabilesc următoarele intervale de timp",
     "periodicDuration": "2 ore",
     "worker": true,

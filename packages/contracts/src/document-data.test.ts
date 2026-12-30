@@ -6,12 +6,23 @@ import {
   periodicTrainingMinutesOptions,
   requiredWorkersRepresentatives,
   responsiblePersonRequestSchema,
+  trainingDayInEvery,
   trainingMonths,
   updateClientDocumentDetailsRequestSchema,
   updateOrganizationAuthorizationsRequestSchema,
   updateOrganizationCompanyDetailsRequestSchema,
   workersRepresentativesCount,
 } from './document-data';
+
+describe('trainingDayInEvery', () => {
+  it('keeps a day every month has and brings back one that some month lacks', () => {
+    expect(trainingDayInEvery(5, [2, 4])).toBe(5);
+    expect(trainingDayInEvery(31, [1, 7])).toBe(31);
+    expect(trainingDayInEvery(31, [1, 4])).toBe(30);
+    expect(trainingDayInEvery(30, [1, 2])).toBe(28);
+    expect(trainingDayInEvery(30, [])).toBe(30);
+  });
+});
 
 describe('trainingMonths', () => {
   it('starts at the first month and repeats by the interval', () => {

@@ -403,7 +403,7 @@ describe('the site sheet', () => {
   it('under ten employees lists only the documents the set holds, the schedules and the register with installations, and the daily and monthly checks', () => {
     const { organization } = sheetOf({ currentEmployeeCount: 4 });
     expect(valueOf(organization, 'Control intern de prevenire')).toBe(
-      'da, de persoanele desemnate prin decizia privind organizarea apărării împotriva incendiilor: șefii locurilor de muncă – zilnic sau pe schimb, la locul de muncă pe care îl conduc; coordonatorul privind apărarea împotriva incendiilor, Florin Cristian TALOȘ – lunar, controlul fiecărui stingător de incendiu'
+      'da, de persoanele desemnate prin decizia privind organizarea apărării împotriva incendiilor: șefii locurilor de muncă – zilnic sau pe schimb, la locul de muncă pe care îl conduc; coordonatorul privind apărarea împotriva incendiilor, Florin Cristian TALOȘ – lunar, controlul fiecărui stingător de incendiu, iar la cel mult 6 luni, în iunie și decembrie, stingătoarele cu CO₂ sau agent curat, prin cântărire'
     );
     expect(valueOf(organization, 'Ordinea interioară')).not.toContain('sezonul rece');
     const documents = documentRowsOf(organization)

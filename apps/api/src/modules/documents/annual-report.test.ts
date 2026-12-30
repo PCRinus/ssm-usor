@@ -423,6 +423,27 @@ describe('the evaluation report', () => {
       });
     });
 
+    it('says of a decision never issued that it is being drawn up, and plans no training without decision 2', () => {
+      const report = reportOf({
+        fireSafety: {
+          ...facts.fireSafety,
+          documents: [
+            {
+              ...organization!,
+              draft: { revision: 1, issueDate: '2026-01-19' },
+              issued: null,
+              issuedRevisions: [],
+            },
+          ],
+        },
+      });
+      expect(report).toMatchObject({
+        decisions: [{ reference: 'nr.\u00a05\u00a0SU din 19.01.2026 (în curs de întocmire)' }],
+        trainingPlanned: false,
+        trainingDecisionLater: null,
+      });
+    });
+
     it('lists none as in force for a client taken on after the half-year', () => {
       const report = reportOf({
         period: 20252,

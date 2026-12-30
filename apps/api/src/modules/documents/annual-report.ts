@@ -83,7 +83,7 @@ export type AnnualReportContext = {
   periodicLabel: string;
   /** Only the months inside the time covered; "—" for a category with none. */
   training: { label: string; posts: string; interval: string; months: string }[];
-  /** Decision 2 is not dated after the time covered, so its plan applied then. */
+  /** Decision 2 exists and is not dated after the time covered, so its plan applied then. */
   trainingPlanned: boolean;
   /** "nr. 2 SU din 06.12.2026": decision 2, first dated after the time covered. */
   trainingDecisionLater: { reference: string } | null;
@@ -384,6 +384,7 @@ export function buildAnnualReport({
       {
         decision,
         later,
+        issued: document.issued !== null,
         title: document.title,
         reference: [
           document.decisionNumber !== null && `nr.\u00a0${document.decisionNumber}\u00a0SU`,
@@ -396,7 +397,10 @@ export function buildAnnualReport({
   });
   const decisions = datedDecisions
     .filter((decision) => !decision.later)
-    .map(({ title, reference }) => ({ title, reference }));
+    .map(({ title, reference, issued }) => ({
+      title,
+      reference: issued ? reference : `${reference} (în curs de întocmire)`,
+    }));
   const laterDecisions = datedDecisions
     .filter((decision) => decision.later)
     .map(({ title, reference }) => ({ title, reference }));
@@ -552,7 +556,7 @@ export function buildAnnualReport({
           .map((month) => monthNames[month - 1]!)
           .join(', ') || '—',
     })),
-    trainingPlanned: trainingDecisionLater === null,
+    trainingPlanned: stored.has(fireDecisionTypeKeys.training) && trainingDecisionLater === null,
     trainingDecisionLater,
     trainingRecords: records,
     noTrainingRecords: records.length === 0,

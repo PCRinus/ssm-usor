@@ -21,6 +21,7 @@ import {
   type ResponsiblePersonRole,
   staffCategoriesWithPosts,
   type StaffCategory,
+  trainingDayInEvery,
   trainingMonths,
   type TrainingPhase,
   unfilledMark,
@@ -197,8 +198,6 @@ type Person = BasePerson & {
 };
 
 type FireWorkplaceContext = {
-  /** The posted sheet opens a page for every workplace but the first. */
-  first: boolean;
   name: string;
   activity: string;
   activityRunOn: string;
@@ -240,6 +239,8 @@ type FireWorkplaceContext = {
   hasInstallations: boolean;
   hasExteriorHydrants: boolean;
   hasInteriorHydrants: boolean;
+  /** An installation someone starts or stops: any but the emergency lighting and the lightning rod. */
+  hasOperatedInstallations: boolean;
   /**
    * The workplace manager tied to this workplace or to none, first by name; on a mobile site one
    * tied to it before one tied to none.
@@ -291,6 +292,9 @@ type FireThemesContext = {
   ownInstructionsRevision: { id: string; number: number; versionIds: string[] };
   /** "Sediul social, Atelierul mecanic": the active workplaces, the registered office first. */
   workplaceNames: string;
+  manyWorkplaces: boolean;
+  /** The annexed modules the posts apply, for the one plan every category shares; null for none. */
+  modulesText: string | null;
   /** One per staff category with current posts, technical-administrative first. */
   categories: FireThemesCategoryContext[];
 };
@@ -317,6 +321,7 @@ const monthKeys = [
 type FireTrainingScheduleContext = {
   periodicLabel: string;
   workplaceNames: string;
+  manyWorkplaces: boolean;
   /**
    * One per staff category with current posts, technical-administrative first. Under each
    * month's key (`jan` … `dec`) the training days, "1–5", in a month the category trains in, and
@@ -512,6 +517,8 @@ export type FireSafetyContext = {
    * lit. r¹)), which decision 1 assigns. Kept top-level for the template placeholders.
    */
   hasDetectionOrSprinklers: boolean;
+  /** Any installation Legea 307/2006 art. 19 (1) r^9) has the operator act on when it stops. */
+  hasFireSafetyInstallations: boolean;
   /**
    * The set holds the site sheet 7.1, which decision 6 then tells the workplace managers to
    * present.
@@ -714,6 +721,7 @@ const workplaceMissingPaths = [
   'fire.siteSheet',
   'fire.annualReport',
   'hasDetectionOrSprinklers',
+  'hasFireSafetyInstallations',
   'hasWaterReserve',
   'fireDrills',
   'fireControlReport',
@@ -721,6 +729,7 @@ const workplaceMissingPaths = [
   'fireTrainingSchedule',
   'fireOutsideStaffTraining',
   'fireThemes.workplaceNames',
+  'fireThemes.manyWorkplaces',
 ] as const;
 
 const printedAs: Record<FireSafetyMissingData, readonly string[]> = {
@@ -1045,6 +1054,13 @@ function fireSafetyContextParts(
           (installation.kind === 'detection_alarm' || installation.kind === 'sprinklers')
       );
     },
+    hasFireSafetyInstallations: () => {
+      const listedIds = new Set(listed.workplaces.map((workplace) => workplace.id));
+      return facts.fireSafety.installations.some(
+        (installation) =>
+          listedIds.has(installation.workplaceId) && installation.kind !== 'lightning_protection'
+      );
+    },
     siteSheetInSet: () => inSet('fire_site_sheet'),
     hasWaterReserve: () => {
       const listedIds = new Set(listed.workplaces.map((workplace) => workplace.id));
@@ -1244,7 +1260,7 @@ function fireContext(
       }
     }
     if (card.trainingDayFrom !== null && scope.include('fire.schedule.dayFrom')) {
-      schedule.dayFrom = card.trainingDayFrom;
+      schedule.dayFrom = firstTrainingDay(facts, card.trainingDayFrom);
     }
     if (card.trainingDayTo !== null && scope.include('fire.schedule.dayTo')) {
       schedule.dayTo = card.trainingDayTo;
@@ -1361,7 +1377,7 @@ function fireContext(
     const includeSmokingPlace =
       card?.smokingPolicy != null && scope.include('fire.workplaces[].smokingPlace');
 
-    result.workplaces = facts.workplaces.map((workplace, index): FireWorkplaceContext => {
+    result.workplaces = facts.workplaces.map((workplace): FireWorkplaceContext => {
       const { units, installations } = meansAt(workplace.id);
       const mobileSite = workplace.kind === 'mobile_site';
       const answersHere = mobileSite
@@ -1379,7 +1395,6 @@ function fireContext(
               .map(asRunOnPerson)[0]
           : undefined;
       const entry: Partial<FireWorkplaceContext> = {
-        first: index === 0,
         name: workplace.name.trim(),
         address: printedAddress(workplace) || '—',
         specificMeasures: workplace.specificMeasures?.trim() ?? '',
@@ -1399,6 +1414,9 @@ function fireContext(
           .map((installation) => installationParts(installation.kind, installation.description)),
         hasEmergencyLighting: installations.some((each) => each.kind === 'emergency_lighting'),
         hasInstallations: installations.length > 0,
+        hasOperatedInstallations: installations.some(
+          (each) => !neitherAlarmNorExtinguishing.has(each.kind)
+        ),
         hasExteriorHydrants: installations.some((each) => each.kind === 'exterior_hydrants'),
         hasInteriorHydrants: installations.some((each) => each.kind === 'interior_hydrants'),
       };
@@ -1845,9 +1863,23 @@ function fireSchedule({
  * after the title ("… sau, după caz, …"), where glued words only break it early.
  */
 function executionTrainersOf(
-  facts: Pick<FireSafetySetFacts, 'client' | 'organization' | 'responsiblePersons'>
+  facts: Pick<FireSafetySetFacts, 'client' | 'organization' | 'responsiblePersons' | 'workplaces'>
 ) {
   const legalRepresentative = legalRepresentativeOf(facts);
+  // OMAI 712/2005 art. 25 has the schedule set out by workplace, so among several each head is
+  // named with theirs; a head of all of them needs none.
+  const named = (manager: Identified) => {
+    const name = manager.fullName.trim();
+    if (facts.workplaces.length < 2) return name;
+    const heads = withRole(facts.responsiblePersons, 'workplace_manager').filter((person) =>
+      samePerson(manager, person, legalRepresentative)
+    );
+    if (heads.some((person) => person.workplaceId === null)) return name;
+    const places = facts.workplaces.filter((workplace) =>
+      heads.some((person) => person.workplaceId === workplace.id)
+    );
+    return places.length === 0 ? name : `${name} (${workplaceNamesOf(places)})`;
+  };
   const managerRows = distinctPeople(
     withRole(facts.responsiblePersons, 'workplace_manager'),
     legalRepresentative
@@ -1869,10 +1901,7 @@ function executionTrainersOf(
     );
     switch (resolved?.kind) {
       case 'managers':
-        return workplaceManagersTrainer(
-          resolved.managers.map((person) => person.fullName.trim()),
-          ' '
-        );
+        return workplaceManagersTrainer(resolved.managers.map(named), ' ');
       case 'legal_representative':
         return `${representative} – ${facts.client.representativeRole?.trim() ?? 'administrator'}`;
       default:
@@ -1881,19 +1910,42 @@ function executionTrainersOf(
   };
 }
 
+/** The schedule's first day, on which every month some category trains in has a day (3.2, 1.2). */
+function firstTrainingDay(
+  facts: Pick<FireSafetySetFacts, 'fireSafety' | 'jobPositions'>,
+  day: number
+) {
+  const card = facts.fireSafety.card!;
+  const firstMonth = card.trainingFirstMonth;
+  if (firstMonth === null) return day;
+  const intervals = {
+    technical_administrative: card.administrativeTrainingIntervalMonths,
+    execution: card.workerTrainingIntervalMonths,
+  } satisfies Record<StaffCategory, number | null>;
+  const planned = new Set(facts.jobPositions.map((position) => intervals[position.staffCategory]));
+  return trainingDayInEvery(
+    day,
+    [...planned].flatMap((interval) =>
+      interval === null ? [] : trainingMonths(firstMonth, interval)
+    )
+  );
+}
+
 const workplaceNamesOf = (workplaces: FireSafetySetFacts['workplaces']) =>
   workplaces.map((workplace) => workplace.name.trim()).join(', ');
 
 function fireTrainingSchedule(facts: FireSafetySetFacts): FireTrainingScheduleContext {
   const card = facts.fireSafety.card!;
   const executionTrainers = executionTrainersOf(facts);
-  const days =
-    card.trainingDayFrom === card.trainingDayTo
-      ? `${card.trainingDayFrom!}`
-      : `${card.trainingDayFrom!}–${card.trainingDayTo!}`;
+  const firstDay = firstTrainingDay(facts, card.trainingDayFrom!);
+  const daysIn = (month: number) => {
+    const lastDay = trainingDayInEvery(card.trainingDayTo!, [month]);
+    return firstDay === lastDay ? `${firstDay}` : `${firstDay}–${lastDay}`;
+  };
   return {
     periodicLabel: countOf(card.periodicTrainingHours!, 'oră', 'ore').replace(' ', '\u00a0'),
     workplaceNames: workplaceNamesOf(facts.workplaces),
+    manyWorkplaces: facts.workplaces.length > 1,
     categories: fireStaffCategories(facts).map(
       ({ category, label, positions, posts, intervalMonths }) => {
         const trained = new Set(trainingMonths(card.trainingFirstMonth!, intervalMonths));
@@ -1903,7 +1955,7 @@ function fireTrainingSchedule(facts: FireSafetySetFacts): FireTrainingScheduleCo
             : null;
         return {
           ...(Object.fromEntries(
-            monthKeys.map((key, index) => [key, trained.has(index + 1) ? days : ''])
+            monthKeys.map((key, index) => [key, trained.has(index + 1) ? daysIn(index + 1) : ''])
           ) as Record<(typeof monthKeys)[number], string>),
           label,
           postsText: posts.join(', '),
@@ -1984,6 +2036,15 @@ function fireThemes(facts: FireSafetySetFacts, scope: ContextScope): FireThemesC
     [...managerRows, ...(representativeRow ? [representativeRow] : [])].some((head) =>
       samePerson(head, person, legalRepresentative)
     );
+  const appliedModules = ipsu.annexes
+    .filter((annex) =>
+      facts.jobPositions.some((position) =>
+        position.instructions.some(
+          (module) => module.domain === 'su' && module.moduleId === annex.moduleId
+        )
+      )
+    )
+    .map((annex) => fireModuleCitation({ ...annex, title: annex.title.trim() }));
   return {
     ownInstructionsRevision: {
       id: ipsu.revisionId,
@@ -1994,6 +2055,10 @@ function fireThemes(facts: FireSafetySetFacts, scope: ContextScope): FireThemesC
     ...(scope.include('fireThemes.workplaceNames')
       ? { workplaceNames: workplaceNamesOf(facts.workplaces) }
       : {}),
+    ...(scope.include('fireThemes.manyWorkplaces')
+      ? { manyWorkplaces: facts.workplaces.length > 1 }
+      : {}),
+    modulesText: appliedModules.length > 0 ? appliedModules.join('; ') : null,
     categories: fireStaffCategories(facts).map(
       ({ category, label, positions, posts, intervalMonths }) => {
         const applying = (moduleId: string) =>

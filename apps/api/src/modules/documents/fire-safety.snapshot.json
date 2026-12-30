@@ -825,7 +825,7 @@
         {
           "hint": "dacă se execută, la ce interval și de către cine",
           "title": "Control intern de prevenire",
-          "value": "da, de persoanele desemnate prin decizia privind organizarea apărării împotriva incendiilor: șefii locurilor de muncă – zilnic sau pe schimb, la locul de muncă pe care îl conduc; coordonatorul privind apărarea împotriva incendiilor, Florin Cristian TALOȘ – lunar, controlul fiecărui stingător de incendiu"
+          "value": "da, de persoanele desemnate prin decizia privind organizarea apărării împotriva incendiilor: șefii locurilor de muncă – zilnic sau pe schimb, la locul de muncă pe care îl conduc; coordonatorul privind apărarea împotriva incendiilor, Florin Cristian TALOȘ – lunar, controlul fiecărui stingător de incendiu, iar la cel mult 6 luni, în iunie și decembrie, stingătoarele cu CO₂ sau agent curat, prin cântărire"
         },
         {
           "hint": "dacă există sau dacă este încheiat un contract: obiectul contractului, datele firmei",
@@ -1071,6 +1071,7 @@
         "hasExteriorHydrants": false,
         "hasInstallations": true,
         "hasInteriorHydrants": true,
+        "hasOperatedInstallations": true,
         "hasPlaces": false,
         "ignitionSources": "Instalația electrică",
         "installations": [
@@ -1161,6 +1162,7 @@
         "hasExteriorHydrants": true,
         "hasInstallations": true,
         "hasInteriorHydrants": false,
+        "hasOperatedInstallations": true,
         "hasPlaces": true,
         "ignitionSources": "Arcul electric, scântei de la polizare",
         "installations": [
@@ -1301,7 +1303,7 @@
         "staffCategory": "technical_administrative",
         "workplaceTrainers": {
           "technician": false,
-          "workplaceManagers": "Florin Cristian TALOȘ și Ioana PETRE – conducătorii locurilor de muncă"
+          "workplaceManagers": "Florin Cristian TALOȘ și Ioana PETRE (Atelier Ghiroda) – conducătorii locurilor de muncă"
         }
       },
       {
@@ -1314,7 +1316,7 @@
         ],
         "periodicTrainers": {
           "technician": true,
-          "workplaceManagers": "Florin Cristian TALOȘ și Ioana PETRE – conducătorii locurilor de muncă"
+          "workplaceManagers": "Florin Cristian TALOȘ și Ioana PETRE (Atelier Ghiroda) – conducătorii locurilor de muncă"
         },
         "posts": [
           "Sudor"
@@ -1345,10 +1347,12 @@
         "staffCategory": "execution",
         "workplaceTrainers": {
           "technician": true,
-          "workplaceManagers": "Florin Cristian TALOȘ și Ioana PETRE – conducătorii locurilor de muncă"
+          "workplaceManagers": "Florin Cristian TALOȘ și Ioana PETRE (Atelier Ghiroda) – conducătorii locurilor de muncă"
         }
       }
     ],
+    "manyWorkplaces": true,
+    "modulesText": "I.P.S.U. Lucrul cu foc deschis, art. 1–7",
     "ownInstructionsRevision": {
       "id": "d0d0d0d0-0000-4000-8000-000000000002",
       "number": 1,
@@ -1394,14 +1398,16 @@
         "periodicity": "la 3 luni",
         "postsText": "Sudor",
         "sep": "",
-        "trainingManagers": "Florin Cristian TALOȘ și Ioana PETRE – conducătorii locurilor de muncă"
+        "trainingManagers": "Florin Cristian TALOȘ și Ioana PETRE (Atelier Ghiroda) – conducătorii locurilor de muncă"
       }
     ],
+    "manyWorkplaces": true,
     "periodicLabel": "2 ore",
     "workplaceNames": "Sediul social, Atelier Ghiroda"
   },
   "fromTenEmployees": false,
   "hasDetectionOrSprinklers": true,
+  "hasFireSafetyInstallations": true,
   "hasWaterReserve": false,
   "installationRegister": true,
   "installationSheets": [
