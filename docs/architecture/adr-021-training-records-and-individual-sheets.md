@@ -5,6 +5,7 @@
 - Amended 2026-11-12 by [ADR 042](adr-042-paper-history-as-written.md): a training from paper holds a trainer, a material and a duration only where the paper writes one, and both sheets mark its rows as transcribed; see the notes below.
 - Amended 2026-11-13: the commute line of the SSM sheet prints the means of transport too; see the amendment below.
 - Amended 2026-11-22: the blank rows stay after the electronic signature; see the note below.
+- Amended 2026-12-30: a fire-safety supplementary training has reasons of its own; see the amendment below.
 
 ## Context
 
@@ -129,6 +130,14 @@ The residence (_adresa unde locuiește_), added the same day, prints on neither 
 ## Amendment (2026-11-22): the sheets print as form grids
 
 Both sheets print as form grids: the identification block, each hiring training and the admission are ruled boxes, one per rubric of the law's model, its label small at the top and room to read or write under it, the signatures boxes of the same grid. Mircea chose it on 2026-11-22 over keeping the label and value lines, so that each rubric is a box to read or write in, on the sheet drawn before the first signature and on the signed sheet alike. The rubrics, their wording and their order stay the law's; only the look changes, and a running header with the employee's name and the page number keeps a loose page with its sheet. The layout and the measured row counts are in `docs/document-engine.md` (Sheets).
+
+## Amendment 2026-12-30: the reasons of a fire-safety supplementary training
+
+The reasons were the cases of HG 1425/2006 art. 98 in both domains, and the proposed hour was the floor of its art. 80^1. Fire safety follows OMAI 712/2005 instead. Its art. 17^1 repeats the workplace training after an absence of more than 30 calendar days, after a changed technological process or new technologies, and when work resumes after a fire, an explosion or another emergency, and art. 18 gives the workplace training at least 8 hours.
+
+`supplementaryTrainingReasonsOf` holds the reasons of each domain, and `supplementaryTrainingReasonLabel` words them, since the two acts count the absence differently. Resuming after an emergency (`after_emergency`) is new. The changed instructions stay among the fire-safety reasons by Mircea's choice of [ADR 042](adr-042-paper-history-as-written.md), though the order does not ask for them.
+
+The proposal gives a fire-safety supplementary training 480 minutes for the cases of art. 17^1, and none for changed instructions or while no reason is chosen. It stays a **supplementary** training in the app: the sheet's model has no box for a second workplace training, so the row goes in the periodic table with its reason, as before. A sheet read by the import keeps a reason only if it is one of its domain's; the reviewer chooses otherwise.
 
 ## Defaults taken instead of asking the provider
 

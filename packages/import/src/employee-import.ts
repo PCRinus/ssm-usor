@@ -7,6 +7,7 @@ import {
   employeeImportValuesDiffer,
   hiringTestPhases,
   homeAddressDetail,
+  isSupplementaryTrainingReasonOf,
   isValidCnp,
   personIncludedByDefault,
   sameHomeAddress,
@@ -329,7 +330,11 @@ function readRow(
     verifierName: text(row.verifierName),
     verifierJobTitle: capitalizedText(row.verifierJobTitle),
     material: text(row.material),
-    supplementaryReason: row.phase === 'supplementary' ? row.supplementaryReason : null,
+    supplementaryReason:
+      row.phase === 'supplementary' &&
+      isSupplementaryTrainingReasonOf(row.domain, row.supplementaryReason)
+        ? row.supplementaryReason
+        : null,
     signatures: {
       trainee: row.traineeSignature,
       trainer: row.trainerSignature,

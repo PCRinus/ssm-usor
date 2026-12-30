@@ -1,5 +1,6 @@
 import {
   inMinutesRange,
+  isSupplementaryTrainingReasonOf,
   minutesRange,
   supplementaryTrainingReasons,
   trainingDomains,
@@ -68,7 +69,10 @@ export const trainingFormSchema = z
     if (values.phase !== 'introductory_general' && !values.jobPositionId) {
       issue('jobPositionId', 'Alege postul: de el depind participanții și materialul propus.');
     }
-    if (values.phase === 'supplementary' && !values.supplementaryReason) {
+    if (
+      values.phase === 'supplementary' &&
+      !isSupplementaryTrainingReasonOf(values.domain, values.supplementaryReason)
+    ) {
       issue('supplementaryReason', 'Alege motivul instruirii suplimentare.');
     }
     if (values.domain === 'ssm') {

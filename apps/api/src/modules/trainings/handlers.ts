@@ -565,7 +565,14 @@ export const getTrainingProposal: RouteHandler<typeof getTrainingProposalRoute, 
   c
 ) => {
   const { clientId } = c.req.valid('param');
-  const { domain, phase, heldOn, jobPositionId, employeeIds = [] } = c.req.valid('json');
+  const {
+    domain,
+    phase,
+    supplementaryReason,
+    heldOn,
+    jobPositionId,
+    employeeIds = [],
+  } = c.req.valid('json');
   const db = createDataClient(c);
   const client = await findClient(db, clientId);
   const [position, profile, organization, manager, fireSafety, themes, attendees] =
@@ -646,6 +653,7 @@ export const getTrainingProposal: RouteHandler<typeof getTrainingProposalRoute, 
     trainingProposal({
       domain,
       phase,
+      supplementaryReason,
       heldOn,
       position: position?.data
         ? { name: position.data.name, staffCategory: position.data.staff_category }

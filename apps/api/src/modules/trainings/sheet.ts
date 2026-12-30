@@ -8,7 +8,7 @@ import {
   type MissingSheetData,
   printedDate,
   sheetRowKeys,
-  supplementaryTrainingReasonLabels,
+  supplementaryTrainingReasonLabel,
   tableRowOf,
   testGradeLabels,
   testRowCapacity,
@@ -33,6 +33,7 @@ export type SheetRecord = Pick<EmployeeTrainingRecord, 'occupation' | 'admission
   source: TrainingSource;
   training: Pick<
     EmployeeTrainingRecord['training'],
+    | 'domain'
     | 'phase'
     | 'heldOn'
     | 'durationMinutes'
@@ -310,7 +311,7 @@ export const materialOf = (record: SheetRecord) => {
   const reason = record.training.supplementaryReason;
   const taught = text(record.training.material);
   if (!reason) return taught;
-  const motive = `(motivul: ${runOn(supplementaryTrainingReasonLabels[reason])})`;
+  const motive = `(motivul: ${runOn(supplementaryTrainingReasonLabel(record.training.domain, reason))})`;
   return taught ? `${withoutFinalStop(taught)} ${motive}` : motive;
 };
 

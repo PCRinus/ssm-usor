@@ -238,6 +238,10 @@ msgid "A semnat pe {0}"
 msgstr "Signed on {0}"
 
 #: src/lib/labels.ts
+msgid "Absență de peste 30 de zile calendaristice"
+msgstr "Absence of more than 30 calendar days"
+
+#: src/lib/labels.ts
 msgid "Absență de peste 30 de zile lucrătoare"
 msgstr "Absence of more than 30 working days"
 
@@ -1555,6 +1559,10 @@ msgid "Introducerea unei noi tehnologii sau proceduri de lucru"
 msgstr "Introduction of a new technology or work procedure"
 
 #: src/lib/labels.ts
+msgid "Introducerea unor noi tehnologii"
+msgstr "Introduction of new technologies"
+
+#: src/lib/labels.ts
 msgid "Introducerea unui echipament de muncă sau modificarea celui existent"
 msgstr "Introduction of new work equipment or a change to existing equipment"
 
@@ -1743,6 +1751,14 @@ msgstr "Means of transport"
 #: src/lib/labels.ts
 msgid "Modificarea prevederilor de securitate și sănătate în muncă sau a instrucțiunilor proprii"
 msgstr "Changes to occupational safety and health rules or to the company's own instructions"
+
+#: src/lib/labels.ts
+msgid "Modificarea procesului tehnologic"
+msgstr "Change of the technological process"
+
+#: src/lib/labels.ts
+msgid "Modificarea regulilor sau a instrucțiunilor proprii de apărare împotriva incendiilor"
+msgstr "Change of the fire safety rules or of the company's own instructions"
 
 #: src/lib/labels.ts
 msgid "Modificarea tehnologiilor existente sau a procedurilor de lucru"
@@ -2275,6 +2291,10 @@ msgstr "Reload the page and try again."
 #: src/lib/labels.ts
 msgid "Reluarea activității după un accident de muncă"
 msgstr "Return to work after a work accident"
+
+#: src/lib/labels.ts
+msgid "Reluarea activității după un incendiu, o explozie sau altă situație de urgență"
+msgstr "Return to work after a fire, an explosion or another emergency"
 
 #: src/lib/labels.ts
 msgid "Reprezentantul lucrătorilor"

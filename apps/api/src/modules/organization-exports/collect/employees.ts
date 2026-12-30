@@ -3,7 +3,7 @@ import {
   knowledgeTestCodeOf,
   maritalStatusLabels,
   orderedCommuteMeans,
-  supplementaryTrainingReasonLabels,
+  supplementaryTrainingReasonLabel,
   type TrainingDomain,
   trainingPhaseLabels,
   trainingSourceLabels,
@@ -604,7 +604,7 @@ export async function collectClientEmployees(
       training.verifier_name,
       training.verifier_job_title,
       training.supplementary_reason
-        ? supplementaryTrainingReasonLabels[training.supplementary_reason]
+        ? supplementaryTrainingReasonLabel(training.domain, training.supplementary_reason)
         : null,
       formatExportDate(record.admitted_on),
       record.admitted_by_name,

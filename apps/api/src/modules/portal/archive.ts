@@ -10,7 +10,7 @@ import {
   printedDate,
   romanianCalendarDay,
   signerSlotLabels,
-  supplementaryTrainingReasonLabels,
+  supplementaryTrainingReasonLabel,
   type TrainingDomain,
   trainingDomainLabels,
   trainingDomains,
@@ -210,7 +210,9 @@ function buildEmployeeDataText(
         `- ${printedDate(record.heldOn)} | ${trainingDomainLabels[record.domain]} | ${phase}`
       );
       if (record.supplementaryReason) {
-        lines.push(`  Motiv: ${supplementaryTrainingReasonLabels[record.supplementaryReason]}`);
+        lines.push(
+          `  Motiv: ${supplementaryTrainingReasonLabel(record.domain, record.supplementaryReason)}`
+        );
       }
       lines.push(`  Material predat: ${record.material ?? 'Necompletat pe fișă'}`);
       const trainer =

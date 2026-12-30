@@ -571,6 +571,15 @@ describe('POST /clients/{clientId}/trainings', () => {
   it.each([
     ['a supplementary training without its reason', { phase: 'supplementary', admission: null }],
     ['a reason on another phase', { phase: 'workplace', supplementaryReason: 'after_accident' }],
+    [
+      'a reason of the other domain',
+      {
+        domain: 'su',
+        phase: 'supplementary',
+        supplementaryReason: 'special_works',
+        admission: null,
+      },
+    ],
     ['an admission on a periodic training', { phase: 'periodic' }],
     ['the same attendee twice', { employeeIds: [employeeId, employeeId] }],
     ['no attendee', { employeeIds: [] }],

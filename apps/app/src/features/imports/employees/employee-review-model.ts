@@ -852,7 +852,7 @@ export function decisionsOf(context: ReviewContext, person: Person): Decision[] 
     const values = rowValues(changes, row);
     let dateAsked = false;
     if (!row.testOnly && rowIncluded(changes, row, matched)) {
-      const problems = trainingRowProblems(values, row.phase, context.today);
+      const problems = trainingRowProblems(values, row, context.today);
       const missing = problems.flatMap(({ field, problem }) =>
         problem === 'missing' ? [field] : []
       );

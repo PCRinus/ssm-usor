@@ -89,7 +89,9 @@ Instruirile SU înregistrate și testele SU promovate intră și în raportul de
 
 ### Instruirea periodică suplimentară
 
-Alege tipul **Periodică suplimentară** și motivul, dintre cazurile prevăzute de lege (HG 1425/2006, art. 98):
+Alege tipul **Periodică suplimentară** și motivul. Motivele și durata propusă depind de domeniu.
+
+La **SSM**, motivele sunt cazurile prevăzute de lege (HG 1425/2006, art. 98), iar durata propusă este de o oră, minimul legal (HG 1425/2006, art. 80¹):
 
 - absență de peste 30 de zile lucrătoare;
 - modificarea prevederilor de securitate și sănătate în muncă sau a instrucțiunilor proprii;
@@ -98,6 +100,15 @@ Alege tipul **Periodică suplimentară** și motivul, dintre cazurile prevăzute
 - introducerea unui echipament de muncă sau modificarea celui existent;
 - modificarea tehnologiilor existente sau a procedurilor de lucru;
 - introducerea unei noi tehnologii sau proceduri de lucru.
+
+La **SU**, legea cere să refaci instruirea la locul de muncă, de cel puțin 8 ore, în aceste cazuri (OMAI 712/2005, art. 17¹ și 18):
+
+- absență de peste 30 de zile calendaristice;
+- modificarea procesului tehnologic;
+- introducerea unor noi tehnologii;
+- reluarea activității după un incendiu, o explozie sau altă situație de urgență.
+
+Tot la **SU** poți alege modificarea regulilor sau a instrucțiunilor proprii de apărare împotriva incendiilor. Legea nu cere o instruire separată pentru acest motiv, așa că durata o scrii tu.
 
 Pe fișa SSM, instruirile suplimentare au tabel propriu. Pe fișa SU apar în tabelul instruirilor periodice.
 

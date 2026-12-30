@@ -13721,7 +13721,8 @@ export type Database = {
         | 'special_works'
         | 'new_equipment'
         | 'changed_procedure'
-        | 'new_technology';
+        | 'new_technology'
+        | 'after_emergency';
       test_result_source: 'portal' | 'paper';
       test_state: 'none' | 'pending' | 'unverified' | 'passed' | 'annual_due';
       training_domain: 'ssm' | 'su';
@@ -14003,6 +14004,7 @@ export const Constants = {
         'new_equipment',
         'changed_procedure',
         'new_technology',
+        'after_emergency',
       ],
       test_result_source: ['portal', 'paper'],
       test_state: ['none', 'pending', 'unverified', 'passed', 'annual_due'],

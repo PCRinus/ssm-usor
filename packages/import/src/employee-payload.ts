@@ -589,7 +589,7 @@ export function toEmployeePayload(input: {
     const reason = value('supplementaryReason');
     const problems = trainingRowProblems(
       { heldOn, durationMinutes: duration, supplementaryReason: reason },
-      sheetRow.phase,
+      sheetRow,
       today
     );
     for (const { field, problem } of problems) block(`${path}.${field}`, problem);

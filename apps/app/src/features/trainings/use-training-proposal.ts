@@ -30,14 +30,15 @@ export function useTrainingProposal(
     setTyped((current) => (current.has(field) ? current : new Set([...current, field])));
   const typing = (field: ProposedField) => ({ onChange: () => markTyped(field) });
 
-  const [domain, phase, heldOn, jobPositionId, employeeIds] = useWatch({
+  const [domain, phase, heldOn, jobPositionId, employeeIds, supplementaryReason] = useWatch({
     control: form.control,
-    name: ['domain', 'phase', 'heldOn', 'jobPositionId', 'employeeIds'],
+    name: ['domain', 'phase', 'heldOn', 'jobPositionId', 'employeeIds', 'supplementaryReason'],
   });
   const proposalRequest: TrainingProposalRequest = {
     domain,
     phase,
     heldOn,
+    ...(phase === 'supplementary' && supplementaryReason ? { supplementaryReason } : {}),
     ...(jobPositionId ? { jobPositionId } : {}),
     ...(employeeIds.length > 0 ? { employeeIds } : {}),
   };

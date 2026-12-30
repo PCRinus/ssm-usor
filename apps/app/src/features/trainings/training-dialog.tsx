@@ -1,9 +1,10 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
   formatEmployeeName,
+  isSupplementaryTrainingReasonOf,
   signerSlotLabels,
-  supplementaryTrainingReasonLabels,
-  supplementaryTrainingReasons,
+  supplementaryTrainingReasonLabel,
+  supplementaryTrainingReasonsOf,
   type TrainingDomain,
   trainingDomainLabels,
   trainingDomains,
@@ -329,6 +330,13 @@ function TrainingForm({
     });
   }
 
+  function changeDomain() {
+    const { domain: next, supplementaryReason } = form.getValues();
+    if (supplementaryReason && !isSupplementaryTrainingReasonOf(next, supplementaryReason)) {
+      form.setValue('supplementaryReason', '', { shouldValidate: form.formState.isSubmitted });
+    }
+  }
+
   function changePhase(nextPhase: TrainingPhase) {
     if (fixed) return;
     const next = keepListed(nextPhase, jobPositionId);
@@ -424,7 +432,7 @@ function TrainingForm({
             required
             {...replayShow}
             disabled={busy}
-            {...form.register('domain')}
+            {...form.register('domain', { onChange: changeDomain })}
           >
             {trainingDomains.map((value) => (
               <NativeSelectOption key={value} value={value}>
@@ -610,9 +618,9 @@ function TrainingForm({
               {...form.register('supplementaryReason')}
             >
               <NativeSelectOption value="">Alege motivul</NativeSelectOption>
-              {supplementaryTrainingReasons.map((value) => (
+              {supplementaryTrainingReasonsOf[domain].map((value) => (
                 <NativeSelectOption key={value} value={value}>
-                  {supplementaryTrainingReasonLabels[value]}
+                  {supplementaryTrainingReasonLabel(domain, value)}
                 </NativeSelectOption>
               ))}
             </NativeSelect>

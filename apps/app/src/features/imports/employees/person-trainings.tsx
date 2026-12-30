@@ -3,8 +3,8 @@ import {
   inMinutesRange,
   minutesRange,
   type SupplementaryTrainingReason,
-  supplementaryTrainingReasonLabels,
-  supplementaryTrainingReasons,
+  supplementaryTrainingReasonLabel,
+  supplementaryTrainingReasonsOf,
   trainingDomainLabels,
   trainingPhaseLabels,
 } from '@ssm-usor/contracts';
@@ -220,7 +220,7 @@ function TrainingRow({
                 <span className="flex min-h-6 flex-wrap items-center gap-x-2 gap-y-1">
                   <span className="text-muted-foreground lg:text-foreground">
                     {row.phase === 'supplementary' && values.supplementaryReason
-                      ? `${supplementaryTrainingReasonLabels[values.supplementaryReason as SupplementaryTrainingReason] ?? ''}. `
+                      ? `${supplementaryTrainingReasonLabel(row.domain, values.supplementaryReason as SupplementaryTrainingReason)}. `
                       : ''}
                     {values.material ?? notWritten(notOnSheet.material)}
                   </span>
@@ -1126,9 +1126,9 @@ function RowDialog({
               onChange={(event) => setReason(event.target.value)}
             >
               <NativeSelectOption value="">Alege motivul…</NativeSelectOption>
-              {supplementaryTrainingReasons.map((each) => (
+              {supplementaryTrainingReasonsOf[row.domain].map((each) => (
                 <NativeSelectOption key={each} value={each}>
-                  {supplementaryTrainingReasonLabels[each]}
+                  {supplementaryTrainingReasonLabel(row.domain, each)}
                 </NativeSelectOption>
               ))}
             </NativeSelect>

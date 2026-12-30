@@ -35,7 +35,6 @@ export const trainingPhaseLabels: Record<TrainingPhase, string> = {
   supplementary: 'Periodică suplimentară',
 };
 
-/** The cases of H.G. 1425/2006 art. 98. */
 export const supplementaryTrainingReasons = [
   'absence_over_thirty_days',
   'rules_changed',
@@ -44,11 +43,50 @@ export const supplementaryTrainingReasons = [
   'new_equipment',
   'changed_procedure',
   'new_technology',
+  'after_emergency',
 ] as const;
 export const supplementaryTrainingReasonSchema = z.enum(supplementaryTrainingReasons);
 export type SupplementaryTrainingReason = z.infer<typeof supplementaryTrainingReasonSchema>;
 
-export const supplementaryTrainingReasonLabels: Record<SupplementaryTrainingReason, string> = {
+/**
+ * SSM: the cases of H.G. 1425/2006 art. 98. SU: those of OMAI 712/2005 art. 17^1, and the changed
+ * instructions, which the order does not ask for (ADR 042).
+ */
+export const supplementaryTrainingReasonsOf = {
+  ssm: [
+    'absence_over_thirty_days',
+    'rules_changed',
+    'after_accident',
+    'special_works',
+    'new_equipment',
+    'changed_procedure',
+    'new_technology',
+  ],
+  su: [
+    'absence_over_thirty_days',
+    'changed_procedure',
+    'new_technology',
+    'after_emergency',
+    'rules_changed',
+  ],
+} as const satisfies Record<TrainingDomain, readonly SupplementaryTrainingReason[]>;
+
+export const isSupplementaryTrainingReasonOf = (domain: TrainingDomain, reason: unknown) =>
+  (supplementaryTrainingReasonsOf[domain] as readonly unknown[]).includes(reason);
+
+const repeatedFireTrainingReasons: readonly SupplementaryTrainingReason[] = [
+  'absence_over_thirty_days',
+  'changed_procedure',
+  'new_technology',
+  'after_emergency',
+];
+
+/** OMAI 712/2005 art. 17^1 repeats the workplace training, to which art. 18 gives eight hours. */
+export const repeatsFireWorkplaceTraining = (
+  reason: SupplementaryTrainingReason | null | undefined
+) => reason != null && repeatedFireTrainingReasons.includes(reason);
+
+const supplementaryTrainingReasonLabels: Record<SupplementaryTrainingReason, string> = {
   absence_over_thirty_days: 'Absență de peste 30 de zile lucrătoare',
   rules_changed:
     'Modificarea prevederilor de securitate și sănătate în muncă sau a instrucțiunilor proprii',
@@ -57,7 +95,24 @@ export const supplementaryTrainingReasonLabels: Record<SupplementaryTrainingReas
   new_equipment: 'Introducerea unui echipament de muncă sau modificarea celui existent',
   changed_procedure: 'Modificarea tehnologiilor existente sau a procedurilor de lucru',
   new_technology: 'Introducerea unei noi tehnologii sau proceduri de lucru',
+  after_emergency: 'Reluarea activității după un incendiu, o explozie sau altă situație de urgență',
 };
+
+// Art. 17^1 counts calendar days where art. 98 counts working days.
+const fireSafetyReasonLabels: Partial<Record<SupplementaryTrainingReason, string>> = {
+  absence_over_thirty_days: 'Absență de peste 30 de zile calendaristice',
+  changed_procedure: 'Modificarea procesului tehnologic',
+  new_technology: 'Introducerea unor noi tehnologii',
+  rules_changed:
+    'Modificarea regulilor sau a instrucțiunilor proprii de apărare împotriva incendiilor',
+};
+
+export const supplementaryTrainingReasonLabel = (
+  domain: TrainingDomain,
+  reason: SupplementaryTrainingReason
+) =>
+  (domain === 'su' ? fireSafetyReasonLabels[reason] : undefined) ??
+  supplementaryTrainingReasonLabels[reason];
 
 // A training typed from a sheet filled by hand, its signatures on the paper (ADR 021).
 export const trainingSources = ['app', 'paper'] as const;
@@ -188,6 +243,17 @@ export const trainingRequestSchema = z
         code: 'custom',
         path: ['supplementaryReason'],
         message: 'A supplementary training needs its reason.',
+      });
+    }
+    if (
+      body.phase === 'supplementary' &&
+      body.supplementaryReason &&
+      !isSupplementaryTrainingReasonOf(body.domain, body.supplementaryReason)
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['supplementaryReason'],
+        message: 'This reason belongs to the other domain.',
       });
     }
     if (body.phase !== 'supplementary' && body.supplementaryReason) {
@@ -400,6 +466,7 @@ export const trainingProposalRequestSchema = z.object({
   domain: trainingDomainSchema,
   phase: trainingPhaseSchema,
   heldOn: z.iso.date(),
+  supplementaryReason: supplementaryTrainingReasonSchema.optional(),
   // The position whose session, modules and trainer are proposed; the attendees may hold others.
   jobPositionId: z.uuid().optional(),
   // The attendees so far: nobody is proposed as their own trainer.

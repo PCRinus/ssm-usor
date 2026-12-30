@@ -48,6 +48,7 @@ export function sheetRecord(
     admission: null,
     ...rest,
     training: {
+      domain: rest.domain ?? 'ssm',
       phase,
       heldOn,
       durationMinutes: 120,
