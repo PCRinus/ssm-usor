@@ -1,4 +1,4 @@
-import type { LegalRepresentativeRef } from '@ssm-usor/contracts';
+import type { LegalRepresentativeRef, StaffCategory } from '@ssm-usor/contracts';
 
 import { type Identified, samePerson } from './people';
 
@@ -33,4 +33,19 @@ export function resolveTrainer<Manager extends Identified>(
   }
   if (chain.specialist && !self(chain.specialist)) return { kind: 'specialist' };
   return null;
+}
+
+/**
+ * Who gives a post's SSM workplace and periodic training (ADR 014): the specialist trains the
+ * technical-administrative staff, as decision 1.1 says. Fire safety has its own rule (ADR 019).
+ */
+export function resolveSsmTrainer<Manager extends Identified>(
+  staffCategory: StaffCategory | null,
+  trainees: readonly Identified[],
+  chain: TrainerChain<Manager>,
+  legalRepresentative: LegalRepresentativeRef
+): ResolvedTrainer<Manager> | null {
+  return staffCategory === 'technical_administrative'
+    ? { kind: 'specialist' }
+    : resolveTrainer(trainees, chain, legalRepresentative);
 }

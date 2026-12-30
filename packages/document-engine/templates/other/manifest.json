@@ -6,8 +6,8 @@
       "title": "Contract de prestări servicii",
       "file": "service_contract.docx",
       "change": {
-        "kind": "layout",
-        "note": "Tot textul, și rândurile goale, e marcat ca fiind în limba română, așa că Word îi verifică ortografia în română, iar aspectul rămâne același."
+        "kind": "correction",
+        "note": "Pentru instruirea la locul de muncă, periodică și suplimentară, contractul trimite la decizia privind instruirea, în loc să spună că o fac conducătorii locurilor de muncă. Prestatorul face instruirile care îi revin potrivit deciziei."
       }
     },
     {
