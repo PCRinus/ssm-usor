@@ -11,7 +11,7 @@
     "drill": "pnpm run deploy:dry-run && node --import tsx scripts/drill.mjs"
   },
   "dependencies": {
-    "@noble/hashes": "^2.4.0",
+    "@noble/hashes": "^2.5.1",
     "@ssm-usor/contracts": "workspace:*",
     "zod": "^4.6.7"
   },
