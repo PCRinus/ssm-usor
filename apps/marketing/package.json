@@ -30,7 +30,7 @@
     "@ssm-usor/design-tokens": "workspace:*",
     "@ssm-usor/evacuation-plan": "workspace:*",
     "astro": "^7.4.13",
-    "fast-xml-parser": "^5.12.1",
+    "fast-xml-parser": "^5.12.2",
     "pdf-lib": "^1.17.1",
     "posthog-js": "catalog:",
     "satori": "^0.64.2",
