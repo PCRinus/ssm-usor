@@ -19,7 +19,7 @@
     "@anthropic-ai/sdk": "^1.14.0",
     "@ssm-usor/discord": "workspace:*",
     "@ssm-usor/legislation-check": "workspace:*",
-    "prettier": "^3.10.1",
+    "prettier": "^3.10.3",
     "saxes": "^6.0.0",
     "sharp": "^0.35.5",
     "tsx": "^4.23.15",
