@@ -1,4 +1,11 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
+import {
+  periodHalf,
+  periodLabel,
+  periodOfDay,
+  periodYear,
+  previousPeriod,
+} from '@ssm-usor/contracts';
 
 import {
   cleanUp,
@@ -23,6 +30,22 @@ async function act(page: Page, row: Locator, action: string) {
   await row.getByTestId('document-actions').click();
   await page.getByTestId(action).click();
 }
+
+async function choosePeriod(page: Page, period: number) {
+  await page.getByTestId('generate-period-half').selectOption(String(periodHalf(period)));
+  await page.getByTestId('generate-period').fill(String(periodYear(period)));
+}
+
+const reportOf = (period: number) =>
+  new RegExp(`^7\\.2\\s*Raport de evaluare, ${periodLabel(period)}`);
+
+// A report older than the previous half-year counts as missing, so the half-years follow today.
+const now = new Date();
+const currentHalf = periodOfDay(
+  `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`
+);
+const previousHalf = previousPeriod(currentHalf);
+const earlierHalf = previousPeriod(previousHalf);
 
 // The fire-safety set (ADR 016), against the real templates registered in the local stack.
 
@@ -58,8 +81,7 @@ test('the fire-safety set asks for its own data and the first decision number, i
   await expect(page.getByTestId('generate-headcount')).toContainText('Niciun lucrător');
   await page.getByTestId('generate-issue-date').fill('19.01.2026');
   await page.getByTestId('generate-first-number').fill('4');
-  await page.getByTestId('generate-period-half').selectOption('1');
-  await page.getByTestId('generate-period').fill('2026');
+  await choosePeriod(page, previousHalf);
   await page.getByTestId('generate-submit').click();
   await expect(page.getByText('Au fost generate 28 de documente.')).toBeVisible({
     timeout: 30_000,
@@ -127,8 +149,7 @@ test('the fire-safety set asks for its own data and the first decision number, i
   await showDocumentFolders(page);
   await page.getByTestId('documents-generate').click();
   await expect(page.getByTestId('generate-headcount')).toContainText('10 lucrători');
-  await page.getByTestId('generate-period-half').selectOption('2');
-  await page.getByTestId('generate-period').fill('2026');
+  await choosePeriod(page, currentHalf);
   await page.getByTestId('generate-submit').click();
   await expect(page.getByText('Au fost generate 5 documente.')).toBeVisible({ timeout: 30_000 });
   await openDocumentSection(page, '1');
@@ -141,37 +162,30 @@ test('the fire-safety set asks for its own data and the first decision number, i
   await openDocumentSection(page, '6');
   await expect(rows).toHaveCount(8);
   await openDocumentSection(page, '7');
-  await expect(rows).toHaveText([
-    /^7\.1\s*Fișa obiectivului/,
-    /^7\.2\s*Raport de evaluare, semestrul II 2026/,
-  ]);
+  await expect(rows).toHaveText([/^7\.1\s*Fișa obiectivului/, reportOf(currentHalf)]);
   const earlier = page.getByTestId('document-earlier-toggle');
   await expect(earlier).toHaveText('Semestrele anterioare (1)');
 
   await showDocumentFolders(page);
   await expect(page.getByTestId('documents-generate')).toHaveText('Generează pentru alt semestru');
   await page.getByTestId('documents-generate').click();
-  await page.getByTestId('generate-period-half').selectOption('2');
-  await page.getByTestId('generate-period').fill('2025');
+  await choosePeriod(page, earlierHalf);
   await page.getByTestId('generate-submit').click();
   await expect(page.getByText('A fost generat un document.')).toBeVisible();
   await openDocumentSection(page, '7');
-  await expect(rows).toHaveText([
-    /^7\.1\s*Fișa obiectivului/,
-    /^7\.2\s*Raport de evaluare, semestrul II 2026/,
-  ]);
+  await expect(rows).toHaveText([/^7\.1\s*Fișa obiectivului/, reportOf(currentHalf)]);
   await expect(earlier).toHaveText('Semestrele anterioare (2)');
   await earlier.click();
   await expect(rows).toHaveText([
     /^7\.1\s*Fișa obiectivului/,
-    /^7\.2\s*Raport de evaluare, semestrul II 2026/,
-    /^7\.2\s*Raport de evaluare, semestrul I 2026/,
-    /^7\.2\s*Raport de evaluare, semestrul II 2025/,
+    reportOf(currentHalf),
+    reportOf(previousHalf),
+    reportOf(earlierHalf),
   ]);
   const reportDownload = page.waitForEvent('download');
   await act(page, rows.nth(3), 'document-download-draft');
   expect((await reportDownload).suggestedFilename()).toBe(
-    '7.2 Raportul de evaluare a capacității de apărare împotriva incendiilor - semestrul II 2025 - rev. 1.docx'
+    `7.2 Raportul de evaluare a capacității de apărare împotriva incendiilor - ${periodLabel(earlierHalf)} - rev. 1.docx`
   );
 
   await page
