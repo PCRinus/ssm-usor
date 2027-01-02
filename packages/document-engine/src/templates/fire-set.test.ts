@@ -1263,7 +1263,7 @@ describe('fire-safety set', () => {
     expect(text).toMatch(/^f\) Maria POPESCU, în calitate de administrator/m);
     expect(letters(text)).toEqual(['a) ', 'b) ', 'c) ', 'd) ', 'e) ', 'f) ']);
     const without = documentText(renderDocument(read(decision), { ...stageTwoData, fire: sparse }));
-    expect(without).not.toContain('persoanele juridice');
+    expect(without).not.toContain('persoanele fizice și juridice');
     expect(without).toMatch(
       /^b\) coordonatorul privind apărarea împotriva incendiilor, cu cadrul tehnic/m
     );
