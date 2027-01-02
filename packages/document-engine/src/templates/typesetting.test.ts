@@ -544,10 +544,11 @@ describe('wording', () => {
 
   it.each(texts.filter(([name]) => name.includes('_decision_')))(
     '%s words the acknowledgement for one signer or several',
-    (_, text) => {
-      expect(text).toContain(
-        'fiecare persoană desemnată confirmă că a luat cunoștință de prezenta decizie'
-      );
+    (name, text) => {
+      const signer = name.includes('workers_representative')
+        ? 'fiecare reprezentant ales'
+        : 'fiecare persoană desemnată';
+      expect(text).toContain(`${signer} confirmă că a luat cunoștință de prezenta decizie`);
     }
   );
 });

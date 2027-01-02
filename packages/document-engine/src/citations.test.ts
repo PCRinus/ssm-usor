@@ -234,6 +234,17 @@ describe('a reference', () => {
     ]);
   });
 
+  it('goes on after several points of one article', () => {
+    expect(
+      found('Din H.G. 1425/2006 – Art. 14, Art. 15 alin. (1), punctele 7 și 8, Art. 85, Art. 94,')
+    ).toEqual([
+      ['hg-1425-2006', '14'],
+      ['hg-1425-2006', '15'],
+      ['hg-1425-2006', '85'],
+      ['hg-1425-2006', '94'],
+    ]);
+  });
+
   it('takes each article of a range', () => {
     expect(found('Conform OMAI 712/2005 – art. 32–34 și Legea 319/2006 – Art. 5 – 7, 9.')).toEqual([
       ['omai-712-2005', '32'],

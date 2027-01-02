@@ -8,8 +8,8 @@
       "title": "Copertă – Deciziile interne",
       "file": "1.0_cover_decisions.docx",
       "change": {
-        "kind": "layout",
-        "note": "Sub locul de semnat scrie „semnătura”, nu „semnătura și ștampila”, pentru că ștampila nu este obligatorie (O.G. 17/2015, art. V). Documentele emise rămân valabile."
+        "kind": "correction",
+        "note": "Decizia 1.5 este numită „Reprezentanții lucrătorilor…”, nu „Desemnarea…”, pentru că lucrătorii îi aleg, iar angajatorul nu îi desemnează. Documentele emise rămân valabile."
       }
     },
     {
@@ -21,7 +21,7 @@
       "file": "1.1_decision_training.docx",
       "change": {
         "kind": "correction",
-        "note": "Decizia spune și intervalul posturilor care au un interval propriu de instruire, nu mai numește instructori pentru personal de execuție pe care clientul nu îl are, iar zilele de instruire încep cu una care există în fiecare lună planificată. Documentele emise rămân valabile."
+        "note": "Verificarea instruirii periodice o face șeful ierarhic al celui care instruiește și, prin sondaj, angajatorul sau serviciul extern, care semnează fișele (H.G. 1425/2006, art. 96 alin. (4)). Temeiul legal citează punctele despre instruire, nu pe cel despre fișa postului. Documentele emise rămân valabile."
       }
     },
     {
@@ -68,8 +68,8 @@
       "title": "Decizia privind reprezentanții lucrătorilor",
       "file": "1.5_decision_workers_representative.docx",
       "change": {
-        "kind": "layout",
-        "note": "Sub locul de semnat scrie „semnătura”, nu „semnătura și ștampila”, pentru că ștampila nu este obligatorie (O.G. 17/2015, art. V). Documentele emise rămân valabile."
+        "kind": "correction",
+        "note": "Lucrătorii își aleg reprezentanții și comunică în scris numele lor, iar angajatorul ia act de alegere, nu îi mai desemnează (H.G. 1425/2006, art. 54). Modul de alegere este cel din contractul colectiv, regulamentul intern sau regulamentul de organizare și funcționare. Documentele emise rămân valabile."
       }
     },
     {
@@ -93,7 +93,7 @@
       "file": "2.1_general_training_material.docx",
       "change": {
         "kind": "correction",
-        "note": "Sfaturile la incendiu și arsuri sunt rescrise: nimeni nu intră în fum, nu se apropie de o butelie aprinsă și nu împinge o mașină care arde. Titlurile din cuprins nu mai pot fi înlocuite din greșeală cu numere de pagină. Corectată după lege: regula privind fumatul. Precizat când se aplică Anexa 1 și când Anexa 2 din H.G. 1091/2006. Sunt corectați termenii învechiți și punctuația."
+        "note": "Planurile de evacuare se afișează pe fiecare nivel, iar cele de depozitare acolo unde cere OMAI 163/2007; nu se mai cere afișarea tuturor planurilor. La terminarea programului se opresc doar calculatoarele care nu trebuie să rămână pornite. Documentele emise rămân valabile."
       }
     },
     {
@@ -117,7 +117,7 @@
       "file": "3.1_own_instructions.docx",
       "change": {
         "kind": "correction",
-        "note": "Sfaturile la incendiu și arsuri sunt rescrise: nimeni nu intră în fum, nu se apropie de o butelie aprinsă și nu împinge o mașină care arde. Corectate după lege: fumatul, bicicletele, echipamentul de protecție, pauzele la ecran, cerințele locului de muncă, instruirea introductiv-generală și periodică, obligațiile la incendiu ale utilizatorului; scoasă o obligație abrogată. Clarificate verificarea tensiunii, predarea deșeurilor și alte fraze. Titlurile din cuprins nu mai devin numere de pagină."
+        "note": "Corectate după lege: regulile pentru bicicliști (îmbrăcămintea reflectorizantă, transportul copilului, trotuarele, trecerile de pietoni), marcajul CE al echipamentului de protecție, planurile afișate la incendiu și distanțele locurilor de fumat din exterior. La terminarea programului se opresc doar calculatoarele care nu trebuie să rămână pornite. Documentele emise rămân valabile."
       }
     },
     {
@@ -225,7 +225,7 @@
       "file": "9.1_risk_assessment.docx",
       "change": {
         "kind": "correction",
-        "note": "Antetul paginilor numește evaluatorul de risc, ca restul documentului. Consultarea lucrătorilor (VI.III) este scrisă la prezent, ca obligație potrivit art. 18 din Legea 319/2006. Reformulate frazele cu termeni învechiți și corectată bibliografia. Titlurile din cuprins nu mai pot fi înlocuite din greșeală cu numere de pagină. Documentele emise rămân valabile."
+        "note": "Capitolul despre consultarea lucrătorilor (VI.III) spune că reprezentanții lucrătorilor sunt aleși, nu desemnați. Documentele emise rămân valabile."
       }
     },
     {
@@ -272,7 +272,7 @@
       "file": "11.1_employer_briefing.docx",
       "change": {
         "kind": "correction",
-        "note": "Corectate după lege: protecția maternității (evaluare, concediu, consultații, pauze de alăptare), comitetul SSM, documentele medicale, raportul anual al medicului, tematicile, cine face instruirea introductiv-generală și cine controlează aplicarea măsurilor. Scoasă o obligație privind incendiile, abrogată. Completate obligațiile angajatorului la incendiu, la primul ajutor și la angajare. Clarificate frazele, scoase două repetări. Titlurile din cuprins nu mai pot deveni numere de pagină."
+        "note": "Completate după lege: serviciile medicale (supravegherea specială, promovarea sănătății), cui i se face instruirea introductiv-generală și cea periodică, criteriile de discriminare din Codul muncii și hărțuirea morală (H.G. 970/2023). Reprezentanții lucrătorilor sunt aleși, iar angajatorul ia act de alegere. Documentele emise rămân valabile."
       }
     },
     {
