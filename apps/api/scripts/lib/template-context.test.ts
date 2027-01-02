@@ -798,19 +798,19 @@ describe('the protective equipment list', () => {
 });
 
 describe('the employer briefing', () => {
-  it('names decision 1.5 as how the representatives are designated, when the pack has it', () => {
+  it('names decision 1.5 as where the representatives are listed, when the pack has it', () => {
     const without = renderWith('employer_briefing', facts);
     expect(without).toContain(
       'Numărul de reprezentanți ai lucrătorilor cu răspunderi specifice în domeniul securității și sănătății în muncă pentru S.C. PIPETECH S.R.L. nu este stabilit, deoarece unitatea are sub 10 lucrători (H.G. 1425/2006 – art. 53 alin. (2)).'
     );
-    expect(without).not.toContain('sunt desemnați prin decizia internă');
+    expect(without).not.toContain('sunt cei înscriși în decizia internă');
 
     const withDecision = renderWith('employer_briefing', {
       ...facts,
       workersRepresentativeDecisionGenerated: true,
     });
     expect(withDecision).toContain(
-      'Reprezentanții lucrătorilor cu răspunderi specifice în domeniul securității și sănătății în muncă pentru S.C. PIPETECH S.R.L. sunt desemnați prin decizia internă privind reprezentanții lucrătorilor.'
+      'Reprezentanții lucrătorilor cu răspunderi specifice în domeniul securității și sănătății în muncă pentru S.C. PIPETECH S.R.L. sunt cei înscriși în decizia internă privind reprezentanții lucrătorilor.'
     );
     expect(withDecision).not.toContain('nu este stabilit, deoarece');
   }, 30_000);
