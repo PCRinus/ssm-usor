@@ -156,8 +156,6 @@
       "name": "Ioana PETRE"
     }
   ],
-  "imminentDangerManagerNames": null,
-  "imminentDangerOthersText": null,
   "imminentDangerText": "Florin Cristian TALOȘ, având funcția de Administrator, și Ioana PETRE, având funcția de Șef de echipă",
   "issueDate": "19.01.2026",
   "issueYear": "2026",
@@ -2385,11 +2383,6 @@
       "name": "Ioana PETRE"
     }
   ],
-  "workplaceManagersAssignImminentDanger": false,
-  "workplaceManagersAssumeAndDesignateImminentDanger": false,
-  "workplaceManagersAssumeImminentDanger": true,
-  "workplaceManagersDesignateAlongsideImminentDanger": false,
-  "workplaceManagersDesignateImminentDanger": false,
   "workplaceManagersList": "Florin Cristian TALOȘ, Administrator; Ioana PETRE, Șef de echipă",
   "workplaceManagersText": "Florin Cristian TALOȘ, având funcția de Administrator, și Ioana PETRE, având funcția de Șef de echipă"
 }

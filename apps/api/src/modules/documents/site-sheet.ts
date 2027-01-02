@@ -588,7 +588,7 @@ export function buildSiteSheet({
     ? `, iar la cel mult 6 luni, în ${listed(fireControlMonths.weighing.map((month) => monthNames[month - 1]!))}, stingătoarele cu CO₂ sau agent curat, prin cântărire`
     : '';
   const control = inSet('fire_decision_control')
-    ? `da, ${following('control')}: coordonatorul privind apărarea împotriva incendiilor, ${coordinatorName}, și cadrul tehnic – trimestrial, pe tot perimetrul${card?.hasThirdParties ? ' și la persoanele juridice care desfășoară activități în spațiile operatorului' : ''}; coordonatorul – lunar, fiecare stingător${weighing}; șefii locurilor de muncă – zilnic sau pe schimb; personalul de execuție – zilnic, la terminarea programului; ${yearlyControl} – anual, în ${listed(fireControlMonths.yearly.map((month) => monthNames[month - 1]!))}`
+    ? `da, ${following('control')}: coordonatorul privind apărarea împotriva incendiilor, ${coordinatorName}, și cadrul tehnic – trimestrial, pe tot perimetrul${card?.hasThirdParties ? ' și la persoanele fizice și juridice care desfășoară activități în perimetrul operatorului' : ''}; coordonatorul – lunar, fiecare stingător${weighing}; șefii locurilor de muncă – zilnic sau pe schimb; personalul de execuție – zilnic, la terminarea programului; ${yearlyControl} – anual, în ${listed(fireControlMonths.yearly.map((month) => monthNames[month - 1]!))}`
     : `da, de persoanele desemnate prin ${decided('organization')}: șefii locurilor de muncă – zilnic sau pe schimb, la locul de muncă pe care îl conduc; coordonatorul privind apărarea împotriva incendiilor, ${coordinatorName} – lunar, controlul fiecărui stingător de incendiu${weighing}`;
 
   const rules = [

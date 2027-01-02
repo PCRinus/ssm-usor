@@ -49,7 +49,6 @@ import {
   type Identified,
   legalRepresentativeOf,
   type Person,
-  withRole,
 } from './people';
 import {
   incompleteRiskEvaluations,
@@ -265,33 +264,6 @@ export type DocumentContext = {
   evaluationTeam: Person[];
   imminentDanger: Person[];
   imminentDangerText: string;
-  /**
-   * Decision 1.4's Art. 2, exactly one of the five, so that no manager designates himself. The
-   * people designated for imminent danger are exactly the workplace managers, who then take the
-   * duties on themselves.
-   */
-  workplaceManagersAssumeImminentDanger: boolean;
-  /** Every manager is designated, beside the people of `imminentDangerOthersText`. */
-  workplaceManagersAssumeAndDesignateImminentDanger: boolean;
-  /**
-   * Some managers are designated, `imminentDangerManagerNames`, and others are not: the managers
-   * designate the people of `imminentDangerOthersText` alongside those who take the role on.
-   */
-  workplaceManagersDesignateAlongsideImminentDanger: boolean;
-  /**
-   * Only some of the managers are designated, and nobody else: the managers settle that
-   * `imminentDangerManagerNames` take the duties on.
-   */
-  workplaceManagersAssignImminentDanger: boolean;
-  /** No manager is designated: the managers designate everyone in `imminentDangerText`. */
-  workplaceManagersDesignateImminentDanger: boolean;
-  /** The people designated who are not managers; null unless a manager is designated beside them. */
-  imminentDangerOthersText: string | null;
-  /**
-   * "Ion POP și Ana RUS": the managers designated, by name only, since Art. 2 has just described
-   * them; null unless only some managers are designated.
-   */
-  imminentDangerManagerNames: string | null;
   /** Whether decision 1.5 is part of the set, which the cover then lists. */
   workersRepresentativeDecision: boolean;
   workersRepresentatives: Person[];
@@ -502,15 +474,6 @@ export function waitingDocuments(
   ].filter(({ missing }) => missing.length > 0);
 }
 
-const imminentDangerWordingNames = [
-  'workplaceManagersAssumeImminentDanger',
-  'workplaceManagersAssumeAndDesignateImminentDanger',
-  'workplaceManagersDesignateAlongsideImminentDanger',
-  'workplaceManagersAssignImminentDanger',
-  'workplaceManagersDesignateImminentDanger',
-  'imminentDangerOthersText',
-  'imminentDangerManagerNames',
-] as const;
 const workersRepresentativeNames = [
   'workersRepresentatives',
   'workersRepresentativesLead',
@@ -561,18 +524,12 @@ const printedAs = {
     'workplaceManagers',
     'workplaceManagersText',
     'workplaceManagersList',
-    ...imminentDangerWordingNames,
     'dutyAnnexes',
     'themes',
   ],
   'responsible.first_aid': ['firstAiders', 'firstAiderNames', 'dutyAnnexes'],
   'responsible.risk_evaluation_team': ['evaluationTeam'],
-  'responsible.imminent_danger': [
-    'imminentDanger',
-    'imminentDangerText',
-    ...imminentDangerWordingNames,
-    'dutyAnnexes',
-  ],
+  'responsible.imminent_danger': ['imminentDanger', 'imminentDangerText', 'dutyAnnexes'],
   'responsible.workers_representative': workersRepresentativeNames,
   'responsible.workers_representatives_count': workersRepresentativeNames,
   'responsible.workers_representative_is_legal_representative': workersRepresentativeNames,
@@ -746,31 +703,6 @@ export const months = (firstMonth: number, intervalMonths: number) => {
   return `${names.length === 1 ? 'luna' : 'lunile'} ${listed(names)}`;
 };
 
-function imminentDangerWordingOf(facts: Pick<DocumentFacts, 'client' | 'responsiblePersons'>) {
-  const people = facts.responsiblePersons;
-  const legalRepresentative = legalRepresentativeOf(facts);
-  const managerRows = withRole(people, 'workplace_manager');
-  const managers = distinctPeople(managerRows, legalRepresentative);
-  const designatedManagers = distinctHolders(managerRows, 'imminent_danger', legalRepresentative);
-  const others = distinctPeople(
-    people.filter(
-      (person) =>
-        person.roles.includes('imminent_danger') && !person.roles.includes('workplace_manager')
-    ),
-    legalRepresentative
-  );
-  if (designatedManagers.length === 0) return { wording: 'designate', designatedManagers, others };
-  const wording =
-    designatedManagers.length === managers.length
-      ? others.length === 0
-        ? 'assume'
-        : 'assume_and_designate'
-      : others.length === 0
-        ? 'assign'
-        : 'designate_alongside';
-  return { wording, designatedManagers, others };
-}
-
 // Every non-null assertion below sits behind `scope.include(...)` for the path its gap covers.
 function contextParts(facts: SsmSetFacts, scope: ContextScope): ContextParts<DocumentContext> {
   const { organization, client } = facts;
@@ -811,7 +743,6 @@ function contextParts(facts: SsmSetFacts, scope: ContextScope): ContextParts<Doc
   };
   const firstAiders = holding('first_aid');
   const imminentDanger = holding('imminent_danger');
-  const imminentDangerWording = imminentDangerWordingOf(facts);
   const workersRepresentatives = distinctPeople(
     currentWorkersRepresentatives(facts),
     legalRepresentative
@@ -906,23 +837,6 @@ function contextParts(facts: SsmSetFacts, scope: ContextScope): ContextParts<Doc
     evaluationTeam: () => holding('risk_evaluation_team'),
     imminentDanger: () => imminentDanger,
     imminentDangerText: () => described(imminentDanger),
-    workplaceManagersAssumeImminentDanger: () => imminentDangerWording.wording === 'assume',
-    workplaceManagersAssumeAndDesignateImminentDanger: () =>
-      imminentDangerWording.wording === 'assume_and_designate',
-    workplaceManagersDesignateAlongsideImminentDanger: () =>
-      imminentDangerWording.wording === 'designate_alongside',
-    workplaceManagersAssignImminentDanger: () => imminentDangerWording.wording === 'assign',
-    workplaceManagersDesignateImminentDanger: () => imminentDangerWording.wording === 'designate',
-    imminentDangerOthersText: () =>
-      imminentDangerWording.wording === 'assume_and_designate' ||
-      imminentDangerWording.wording === 'designate_alongside'
-        ? described(imminentDangerWording.others.map(asPerson))
-        : null,
-    imminentDangerManagerNames: () =>
-      imminentDangerWording.wording === 'designate_alongside' ||
-      imminentDangerWording.wording === 'assign'
-        ? listed(imminentDangerWording.designatedManagers.map((person) => person.fullName.trim()))
-        : null,
     // A 1.5 that exists stays in the set below 10 employees, so the cover keeps listing it.
     workersRepresentativeDecision,
     workersRepresentatives: () => workersRepresentatives,

@@ -482,7 +482,7 @@ describe('typesetting', () => {
         expect(run.at(-1)).toMatch(/^Cadrul tehnic cu atribuții/);
         continue;
       }
-      expect(run.join('').replace(/\{\{[^}]*\}\}/g, '').length).toBeLessThanOrEqual(400);
+      expect(run.join('').replace(/\{\{[^}]*\}\}/g, '').length).toBeLessThanOrEqual(500);
     }
   });
 

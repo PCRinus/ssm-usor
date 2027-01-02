@@ -20,9 +20,9 @@ export const hiringPlans = {
     introductoryGeneral:
       'Conform MISSMIG Art. 1 – 328; Legislația de securitate și sănătate în muncă; Consecințele posibile ale necunoașterii și nerespectării legislației de securitate și sănătate în muncă; Măsuri de acordare a primului ajutor, de prevenire și stingere a incendiilor și evacuarea lucrătorilor; Riscurile de accidentare și îmbolnăvire profesională specifice unității.',
     workplaceOpening:
-      'H.G. 1051/2006, H.G. 1028/2006, H.G. 1146/2006, H.G. 493/2006, H.G. 259/2022; I.P.S.S.M. Art. 1 – 290; ',
+      'Riscurile de accidentare și îmbolnăvire profesională specifice locului de muncă și/sau postului de lucru; H.G. 1051/2006, H.G. 1028/2006, H.G. 1146/2006, H.G. 493/2006; I.P.S.S.M. Art. 1 – 290; ',
     workplaceClosing:
-      'Demonstrații practice privind activitățile desfășurate, echipamentele de muncă utilizate, utilizarea echipamentului individual de protecție, a mijloacelor de alarmare, intervenție, evacuare și de prim ajutor.',
+      'măsuri în cazul pericolului grav și iminent; Demonstrații practice privind activitățile desfășurate și echipamentele de muncă utilizate; exerciții practice privind utilizarea echipamentului individual de protecție, a mijloacelor de alarmare, intervenție, evacuare și de prim ajutor.',
   },
   su: {
     introductoryGeneral:

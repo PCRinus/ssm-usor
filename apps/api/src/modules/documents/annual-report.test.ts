@@ -157,7 +157,7 @@ describe('the evaluation report', () => {
       report.controls.map((control) => control.scope);
     expect(scopes(reportOf())).toEqual([
       'pe tot perimetrul',
-      'la persoanele juridice care desfășoară activități în spațiile operatorului',
+      'la persoanele fizice și juridice care desfășoară activități în perimetrul operatorului',
       'fiecare stingător de incendiu',
       'stingătoarele cu CO₂ sau agent curat, prin cântărire',
       'locul de muncă condus',

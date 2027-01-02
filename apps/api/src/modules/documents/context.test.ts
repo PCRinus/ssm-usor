@@ -459,70 +459,6 @@ describe('the merge context', () => {
     expect(one.firstAiderNames).toBe('Florin Cristian TALOȘ');
   });
 
-  it('chooses how the workplace managers act in imminent danger', () => {
-    const wording = (...roles: DocumentFacts['responsiblePersons'][number]['roles'][]) => {
-      const built = buildDocumentContext({
-        ...facts,
-        responsiblePersons: roles.map((personRoles, index) => ({
-          employeeId: null,
-          fullName: `Persoana ${index + 1}`,
-          jobTitle: 'Administrator',
-          roles: [...personRoles, 'first_aid', 'risk_evaluation_team'],
-          currentEmployee: true,
-          workplaceId: null,
-        })),
-      });
-      const chosen = [
-        built.workplaceManagersAssumeImminentDanger && 'assume',
-        built.workplaceManagersAssumeAndDesignateImminentDanger && 'assume and designate',
-        built.workplaceManagersDesignateAlongsideImminentDanger && 'designate alongside',
-        built.workplaceManagersAssignImminentDanger && 'assign',
-        built.workplaceManagersDesignateImminentDanger && 'designate',
-      ].filter(Boolean);
-      expect(chosen).toHaveLength(1);
-      return [chosen[0], built.imminentDangerOthersText, built.imminentDangerManagerNames];
-    };
-    const both = ['workplace_manager', 'imminent_danger'] as const;
-
-    expect(context.workplaceManagersAssumeImminentDanger).toBe(true);
-    expect(wording([...both])).toEqual(['assume', null, null]);
-    expect(wording([...both], [...both])).toEqual(['assume', null, null]);
-    expect(wording([...both], ['imminent_danger'])).toEqual([
-      'assume and designate',
-      'Persoana 2, având funcția de Administrator',
-      null,
-    ]);
-    expect(wording([...both], [...both], ['imminent_danger'], ['imminent_danger'])).toEqual([
-      'assume and designate',
-      'Persoana 3, având funcția de Administrator, și Persoana 4, având funcția de Administrator',
-      null,
-    ]);
-    expect(wording(['workplace_manager'], ['imminent_danger'])).toEqual(['designate', null, null]);
-    expect(wording(['workplace_manager'], ['workplace_manager'], ['imminent_danger'])).toEqual([
-      'designate',
-      null,
-      null,
-    ]);
-    expect(wording([...both], ['workplace_manager'])).toEqual(['assign', null, 'Persoana 1']);
-    expect(wording([...both], [...both], ['workplace_manager'])).toEqual([
-      'assign',
-      null,
-      'Persoana 1 și Persoana 2',
-    ]);
-    expect(wording([...both], ['workplace_manager'], ['imminent_danger'])).toEqual([
-      'designate alongside',
-      'Persoana 3, având funcția de Administrator',
-      'Persoana 1',
-    ]);
-    expect(
-      wording([...both], [...both], ['workplace_manager'], ['imminent_danger'], ['imminent_danger'])
-    ).toEqual([
-      'designate alongside',
-      'Persoana 4, având funcția de Administrator, și Persoana 5, având funcția de Administrator',
-      'Persoana 1 și Persoana 2',
-    ]);
-  });
-
   it('words the training schedule', () => {
     expect(context.training).toEqual({
       periodicDuration: '2\u00a0ore',
@@ -1109,38 +1045,6 @@ describe('a person named for two workplaces', () => {
     expect(otherSpelling.themes!.positions.map((position) => position.trainer)).toEqual(
       once.themes!.positions.map((position) => position.trainer)
     );
-  });
-
-  it('words imminent danger as one row of that person does', () => {
-    const wordingOf = (context: ReturnType<typeof buildDocumentContext>) => ({
-      assume: context.workplaceManagersAssumeImminentDanger,
-      assumeAndDesignate: context.workplaceManagersAssumeAndDesignateImminentDanger,
-      designateAlongside: context.workplaceManagersDesignateAlongsideImminentDanger,
-      assign: context.workplaceManagersAssignImminentDanger,
-      designate: context.workplaceManagersDesignateImminentDanger,
-      others: context.imminentDangerOthersText,
-      managerNames: context.imminentDangerManagerNames,
-    });
-    const managerOnly = { ...teamLeader, roles: ['workplace_manager' as const] };
-    const notManager = { roles: ['imminent_danger' as const, 'first_aid' as const] };
-    const people = (...rows: ResponsiblePerson[]) =>
-      wordingOf(buildDocumentContext({ ...facts, responsiblePersons: rows }));
-
-    expect(wordingOf(sameName)).toEqual(wordingOf(once));
-    expect(people(administrator, administrator, managerOnly)).toEqual(
-      people(administrator, managerOnly)
-    );
-    expect(people(administrator, managerOnly)).toMatchObject({
-      assign: true,
-      managerNames: 'Florin Cristian TALOȘ',
-    });
-    expect(
-      people(administrator, { ...teamLeader, ...notManager }, { ...teamLeader, ...notManager })
-    ).toEqual(people(administrator, { ...teamLeader, ...notManager }));
-    expect(people(administrator, { ...teamLeader, ...notManager })).toMatchObject({
-      assumeAndDesignate: true,
-      others: 'Ioana PETRE, având funcția de Șef de echipă',
-    });
   });
 });
 

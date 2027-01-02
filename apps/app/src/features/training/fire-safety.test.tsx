@@ -526,7 +526,9 @@ describe('the fire-safety training card', () => {
     expect((await screen.findByTestId('fire-third-parties')).textContent).toBe('Nu');
     await user.click(screen.getByTestId('fire-rules-edit'));
     await user.click(
-      screen.getByLabelText('În spațiile clientului lucrează și alte firme (chiriași, prestatori)')
+      screen.getByLabelText(
+        'În perimetrul clientului desfășoară activități și alte persoane fizice sau juridice (chiriași, prestatori)'
+      )
     );
     await user.click(screen.getByTestId('fire-rules-save'));
 

@@ -240,9 +240,11 @@ export const fieldInfo: Record<string, FieldInfo> = {
     write: 'Scrie cine colectează deșeurile',
   },
   'fireSafety.hasThirdParties': {
-    label: 'Alte firme în spațiile clientului',
-    choose: 'Alege dacă alte firme lucrează în spațiile clientului',
-    write: 'Alege dacă alte firme lucrează în spațiile clientului',
+    label: 'Alte persoane fizice sau juridice în perimetrul clientului',
+    choose:
+      'Alege dacă în perimetrul clientului desfășoară activități și alte persoane fizice sau juridice',
+    write:
+      'Alege dacă în perimetrul clientului desfășoară activități și alte persoane fizice sau juridice',
   },
   'fireSafety.substancesState': {
     label: 'Substanțe periculoase',
