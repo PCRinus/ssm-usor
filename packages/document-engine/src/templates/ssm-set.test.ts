@@ -339,22 +339,23 @@ describe('decision_workers_representative', () => {
       })
     );
 
-  it('designates each representative once, and lists them in the table', () => {
+  it('records the election of each representative once, and lists them in the table', () => {
     const text = render(people);
     expect(text).not.toContain('{{');
     expect(text).toContain('Nr. 5 SSM din 19.01.2026');
     expect(text).toContain(
-      'Maria POPESCU, având funcția de Director general în cadrul S.C. CLIENT DEMO S.R.L., începând cu data de 19.01.2026, desemnează'
+      'Maria POPESCU, având funcția de Director general în cadrul S.C. CLIENT DEMO S.R.L., ia act, la data de 19.01.2026, că lucrătorii au ales'
     );
+    expect(text).not.toContain('desemnează');
     expect(text).toMatch(
-      /pe următorii angajați:\s+Ion MARIN, având funcția de Manager magazin\.\s+Elena DUMITRU, având funcția de Lucrător comercial\./
+      /de următorii angajați:\s+Ion MARIN, având funcția de Manager magazin\.\s+Elena DUMITRU, având funcția de Lucrător comercial\./
     );
     expect(text).not.toMatch(/funcția de [^\n]*;/);
     acknowledged(text);
   });
 
   it('speaks of one employee when there is one', () => {
-    expect(render([people[0]!])).toContain('pe următorul angajat:');
+    expect(render([people[0]!])).toContain('de următorul angajat:');
   });
 
   it('prints the thresholds of H.G. 1425/2006 art. 53(2) and art. 60(3) as minimums', () => {
@@ -594,9 +595,9 @@ describe('cover_decisions', () => {
     );
 
   it('lists decision 1.5 only when it is part of the set', () => {
-    expect(render(true)).toContain('5. Desemnarea reprezentanților lucrătorilor');
+    expect(render(true)).toContain('5. Reprezentanții lucrătorilor');
     const without = render(false);
-    expect(without).not.toContain('Desemnarea reprezentanților');
+    expect(without).not.toContain('Reprezentanții lucrătorilor');
     expect(without).toContain('grav și iminent.');
   });
 });

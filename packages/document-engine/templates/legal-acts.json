@@ -424,6 +424,15 @@
       "portalId": 75978
     },
     {
+      "id": "hg-1391-2006",
+      "kind": "hg",
+      "number": "1391",
+      "year": 2006,
+      "name": "H.G. 1391/2006",
+      "title": "Hotărârea Guvernului nr. 1391 din 4 octombrie 2006 pentru aprobarea Regulamentului de aplicare a Ordonanței de urgență a Guvernului nr. 195/2002 privind circulația pe drumurile publice",
+      "portalId": 76226
+    },
+    {
       "id": "hg-1425-2006",
       "kind": "hg",
       "number": "1425",
@@ -494,6 +503,15 @@
       "name": "H.G. 259/2022",
       "title": "Hotărârea Guvernului nr. 259 din 23 februarie 2022 pentru modificarea și completarea Normelor metodologice de aplicare a prevederilor Legii securității și sănătății în muncă nr. 319/2006, aprobate prin Hotărârea Guvernului nr. 1425/2006",
       "portalId": 252418
+    },
+    {
+      "id": "hg-970-2023",
+      "kind": "hg",
+      "number": "970",
+      "year": 2023,
+      "name": "H.G. 970/2023",
+      "title": "Hotărârea Guvernului nr. 970 din 12 octombrie 2023 pentru aprobarea Metodologiei privind prevenirea și combaterea hărțuirii pe criteriul de sex, precum și a hărțuirii morale la locul de muncă",
+      "portalId": 275395
     },
     {
       "id": "ordin-427-2002",

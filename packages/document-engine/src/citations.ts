@@ -166,7 +166,7 @@ const listItem = new RegExp(
   String.raw`^(?<art>[Aa]rt\. )?(?<first>${articleNumber})(?: ?[–-] ?(?<last>${articleNumber}))?` +
     String.raw`(?: alin\. ${alineat}(?:(?:, | și | – |–)${alineat})*)?` +
     String.raw`(?: lit\. ${letter}(?:(?:, | și )${letter})*)?` +
-    String.raw`(?:,? (?:pct\.|punctul) \d+)?`,
+    String.raw`(?:,? (?:(?:pct\.|punctul) \d+|punctele \d+(?:(?:, | și )\d+)+))?`,
   'u'
 );
 // A number with no "art." before it is an article only where a list goes on or ends: "art. 16 și 17".

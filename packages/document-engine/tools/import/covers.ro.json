@@ -11,7 +11,7 @@
         "Aplicarea măsurilor de prim ajutor la personalul angajat.",
         "Numirea personalului desemnat cu luarea măsurilor în caz de pericol grav și iminent.",
         {
-          "text": "Desemnarea reprezentanților lucrătorilor cu răspunderi specifice în domeniul securității și sănătății în muncă.",
+          "text": "Reprezentanții lucrătorilor cu răspunderi specifice în domeniul securității și sănătății în muncă.",
           "when": "workersRepresentativeDecision"
         }
       ]

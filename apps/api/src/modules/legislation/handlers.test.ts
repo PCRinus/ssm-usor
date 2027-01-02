@@ -90,7 +90,11 @@ describe('GET /legislation/acts', () => {
       citedIn: bundledActCitations().get('lege-319-2006')!.citedIn,
       openChange: null,
     });
-    expect(body.items[2]).toMatchObject({ portalStatus: null, portalId: null, domains: ['su'] });
+    expect(body.items[2]).toMatchObject({
+      portalStatus: null,
+      portalId: null,
+      domains: ['ssm', 'su'],
+    });
     for (const act of body.items) expect(act.citedIn.documents, act.id).toBeGreaterThan(0);
   });
 
