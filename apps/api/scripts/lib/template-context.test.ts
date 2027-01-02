@@ -596,14 +596,6 @@ describe('the decisions', () => {
     );
     expect(text).toContain('durata instruirii periodice va fi de 2\u00a0ore;');
   }, 30_000);
-
-  it('let the workplace managers take on the imminent danger duties when they are the ones designated', () => {
-    const text = render('decision_imminent_danger');
-    expect(text).toContain(
-      `conducerea locurilor de muncă din cadrul S.C. PIPETECH S.R.L. – ${managers} – își asumă, în calitate de personal desemnat, următoarele atribuții:`
-    );
-    expect(text).not.toContain('desemnează pe');
-  }, 30_000);
 });
 
 describe('decision 1.4', () => {
@@ -622,90 +614,34 @@ describe('decision 1.4', () => {
         person('Dan RUS', 'Magaziner', ['first_aid', 'risk_evaluation_team']),
       ],
     });
-  const lead = 'conducerea locurilor de muncă din cadrul S.C. PIPETECH S.R.L. – ';
-
   it.each([
     [
-      'the one manager designated',
+      'one person',
       [person('Roza URSU', 'Director general', ['workplace_manager', 'imminent_danger'])],
-      `${lead}${roza} – își asumă, în calitate de personal desemnat, următoarele atribuții:`,
+      roza,
     ],
     [
-      'two managers who are the two designated',
-      [
-        person('Roza URSU', 'Director general', ['workplace_manager', 'imminent_danger']),
-        person('Ion MARIN', 'Șef atelier', ['workplace_manager', 'imminent_danger']),
-      ],
-      `${lead}${roza}, și ${ion} – își asumă, în calitate de personal desemnat, următoarele atribuții:`,
-    ],
-    [
-      'a manager designated beside someone else',
+      'a workplace manager and someone else',
       [
         person('Roza URSU', 'Director general', ['workplace_manager', 'imminent_danger']),
         person('Ion MARIN', 'Șef atelier', ['imminent_danger']),
       ],
-      `${lead}${roza} – își asumă rolul de personal desemnat și desemnează pe ${ion}, cu următoarele atribuții:`,
+      `${roza}, și ${ion}`,
     ],
     [
-      'a manager designated beside two others',
-      [
-        person('Roza URSU', 'Director general', ['workplace_manager', 'imminent_danger']),
-        person('Ion MARIN', 'Șef atelier', ['imminent_danger']),
-        person('Ana POP', 'Contabil', ['imminent_danger']),
-      ],
-      `${lead}${roza} – își asumă rolul de personal desemnat și desemnează pe ${ion}, și Ana POP, având funcția de Contabil, cu următoarele atribuții:`,
-    ],
-    [
-      'a manager who designates someone else',
+      'only people who manage no workplace',
       [
         person('Roza URSU', 'Director general', ['workplace_manager']),
         person('Ion MARIN', 'Șef atelier', ['imminent_danger']),
       ],
-      `${lead}${roza} – desemnează pe ${ion}, cu următoarele atribuții:`,
-    ],
-    [
-      'two managers who designate someone else',
-      [
-        person('Roza URSU', 'Director general', ['workplace_manager']),
-        person('Ion MARIN', 'Șef atelier', ['workplace_manager']),
-        person('Ana POP', 'Contabil', ['imminent_danger']),
-      ],
-      `${lead}${roza}, și ${ion} – desemnează pe Ana POP, având funcția de Contabil, cu următoarele atribuții:`,
-    ],
-    [
-      'a manager designated beside someone else while another manager is not',
-      [
-        person('Roza URSU', 'Director general', ['workplace_manager', 'imminent_danger']),
-        person('Ion MARIN', 'Șef atelier', ['workplace_manager']),
-        person('Ana POP', 'Contabil', ['imminent_danger']),
-      ],
-      `${lead}${roza}, și ${ion} – desemnează pe Ana POP, având funcția de Contabil, alături de Roza URSU, care își asumă rolul de personal desemnat, cu următoarele atribuții:`,
-    ],
-    [
-      'two managers designated beside two others while a third manager is not',
-      [
-        person('Roza URSU', 'Director general', ['workplace_manager', 'imminent_danger']),
-        person('Ion MARIN', 'Șef atelier', ['workplace_manager', 'imminent_danger']),
-        person('Dan POP', 'Șef sală', ['workplace_manager']),
-        person('Ana POP', 'Contabil', ['imminent_danger']),
-        person('Eva DAN', 'Casier', ['imminent_danger']),
-      ],
-      `${lead}${roza}, ${ion}, și Dan POP, având funcția de Șef sală – desemnează pe Ana POP, având funcția de Contabil, și Eva DAN, având funcția de Casier, alături de Roza URSU și Ion MARIN, care își asumă rolul de personal desemnat, cu următoarele atribuții:`,
-    ],
-    [
-      'a manager designated while another manager is not, and nobody else',
-      [
-        person('Roza URSU', 'Director general', ['workplace_manager', 'imminent_danger']),
-        person('Ion MARIN', 'Șef atelier', ['workplace_manager']),
-      ],
-      `${lead}${roza}, și ${ion} – stabilește ca Roza URSU să își asume, în calitate de personal desemnat, următoarele atribuții:`,
+      ion,
     ],
   ])(
-    'words Art. 2 for %s',
-    (_, responsiblePersons, sentence) => {
-      const text = article2(...responsiblePersons);
-      expect(text.replace(/\s+/g, ' ')).toContain(sentence);
-      expect(text).toContain('Personalul desemnat va primi');
+    'designates %s',
+    (_, responsiblePersons, designated) => {
+      expect(article2(...responsiblePersons)).toContain(
+        `se desemnează ${designated}, cu următoarele atribuții:`
+      );
     },
     30_000
   );
@@ -1310,7 +1246,8 @@ describe('the fire-safety templates', () => {
     expect(documentText(renderDocument(file('fire_decision_control'), noGas))).not.toContain(
       'cântărire'
     );
-    const thirdParties = 'la persoanele juridice care desfășoară activități în spațiile';
+    const thirdParties =
+      'la persoanele fizice și juridice care desfășoară activități în perimetrul';
     expect(documentText(renderDocument(file('fire_decision_control'), data))).toContain(
       thirdParties
     );

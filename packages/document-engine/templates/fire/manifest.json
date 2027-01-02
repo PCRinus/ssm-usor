@@ -21,7 +21,7 @@
       "file": "1.1_fire_decision_organization.docx",
       "change": {
         "kind": "correction",
-        "note": "Analiza întreruperii instalațiilor se atribuie și când clientul are doar hidranți, iluminat de siguranță sau altă instalație. Lângă număr scrie acum și despre ce este decizia, ca să o poți găsi după titlul cu care o citează celelalte documente. Documentele emise rămân valabile."
+        "note": "Decizia se aduce la cunoștința salariaților, utilizatorilor și oricăror persoane interesate (Legea 307/2006, art. 19), nu doar a persoanelor nominalizate, și se actualizează la orice modificare. Documentele emise rămân valabile."
       }
     },
     {
@@ -33,7 +33,7 @@
       "file": "1.2_fire_decision_training.docx",
       "change": {
         "kind": "correction",
-        "note": "Instructajul pe schimb se face la intrarea în schimb, la locurile de muncă cu risc major (OMAI 712/2005, art. 32), și rămâne obligatoriu la risc foarte mare de incendiu și opțional la risc mare. Scos un articol citat greșit la instructajul la locul de muncă. Documentele emise rămân valabile."
+        "note": "Instructajul pe schimb se face la intrarea în schimb, la locurile de muncă cu risc major (OMAI 712/2005, art. 32), și rămâne obligatoriu la risc foarte mare de incendiu și opțional la risc mare. Lista lucrărilor periculoase este completată după art. 36, iar cine instruiește persoanele din afară, după art. 42. Decizia se aduce la cunoștința tuturor celor interesați. Scos un articol citat greșit. Documentele emise rămân valabile."
       }
     },
     {
@@ -83,7 +83,7 @@
       "file": "1.6_fire_decision_instructions.docx",
       "change": {
         "kind": "correction",
-        "note": "Locurile de fumat din exterior au aceleași distanțe ca în decizia privind fumatul, cu cele față de culturi și păduri. Regulile de acces pentru intervenție numesc toate construcțiile, nu doar spațiile de producție. La terminarea programului se opresc doar aparatele care nu trebuie să rămână pornite. Documentele emise rămân valabile."
+        "note": "Locurile de fumat din exterior au aceleași distanțe ca în decizia privind fumatul, cu cele față de culturi și păduri. Regulile de acces pentru intervenție numesc toate construcțiile, nu doar spațiile de producție. La terminarea programului se opresc doar aparatele care nu trebuie să rămână pornite. Trimiterile la alte articole din citatele Legii 307/2006 numesc legea. Documentele emise rămân valabile."
       }
     },
     {
@@ -119,7 +119,7 @@
       "file": "1.9_fire_decision_control.docx",
       "change": {
         "kind": "correction",
-        "note": "Lângă număr scrie acum și despre ce este decizia, ca să o poți găsi după titlul cu care o citează celelalte documente. Documentele emise rămân valabile."
+        "note": "Controlul trimestrial al celor care lucrează în perimetrul clientului îi cuprinde și pe cei care sunt persoane fizice și spune ce se verifică: obligațiile din contract și normele de apărare împotriva incendiilor (OMAI 163/2007, art. 149). Documentele emise rămân valabile."
       }
     },
     {
@@ -143,7 +143,7 @@
       "file": "2.1_fire_own_instructions.docx",
       "change": {
         "kind": "correction",
-        "note": "Sfaturile la incendiu și arsuri sunt rescrise: nimeni nu intră în fum, nu se apropie de o butelie aprinsă și nu împinge o mașină care arde. Corectate după lege: arderea deșeurilor și a miriștilor este interzisă, la fel fumatul în spațiile închise; flacăra deschisă la evenimente este limitată. Stingătoarele cu CO₂: până la 1.000 V. Decizia privind instruirea are titlul exact. Titlurile din cuprins nu mai pot deveni numere de pagină. Corectată explicația despre energia sursei de aprindere."
+        "note": "Instruirea personalului din afara unității se consemnează în procesul-verbal de instruire (OMAI 712/2005, art. 44 și 45), nu în anexa la contract. Trimiterile la alte articole din citatele Legii 307/2006 numesc legea. Documentele emise rămân valabile."
       }
     },
     {
@@ -202,8 +202,8 @@
       "title": "Test la angajare",
       "file": "4.1_fire_test_hiring.docx",
       "change": {
-        "kind": "layout",
-        "note": "Tot textul, și rândurile goale, e marcat ca fiind în limba română, așa că Word îi verifică ortografia în română, iar aspectul rămâne același."
+        "kind": "correction",
+        "note": "Testul explică de la început cum se completează: litera fiecărei variante corecte se scrie în tabelul de la sfârșit, răspunsul contează numai dacă este complet, iar testul se promovează cu minimum 70% răspunsuri corecte. Documentele emise rămân valabile."
       }
     },
     {
@@ -214,8 +214,8 @@
       "title": "Test anual",
       "file": "4.2_fire_test_annual.docx",
       "change": {
-        "kind": "layout",
-        "note": "Tot textul, și rândurile goale, e marcat ca fiind în limba română, așa că Word îi verifică ortografia în română, iar aspectul rămâne același."
+        "kind": "correction",
+        "note": "Testul explică de la început cum se completează: litera fiecărei variante corecte se scrie în tabelul de la sfârșit, răspunsul contează numai dacă este complet, iar testul se promovează cu minimum 70% răspunsuri corecte. Documentele emise rămân valabile."
       }
     },
     {
@@ -386,8 +386,8 @@
       "title": "Raportul de evaluare a capacității de apărare împotriva incendiilor",
       "file": "7.2_fire_annual_report.docx",
       "change": {
-        "kind": "layout",
-        "note": "Sub locul de semnat scrie „semnătura”, nu „semnătura și ștampila”, pentru că ștampila nu este obligatorie (O.G. 17/2015, art. V). Documentele emise rămân valabile."
+        "kind": "correction",
+        "note": "Indicația de completare despre cei care lucrează în perimetrul operatorului cuprinde și persoanele fizice, nu doar firmele (OMAI 163/2007, art. 149). Documentele emise rămân valabile."
       }
     },
     {

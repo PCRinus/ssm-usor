@@ -482,6 +482,13 @@ describe('typesetting', () => {
         expect(run.at(-1)).toMatch(/^Cadrul tehnic cu atribuții/);
         continue;
       }
+      if (
+        name === '1.4_decision_imminent_danger.docx' &&
+        run[0]!.startsWith('În prealabil, angajatorul întocmește')
+      ) {
+        expect(run).toHaveLength(4);
+        continue;
+      }
       expect(run.join('').replace(/\{\{[^}]*\}\}/g, '').length).toBeLessThanOrEqual(400);
     }
   });

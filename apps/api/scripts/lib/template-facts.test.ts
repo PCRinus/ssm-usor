@@ -184,15 +184,13 @@ describe('the own instructions articles cited by number', () => {
       for (const [, article] of articles!.matchAll(/art\. (\d+)/g))
         expect(known).toContain(`${document} ${article}`);
 
-    // 33 and 302 are the quoted acts' own articles.
+    // 33 is the quoted act's own article.
     const own = [...articlesByChapter(fireOwnInstructions).texts.values()]
       .join('\n')
       .matchAll(
         /(?:potrivit|se aplică|tabelul de la) art\. (\d+)(?: alin\. \(\d+\))?(?:[;.]$| din prezentele instrucțiuni)/gm
       );
-    expect([...own].map(([, article]) => Number(article))).toEqual([
-      33, 302, 165, 252, 165, 237, 238,
-    ]);
+    expect([...own].map(([, article]) => Number(article))).toEqual([33, 165, 252, 165, 237, 238]);
   });
 });
 

@@ -458,7 +458,7 @@ export function buildAnnualReport({
                         who: 'Coordonatorul privind apărarea împotriva incendiilor și cadrul tehnic',
                         interval: quarterly,
                         scope:
-                          'la persoanele juridice care desfășoară activități în spațiile operatorului',
+                          'la persoanele fizice și juridice care desfășoară activități în perimetrul operatorului',
                       },
                     ]
                   : []),

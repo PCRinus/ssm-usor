@@ -1241,12 +1241,12 @@ describe('fire-safety set', () => {
       expect(without).toMatch(new RegExp(`^${month}$`, 'm'));
   });
 
-  it('controls the firms working on the premises in decision 9 only for a client that has some, its letters running on', () => {
+  it('controls the persons working on the premises in decision 9 only for a client that has some, its letters running on', () => {
     const decision = 'fire/1.9_fire_decision_control.docx';
     const item =
-      'b) coordonatorul privind apărarea împotriva incendiilor și cadrul tehnic – trimestrial, în lunile martie, iunie, septembrie și decembrie, la persoanele juridice care desfășoară activități în spațiile S.C. CLIENT DEMO S.R.L.;';
+      'b) coordonatorul privind apărarea împotriva incendiilor și cadrul tehnic – trimestrial, în lunile martie, iunie, septembrie și decembrie, la persoanele fizice și juridice care desfășoară activități în perimetrul S.C. CLIENT DEMO S.R.L., privind respectarea obligațiilor contractuale din domeniul apărării împotriva incendiilor și a normelor specifice de apărare împotriva incendiilor (OMAI 163/2007 – art. 149 alin. (3));';
     const row =
-      /^Coordonatorul privind apărarea împotriva incendiilor și cadrul tehnic\nTRIMESTRIAL\nLa persoanele juridice care desfășoară activități în perimetru\n–\n–\nX\n–\n–\nX\n–\n–\nX\n–\n–\nX$/m;
+      /^Coordonatorul privind apărarea împotriva incendiilor și cadrul tehnic\nTRIMESTRIAL\nLa persoanele fizice și juridice care desfășoară activități în perimetru\n–\n–\nX\n–\n–\nX\n–\n–\nX\n–\n–\nX$/m;
     const letters = (text: string) =>
       text
         .slice(
@@ -1263,7 +1263,7 @@ describe('fire-safety set', () => {
     expect(text).toMatch(/^f\) Maria POPESCU, în calitate de administrator/m);
     expect(letters(text)).toEqual(['a) ', 'b) ', 'c) ', 'd) ', 'e) ', 'f) ']);
     const without = documentText(renderDocument(read(decision), { ...stageTwoData, fire: sparse }));
-    expect(without).not.toContain('persoanele juridice');
+    expect(without).not.toContain('persoanele fizice și juridice');
     expect(without).toMatch(
       /^b\) coordonatorul privind apărarea împotriva incendiilor, cu cadrul tehnic/m
     );

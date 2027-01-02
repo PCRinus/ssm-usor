@@ -65,7 +65,7 @@ Secțiunea ține datele cerute de deciziile SU privind fumatul, deșeurile și c
 
 - La **Fumatul**, alege **Interzis în toată unitatea** ori **Permis numai în locuri amenajate**. Documentele SU cer această alegere. Pentru a doua variantă, câmpul opțional **Locul pentru fumat** apare în decizia **1.4**, în instrucțiunile afișate și în fișa **5.2**. Dacă îl lași gol, se scrie doar că locurile sunt marcate „LOC PENTRU FUMAT”.
 - **Deșeuri colectate** cere cel puțin un tip de deșeu, cel mult 12, pentru decizia **1.7**. **Firma care preia deșeurile** și **Cine colectează deșeurile** sunt opționale. Dacă **Cine colectează deșeurile** rămâne gol, decizia numește „lucrătorii aflați la program din cadrul unității”.
-- **În spațiile clientului lucrează și alte firme (chiriași, prestatori)** apare de la 10 lucrători sau dacă este deja bifată și adaugă controlul trimestrial al acestora în decizia **1.9** și în fișa obiectivului (7.1).
+- **În perimetrul clientului desfășoară activități și alte persoane fizice sau juridice (chiriași, prestatori)** apare de la 10 lucrători sau dacă este deja bifată și adaugă controlul trimestrial al acestora în decizia **1.9** și în fișa obiectivului (7.1).
 
 ## Persoane responsabile
 

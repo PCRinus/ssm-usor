@@ -162,7 +162,7 @@ describe('trainingProposal', () => {
     expect(trainingProposal({ ...base, phase: 'workplace' })).toEqual({
       durationMinutes: 240,
       material:
-        'H.G. 1051/2006, H.G. 1028/2006, H.G. 1146/2006, H.G. 493/2006, H.G. 259/2022; I.P.S.S.M. Art. 1 – 290; I.P.S.S.M. Activități de birou, Art. 1 – 12; I.P.S.S.M. Sudură oxiacetilenică, Art. 1 – 31; Demonstrații practice privind activitățile desfășurate, echipamentele de muncă utilizate, utilizarea echipamentului individual de protecție, a mijloacelor de alarmare, intervenție, evacuare și de prim ajutor.',
+        'Riscurile de accidentare și îmbolnăvire profesională specifice locului de muncă și/sau postului de lucru; H.G. 1051/2006, H.G. 1028/2006, H.G. 1146/2006, H.G. 493/2006; I.P.S.S.M. Art. 1 – 290; I.P.S.S.M. Activități de birou, Art. 1 – 12; I.P.S.S.M. Sudură oxiacetilenică, Art. 1 – 31; măsuri în cazul pericolului grav și iminent; Demonstrații practice privind activitățile desfășurate și echipamentele de muncă utilizate; exerciții practice privind utilizarea echipamentului individual de protecție, a mijloacelor de alarmare, intervenție, evacuare și de prim ajutor.',
       trainer: manager,
       verifier: specialist,
       admittedBy: manager,

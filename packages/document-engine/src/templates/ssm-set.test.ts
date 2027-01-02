@@ -235,94 +235,31 @@ describe('decision_risk_evaluation_team', () => {
 });
 
 describe('decision_imminent_danger', () => {
-  const render = (
-    managers: typeof people,
-    wording: 'assume' | 'assume_and_designate' | 'designate_alongside' | 'assign' | 'designate',
-    others: typeof people | null = null,
-    managerNames: string | null = null
-  ) =>
+  const render = (designated: typeof people) =>
     documentText(
       renderDocument(read('1.4_decision_imminent_danger.docx'), {
         ...shared,
         decisionNumber: 4,
-        workplaceManagersText: described(managers),
-        imminentDanger: people,
-        imminentDangerText: described(people),
-        workplaceManagersAssumeImminentDanger: wording === 'assume',
-        workplaceManagersAssumeAndDesignateImminentDanger: wording === 'assume_and_designate',
-        workplaceManagersDesignateAlongsideImminentDanger: wording === 'designate_alongside',
-        workplaceManagersAssignImminentDanger: wording === 'assign',
-        workplaceManagersDesignateImminentDanger: wording === 'designate',
-        imminentDangerOthersText: others && described(others),
-        imminentDangerManagerNames: managerNames,
+        imminentDanger: designated,
+        imminentDangerText: described(designated),
       })
     );
-  const lead = 'conducerea locurilor de muncă din cadrul S.C. CLIENT DEMO S.R.L. – ';
 
-  it('names the designated people in each of the five measures', () => {
-    const manager = [{ name: 'Ana POP', jobTitle: 'Șef sală' }];
-    const text = render(manager, 'designate');
-
-    expect(text).not.toContain('{{');
-    expect(text).toContain(
-      `${lead}Ana POP, având funcția de Șef sală – desemnează pe ${described(people)}, cu următoarele atribuții:`
-    );
-    // Named once; each of the five measures then refers to them.
-    expect(text.split(described(people))).toHaveLength(2);
-    expect(text).not.toContain('în calitate de Manager magazin');
-    // Worded for one designated person or several.
-    expect(text.match(/: personalul desemnat/g)).toHaveLength(5);
-    expect(text).toContain('Personalul desemnat va primi de asemenea');
-    expect(text).not.toMatch(/lucrătorii desemnați/i);
-    acknowledged(text);
-  });
-
-  it('lets the workplace managers take the duties on when they are the ones designated', () => {
-    const text = render(people, 'assume');
-
-    expect(text).toContain(
-      `${lead}${described(people)} – își asumă, în calitate de personal desemnat, următoarele atribuții:`
-    );
-    expect(text.split(described(people))).toHaveLength(2);
-    expect(text).not.toContain('desemnează pe');
-    acknowledged(text);
-  });
-
-  it('lets the workplace managers take the duties on and designate the others beside them', () => {
-    const text = render(people.slice(0, 1), 'assume_and_designate', people.slice(1));
+  it.each([
+    ['one person', people.slice(0, 1)],
+    ['several people', people],
+  ])('designates %s once, with the duties of H.G. 1425/2006 art. 103', (_, designated) => {
+    const text = render(designated);
 
     expect(text).not.toContain('{{');
     expect(text).toContain(
-      `${lead}Ion MARIN, având funcția de Manager magazin – își asumă rolul de personal desemnat și desemnează pe Elena DUMITRU, având funcția de Lucrător comercial, cu următoarele atribuții:`
+      `se desemnează ${described(designated)}, cu următoarele atribuții:\nOprirea imediată a echipamentelor de muncă și/sau a activității;`
     );
-    expect(text.match(/desemnează pe/g)).toHaveLength(1);
-    expect(text.match(/Ion MARIN/g)).toHaveLength(2);
-    acknowledged(text);
-  });
-
-  const manager = { name: 'Ana POP', jobTitle: 'Șef sală' };
-
-  it('lets a designated manager take the role on beside the people the managers designate', () => {
-    const text = render([people[0]!, manager], 'designate_alongside', people.slice(1), 'Ion MARIN');
-
-    expect(text).not.toContain('{{');
-    expect(text).toContain(
-      `${lead}${described([people[0]!, manager])} – desemnează pe Elena DUMITRU, având funcția de Lucrător comercial, alături de Ion MARIN, care își asumă rolul de personal desemnat, cu următoarele atribuții:`
-    );
-    expect(text.match(/desemnează pe/g)).toHaveLength(1);
-    expect(text).not.toContain('Ion MARIN, având funcția de Manager magazin, și Elena');
-    acknowledged(text);
-  });
-
-  it('settles which managers take the duties on when nobody else is designated', () => {
-    const text = render([people[0]!, manager], 'assign', null, 'Ion MARIN');
-
-    expect(text).not.toContain('{{');
-    expect(text).toContain(
-      `${lead}${described([people[0]!, manager])} – stabilește ca Ion MARIN să își asume, în calitate de personal desemnat, următoarele atribuții:`
-    );
-    expect(text).not.toContain('desemnează pe');
-    acknowledged(text);
+    expect(text.split(described(designated))).toHaveLength(2);
+    expect(text).toContain('apelarea numărului unic pentru apeluri de urgență 112;');
+    expect(text).toContain('(Legea 319/2006 – Art. 11 alin. (3)).');
+    expect(text).not.toContain('personalul desemnat');
+    if (designated === people) acknowledged(text);
   });
 });
 
@@ -490,7 +427,17 @@ describe('knowledge tests', () => {
         code === 'TASSM'
           ? 'La fiecare întrebare pot fi corecte unul sau mai multe răspunsuri.'
           : 'La fiecare întrebare există una sau mai multe variante corecte.';
-      expect(text.split(`\n${directions}\n`)).toHaveLength(3);
+      if (code === 'TASSM') {
+        expect(text.split(`\n${directions}\n`)).toHaveLength(3);
+      } else {
+        // The copy with the correct answers is not filled in.
+        expect(text.split(`\n${directions}\n`)).toHaveLength(2);
+        expect(
+          text.split(
+            `\n${directions} Scrieți în tabelul de la sfârșitul testului litera fiecărei variante corecte. Răspunsul la o întrebare este corect numai dacă sunt alese toate variantele corecte și nicio variantă greșită. Testul este promovat cu minimum 70% răspunsuri corecte.\n`
+          )
+        ).toHaveLength(2);
+      }
       expect(text).toContain(
         'Rezultatul testării (minimum 70% răspunsuri corecte):\nAdmis / Respins'
       );
@@ -726,7 +673,7 @@ describe('training_themes', () => {
     expect(text.match(/\{\{#themes\.positions\}\}/g)).toHaveLength(2);
     expect(text).toContain('{{#sessions}}{{month}}');
     expect(text).toContain(
-      'I.P.S.S.M. Art.\u00a01\u00a0–\u00a0290; {{#modules}}{{citation}}; {{/modules}}'
+      'I.P.S.S.M. Art.\u00a01\u00a0–\u00a0290; {{#modules}}{{citation}}; {{/modules}}măsuri în cazul pericolului grav și iminent; '
     );
   });
 
@@ -916,7 +863,10 @@ describe('risk_assessment', () => {
 
   it('says when the assessment is reviewed, in the words of H.G. 1425/2006', () => {
     expect(text).toContain(
-      'ori de câte ori intervin modificări ale condițiilor de muncă, respectiv la apariția unor riscuri noi și în urma producerii unui eveniment'
+      '(art. 15 alin. (3) din H.G. 1425/2006): ori de câte ori intervin schimbări sau modificări în ceea ce privește tehnologia'
+    );
+    expect(text).toContain(
+      'Planul de prevenire și protecție se revizuiește ori de câte ori intervin modificări ale condițiilor de muncă, la apariția unor riscuri noi și în urma producerii unui eveniment (art. 46 alin. (1) din H.G. 1425/2006).'
     );
   });
 });

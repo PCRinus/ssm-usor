@@ -975,8 +975,8 @@ their tab bars read.
   as null, so the API clears it), the kinds of waste as chips (Enter adds one, a text left in
   the field is added on save), the firm that collects them and the optional "Cine colectează
   deșeurile", empty for the workers on duty, which decision 7 then names, and the checkbox "În
-  spațiile clientului lucrează și alte firme (chiriași, prestatori)", which adds their quarterly
-  control to decision 9. The checkbox and its row are shown from ten current employees, the
+  perimetrul clientului desfășoară activități și alte persoane fizice sau juridice (chiriași,
+  prestatori)", which adds their quarterly control to decision 9. The checkbox and its row are shown from ten current employees, the
   headcount from which decision 9 exists (ADR 020), or once it is ticked. A field nothing was
   said about reads "—". While the API says no row exists, the form opens on two hours, three months for both
   categories and the occupational safety schedule's first month and days, with the note

@@ -480,7 +480,10 @@ function FireRulesCard({
             {saved.wasteCollectors ?? unset('Lucrătorii aflați la program')}
           </Fact>
           {asksThirdParties && (
-            <Fact label="Alte firme în spațiile clientului" testId="fire-third-parties">
+            <Fact
+              label="Alte persoane fizice sau juridice în perimetrul clientului"
+              testId="fire-third-parties"
+            >
               {saved.hasThirdParties ? 'Da' : 'Nu'}
             </Fact>
           )}
@@ -739,11 +742,12 @@ function FireRulesForm({
               )}
             />
             <Label htmlFor="fire-third-parties-input">
-              În spațiile clientului lucrează și alte firme (chiriași, prestatori)
+              În perimetrul clientului desfășoară activități și alte persoane fizice sau juridice
+              (chiriași, prestatori)
             </Label>
           </div>
           <p id="fire-third-parties-hint" className="pl-7 text-xs text-muted-foreground">
-            Decizia privind controlul propriu adaugă controlul trimestrial al acestor firme.
+            Decizia privind controlul propriu adaugă controlul trimestrial al acestora.
           </p>
         </div>
       )}

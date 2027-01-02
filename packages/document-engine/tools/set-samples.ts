@@ -1037,7 +1037,7 @@ function siteSheetSample({
       row(
         'Control intern de prevenire',
         long
-          ? `da, potrivit deciziei privind controlul propriu: coordonatorul privind apărarea împotriva incendiilor, ${people[0]!.name}, și cadrul tehnic – trimestrial, pe tot perimetrul și la persoanele juridice care desfășoară activități în spațiile operatorului; coordonatorul – lunar, fiecare stingător; șefii locurilor de muncă – zilnic sau pe schimb; personalul de execuție – zilnic, la terminarea programului; conducerea, cu coordonatorul și cadrul tehnic – anual, în ianuarie`
+          ? `da, potrivit deciziei privind controlul propriu: coordonatorul privind apărarea împotriva incendiilor, ${people[0]!.name}, și cadrul tehnic – trimestrial, pe tot perimetrul și la persoanele fizice și juridice care desfășoară activități în perimetrul operatorului; coordonatorul – lunar, fiecare stingător; șefii locurilor de muncă – zilnic sau pe schimb; personalul de execuție – zilnic, la terminarea programului; conducerea, cu coordonatorul și cadrul tehnic – anual, în ianuarie`
           : `da, de persoanele desemnate prin decizia privind organizarea apărării împotriva incendiilor: șefii locurilor de muncă – zilnic sau pe schimb, la locul de muncă pe care îl conduc; coordonatorul privind apărarea împotriva incendiilor, ${people[0]!.name} – lunar, controlul fiecărui stingător de incendiu`,
         'dacă se execută, la ce interval și de către cine'
       ),
@@ -1268,7 +1268,8 @@ function annualReportSample(people: ReturnType<typeof person>[], long: boolean) 
     {
       who: 'Coordonatorul privind apărarea împotriva incendiilor și cadrul tehnic',
       interval: 'trimestrial: martie, iunie, septembrie, decembrie',
-      scope: 'la persoanele juridice care desfășoară activități în spațiile operatorului',
+      scope:
+        'la persoanele fizice și juridice care desfășoară activități în perimetrul operatorului',
     },
     {
       who: 'Coordonatorul privind apărarea împotriva incendiilor, cu cadrul tehnic, după caz',
@@ -1797,14 +1798,6 @@ function setSample(
       evaluationTeam: people,
       imminentDanger: people.slice(0, 2),
       imminentDangerText: described(people.slice(0, 2)),
-      workplaceManagersAssumeImminentDanger: people.length <= 2,
-      workplaceManagersAssumeAndDesignateImminentDanger: false,
-      workplaceManagersDesignateAlongsideImminentDanger: false,
-      workplaceManagersAssignImminentDanger: people.length > 2,
-      workplaceManagersDesignateImminentDanger: false,
-      imminentDangerOthersText: null,
-      imminentDangerManagerNames:
-        people.length > 2 ? listed(people.slice(0, 2).map(({ name }) => name)) : null,
       workersRepresentativeDecision: true,
       workersRepresentatives: people,
       workersRepresentativesLead: people.length === 1 ? 'următorul angajat' : 'următorii angajați',
